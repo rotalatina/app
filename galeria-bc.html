@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="theme-color" content="#040915">
+  <meta name="apple-mobile-web-app-status-bar-style" content="#040915">
+  <title>Galeria Bachatas do Caribe | Edições & Momentos</title>
+  <link rel="icon" type="image/png" href="./img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="apple-touch-icon" type="image/png" href="./img-videos/logos/logo-rota-latina-emblema.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    html, body {
+      background-color: #040915 !important;
+      color: #FFFFFF;
+      margin: 0;
+      padding: 0;
+      overflow-x: clip !important;
+      max-width: 100vw !important;
+      position: relative;
+    }
+
+    :root {
+      --bg-deep-night: #040915;
+      --bg-subtle-section: #030712;
+      --rl-blue: #0B1B4F;
+      --gold-accent: #F4C400;
+      --gold-hover: #FFD52E;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body.chrome-fixed { position: fixed; inset: 0; overflow: hidden; }
+
+    button { cursor: pointer; font-family: inherit; }
+
+    /* ================= HERO CINEMATOGRÁFICO ================= */
+    .gallery-hero {
+      position: relative;
+      width: 100%;
+      min-height: 55vh;
+      max-height: 68vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      padding: 128px 0 56px 0;
+      background-color: #060D1E;
+    }
+
+    .hero-video-bg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .hero-overlay-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(4, 9, 21, 0.5) 0%, rgba(4, 9, 21, 0.92) 100%);
+      z-index: 2;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 20px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(244, 196, 0, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--gold-accent);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      padding: 8px 18px;
+      border-radius: 40px;
+      box-shadow: 0 0 24px rgba(244, 196, 0, 0.18);
+    }
+
+    .hero-badge::before {
+      content: "";
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--gold-accent);
+      box-shadow: 0 0 10px var(--gold-accent);
+      animation: heroDotPulse 1.6s infinite ease-in-out;
+    }
+
+    @keyframes heroDotPulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.4;transform:scale(0.7);} }
+
+    .hero-title {
+      font-size: clamp(1.7rem, 4.6vw, 3.3rem);
+      font-weight: 900;
+      line-height: 1.12;
+      margin: 20px auto 14px auto;
+      max-width: 860px;
+      text-shadow: 0 6px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-title .gold,
+    .hero-title .gold-text {
+      background: linear-gradient(100deg, #F4C400, #FFE47A, #F4C400);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-subtitle {
+      max-width: 720px;
+      margin: 0 auto 30px auto;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: clamp(0.92rem, 1.6vw, 1.08rem);
+      line-height: 1.6;
+      font-weight: 500;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .hero-metric {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-top: 2px solid rgba(244, 196, 0, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 18px;
+      padding: 16px 12px;
+      text-align: center;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .hero-metric:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(244, 196, 0, 0.12); }
+
+    .hero-metric .num {
+      font-size: clamp(1.4rem, 2.6vw, 2rem);
+      font-weight: 900;
+      color: var(--gold-accent);
+      line-height: 1.1;
+    }
+
+    .hero-metric .lbl {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* === RESPIRAÇÃO DO HERO NO DESKTOP (MÍN. 992px) === */
+    @media (min-width: 992px) {
+      /* Aumenta a altura da seção e afasta do cabeçalho flutuante */
+      .gallery-hero,
+      .hero-section,
+      header.hero {
+        min-height: 80vh !important;
+        max-height: none !important;
+        padding-top: 150px !important;
+        padding-bottom: 60px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+      }
+
+      /* Afasta o badge "HISTÓRIA & VIVÊNCIA" do título principal */
+      .hero-badge,
+      .badge-sub {
+        margin-bottom: 22px !important;
+        display: inline-block !important;
+      }
+
+      /* Espaçamento equilibrado no título e subtítulo */
+      .hero-title,
+      h1 {
+        margin-top: 0 !important;
+        margin-bottom: 16px !important;
+        line-height: 1.2 !important;
+      }
+
+      .hero-subtitle,
+      .hero-description {
+        margin-bottom: 30px !important;
+        max-width: 680px !important;
+      }
+    }
+
+    /* ================= BLOCO DE FILTROS (2 NÍVEIS) ================= */
+    .filter-combo {
+      position: sticky;
+      top: 78px;
+      z-index: 9000;
+      background: rgba(4, 9, 21, 0.82);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border-bottom: 1px solid rgba(244, 196, 0, 0.22);
+      padding: 14px 16px 16px 16px;
+    }
+
+    .filter-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ================= BARRA CONVITE: VÍDEOS COMPLETOS NO YOUTUBE ================= */
+    .gallery-video-invite-bar {
+      max-width: 1280px;
+      margin: 18px auto 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, rgba(11, 27, 79, 0.6) 0%, rgba(4, 9, 21, 0.35) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-left: 3px solid #FF0000;
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-sizing: border-box;
+    }
+
+    .video-invite-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .video-invite-yt-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: transform 0.25s ease;
+    }
+
+    .video-invite-yt-link:hover {
+      transform: scale(1.1);
+    }
+
+    .youtube-official-logo {
+      width: 44px;
+      height: 31px;
+      display: block;
+      filter: drop-shadow(0 2px 8px rgba(255, 0, 0, 0.35));
+    }
+
+    .video-invite-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .video-invite-text strong {
+      color: #FFFFFF;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .video-invite-text span {
+      color: #94A3B8;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .video-invite-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #F4C400 0%, #FFD52E 100%);
+      color: #0B1B4F !important;
+      font-size: 0.84rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      padding: 12px 22px;
+      border-radius: 40px;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 10px 22px rgba(244, 196, 0, 0.3);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      flex-shrink: 0;
+    }
+
+    .video-invite-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(244, 196, 0, 0.45);
+    }
+
+    @media (max-width: 720px) {
+      .gallery-video-invite-bar {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        padding: 16px 14px;
+      }
+      .video-invite-left {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+      }
+      .video-invite-btn {
+        width: 100%;
+        max-width: 320px;
+        margin: 0 auto;
+      }
+    }
+
+    /* Nível 1 — Edição */
+    .year-pills, .cat-pills {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .year-btn, .sub-filter-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.85);
+      padding: 9px 20px;
+      border-radius: 40px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .year-btn:hover, .sub-filter-btn:hover {
+      border-color: rgba(244, 196, 0, 0.6);
+      color: var(--gold-hover);
+      transform: translateY(-1px);
+    }
+
+    .year-btn.active,
+    .sub-filter-btn.active {
+      font-weight: 900;
+    }
+
+    .filter-count-note {
+      text-align: center;
+      font-size: 0.74rem;
+      color: rgba(255, 255, 255, 0.6);
+      letter-spacing: 0.3px;
+    }
+
+    /* ================= GALERIA (ALVENARIA CSS GRID) ================= */
+    .gallery-wrap {
+      max-width: 1380px !important;
+      width: 94% !important;
+      margin: 0 auto;
+      padding: 30px 0 20px 0;
+    }
+
+    .gallery-masonry {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .photo-tile {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0B1B4F;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: zoom-in;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .photo-tile:hover {
+      transform: scale(1.03);
+      border-color: rgba(244, 196, 0, 0.65);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 16px rgba(244, 196, 0, 0.22);
+    }
+
+    .photo-tile img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .photo-tile img.img-broken { opacity: 0.18; }
+
+    .photo-tile .tile-hint {
+      position: absolute;
+      left: 10px; bottom: 10px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: rgba(255, 255, 255, 0.82);
+      background: rgba(4, 9, 21, 0.6);
+      border: 1px solid rgba(244, 196, 0, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 4px 9px;
+      border-radius: 20px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+
+    .photo-tile:hover .tile-hint { opacity: 1; transform: translateY(0); }
+
+    .gallery-cta-card {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      background: linear-gradient(160deg, #0B1B4F 0%, #040915 100%);
+      border: 1.5px solid #F4C400;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      padding: 16px 14px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .gallery-cta-card:hover {
+      transform: scale(1.03);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 18px rgba(244, 196, 0, 0.28);
+    }
+
+    .gallery-cta-badge {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--gold-accent);
+      background: rgba(244, 196, 0, 0.12);
+      border: 1px solid rgba(244, 196, 0, 0.45);
+      padding: 5px 12px;
+      border-radius: 30px;
+      white-space: nowrap;
+    }
+
+    .gallery-cta-text {
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.85rem;
+      line-height: 1.45;
+      font-weight: 600;
+      max-width: 230px;
+    }
+
+    .gallery-cta-link {
+      display: inline-block;
+      color: #0B1B4F;
+      background: linear-gradient(135deg, #F4C400, #FFD52E);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      padding: 9px 20px;
+      border-radius: 40px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .gallery-cta-link:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(244, 196, 0, 0.4); }
+
+    .load-more-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 28px 0 16px 0;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .load-more-zone.is-hidden { opacity: 0; transform: translateY(8px); pointer-events: none; }
+
+    .load-more-btn {
+      background: linear-gradient(135deg, #F4C400, #FFD52E);
+      color: #0B1B4F;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      padding: 14px 34px;
+      border-radius: 50px;
+      box-shadow: 0 12px 34px rgba(244, 196, 0, 0.4), 0 0 18px rgba(244, 196, 0, 0.25);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .load-more-btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 16px 42px rgba(244, 196, 0, 0.5); }
+
+    .load-progress-dot {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    /* ================= LIGHTBOX PREMIUM DE FOTOS ================= */
+    /* FUNDO COM BLUR PROFUNDO */
+    .lightbox-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 9, 21, 0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 100005;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      box-sizing: border-box;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .lightbox-modal.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* TOPO: BARRA DE INFORMAÇÕES */
+    .lightbox-topbar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      z-index: 10;
+    }
+
+    .lightbox-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lightbox-pill-counter {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #F8FAFC;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .lightbox-pill-badge {
+      background: rgba(244, 196, 0, 0.14);
+      border: 1px solid rgba(244, 196, 0, 0.4);
+      color: #F4C400;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+
+    .lightbox-close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lightbox-close-btn:hover {
+      background: rgba(244, 196, 0, 0.25);
+      border-color: #F4C400;
+      color: #F4C400;
+      transform: scale(1.08);
+    }
+
+    /* CENTRO: FOTO & NAVEGAÇÃO */
+    .lightbox-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 1020px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    .lightbox-image-wrapper {
+      max-width: 100%;
+      max-height: 72vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-image {
+      max-width: 100%;
+      max-height: 72vh;
+      object-fit: contain;
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 20px rgba(244, 196, 0, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      user-select: none;
+    }
+
+    .lightbox-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(6, 18, 50, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(244, 196, 0, 0.4);
+      color: #F4C400;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      z-index: 10;
+    }
+
+    .lightbox-nav-btn.prev { left: 8px; }
+    .lightbox-nav-btn.next { right: 8px; }
+
+    .lightbox-nav-btn:hover {
+      background: #F4C400;
+      color: #040915;
+      box-shadow: 0 0 16px rgba(244, 196, 0, 0.4);
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    /* RODAPÉ: BOTÃO CTA DE CONVERSÃO */
+    .lightbox-footer {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 6px;
+      z-index: 10;
+    }
+
+    .lightbox-cta-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #F4C400 0%, #E5AA00 100%);
+      color: #040915 !important;
+      font-size: 0.86rem;
+      font-weight: 900;
+      text-decoration: none;
+      padding: 12px 24px;
+      border-radius: 40px;
+      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.35);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .lightbox-cta-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(244, 196, 0, 0.5);
+      background: #FFD426;
+    }
+
+    .cta-arrow {
+      font-size: 1rem;
+      transition: transform 0.2s ease;
+    }
+
+    .lightbox-cta-button:hover .cta-arrow {
+      transform: translateX(4px);
+    }
+
+    /* AJUSTES MOBILE */
+    @media (max-width: 768px) {
+      .lightbox-modal {
+        padding: 12px 10px;
+      }
+
+      .lightbox-topbar {
+        padding: 4px 6px;
+      }
+
+      .lightbox-pill-counter,
+      .lightbox-pill-badge {
+        font-size: 0.68rem;
+        padding: 4px 8px;
+      }
+
+      .lightbox-image-wrapper,
+      .lightbox-image {
+        max-height: 64vh;
+      }
+
+      .lightbox-nav-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 0.9rem;
+      }
+
+      .lightbox-nav-btn.prev { left: 4px; }
+      .lightbox-nav-btn.next { right: 4px; }
+
+      .lightbox-cta-button {
+        width: 100%;
+        max-width: 360px;
+        font-size: 0.78rem;
+        padding: 11px 16px;
+        border-radius: 30px;
+      }
+    }
+
+    /* ================= CTA FINAL ================= */
+    .cta-final {
+      position: relative;
+      margin: 50px 0 0 0;
+      padding: 90px 20px 110px 20px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% -20%, rgba(244, 196, 0, 0.12), transparent 55%),
+        linear-gradient(180deg, rgba(4, 9, 21, 0.4) 0%, rgba(4, 9, 21, 1) 100%);
+      border-top: 1px solid rgba(244, 196, 0, 0.18);
+    }
+
+    .cta-final h2 {
+      font-size: clamp(1.5rem, 3.4vw, 2.5rem);
+      font-weight: 900;
+      max-width: 780px;
+      margin: 0 auto 16px auto;
+      line-height: 1.2;
+    }
+
+    .cta-final p {
+      max-width: 620px;
+      margin: 0 auto 32px auto;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 1rem;
+      line-height: 1.65;
+      font-weight: 500;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #F4C400, #FFD52E);
+      color: #0B1B4F;
+      text-decoration: none;
+      font-size: 0.98rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      padding: 16px 40px;
+      border-radius: 50px;
+      box-shadow: 0 14px 38px rgba(244, 196, 0, 0.45);
+      animation: pulseGoldGlow 2.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseGoldGlow {
+      0%, 100% { box-shadow: 0 14px 38px rgba(244, 196, 0, 0.45), 0 0 0 0 rgba(244, 196, 0, 0.45); transform: translateY(0); }
+      50% { box-shadow: 0 14px 44px rgba(244, 196, 0, 0.6), 0 0 26px 6px rgba(244, 196, 0, 0.22); transform: translateY(-3px); }
+    }
+
+    .cta-btn:hover { animation-play-state: paused; transform: translateY(-2px) scale(1.03); }
+
+    .cta-btn svg { transition: transform 0.25s ease; }
+    .cta-btn:hover svg { transform: translateX(4px); }
+
+    /* ================= ANIMAÇÃO DE SOLUÇO & PALETAS POR EDIÇÃO ================= */
+    @keyframes btnHiccup {
+      0% { transform: scale(1) translateY(0); }
+      30% { transform: scale(1.08) translateY(-4px); }
+      60% { transform: scale(0.96) translateY(1px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    .btn-hiccup {
+      animation: btnHiccup 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* === PALETAS DE CORES POR EDIÇÃO === */
+    /* 2026: Amarelo Ouro (#F4C400) */
+    .theme-2026 .year-btn[data-year="2026"],
+    .theme-2026 .sub-filter-btn.active {
+      background: #F4C400 !important;
+      color: #040915 !important;
+      border-color: #F4C400 !important;
+      box-shadow: 0 0 16px rgba(244, 196, 0, 0.35) !important;
+      font-weight: 900;
+    }
+
+    /* 2025: Azul Royal (#2563EB) */
+    .theme-2025 .year-btn[data-year="2025"],
+    .theme-2025 .sub-filter-btn.active {
+      background: #2563EB !important;
+      color: #FFFFFF !important;
+      border-color: #3B82F6 !important;
+      box-shadow: 0 0 16px rgba(37, 99, 235, 0.45) !important;
+      font-weight: 900;
+    }
+
+    /* 2024: Cinza Bem Claro (#E2E8F0) */
+    .theme-2024 .year-btn[data-year="2024"],
+    .theme-2024 .sub-filter-btn.active {
+      background: #E2E8F0 !important;
+      color: #0F172A !important;
+      border-color: #FFFFFF !important;
+      box-shadow: 0 0 14px rgba(226, 232, 240, 0.3) !important;
+      font-weight: 900;
+    }
+
+    /* ================= RESPONSIVO ================= */
+    @media (min-width: 993px) {
+      .gallery-masonry { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    }
+
+    @media (max-width: 768px) {
+      .filter-combo { top: 62px; padding: 10px 6px 12px 6px; }
+
+      /* Centralização da barra de Anos (2026, 2025, 2024) */
+      .year-filters-wrapper,
+      .year-filters,
+      .years-nav {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        width: 100% !important;
+        gap: 8px !important;
+        margin: 0 auto 12px auto !important;
+        text-align: center !important;
+      }
+
+      /* Centralização da barra de Dias (Sexta, Sábado, Domingo / Maio, Novembro) */
+      .sub-filters-wrapper,
+      .sub-filters,
+      .days-nav {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        width: 100% !important;
+        gap: 8px !important;
+        margin: 0 auto 16px auto !important;
+        text-align: center !important;
+      }
+
+      .year-btn,
+      .sub-filter-btn {
+        flex: 0 0 auto !important;
+        margin: 2px !important;
+      }
+
+      .gallery-masonry { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .hero-metrics { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .hero-metric { padding: 8px 4px; }
+      .hero-metric .num { font-size: 1.1rem; }
+      .hero-metric .lbl { font-size: 0.60rem; }
+
+      .hero-badge {
+        font-size: clamp(0.55rem, 2.7vw, 0.68rem) !important;
+        letter-spacing: 0.8px !important;
+        padding: 6px 12px !important;
+        white-space: nowrap !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        max-width: 96vw !important;
+        box-sizing: border-box !important;
+      }
+
+      /* CORREÇÃO EXCLUSIVA MOBILE: CARD DE CONVERSÃO NA GRADE */
+      .gallery-cta-card {
+        padding: 10px 8px !important;
+        gap: 5px !important;
+        justify-content: center !important;
+        align-items: center !important;
+      }
+
+      .gallery-cta-badge {
+        font-size: 0.56rem !important;
+        letter-spacing: 0.8px !important;
+        padding: 2px 7px !important;
+        margin-bottom: 2px !important;
+      }
+
+      .gallery-cta-text {
+        font-size: 0.68rem !important;
+        line-height: 1.24 !important;
+        font-weight: 600 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        color: rgba(255, 255, 255, 0.9) !important;
+      }
+
+      .gallery-cta-link {
+        font-size: 0.68rem !important;
+        font-weight: 900 !important;
+        padding: 6px 12px !important;
+        border-radius: 30px !important;
+        white-space: nowrap !important;
+        margin-top: 2px !important;
+      }
+    }
+  </style>
+
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1600968554869501');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+</head>
+<body>
+
+  <!-- ============================================================
+       SEÇÃO HERO — VÍDEO DE FUNDO (DANÇANDO NO BARCO)
+       ============================================================ -->
+  <section class="gallery-hero" aria-label="História e vivência na Ilha Grande">
+    <video class="hero-video-bg" autoplay muted loop playsinline preload="auto"
+           src="./img-videos/BC/videos/2026/domingo/dancando-no-barco.mp4"></video>
+    <div class="hero-overlay-grad"></div>
+
+    <div class="hero-content">
+      <span class="hero-badge">HISTÓRIA &amp; VIVÊNCIA • ILHA GRANDE</span>
+        <h1 class="hero-title">Momentos Que Ficaram <span class="gold-text">Marcados na Pele</span></h1>
+      <p class="hero-subtitle">A energia contagiante do Caribe com o calor latino: reviva os passos, os passeios de barco e a comunhão das nossas edições.</p>
+
+      <div class="hero-metrics">
+        <div class="hero-metric"><span class="num">3</span><span class="lbl">Edições Concluídas</span></div>
+        <div class="hero-metric"><span class="num">+600</span><span class="lbl">Momentos Registrados</span></div>
+        <div class="hero-metric"><span class="num">1</span><span class="lbl">Destino Inesquecível</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FILTROS EM 2 NÍVEIS (STICKY / MAGNÉTICO)
+       ============================================================ -->
+  <div class="filter-combo">
+    <div class="filter-inner">
+      <div class="year-pills" id="yearPills" role="tablist" aria-label="Seletor de edição"></div>
+      <div class="cat-pills" id="catPills" role="tablist" aria-label="Categorias da edição"></div>
+      <div class="filter-count-note" id="filterNote"></div>
+    </div>
+  </div>
+
+  <!-- BARRA CONVITE: VÍDEOS COMPLETOS NO YOUTUBE COM LOGO CLICÁVEL -->
+  <div class="gallery-video-invite-bar">
+    <div class="video-invite-left">
+      <a href="https://www.youtube.com/@RotaLatina/playlists" target="_blank" rel="noopener noreferrer" class="video-invite-yt-link" aria-label="Ir para o canal do YouTube">
+        <svg class="youtube-official-logo" viewBox="0 0 28 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M27.42 3.15C27.12 2.02 26.24 1.14 25.11 0.84C22.92 0.25 14 0.25 14 0.25C14 0.25 5.08 0.25 2.89 0.84C1.76 1.14 0.88 2.02 0.58 3.15C0 5.38 0 10 0 10C0 10 0 14.62 0.58 16.85C0.88 17.98 1.76 18.86 2.89 19.16C5.08 19.75 14 19.75 14 19.75C14 19.75 22.92 19.75 25.11 19.16C26.24 18.86 27.12 17.98 27.42 16.85C28 14.62 28 10 28 10C28 10 28 5.38 27.42 3.15Z" fill="#FF0000"/>
+          <path d="M11 14.25L18.5 10L11 5.75V14.25Z" fill="white"/>
+        </svg>
+      </a>
+      <div class="video-invite-text">
+        <strong>Quer assistir aos vídeos e bailes na íntegra?</strong>
+        <span>Confira as playlists oficiais com todas as gravações no YouTube.</span>
+      </div>
+    </div>
+    <a href="https://www.youtube.com/@RotaLatina/playlists" target="_blank" rel="noopener noreferrer" class="video-invite-btn">
+      <span>Ver Playlists ➔</span>
+    </a>
+  </div>
+
+  <!-- ============================================================
+       GALERIA DE FOTOS (CSS GRID + LAZY LOAD)
+       ============================================================ -->
+  <section class="gallery-wrap" id="galleryWrap" hidden>
+    <div class="gallery-masonry" id="masonryGrid"></div>
+    <div class="load-more-zone" id="loadMoreZone">
+      <button type="button" class="load-more-btn" id="loadMoreBtn">Carregar Mais Momentos (+24)</button>
+      <div class="load-progress-dot" id="loadProgress"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       LIGHTBOX PREMIUM DE FOTOS EM TELA CHEIA
+       ============================================================ -->
+  <div id="lightboxModal" class="lightbox-modal" role="dialog" aria-modal="true" aria-label="Visualização da foto" aria-hidden="true">
+    <!-- BARRA SUPERIOR EM VIDRO -->
+    <div class="lightbox-topbar">
+      <div class="lightbox-meta">
+        <span id="lightboxCounter" class="lightbox-pill-counter">1 / 169</span>
+        <span id="lightboxBadge" class="lightbox-pill-badge">Edição 2026 • Sexta</span>
+      </div>
+      <button type="button" class="lightbox-close-btn" onclick="closeLightbox()" aria-label="Fechar">✕</button>
+    </div>
+
+    <!-- ÁREA CENTRAL COM FOTO E NAVEGAÇÃO -->
+    <div class="lightbox-stage">
+      <button type="button" class="lightbox-nav-btn prev" onclick="navigateLightbox(-1)" aria-label="Anterior">❮</button>
+
+      <div class="lightbox-image-wrapper">
+        <img id="lightboxImage" src="" alt="Momento Rota Latina" class="lightbox-image">
+      </div>
+
+      <button type="button" class="lightbox-nav-btn next" onclick="navigateLightbox(1)" aria-label="Próxima">❯</button>
+    </div>
+
+    <!-- RODAPÉ: BOTÃO CTA DE IMPACTO DOURADO -->
+    <div class="lightbox-footer">
+      <a href="bc.html#manifesto" class="lightbox-cta-button">
+        <span>🌴 Quero viver essa experiência no próximo BC</span>
+        <span class="cta-arrow">➔</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       BLOCO DE CONVERSÃO FINAL (CTA)
+       ============================================================ -->
+  <section class="cta-final">
+    <h2>Quer Viver Essa Experiência na Próxima Edição?</h2>
+    <p>Garanta a sua vaga na lista VIP do próximo encontro. Vagas limitadas, energia ilimitada: reserve o seu lugar antes que as escunas zarpem de novo.</p>
+    <a href="bc.html#manifesto" class="cta-btn">
+      <span>Quero Minha Vaga VIP</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+        <polyline points="12 5 19 12 12 19"></polyline>
+      </svg>
+    </a>
+  </section>
+
+  <!-- ============================================================
+       SCRIPTS
+       ============================================================ -->
+  <script src="gallery-data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var GALLERY = window.GALLERY_DATA || {};
+
+      var YEARS = ['2026', '2025', '2024'];
+
+      var CATEGORY_TABS = {
+        '2026': [
+          ['sexta', 'Sexta'],
+          ['sabado', 'Sábado'],
+          ['domingo', 'Domingo']
+        ],
+        '2025': [
+          ['sexta', 'Sexta'],
+          ['sabado', 'Sábado'],
+          ['domingo', 'Domingo']
+        ],
+        '2024': [
+          ['maio', 'Maio 2024'],
+          ['novembro', 'Novembro 2024']
+        ]
+      };
+
+      var YEAR_CAPTION = {
+        '2026': 'Edição 2026',
+        '2025': 'Edição 2025',
+        '2024': 'Edição 2024'
+      };
+
+      var YEAR_DEFAULT_CAT = {
+        '2026': 'sexta',
+        '2025': 'sexta',
+        '2024': 'maio'
+      };
+
+      var state = {
+        year: '2026',
+        cat: 'sexta',
+        photos: [],
+        loaded: 0,
+        lightboxIndex: -1,
+        touchStartX: 0
+      };
+
+      var el = {
+        yearPills: document.getElementById('yearPills'),
+        catPills: document.getElementById('catPills'),
+        filterNote: document.getElementById('filterNote'),
+        galleryWrap: document.getElementById('galleryWrap'),
+        masonryGrid: document.getElementById('masonryGrid'),
+        loadMoreZone: document.getElementById('loadMoreZone'),
+        loadMoreBtn: document.getElementById('loadMoreBtn'),
+        loadProgress: document.getElementById('loadProgress'),
+        lightboxModal: document.getElementById('lightboxModal'),
+        lightboxImage: document.getElementById('lightboxImage'),
+        lightboxCounter: document.getElementById('lightboxCounter'),
+        lightboxBadge: document.getElementById('lightboxBadge')
+      };
+
+      function applyTheme() {
+        var combo = document.querySelector('.filter-combo');
+        ['theme-2026', 'theme-2025', 'theme-2024'].forEach(function (c) {
+          combo.classList.remove(c);
+        });
+        combo.classList.add('theme-' + state.year);
+      }
+
+      // === CICLO CONTÍNUO DE SOLUÇO DOS DIAS (A CADA 2 SEGUNDOS) ===
+      var hiccupIntervalId = null;
+      var currentHiccupIdx = 0;
+
+      function startContinuousHiccupLoop() {
+        if (hiccupIntervalId) clearInterval(hiccupIntervalId);
+
+        var executeStep = function () {
+          var subButtons = document.querySelectorAll('.sub-filter-btn');
+          if (!subButtons || subButtons.length === 0) return;
+
+          // Remove animação de todos antes de acionar o da vez
+          subButtons.forEach(function (btn) { btn.classList.remove('btn-hiccup'); });
+
+          var targetBtn = subButtons[currentHiccupIdx % subButtons.length];
+          if (targetBtn) {
+            targetBtn.classList.add('btn-hiccup');
+            setTimeout(function () { targetBtn.classList.remove('btn-hiccup'); }, 600);
+          }
+
+          currentHiccupIdx = (currentHiccupIdx + 1) % subButtons.length;
+        };
+
+        currentHiccupIdx = 0;
+        executeStep(); // Dispara o primeiro imediatamente
+        hiccupIntervalId = setInterval(executeStep, 2000); // Alterna a cada 2 segundos continuamente
+      }
+
+      // ---------- Helpers ----------
+      function urlEnc(path) {
+        return path.split('/').map(function (seg) { return encodeURIComponent(seg); }).join('/');
+      }
+
+      function catLabel(year, key) {
+        var tabs = CATEGORY_TABS[year] || [];
+        for (var i = 0; i < tabs.length; i++) {
+          if (tabs[i][0] === key) return tabs[i][1];
+        }
+        return key;
+      }
+
+      function getActivePhotos() {
+        var yearObj = GALLERY[state.year];
+        if (!yearObj) return [];
+        var entry = yearObj[state.cat];
+        return entry ? (entry.photos || []) : [];
+      }
+
+      // ---------- Filtros ----------
+      function renderYearPills() {
+        el.yearPills.innerHTML = '';
+        YEARS.forEach(function (year) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'year-btn' + (year === state.year ? ' active' : '');
+          b.setAttribute('data-year', year);
+          b.textContent = year === '2026' ? 'Edição 2026' : (year === '2025' ? 'Edição 2025' : 'Edição 2024');
+          b.setAttribute('role', 'tab');
+          b.addEventListener('click', function () { setYear(year); });
+          el.yearPills.appendChild(b);
+        });
+      }
+
+      function renderCatPills() {
+        el.catPills.innerHTML = '';
+        (CATEGORY_TABS[state.year] || []).forEach(function (tab) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'sub-filter-btn' + (tab[0] === state.cat ? ' active' : '');
+          b.textContent = tab[1];
+          b.setAttribute('role', 'tab');
+          b.addEventListener('click', function () { setCat(tab[0]); });
+          el.catPills.appendChild(b);
+        });
+      }
+
+      function setYear(year) {
+        state.year = year;
+        state.cat = YEAR_DEFAULT_CAT[year];
+        renderYearPills();
+        renderCatPills();
+        applyTheme();
+        startContinuousHiccupLoop();
+        refreshView();
+      }
+
+      function setCat(cat) {
+        state.cat = cat;
+        renderCatPills();
+        refreshView();
+      }
+
+      // ---------- Galeria ----------
+      function buildCtaCard() {
+        var card = document.createElement('div');
+        card.className = 'gallery-cta-card';
+
+        var badge = document.createElement('span');
+        badge.className = 'gallery-cta-badge';
+        badge.textContent = '🌴 VIVÊNCIA BC';
+
+        var txt = document.createElement('p');
+        txt.className = 'gallery-cta-text';
+        txt.textContent = 'Sentiu a vibe? Você pode estar nessa foto na próxima edição.';
+
+        var link = document.createElement('a');
+        link.className = 'gallery-cta-link';
+        link.href = 'bc.html#manifesto'; // Direciona para o cadastro da bc.html
+        link.textContent = 'Garantir Minha Vaga ➔';
+
+        card.appendChild(badge);
+        card.appendChild(txt);
+        card.appendChild(link);
+        return card;
+      }
+
+      function renderMasonry() {
+        el.masonryGrid.innerHTML = '';
+        var slice = state.photos.slice(0, state.loaded);
+        slice.forEach(function (path, orderIdx) {
+          var idx = state.photos.indexOf(path);
+          el.masonryGrid.appendChild(buildPhotoTile(idx));
+
+          // Insere o card exatamente a cada 12 fotos
+          if ((orderIdx + 1) % 12 === 0) {
+            el.masonryGrid.appendChild(buildCtaCard());
+          }
+        });
+        updateLoadUI();
+      }
+
+      function buildPhotoTile(idx) {
+        var path = state.photos[idx];
+        var tile = document.createElement('div');
+        tile.className = 'photo-tile';
+
+        var img = document.createElement('img');
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.src = urlEnc(path);
+        img.alt = 'Foto da ' + YEAR_CAPTION[state.year];
+        img.onerror = function () { img.classList.add('img-broken'); };
+        tile.appendChild(img);
+
+        var hint = document.createElement('span');
+        hint.className = 'tile-hint';
+        hint.textContent = catLabel(state.year, state.cat);
+        tile.appendChild(hint);
+
+        tile.addEventListener('click', function () { openLightbox(idx); });
+        return tile;
+      }
+
+      function updateLoadUI() {
+        var total = state.photos.length;
+        var shown = Math.min(state.loaded, total);
+        el.loadProgress.textContent = 'Mostrando ' + shown + ' de ' + total + ' fotos';
+        el.loadMoreBtn.textContent = 'Carregar Mais Momentos (+' + Math.min(24, total - shown) + ')';
+        var done = shown >= total;
+        el.loadMoreZone.classList.toggle('is-hidden', done);
+      }
+
+      function refreshView() {
+        state.photos = getActivePhotos();
+        state.loaded = Math.min(24, state.photos.length);
+
+        el.galleryWrap.hidden = false;
+        el.filterNote.textContent = 'Filtrando: ' + YEAR_CAPTION[state.year] + ' • ' + catLabel(state.year, state.cat) + ' — ' + state.photos.length + ' momentos';
+
+        renderMasonry();
+        // REMOVIDO: window.scrollTo({ top: 40, behavior: 'smooth' });
+        // A tela agora permanece exatamente na posição da galeria sem saltar para o Hero!
+      }
+
+      function loadMore() {
+        var newLoaded = Math.min(state.loaded + 24, state.photos.length);
+        var prev = state.loaded;
+        state.loaded = newLoaded;
+
+        for (var i = prev; i < state.loaded; i++) {
+          el.masonryGrid.appendChild(buildPhotoTile(i));
+          if ((i + 1) % 12 === 0) {
+            el.masonryGrid.appendChild(buildCtaCard());
+          }
+        }
+
+        updateLoadUI();
+      }
+
+      el.loadMoreBtn.addEventListener('click', loadMore);
+
+      // ---------- Lightbox ----------
+      function captionFor(idx) {
+        var dayKey = state.cat;
+        var cat = GALLERY[state.year] && GALLERY[state.year][dayKey];
+        return YEAR_CAPTION[state.year] + ' • ' + (cat ? cat.label : dayKey);
+      }
+
+      function openLightbox(idx) {
+        if (!state.photos.length) return;
+        state.lightboxIndex = idx;
+        el.lightboxImage.src = urlEnc(state.photos[idx]);
+        el.lightboxImage.alt = captionFor(idx);
+        el.lightboxCounter.textContent = (idx + 1) + ' / ' + state.photos.length;
+        el.lightboxBadge.textContent = captionFor(idx);
+        el.lightboxModal.classList.add('is-open');
+        el.lightboxModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('chrome-fixed');
+      }
+
+      function closeLightbox() {
+        el.lightboxModal.classList.remove('is-open');
+        el.lightboxModal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('chrome-fixed');
+      }
+
+      function navigateLightbox(delta) {
+        var idx = state.lightboxIndex + delta;
+        if (idx < 0) idx = state.photos.length - 1;
+        if (idx >= state.photos.length) idx = 0;
+        openLightbox(idx);
+      }
+
+      el.lightboxImage.addEventListener('click', function () { navigateLightbox(1); });
+
+      document.addEventListener('keydown', function (e) {
+        if (!el.lightboxModal.classList.contains('is-open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') navigateLightbox(-1);
+        if (e.key === 'ArrowRight') navigateLightbox(1);
+      });
+
+      el.lightboxModal.addEventListener('touchstart', function (e) {
+        state.touchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+
+      el.lightboxModal.addEventListener('touchend', function (e) {
+        var dx = e.changedTouches[0].clientX - state.touchStartX;
+        if (Math.abs(dx) > 40) {
+          if (dx < 0) navigateLightbox(1);
+          else navigateLightbox(-1);
+        }
+      }, { passive: true });
+
+      // Expõe funções para os handlers inline do modal
+      window.closeLightbox = closeLightbox;
+      window.navigateLightbox = navigateLightbox;
+
+      // ---------- Init ----------
+      renderYearPills();
+      renderCatPills();
+      state.cat = YEAR_DEFAULT_CAT[state.year];
+      applyTheme();
+      startContinuousHiccupLoop();
+      refreshView();
+    })();
+  </script>
+
+  <!-- INJEÇÃO DO CABEÇALHO GLOBAL, MINI-PLAYER E AUTO-PAUSE -->
+  <script src="nav-global.js?v=4"></script>
+</body>
+</html>

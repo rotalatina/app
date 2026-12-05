@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adicionais Oficiais — Bachatas do Caribe 2027</title>
+  <meta name="description" content="Personalize sua experiência no Bachatas do Caribe 2027 com transporte oficial, alimentação e atividades.">
+  <meta name="theme-color" content="#040915">
+  <link rel="icon" type="image/png" href="../img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/checkout-flow.css">
+</head>
+<body data-page="adicionais">
+  <div id="flow-page-root">
+  <!-- Stepper & Header Compartilhado -->
+  <div id="flow-header-container"></div>
+
+  <main class="flow-main-container">
+    <div class="container">
+      <!-- Vitrine de Adicionais Autorizados -->
+      <section class="flow-addons-section" style="margin-bottom:3rem;">
+        <div class="flow-addons-header" style="margin-bottom:1.5rem;">
+          <span class="eyebrow">SERVIÇOS EXCLUSIVOS OFICIAIS</span>
+          <h2 style="font-size:1.5rem;font-weight:800;color:#FFF;margin:0.25rem 0;">Adicionais para sua Viagem</h2>
+          <p style="color:var(--muted);font-size:0.88rem;margin:0;">Itens inclusos aparecem identificados. Os serviços avulsos podem ser adicionados e alterados a qualquer momento.</p>
+        </div>
+
+        <div class="flow-addons-grid" id="addons-grid-container">
+          <!-- Renderizado dinamicamente via adicionais.js -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Barra Inferior Flutuante com Total -->
+  <aside class="flow-sticky-summary">
+    <div class="container flow-summary-inner">
+      <div class="flow-summary-details">
+        <div class="flow-summary-item">
+          <span class="flow-summary-label">Pacote</span>
+          <span class="flow-summary-val" id="summary-pkg-name">—</span>
+        </div>
+        <div class="flow-summary-item">
+          <span class="flow-summary-label">Hospedagem</span>
+          <span class="flow-summary-val" id="summary-lodging-status" style="color:var(--turq);"><span class="flow-desktop-text">Por conta própria</span><span class="flow-mobile-text">Nenhum</span></span>
+        </div>
+        <div class="flow-summary-item">
+          <span class="flow-summary-label">Adicionais</span>
+          <span class="flow-summary-val" id="summary-addons-status"><span class="flow-desktop-text">0 selecionados</span><span class="flow-mobile-text">0</span></span>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+        <div class="flow-summary-total-wrap">
+          <div class="flow-summary-label">Total da Experiência</div>
+          <div class="flow-total-val" id="summary-total-val">R$ 0</div>
+        </div>
+        <button type="button" id="btn-advance-review" class="btn btn-gold">
+          Avançar
+        </button>
+      </div>
+    </div>
+  </aside>
+  </div>
+
+  <!-- Scripts do Ecossistema -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/catalog.js"></script>
+  <script src="./js/auth-state.js"></script>
+  <script src="./js/adicionais.js"></script>
+  <script src="./js/checkout-audio.js"></script>
+  <script src="./js/soft-nav-engine.js"></script>
+  <script src="./js/nav-fix.js"></script>
+  <script src="../nav-global.js"></script>
+</body>
+</html>

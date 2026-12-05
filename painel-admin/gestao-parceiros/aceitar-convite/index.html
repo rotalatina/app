@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aceitar Convite | Portal de Parceiros — Rota Latina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../componentes/css/base.css">
+  <link rel="stylesheet" href="css/aceitar-convite.css">
+</head>
+<body>
+  <main class="gp-accept-main">
+    <section class="gp-card gp-accept-card" aria-label="Aceitação de convite de colaborador">
+      <header class="gp-accept-brand">
+        <span class="gp-eyebrow">Portal de Parceiros • Bachatas do Caribe 2027</span>
+        <h1>Convite de Colaborador</h1>
+      </header>
+
+      <div id="accept-loading" class="gp-accept-state">
+        <div class="gp-accept-spinner" aria-hidden="true"></div>
+        <p class="gp-muted">Validando convite com segurança...</p>
+      </div>
+
+      <div id="accept-invalid" class="gp-alert gp-alert-danger" hidden>
+        <strong id="accept-invalid-title">Convite indisponível</strong>
+        <p id="accept-invalid-msg" style="margin:0.35rem 0 0 0;"></p>
+        <div style="margin-top:0.85rem;">
+          <a href="../painel-parceiro/index.html" class="gp-btn gp-btn-secondary gp-btn-sm">Ir para o Portal de Parceiros</a>
+        </div>
+      </div>
+
+      <div id="accept-content" hidden>
+        <div class="gp-accept-summary">
+          <div class="gp-accept-summary-row">
+            <span class="gp-accept-summary-label">Estabelecimento</span>
+            <strong id="inv-est-name">—</strong>
+          </div>
+          <div class="gp-accept-summary-row">
+            <span class="gp-accept-summary-label">Função / Perfil</span>
+            <strong id="inv-role-label" style="color:#38BDF8;">—</strong>
+          </div>
+          <div class="gp-accept-summary-row">
+            <span class="gp-accept-summary-label">Convidado</span>
+            <span id="inv-guest-name">—</span>
+          </div>
+          <div class="gp-accept-summary-row">
+            <span class="gp-accept-summary-label">E-mail convidado</span>
+            <span id="inv-email-hint">—</span>
+          </div>
+          <div class="gp-accept-summary-row">
+            <span class="gp-accept-summary-label">Validade</span>
+            <span id="inv-expires-at">—</span>
+          </div>
+        </div>
+
+        <p class="gp-muted gp-accept-note">
+          O acesso só será ativado após confirmar sua conta com exatamente o mesmo e-mail convidado.
+        </p>
+
+        <!-- Passo: Definir senha para conta nova vinda do link de convite -->
+        <form id="form-set-password" class="gp-accept-panel" hidden>
+          <h2>Defina sua senha de acesso</h2>
+          <p class="gp-muted" style="font-size:0.84rem;margin:0 0 0.85rem 0;">
+            Sua conta foi iniciada pelo link do convite. Crie uma senha para concluir a aceitação.
+          </p>
+          <div class="gp-field">
+            <label class="gp-label" for="new-pass">Nova senha (mínimo 8 caracteres)</label>
+            <input type="password" id="new-pass" class="gp-input" minlength="8" required autocomplete="new-password">
+          </div>
+          <div class="gp-field">
+            <label class="gp-label" for="new-pass-confirm">Confirmar senha</label>
+            <input type="password" id="new-pass-confirm" class="gp-input" minlength="8" required autocomplete="new-password">
+          </div>
+          <button type="submit" id="btn-set-password" class="gp-btn gp-btn-primary gp-accept-btn-full">Salvar senha e aceitar convite</button>
+        </form>
+
+        <!-- Passo: Sem sessao -> Entrar ou Criar Conta -->
+        <div id="accept-auth-box" class="gp-accept-panel" hidden>
+          <div class="gp-accept-tabs" role="tablist">
+            <button type="button" class="gp-accept-tab is-active" id="tab-auth-login" role="tab" aria-selected="true">Já tenho conta (Entrar)</button>
+            <button type="button" class="gp-accept-tab" id="tab-auth-signup" role="tab" aria-selected="false">Criar conta</button>
+          </div>
+
+          <form id="form-accept-login">
+            <div class="gp-field">
+              <label class="gp-label" for="login-email">E-mail convidado</label>
+              <input type="email" id="login-email" class="gp-input" placeholder="seu@email.com" required autocomplete="email">
+            </div>
+            <div class="gp-field">
+              <label class="gp-label" for="login-password">Senha</label>
+              <input type="password" id="login-password" class="gp-input" required autocomplete="current-password">
+            </div>
+            <button type="submit" id="btn-accept-login" class="gp-btn gp-btn-primary gp-accept-btn-full">Entrar e continuar</button>
+          </form>
+
+          <form id="form-accept-signup" hidden>
+            <div class="gp-field">
+              <label class="gp-label" for="signup-email">E-mail convidado</label>
+              <input type="email" id="signup-email" class="gp-input" placeholder="Use exatamente o e-mail convidado" required autocomplete="email">
+            </div>
+            <div class="gp-field">
+              <label class="gp-label" for="signup-password">Criar senha (mínimo 8 caracteres)</label>
+              <input type="password" id="signup-password" class="gp-input" minlength="8" required autocomplete="new-password">
+            </div>
+            <div class="gp-field">
+              <label class="gp-label" for="signup-password-confirm">Confirmar senha</label>
+              <input type="password" id="signup-password-confirm" class="gp-input" minlength="8" required autocomplete="new-password">
+            </div>
+            <button type="submit" id="btn-accept-signup" class="gp-btn gp-btn-primary gp-accept-btn-full">Criar conta e continuar</button>
+          </form>
+        </div>
+
+        <!-- Passo: Sessao ativa -> Confirmar aceite -->
+        <div id="accept-confirm-box" class="gp-accept-panel" hidden>
+          <p class="gp-accept-session-info">
+            Autenticado como <strong id="accept-session-email">—</strong>
+          </p>
+          <div class="gp-accept-actions">
+            <button type="button" id="btn-confirm-accept" class="gp-btn gp-btn-primary gp-accept-btn-full">Aceitar Convite e Ativar Acesso</button>
+            <button type="button" id="btn-switch-account" class="gp-btn gp-btn-ghost gp-btn-sm gp-accept-btn-full">Sair e entrar com outro e-mail</button>
+          </div>
+        </div>
+
+        <div id="accept-feedback" class="gp-alert" hidden style="margin-top:0.9rem;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../componentes/js/supabase-client.js"></script>
+  <script src="js/aceitar-convite.js"></script>
+</body>
+</html>

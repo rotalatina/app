@@ -1,0 +1,3502 @@
+/* ============================================================
+   ÁREA EXCLUSIVA DO ESTABELECIMENTO — Estilos Dark Luxury
+   Projeto: Rota Latina / Bachatas do Caribe 2027 (OS 84629)
+   ============================================================ */
+
+.gp-est-area-main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 3.5rem;
+  box-sizing: border-box;
+}
+
+/* Espaçamento interno base de cards em todas as 7 áreas (OS 84630) */
+.gp-est-area-main .gp-card {
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.gp-est-area-card {
+  padding: 1.75rem;
+}
+
+.gp-eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cyan-primary, #38BDF8);
+  margin-bottom: 0.25rem;
+}
+
+.gp-muted {
+  color: var(--text-secondary, #94A3B8);
+  font-size: 0.9rem;
+}
+
+/* ============================================================
+   HERO E BOTÕES DE AÇÃO (Item 4.1.3 da OS 84629 + Ajustes OS 84630)
+   ============================================================ */
+.gp-est-area-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gp-est-area-hero-info {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.gp-est-area-hero h1 {
+  font-size: clamp(1.4rem, 2.8vw, 1.9rem);
+  font-weight: 800;
+  margin-bottom: 0.3rem;
+  color: #F8FAFC;
+  word-break: break-word;
+}
+
+.gp-est-area-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+}
+
+.gp-est-area-actions .gp-btn {
+  font-size: 0.85rem;
+  padding: 0.55rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+/* Botões Secundários e Utilitários no Tema Dark Luxury (OS 84630) */
+.gp-btn-secondary {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #F8FAFC;
+  border-radius: var(--radius-md, 10px);
+}
+
+.gp-btn-secondary:hover {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: #38BDF8;
+  color: #38BDF8;
+  text-decoration: none;
+}
+
+.gp-btn-sm {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.82rem;
+}
+
+/* ============================================================
+   BARRA DE NAVEGAÇÃO DAS 7 ÁREAS (Item 4.2 da OS 84629)
+   ============================================================ */
+.gp-est-nav-tabs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.25rem 0.75rem 0.25rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.3) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gp-est-nav-tabs::-webkit-scrollbar {
+  height: 4px;
+}
+
+.gp-est-nav-tabs::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.3);
+  border-radius: 4px;
+}
+
+.gp-est-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.05rem;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #94A3B8;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  user-select: none;
+}
+
+.gp-est-tab-btn:hover {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.3);
+  color: #F8FAFC;
+}
+
+.gp-est-tab-btn.active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38BDF8;
+  color: #38BDF8;
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}
+
+.gp-tab-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.gp-tab-label {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+/* Painéis das 7 Áreas */
+.gp-est-panel {
+  display: none;
+  animation: gpFadeIn 0.2s ease-in-out;
+}
+
+.gp-est-panel.active {
+  display: block;
+}
+
+@keyframes gpFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   CLASSES DE GRID E MÉTRICAS (Item 4.1.1 da OS 84629)
+   ============================================================ */
+.gp-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gp-metric-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 10px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.gp-metric-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #94A3B8;
+  letter-spacing: 0.05em;
+}
+
+.gp-metric-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #F8FAFC;
+  margin-top: 0.35rem;
+  word-break: break-word;
+}
+
+.gp-metric-success {
+  color: #34D399;
+}
+
+.gp-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ============================================================
+   CARDS DE UNIDADES E ACOMODAÇÕES (Item 4.1.4 e 4.1.7 da OS)
+   ============================================================ */
+.gp-units-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gp-unit-card {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 8px;
+  padding: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.gp-unit-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gp-unit-placeholder {
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.gp-unit-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gp-unit-name {
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: #F8FAFC;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+/* ============================================================
+   FOTOGRAFIAS RESPONSIVAS (Item 4.1.6 da OS 84629)
+   ============================================================ */
+.gp-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gp-photo-card {
+  position: relative;
+  aspect-ratio: 4/3;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  background: #0B1220;
+  box-sizing: border-box;
+}
+
+.gp-photo-card.is-cover {
+  border-color: #38BDF8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+}
+
+.gp-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gp-photo-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  background: rgba(14, 165, 233, 0.95);
+  color: #080C15;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.gp-photo-num {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #94A3B8;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* ============================================================
+   CARDS DE OPERADORES — TEMA ESCURO (Item 4.1.2 da OS 84629)
+   ============================================================ */
+.gp-staff-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 8px;
+  color: #F8FAFC;
+  box-sizing: border-box;
+}
+
+.gp-staff-card strong {
+  color: #F8FAFC;
+}
+
+.gp-staff-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+#staff-invite-box {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border: 1px solid rgba(56, 189, 248, 0.3) !important;
+  border-radius: 10px;
+  color: #F8FAFC;
+}
+
+/* ============================================================
+   LEITOR DE VOUCHER E QR CODE — OVERFLOW SEGURO (Item 4.1.5)
+   ============================================================ */
+.gp-qr-slot {
+  padding: 1.5rem;
+  border-style: dashed;
+  border-color: var(--cyan-primary, #38BDF8);
+  background: rgba(14, 165, 233, 0.06);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.gp-qr-slot h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.gp-camera-box {
+  background: #0B132B;
+  border: 1px solid rgba(14, 165, 233, 0.3);
+  border-radius: var(--radius-md, 10px);
+  overflow: hidden;
+  text-align: center;
+  max-width: 100%;
+}
+
+.gp-camera-placeholder {
+  padding: 2rem 1.5rem;
+}
+
+.gp-camera-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+/* Viewfinder com contain e overflow estrito para anular rolagem fantasma do box-shadow */
+.gp-camera-viewfinder {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  aspect-ratio: 4/3;
+  background: #000;
+  overflow: hidden !important;
+  contain: paint !important;
+  border-radius: 8px;
+}
+
+.gp-camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gp-scanner-overlay {
+  position: absolute;
+  top: 15%;
+  left: 15%;
+  right: 15%;
+  bottom: 15%;
+  border: 2px solid var(--cyan-primary, #0EA5E9);
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.gp-scanner-laser {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #EF4444;
+  box-shadow: 0 0 8px #EF4444;
+  animation: scanLaser 1.8s infinite ease-in-out;
+}
+
+@keyframes scanLaser {
+  0% { top: 0%; opacity: 0.8; }
+  50% { top: 100%; opacity: 1; }
+  100% { top: 0%; opacity: 0.8; }
+}
+
+/* ============================================================
+   ESTRUTURA DOS MÓDULOS INFORMATIVOS (FASE 3 READY)
+   ============================================================ */
+.gp-structural-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px dashed rgba(56, 189, 248, 0.3);
+  border-radius: 10px;
+  padding: 1.75rem;
+  margin-top: 1.25rem;
+}
+
+.gp-structural-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38BDF8;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.gp-structural-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.gp-structural-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 0.85rem;
+}
+
+.gp-structural-item h4 {
+  margin: 0 0 0.25rem 0;
+  font-size: 0.9rem;
+  color: #F8FAFC;
+  font-weight: 700;
+}
+
+.gp-structural-item p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #94A3B8;
+  line-height: 1.35;
+}
+
+/* ============================================================
+   CAIXAS DE TEXTO, ALERTAS E PARECERES (OS 84630)
+   Respiro interno consistente e proporcional em todas as 7 áreas
+   ============================================================ */
+.gp-info-box {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 1.15rem 1.25rem;
+  box-sizing: border-box;
+}
+
+.gp-curation-item {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 1.15rem 1.25rem;
+  box-sizing: border-box;
+  line-height: 1.45;
+}
+
+.gp-curation-alert {
+  padding: 1.15rem 1.25rem;
+  border-radius: 10px;
+  box-sizing: border-box;
+  line-height: 1.45;
+}
+
+.gp-room-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1.5px solid rgba(56, 189, 248, 0.25);
+  border-radius: 10px;
+  padding: 1.35rem 1.45rem;
+  box-sizing: border-box;
+}
+
+/* ============================================================
+   RESPONSIVIDADE E BREAKPOINTS (1280px, 768px, 390px, 360px)
+   ============================================================ */
+@media (max-width: 768px) {
+  .gp-est-area-main {
+    padding: 1rem 0.75rem 2.5rem;
+  }
+
+  .gp-est-area-main .gp-card {
+    padding: 1.25rem 1rem;
+  }
+
+  .gp-est-area-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.95rem;
+  }
+
+  .gp-est-area-hero-info {
+    flex: 0 0 auto !important; /* CRÍTICO: anula o flex-basis: 300px no eixo vertical (OS 84630) */
+    width: 100%;
+  }
+
+  .gp-est-area-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.6rem;
+  }
+
+  .gp-est-area-actions .gp-btn {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+    white-space: normal;
+    font-size: 0.82rem;
+    padding: 0.65rem 0.5rem;
+    line-height: 1.25;
+  }
+
+  .gp-est-nav-tabs {
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .gp-form-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .gp-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+  }
+
+  .gp-metric-card {
+    padding: 0.95rem;
+  }
+
+  .gp-metric-value {
+    font-size: 1.15rem;
+  }
+
+  .gp-info-box {
+    padding: 1rem;
+  }
+
+  .gp-room-card {
+    padding: 1.15rem 1rem;
+  }
+
+  .gp-structural-card {
+    padding: 1.25rem 1.1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .gp-est-area-hero-info {
+    flex: 0 0 auto !important;
+    width: 100%;
+  }
+
+  .gp-est-area-hero {
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+
+  .gp-est-area-actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .gp-est-area-actions .gp-btn-full-mobile {
+    grid-column: 1 / -1;
+  }
+
+  .gp-est-nav-tabs {
+    gap: 0.35rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .gp-est-tab-btn {
+    padding: 0.55rem 0.8rem;
+    font-size: 0.8rem;
+  }
+
+  .gp-units-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gp-curation-alert {
+    padding: 1rem;
+  }
+
+  .gp-curation-item {
+    padding: 0.95rem 1rem;
+  }
+
+  #staff-invite-box {
+    padding: 1.1rem 1rem !important;
+  }
+}
+
+@media (max-width: 390px) {
+  .gp-est-area-hero h1 {
+    font-size: 1.35rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .gp-est-area-actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+
+  .gp-est-area-actions .gp-btn {
+    font-size: 0.78rem;
+    padding: 0.6rem 0.4rem;
+  }
+
+  .gp-est-area-actions .gp-btn-full-mobile {
+    grid-column: 1 / -1;
+  }
+
+  .gp-metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .gp-photos-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 0.5rem;
+  }
+
+  .gp-camera-placeholder {
+    padding: 1.5rem 1rem;
+  }
+
+  .gp-est-area-main .gp-card {
+    padding: 1rem 0.85rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .gp-est-area-main {
+    padding: 0.65rem 0.5rem 2rem;
+  }
+
+  .gp-est-area-hero h1 {
+    font-size: 1.25rem;
+  }
+
+  .gp-est-tab-btn {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.75rem;
+  }
+
+  .gp-tab-icon {
+    font-size: 0.9rem;
+  }
+
+  .gp-est-area-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .gp-est-area-actions .gp-btn {
+    padding: 0.6rem 0.5rem;
+  }
+}
+
+/* ============================================================
+   OS 84637 (FASE 3A.2) — ESTILOS OPERACIONAIS DE RESERVAS E UNIDADES
+   ============================================================ */
+@keyframes gpSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.gp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.gp-status-pill[hidden],
+#est-access-role-badge[hidden],
+#est-access-role-badge:empty {
+  display: none !important;
+}
+
+.gp-status--approved {
+  color: #6EE7B7;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.gp-status--submitted,
+.gp-status--pending {
+  color: #93C5FD;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.gp-status--review {
+  color: #FCD34D;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.gp-status--corrections {
+  color: #FDBA74;
+  background: rgba(249, 115, 22, 0.14);
+  border: 1px solid rgba(249, 115, 22, 0.35);
+}
+
+.gp-status--rejected,
+.gp-status--suspended {
+  color: #FCA5A5;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.gp-status--archived {
+  color: #94A3B8;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+/* Status Operacionais de Disponibilidade Temporal e Ocupação */
+.gp-status--occupied-now {
+  color: #F59E0B;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.gp-status--reserved-future {
+  color: #38BDF8;
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+
+.gp-status--conflict {
+  color: #EF4444;
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  animation: pulseConflict 2s infinite ease-in-out;
+}
+
+@keyframes pulseConflict {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}
+
+/* Card Individual de Reserva */
+.gp-reserva-card {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 10px;
+  padding: 1.15rem 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.gp-reserva-card:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(15, 23, 42, 0.88);
+}
+
+.gp-reserva-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.gp-reserva-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 0.82rem;
+  color: #CBD5E1;
+}
+
+.gp-reserva-canonical-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: monospace;
+  font-size: 0.72rem;
+  color: #94A3B8;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ============================================================
+   OS 84638 (FASE 3B) — MODAIS OPERACIONAIS E CARD INTERATIVO
+   ============================================================ */
+.gp-unit-card.is-clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  user-select: none;
+}
+
+.gp-unit-card.is-clickable:hover {
+  transform: translateY(-2px);
+  border-color: #38BDF8;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.2);
+}
+
+.gp-unit-card.is-clickable:focus-visible {
+  outline: 2px solid #38BDF8;
+  outline-offset: 2px;
+}
+
+/* Modais Operacionais Dark Luxury */
+.gp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.gp-modal[hidden] {
+  display: none !important;
+}
+
+.gp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 7, 18, 0.85);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+}
+
+.gp-modal-content {
+  background: #0F172A;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-sizing: border-box;
+  animation: modalScaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalScaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Toasts de Notificação Flutuante */
+.gp-toast {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #F8FAFC;
+  padding: 0.85rem 1.25rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  animation: toastSlideUp 0.3s ease-out;
+  pointer-events: auto;
+  max-width: 360px;
+}
+
+.gp-toast--success {
+  border-color: #10B981;
+  background: rgba(6, 78, 59, 0.95);
+}
+
+.gp-toast--danger {
+  border-color: #EF4444;
+  background: rgba(127, 29, 29, 0.95);
+}
+
+@keyframes toastSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   SUBABAS OPERACIONAIS — BLOQUEIOS E TROCAS (OS 84639 — FASE 3C)
+   ============================================================ */
+.gp-subnav-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gp-subtab-btn {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #94A3B8;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.gp-subtab-btn:hover {
+  background: rgba(30, 41, 59, 0.85);
+  color: #F8FAFC;
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.gp-subtab-btn.active {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38BDF8;
+  border-color: #38BDF8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.15);
+}
+
+.gp-subpanel {
+  display: none;
+}
+
+.gp-subpanel.active {
+  display: block;
+}
+
+/* Cards de Bloqueio e Manutenção */
+.gp-block-card {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 10px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.gp-block-card:hover {
+  border-color: rgba(245, 158, 11, 0.5);
+  transform: translateY(-1px);
+}
+
+.gp-block-card.is-released {
+  border-color: rgba(255, 255, 255, 0.08);
+  opacity: 0.8;
+}
+
+.gp-block-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.gp-block-card-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+/* Cards de Solicitação de Troca de Acomodação */
+.gp-exchange-card {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 10px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.gp-exchange-card:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  transform: translateY(-1px);
+}
+
+.gp-exchange-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.gp-exchange-route {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #F8FAFC;
+  flex-wrap: wrap;
+}
+
+.gp-exchange-route-arrow {
+  color: #38BDF8;
+  font-size: 1.1rem;
+}
+
+.gp-exchange-card-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.gp-exchange-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.75rem;
+}
+
+/* Linha do tempo e histórico do ciclo de troca (OS 84639) */
+.gp-exchange-history-timeline {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(56, 189, 248, 0.15);
+  border-radius: 6px;
+  padding: 0.75rem 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.gp-exchange-history-step {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+/* ============================================================
+   OS 84641 (FASE 3E) — ESTILOS DOS RELATÓRIOS OPERACIONAIS
+   ============================================================ */
+
+/* Tabela de Relatório por Período & Rooming List */
+.gp-report-table th,
+.gp-report-table td {
+  padding: 0.85rem 1rem;
+  vertical-align: middle;
+}
+
+.gp-report-table tbody tr {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background 0.15s ease;
+}
+
+.gp-report-table tbody tr:hover {
+  background: rgba(56, 189, 248, 0.05);
+}
+
+.gp-report-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+/* Card de Ocupação por Unidade Física */
+.gp-occupancy-card {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 10px;
+  padding: 1.15rem 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.gp-occupancy-card:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  transform: translateY(-1px);
+}
+
+.gp-occupancy-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.gp-occupancy-periods-box {
+  background: rgba(4, 9, 21, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-size: 0.82rem;
+}
+
+/* Timeline de Histórico Operacional Unificado */
+.gp-history-item {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 4px solid #38BDF8;
+  border-radius: 8px;
+  padding: 0.9rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  transition: all 0.2s ease;
+}
+
+.gp-history-item:hover {
+  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.gp-history-item--checkin {
+  border-left-color: #10B981;
+}
+
+.gp-history-item--checkout {
+  border-left-color: #A855F7;
+}
+
+.gp-history-item--block {
+  border-left-color: #F59E0B;
+}
+
+.gp-history-item--exchange {
+  border-left-color: #38BDF8;
+}
+
+.gp-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.gp-history-timestamp {
+  font-size: 0.78rem;
+  color: #94A3B8;
+  font-family: monospace;
+}
+
+.gp-history-actor {
+  font-size: 0.78rem;
+  color: #94A3B8;
+}
+
+/* Responsividade adicional para telas de relatórios */
+@media (max-width: 768px) {
+  .gp-report-table th,
+  .gp-report-table td {
+    padding: 0.65rem 0.75rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* ============================================================
+   OS 84729 - MAPA OPERACIONAL EM CARDS POR UNIDADE FISICA
+   Desktop: 3 cards por linha | Mobile: 2 cards por linha
+   ============================================================ */
+.gp-map-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.gp-map-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
+.gp-map-unit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gp-map-unit-card {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.gp-map-unit-card:hover,
+.gp-map-unit-card:focus-visible {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.gp-map-unit-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #0B1220;
+  overflow: hidden;
+}
+
+.gp-map-unit-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gp-map-unit-cover--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: #64748B;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.gp-map-unit-body {
+  padding: 0.9rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.gp-map-unit-room {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #38BDF8;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-unit-name {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-unit-meta {
+  margin: 0.35rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.83rem;
+}
+
+.gp-map-unit-meta > div {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.gp-map-unit-meta dt {
+  color: #94A3B8;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.gp-map-unit-meta dd {
+  margin: 0;
+  color: #E2E8F0;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-unit-grid-empty {
+  grid-column: 1 / -1;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: #94A3B8;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 767px) {
+  .gp-map-unit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .gp-map-unit-cover {
+    aspect-ratio: 4 / 3;
+  }
+
+  .gp-map-unit-body {
+    padding: 0.7rem 0.75rem 0.8rem;
+  }
+
+  .gp-map-unit-name {
+    font-size: 0.92rem;
+  }
+
+  .gp-map-unit-meta {
+    font-size: 0.76rem;
+  }
+}
+
+/* ============================================================
+   OS 84729 Etapa 2 - EXPANSAO DOS CARDS COM DADOS OPERACIONAIS
+   ============================================================ */
+.gp-map-unit-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.gp-map-unit-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.gp-map-unit-status {
+  flex: 0 0 auto;
+  max-width: 55%;
+  white-space: normal;
+  text-align: right;
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.gp-map-unit-summary,
+.gp-map-unit-beds {
+  margin: 0;
+  color: #CBD5E1;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-unit-beds {
+  margin-top: 0.1rem;
+}
+
+.gp-map-unit-details {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.85rem 1.25rem;
+}
+
+.gp-map-unit-details[hidden] {
+  display: none;
+}
+
+.gp-map-unit-period-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #94A3B8;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.gp-map-unit-details .gp-map-unit-meta {
+  margin: 0;
+}
+
+.gp-map-unit-details .gp-map-unit-meta dt {
+  flex: 0 0 8.75rem;
+}
+
+.gp-map-unit-details .gp-map-unit-meta dd {
+  text-align: left;
+}
+
+.gp-map-unit-occupants {
+  min-width: 0;
+}
+
+.gp-map-unit-occupants h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+
+.gp-map-unit-occupants-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: #E2E8F0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.gp-map-unit-occupants-empty {
+  margin: 0;
+  color: #94A3B8;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.gp-map-unit-toggle {
+  align-self: flex-start;
+  margin-top: 0.55rem;
+}
+
+.gp-map-unit-card.is-expanded {
+  grid-column: 1 / -1;
+}
+
+.gp-map-unit-card.is-expanded .gp-map-unit-cover {
+  aspect-ratio: 21 / 6;
+  max-height: 210px;
+}
+
+.gp-map-unit-card.is-expanded .gp-map-unit-cover img {
+  object-position: center;
+}
+
+@media (max-width: 767px) {
+  .gp-map-unit-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+  }
+
+  .gp-map-unit-details .gp-map-unit-meta {
+    font-size: 0.78rem;
+  }
+
+  .gp-map-unit-details .gp-map-unit-meta dt {
+    flex: 0 0 7.5rem;
+  }
+
+  .gp-map-unit-status {
+    max-width: 52%;
+    font-size: 0.6rem;
+    padding: 3px 7px;
+  }
+
+  .gp-map-unit-card.is-expanded .gp-map-unit-cover {
+    aspect-ratio: 16 / 9;
+    max-height: 190px;
+  }
+
+  .gp-map-unit-occupants-list,
+  .gp-map-unit-occupants-empty {
+    font-size: 0.82rem;
+  }
+}
+
+/* ============================================================
+   OS 84729 Etapa 3 - MODALIDADE PRIVATIVA/COLETIVA E GENERO
+   ============================================================ */
+.gp-map-unit-modality {
+  margin: 0.25rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: #E2E8F0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-unit-modality > span:first-child {
+  color: #94A3B8;
+  font-weight: 600;
+}
+
+.gp-map-unit-modality-sep {
+  color: #64748B;
+}
+
+.gp-map-unit-period-guests {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.gp-map-unit-period-guests h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+
+.gp-map-unit-readonly {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 0.2rem;
+  color: #64748B;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 767px) {
+  .gp-map-unit-modality {
+    font-size: 0.74rem;
+  }
+
+  .gp-map-unit-readonly {
+    font-size: 0.68rem;
+  }
+}
+
+/* ============================================================
+   OS 84729 Etapa 4 - OBSERVACAO E BLOQUEIO INDIVIDUAL NO CARD
+   ============================================================ */
+.gp-map-unit-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.gp-map-unit-section-head h4 {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+
+.gp-map-unit-notes,
+.gp-map-unit-block {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0.85rem 0.9rem;
+  border-radius: 10px;
+}
+
+.gp-map-unit-notes {
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: rgba(2, 6, 23, 0.42);
+}
+
+.gp-map-unit-block {
+  border: 1px solid rgba(245, 158, 11, 0.24);
+  background: rgba(69, 26, 3, 0.12);
+}
+
+.gp-map-unit-notes-count {
+  flex: 0 0 auto;
+  color: #64748B;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-map-unit-notes-count.is-over {
+  color: #F87171;
+  font-weight: 700;
+}
+
+.gp-map-unit-notes-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: #94A3B8;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.gp-map-unit-notes-input {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+  background: #0B1220;
+  color: #E2E8F0;
+  font-family: inherit;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.gp-map-unit-notes-input:focus {
+  outline: none;
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+.gp-map-unit-notes-main-actions,
+.gp-map-unit-notes-actions,
+.gp-map-unit-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.gp-map-unit-notes-main-actions[hidden],
+.gp-map-unit-notes-confirm[hidden],
+.gp-map-unit-block-confirm[hidden],
+.gp-map-unit-notes-delete[hidden],
+.gp-map-unit-block-open[hidden] {
+  display: none;
+}
+
+.gp-map-unit-notes-confirm {
+  margin-top: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 8px;
+  background: rgba(127, 29, 29, 0.18);
+}
+
+.gp-map-unit-notes-confirm p {
+  margin: 0;
+  color: #FECACA;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.gp-map-unit-notes-delete-confirm {
+  background: #B91C1C;
+  border-color: #B91C1C;
+  color: #fff;
+}
+
+.gp-map-unit-feedback {
+  margin: 0.55rem 0 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-unit-feedback.is-success {
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.12);
+  color: #6EE7B7;
+}
+
+.gp-map-unit-feedback.is-error {
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.12);
+  color: #FECACA;
+}
+
+.gp-map-unit-block-scope {
+  flex: 0 0 auto;
+  color: #F59E0B;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gp-map-unit-block-hint {
+  margin: 0 0 0.55rem;
+  color: #94A3B8;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.gp-map-unit-block-result {
+  margin: 0 0 0.55rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 7px;
+  background: rgba(245, 158, 11, 0.1);
+  color: #FCD34D;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-unit-block-result[hidden] {
+  display: none;
+}
+
+.gp-map-unit-block-confirm {
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 8px;
+  background: rgba(120, 53, 15, 0.16);
+}
+
+.gp-map-unit-block-confirm-title {
+  margin: 0 0 0.6rem;
+  color: #FDE68A;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.gp-map-unit-block-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.gp-map-unit-block-reason-field {
+  grid-column: 1 / -1;
+}
+
+.gp-map-unit-block-fields .gp-label {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: #94A3B8;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.gp-map-unit-block-fields .gp-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 7px;
+  background: #0B1220;
+  color: #E2E8F0;
+  font-family: inherit;
+  font-size: 0.82rem;
+}
+
+.gp-map-unit-block-fields .gp-input:focus {
+  outline: none;
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+}
+
+.gp-map-unit-block-confirm-btn {
+  background: #D97706;
+  border-color: #D97706;
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  .gp-map-unit-notes,
+  .gp-map-unit-block {
+    padding: 0.7rem 0.65rem;
+  }
+
+  .gp-map-unit-block-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gp-map-unit-block-reason-field {
+    grid-column: auto;
+  }
+
+  .gp-map-unit-notes-main-actions .gp-btn,
+  .gp-map-unit-notes-actions .gp-btn,
+  .gp-map-unit-block-actions .gp-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* ============================================================
+   OS 84730 - MODAL CENTRALIZADO COMPACTO DO MAPA DE QUARTOS
+   ============================================================ */
+body.gp-map-modal-open {
+  overflow: hidden;
+}
+
+.gp-map-modal[hidden] {
+  display: none !important;
+}
+
+.gp-map-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  box-sizing: border-box;
+}
+
+.gp-map-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.gp-map-modal__dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  background: #0F172A;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.gp-map-modal__content,
+.gp-map-modal__shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow: hidden;
+}
+
+.gp-map-modal__header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem 0.8rem 1.15rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.96);
+}
+
+.gp-map-modal__title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.65rem;
+  min-width: 0;
+}
+
+.gp-map-modal__title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #F8FAFC;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-modal__close {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 41, 59, 0.75);
+  color: #CBD5E1;
+  font-size: 1.05rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.gp-map-modal__close:hover,
+.gp-map-modal__close:focus-visible {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #FFFFFF;
+  outline: none;
+}
+
+.gp-map-modal__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 0.9rem 1.15rem 1.1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.gp-map-modal__summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 9px;
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 0.82rem;
+  color: #E2E8F0;
+  line-height: 1.35;
+}
+
+.gp-map-modal__summary-item {
+  white-space: nowrap;
+}
+
+.gp-map-modal__summary-sep {
+  color: #475569;
+  user-select: none;
+}
+
+.gp-map-modal__period {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #94A3B8;
+  line-height: 1.35;
+}
+
+.gp-map-modal__period strong {
+  color: #CBD5E1;
+  font-weight: 600;
+}
+
+.gp-map-modal__specs {
+  display: grid;
+  grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
+  gap: 0.45rem 0.9rem;
+  margin: 0;
+  padding-top: 0.1rem;
+}
+
+.gp-map-modal__specs > div {
+  min-width: 0;
+}
+
+.gp-map-modal__specs dt {
+  margin: 0 0 0.15rem 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #94A3B8;
+}
+
+.gp-map-modal__specs dd {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #F8FAFC;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.gp-map-modal__section {
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.gp-map-modal__section h4 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #E2E8F0;
+  letter-spacing: 0.01em;
+}
+
+.gp-map-modal .gp-map-unit-occupants,
+.gp-map-modal .gp-map-unit-notes,
+.gp-map-modal .gp-map-unit-block {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.gp-map-modal .gp-map-unit-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.gp-map-modal .gp-map-unit-notes-count {
+  font-size: 0.74rem;
+  color: #94A3B8;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-map-modal .gp-map-unit-notes-count.is-over {
+  color: #F87171;
+  font-weight: 700;
+}
+
+.gp-map-modal .gp-map-unit-notes-input {
+  width: 100%;
+  min-height: 62px;
+  max-height: 132px;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.gp-map-modal .gp-map-unit-notes-main-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.gp-map-modal .gp-map-unit-notes-over-warn {
+  margin: 0.35rem 0 0 0;
+  font-size: 0.77rem;
+  color: #FBBF24;
+  line-height: 1.35;
+}
+
+.gp-map-modal .gp-map-unit-block-hint {
+  margin: 0 0 0.45rem 0;
+  font-size: 0.78rem;
+  color: #94A3B8;
+  line-height: 1.35;
+}
+
+.gp-map-modal .gp-map-unit-block-confirm {
+  margin-top: 0.45rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 9px;
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.gp-map-modal .gp-map-unit-block-confirm-title {
+  margin: 0 0 0.55rem 0;
+  font-size: 0.82rem;
+  color: #F8FAFC;
+}
+
+.gp-map-modal .gp-map-unit-block-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.65rem;
+  max-width: 420px;
+}
+
+.gp-map-modal .gp-map-unit-block-fields .gp-field {
+  margin: 0;
+  min-width: 0;
+}
+
+.gp-map-modal .gp-map-unit-block-fields .gp-label {
+  font-size: 0.74rem;
+  margin-bottom: 0.2rem;
+}
+
+.gp-map-modal .gp-map-unit-block-fields .gp-input {
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.81rem;
+  box-sizing: border-box;
+}
+
+.gp-map-modal .gp-map-unit-block-reason-field {
+  grid-column: 1 / -1;
+}
+
+.gp-map-modal .gp-map-unit-block-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.gp-map-modal .gp-map-unit-block-open {
+  align-self: flex-start;
+}
+
+.gp-map-modal .gp-map-unit-feedback {
+  margin: 0.45rem 0 0 0;
+  font-size: 0.79rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .gp-map-modal {
+    padding: 0.75rem;
+  }
+
+  .gp-map-modal__dialog {
+    max-width: 100%;
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    border-radius: 12px;
+  }
+
+  .gp-map-modal__content,
+  .gp-map-modal__shell {
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  .gp-map-modal__header {
+    padding: 0.85rem 0.9rem 0.7rem 0.9rem;
+  }
+
+  .gp-map-modal__body {
+    padding: 0.75rem 0.9rem 0.95rem 0.9rem;
+    gap: 0.75rem;
+  }
+
+  .gp-map-modal__specs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .gp-map-modal .gp-map-unit-block-fields {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 100%;
+  }
+}
+
+/* ============================================================
+   CONTROLE DE HOSPEDES - 3 CARDS LADO A LADO NO DESKTOP E MOBILE
+   ============================================================ */
+#est-reservas-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  #est-reservas-summary-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  #est-reservas-summary-cards .gp-metric-card {
+    padding: 0.7rem 0.45rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.25rem;
+  }
+
+  #est-reservas-summary-cards .gp-metric-label {
+    font-size: 0.68rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  #est-reservas-summary-cards .gp-metric-value {
+    font-size: 1.3rem;
+    line-height: 1.15;
+  }
+}
+
+/* ============================================================
+   OS 84731 - FOTO PRINCIPAL NO HERO (COM BLUR) E BOTOES LADO A LADO
+   ============================================================ */
+#est-area-hero.gp-est-area-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+#est-area-hero .gp-est-area-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+#est-area-hero .gp-est-area-hero-info {
+  flex: none;
+  min-width: 0;
+}
+
+#est-area-hero .gp-est-area-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  width: auto;
+}
+
+#est-area-hero .gp-est-area-actions .gp-btn {
+  width: auto;
+  flex: 0 0 auto;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.gp-est-hero-photo-wrap[hidden] {
+  display: none !important;
+}
+
+.gp-est-hero-photo-wrap {
+  position: relative;
+  width: 264px;
+  aspect-ratio: 16 / 10;
+  flex: 0 0 auto;
+  isolation: isolate;
+}
+
+.gp-est-hero-photo-glow {
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) saturate(1.15);
+  opacity: 0.48;
+  transform: scale(1.03);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.gp-est-hero-photo-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(15, 23, 42, 0.82);
+  box-shadow: 0 14px 34px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.gp-est-hero-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gp-est-hero-photo-blur-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 14px;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(2, 6, 23, 0.36) 100%);
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 54%, #000 100%);
+  mask-image: radial-gradient(ellipse at center, transparent 54%, #000 100%);
+}
+
+@media (max-width: 768px) {
+  #est-area-hero.gp-est-area-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  #est-area-hero .gp-est-hero-photo-wrap {
+    order: -1;
+    width: calc(100% + 1.5rem);
+    margin: -1rem -0.75rem 0 -0.75rem;
+    aspect-ratio: 16 / 9;
+    max-height: 225px;
+  }
+
+  #est-area-hero .gp-est-hero-photo-glow {
+    display: none;
+  }
+
+  #est-area-hero .gp-est-hero-photo-frame {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  #est-area-hero .gp-est-hero-photo-img {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0, 0, 0, 0.58) 74%, rgba(0, 0, 0, 0.16) 90%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0, 0, 0, 0.58) 74%, rgba(0, 0, 0, 0.16) 90%, transparent 100%);
+  }
+
+  #est-area-hero .gp-est-hero-photo-blur-edge {
+    top: 52%;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 0;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    background: transparent;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.65) 45%, rgba(0, 0, 0, 0.25) 78%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.65) 45%, rgba(0, 0, 0, 0.25) 78%, transparent 100%);
+  }
+
+  #est-area-hero .gp-est-area-hero-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  #est-area-hero .gp-est-area-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+    width: 100%;
+  }
+
+  #est-area-hero .gp-est-area-actions .gp-btn {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: center;
+    padding: 0.62rem 0.75rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  #est-area-hero .gp-est-hero-photo-wrap {
+    width: calc(100% + 1rem);
+    margin: -0.65rem -0.5rem 0 -0.5rem;
+  }
+}
+
+/* ============================================================
+   SELECT CUSTOMIZADO MODERNO NOS FILTROS (DESKTOP + MOBILE)
+   ============================================================ */
+body.gp-cselect-mobile-open {
+  overflow: hidden;
+}
+
+.gp-cselect {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.gp-cselect-native {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+.gp-cselect__trigger {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.52rem 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  color: #F8FAFC;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 9px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.gp-cselect__trigger:hover,
+.gp-cselect__trigger:focus-visible,
+.gp-cselect.is-open .gp-cselect__trigger {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+  outline: none;
+}
+
+.gp-cselect__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gp-cselect__chevron {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  color: #94A3B8;
+  transition: transform 0.2s ease, color 0.16s ease;
+}
+
+.gp-cselect.is-open .gp-cselect__chevron {
+  transform: rotate(180deg);
+  color: #38BDF8;
+}
+
+.gp-cselect__backdrop {
+  display: none;
+}
+
+.gp-cselect__menu[hidden] {
+  display: none !important;
+}
+
+.gp-cselect__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 100%;
+  z-index: 60;
+  background: #0F172A;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 11px;
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.gp-cselect__menu-head {
+  display: none;
+}
+
+.gp-cselect__list {
+  max-height: 250px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gp-cselect__option {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #E2E8F0;
+  padding: 0.52rem 0.65rem;
+  font-size: 0.83rem;
+  line-height: 1.35;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.gp-cselect__option:hover,
+.gp-cselect__option:focus-visible {
+  background: rgba(56, 189, 248, 0.12);
+  color: #FFFFFF;
+  outline: none;
+}
+
+.gp-cselect__option.is-selected {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38BDF8;
+  font-weight: 600;
+}
+
+.gp-cselect__option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.gp-cselect__option-check {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  color: #38BDF8;
+}
+
+@media (max-width: 640px) {
+  .gp-cselect__backdrop[hidden] {
+    display: none !important;
+  }
+
+  .gp-cselect__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1390;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+
+  .gp-cselect__menu {
+    position: fixed;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    max-height: 62vh;
+    max-height: 62dvh;
+    z-index: 1400;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .gp-cselect__menu-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem 0.7rem 1rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+
+  .gp-cselect__menu-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #F8FAFC;
+  }
+
+  .gp-cselect__menu-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(30, 41, 59, 0.75);
+    color: #CBD5E1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+
+  .gp-cselect__list {
+    flex: 1 1 auto;
+    max-height: none;
+    padding: 0.45rem;
+    gap: 4px;
+  }
+
+  .gp-cselect__option {
+    min-height: 44px;
+    padding: 0.65rem 0.8rem;
+    font-size: 0.88rem;
+    border-radius: 10px;
+  }
+}
+
+/* Select dentro do modal no desktop abre para cima para nao ser cortado */
+@media (min-width: 641px) {
+  .gp-map-modal .gp-cselect__menu {
+    top: auto;
+    bottom: calc(100% + 6px);
+    z-index: 1250;
+  }
+}
+
+/* ============================================================
+   SELETOR DE DATA MODERNO RESPONSIVO (DESKTOP + MOBILE)
+   ============================================================ */
+.gp-cdate {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.gp-cdate__trigger {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.52rem 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  color: #F8FAFC;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 9px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.gp-cdate__trigger:hover,
+.gp-cdate__trigger:focus-visible,
+.gp-cdate.is-open .gp-cdate__trigger {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+  outline: none;
+}
+
+.gp-cdate__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-cdate__value.is-placeholder {
+  color: #64748B;
+}
+
+.gp-cdate__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  color: #94A3B8;
+}
+
+.gp-cdate.is-open .gp-cdate__icon {
+  color: #38BDF8;
+}
+
+.gp-cdate__backdrop {
+  display: none;
+}
+
+.gp-cdate__menu[hidden] {
+  display: none !important;
+}
+
+.gp-cdate__menu {
+  position: fixed;
+  width: 286px;
+  max-width: calc(100vw - 24px);
+  z-index: 1400;
+  background: #0F172A;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 12px;
+  box-shadow: 0 20px 48px rgba(2, 6, 23, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  padding: 0.75rem;
+  box-sizing: border-box;
+}
+
+.gp-cdate__menu-head {
+  display: none;
+}
+
+.gp-cdate__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.gp-cdate__month-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
+.gp-cdate__nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(30, 41, 59, 0.75);
+  color: #E2E8F0;
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.gp-cdate__nav-btn:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #38BDF8;
+}
+
+.gp-cdate__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748B;
+  margin-bottom: 0.3rem;
+}
+
+.gp-cdate__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.gp-cdate__day {
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #E2E8F0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.gp-cdate__day.is-empty {
+  pointer-events: none;
+}
+
+.gp-cdate__day:hover {
+  background: rgba(56, 189, 248, 0.16);
+  color: #FFFFFF;
+}
+
+.gp-cdate__day.is-today {
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38BDF8;
+}
+
+.gp-cdate__day.is-selected {
+  background: #0284C7;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.gp-cdate__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.gp-cdate__foot-btn {
+  border: 0;
+  background: rgba(56, 189, 248, 0.14);
+  color: #38BDF8;
+  border-radius: 7px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gp-cdate__foot-clear {
+  background: transparent;
+  color: #94A3B8;
+}
+
+@media (max-width: 640px) {
+  .gp-cdate__backdrop[hidden] {
+    display: none !important;
+  }
+
+  .gp-cdate__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1390;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+
+  .gp-cdate__menu {
+    position: fixed;
+    top: auto !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 12px !important;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    z-index: 1400;
+    border-radius: 16px;
+    padding: 0.85rem 0.95rem 1rem 0.95rem;
+  }
+
+  .gp-cdate__menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+
+  .gp-cdate__menu-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #F8FAFC;
+  }
+
+  .gp-cdate__menu-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(30, 41, 59, 0.75);
+    color: #CBD5E1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+
+  .gp-cdate__day {
+    height: 40px;
+    font-size: 0.86rem;
+  }
+}
+
+/* ============================================================
+   SELECT COM EFEITO SANFONA NO MOBILE (INLINE, SEM OUTRA TELA)
+   ============================================================ */
+@keyframes gpAccordionOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gp-cselect.is-open .gp-cselect__menu {
+  animation: gpAccordionOpen 0.18s ease-out;
+}
+
+@media (max-width: 640px) {
+  .gp-cselect__backdrop {
+    display: none !important;
+  }
+
+  .gp-cselect__menu-head {
+    display: none !important;
+  }
+
+  .gp-cselect__menu {
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 6px;
+    max-height: 240px;
+    border-radius: 10px;
+    z-index: 10;
+    display: block;
+    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.45);
+  }
+
+  .gp-cselect__list {
+    max-height: 232px;
+    padding: 0.35rem;
+    gap: 3px;
+  }
+
+  .gp-cselect__option {
+    min-height: 40px;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.84rem;
+    border-radius: 8px;
+  }
+}
+
+/* ============================================================
+   MAPA DE QUARTOS - REFINAMENTO EXCLUSIVO MOBILE (<= 640px)
+   ============================================================ */
+@media (max-width: 640px) {
+  #est-rooms-container .gp-map-unit-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+  }
+
+  #est-rooms-container .gp-map-unit-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 0.65rem 0.65rem 0.7rem;
+    gap: 0.24rem;
+    min-width: 0;
+  }
+
+  #est-rooms-container .gp-map-unit-top {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0.3rem;
+    margin-bottom: 0.15rem;
+  }
+
+  #est-rooms-container .gp-map-unit-heading {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #est-rooms-container .gp-map-unit-name {
+    font-size: 0.88rem;
+    line-height: 1.25;
+    word-break: normal;
+    overflow-wrap: break-word;
+    margin: 0;
+  }
+
+  #est-rooms-container .gp-map-unit-status {
+    max-width: 100%;
+    width: fit-content;
+    white-space: nowrap;
+    text-align: left;
+    font-size: 0.62rem;
+    line-height: 1.2;
+    padding: 0.16rem 0.52rem;
+    box-sizing: border-box;
+    align-self: flex-start;
+  }
+
+  #est-rooms-container .gp-map-unit-summary {
+    font-size: 0.74rem;
+    line-height: 1.3;
+    word-break: normal;
+    overflow-wrap: break-word;
+    margin: 0;
+  }
+
+  #est-rooms-container .gp-map-unit-toggle {
+    margin-top: auto;
+    padding: 0.42rem 0.6rem;
+    font-size: 0.76rem;
+    width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+}
+
+/* ============================================================
+   ABAS DE NAVEGACAO - FONTE E ESPACAMENTO COMPACTOS NO MOBILE
+   ============================================================ */
+@media (max-width: 640px) {
+  .gp-est-nav-tabs {
+    gap: 0.35rem;
+  }
+
+  .gp-est-tab-btn {
+    font-size: 0.72rem;
+    padding: 0.42rem 0.58rem;
+    gap: 0.28rem;
+    line-height: 1.2;
+  }
+
+  .gp-est-tab-btn .gp-tab-icon {
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .gp-est-tab-btn {
+    font-size: 0.68rem;
+    padding: 0.38rem 0.48rem;
+    gap: 0.22rem;
+  }
+}
+
+/* ============================================================
+   VISAO GERAL - 4 CAIXAS QUADRADAS EM GRADE 2x2 SEM QUEBRA/VAZAMENTO
+   ============================================================ */
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  max-width: 440px;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.75rem 0.45rem;
+  gap: 0.4rem;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-label {
+  font-size: clamp(0.62rem, 2.5vw, 0.75rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-value {
+  font-size: clamp(0.9rem, 3.6vw, 1.18rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 100%;
+  margin-top: 0;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] #stat-system {
+  font-size: clamp(0.55rem, 2.3vw, 0.78rem) !important;
+  margin-top: 0 !important;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  #panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] {
+    max-width: 100%;
+    gap: 0.6rem;
+  }
+
+  #panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card {
+    padding: 0.6rem 0.35rem;
+    gap: 0.35rem;
+  }
+}
+
+/* ============================================================
+   RELATORIOS - SEM MOLDURAS INTERNAS E CARDS 2 EM 2 NO MOBILE
+   ============================================================ */
+@media (max-width: 640px) {
+  #panel-relatorios {
+    padding: 0.75rem 0.5rem !important;
+  }
+
+  #panel-relatorios > section.gp-card[aria-label="Relatórios da Pousada"],
+  #panel-relatorios > section.gp-card[aria-label="Relatórios da Pousada"] > div.gp-card {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  #panel-relatorios .gp-metrics-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem !important;
+  }
+
+  #panel-relatorios .gp-metric-card {
+    padding: 0.7rem 0.55rem;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #panel-relatorios .gp-metric-label {
+    font-size: 0.68rem;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+  }
+
+  #panel-relatorios .gp-metric-value {
+    font-size: 1.2rem;
+    line-height: 1.2;
+  }
+}
+
+/* ============================================================
+   VISAO GERAL - POLITICAS AO LADO DOS 4 QUADRADOS (SO DESKTOP)
+   ============================================================ */
+@media (min-width: 900px) {
+  #panel-visao-geral.active {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  #panel-visao-geral.active > #est-curation-alert-box,
+  #panel-visao-geral.active > #panel-relatorios,
+  #panel-visao-geral.active > :not(section[aria-label="Métricas da propriedade"]):not(section[aria-label="Regras Operacionais e Tarifas"]) {
+    grid-column: 1 / -1;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] {
+    grid-column: 1;
+    max-width: none;
+    width: 100%;
+    margin-bottom: 0;
+    gap: 0.65rem;
+    align-content: stretch;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card {
+    aspect-ratio: 1 / 1;
+    padding: 0.65rem 0.4rem;
+    gap: 0.3rem;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-label {
+    font-size: 0.68rem;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-value {
+    font-size: 1.02rem;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] #stat-system {
+    font-size: 0.66rem !important;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] {
+    grid-column: 2;
+    margin-bottom: 0 !important;
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] .gp-eyebrow {
+    font-size: 0.72rem;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] h2 {
+    font-size: 1.05rem !important;
+    line-height: 1.25;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] .gp-muted {
+    font-size: 0.78rem !important;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] .gp-form-grid-2 {
+    gap: 0.65rem;
+    margin-bottom: 0.65rem !important;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] .gp-info-box {
+    padding: 0.7rem 0.85rem;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] .gp-info-box > span {
+    font-size: 0.7rem !important;
+    white-space: nowrap;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] .gp-info-box > div {
+    font-size: 0.85rem !important;
+    line-height: 1.3;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] #est-op-shared-price {
+    font-size: 1rem !important;
+    white-space: nowrap;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] #est-op-private-prices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] #est-op-private-prices > * {
+    font-size: 0.76rem !important;
+    padding: 0.3rem 0.6rem !important;
+    white-space: nowrap;
+  }
+}
+
+/* ============================================================
+   CHECK-IN / CHECK-OUT - MENU DO SELECT VISIVEL NO DESKTOP
+   ============================================================ */
+@media (min-width: 641px) {
+  #panel-checkin-checkout .gp-cselect__menu {
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 6px;
+    z-index: 10;
+  }
+}
+
+/* ============================================================
+   OS 84738 - EQUIPE AUTORIZADA POR E-MAIL E PERMISSAO
+   ============================================================ */
+.gp-staff-auth-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.gp-staff-auth-card__info {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.gp-staff-auth-card__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.gp-staff-role {
+  font-size: 0.82rem;
+  color: #CBD5E1;
+}
+
+.gp-staff-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.gp-staff-badge--pending {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38BDF8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.gp-staff-badge--linked,
+.gp-staff-badge--active {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.gp-staff-badge--paused {
+  background: rgba(148, 163, 184, 0.16);
+  color: #CBD5E1;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+/* Filtros expansíveis da aba Hóspedes & Reservas (contenção estrita no mobile e desktop) */
+.gp-res-filters-details {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.gp-res-filters-summary {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #F8FAFC;
+  cursor: pointer;
+  list-style-position: inside;
+  margin: 0;
+  padding: 0;
+  line-height: 1.4;
+}
+
+.gp-res-filters-grid {
+  margin-top: 0.85rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (min-width: 640px) {
+  .gp-res-filters-grid {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+}
+
+.gp-res-filters-grid > *,
+.gp-res-filters-grid .gp-field {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gp-res-filters-grid .gp-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Reordenação por arrastar e soltar nos cards do Mapa de Quartos */
+.gp-map-unit-card {
+  position: relative;
+}
+
+.gp-map-unit-card[draggable="true"] {
+  cursor: grab;
+}
+
+.gp-map-unit-card.is-dragging {
+  opacity: 0.48;
+  transform: scale(0.98);
+  cursor: grabbing;
+}
+
+.gp-map-unit-card.is-drag-over {
+  outline: 2px dashed #38BDF8;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
+}
+
+.gp-map-unit-drag-handle {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(8, 12, 21, 0.72);
+  color: #E2E8F0;
+  font-size: 0.9rem;
+  line-height: 1;
+  letter-spacing: -1px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.gp-map-unit-drag-handle:hover,
+.gp-map-unit-drag-handle:focus-visible {
+  outline: none;
+  border-color: #38BDF8;
+  color: #FFFFFF;
+  background: rgba(14, 165, 233, 0.32);
+}
+
+.gp-map-unit-drag-handle:active {
+  cursor: grabbing;
+}

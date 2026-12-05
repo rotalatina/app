@@ -1,0 +1,156 @@
+/* ============================================================
+   GESTÃO DE PARCEIROS — Estilos Exclusivos dos Novos Nichos (OS 84750)
+   Carregado apenas em: restaurantes, transporte-maritimo, outros-parceiros
+   (Não altera Pousadas nem Cadastro de Estabelecimento)
+   ============================================================ */
+
+body#niche-area-root .gp-field,
+body#niche-area-root .gp-form-grid-2 > *,
+body#niche-area-root .gp-card {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+body#niche-area-root select.gp-niche-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+.gp-niche-select-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.gp-niche-select-trigger {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm, 10px);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+  background: rgba(15, 23, 42, 0.78);
+  color: var(--text-primary, #F8FAFC);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.gp-niche-select-trigger:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(15, 23, 42, 0.92);
+}
+
+.gp-niche-select-trigger:focus-visible,
+.gp-niche-select-trigger[aria-expanded="true"] {
+  outline: none;
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+.gp-niche-select-trigger-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gp-niche-select-chevron {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: #94A3B8;
+  transition: transform 0.2s ease;
+}
+
+.gp-niche-select-trigger[aria-expanded="true"] .gp-niche-select-chevron {
+  transform: rotate(180deg);
+  color: #38BDF8;
+}
+
+.gp-niche-select-menu {
+  position: fixed;
+  z-index: 9999;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.35rem;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: #0B1324;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+}
+
+.gp-niche-select-menu[hidden] {
+  display: none !important;
+}
+
+.gp-niche-select-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #E2E8F0;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: left;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gp-niche-select-option:hover,
+.gp-niche-select-option:focus-visible {
+  outline: none;
+  background: rgba(56, 189, 248, 0.16);
+  color: #FFFFFF;
+}
+
+.gp-niche-select-option[aria-selected="true"] {
+  background: rgba(14, 165, 233, 0.24);
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.gp-niche-select-option[aria-selected="true"]::after {
+  content: '✓';
+  color: #38BDF8;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  body#niche-area-root .gp-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

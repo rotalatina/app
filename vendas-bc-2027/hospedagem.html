@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Escolha de Hospedagem Oficial — Bachatas do Caribe 2027</title>
+  <meta name="description" content="Selecione sua pousada em Araçatiba, Ilha Grande. Vagas coletivas e quartos privativos homologados pela curadoria oficial.">
+  <meta name="theme-color" content="#040915">
+  <link rel="icon" type="image/png" href="../img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/checkout-flow.css">
+</head>
+<body data-page="hospedagem">
+  <div id="flow-page-root">
+  <!-- Stepper & Header Compartilhado -->
+  <div id="flow-header-container"></div>
+
+  <main class="flow-main-container">
+    <div class="container">
+      <!-- Seletor de Modalidade: Coletiva vs Privativa -->
+      <section class="flow-modalities-box">
+        <div class="flow-modalities-head">
+          <span class="eyebrow">MODALIDADE DE ACOMODAÇÃO</span>
+          <h2 style="font-size:1.3rem;font-weight:800;color:#FFF;margin:0.25rem 0;">Como você prefere se hospedar?</h2>
+          <p style="color:var(--muted);font-size:0.88rem;margin:0;">Escolha entre compartilhar quarto com outros participantes ou reservar um quarto privativo.</p>
+        </div>
+
+        <div class="flow-modalities-grid">
+          <!-- Card Privativo -->
+          <div class="flow-modality-card" id="mod-card-private" tabindex="0" role="button" aria-pressed="false">
+            <img class="flow-mod-img" src="../img-videos/desktop/Quarto-privativo.jpg" alt="" decoding="async">
+            <span class="flow-mod-tag">🔑 Exclusivo</span>
+            <h3 class="flow-mod-title">Privativo</h3>
+            <p class="flow-mod-desc">Quarto exclusivo</p>
+          </div>
+
+          <!-- Card Compartilhado -->
+          <div class="flow-modality-card" id="mod-card-collective" tabindex="0" role="button" aria-pressed="false">
+            <img class="flow-mod-img" src="../img-videos/desktop/quarto%20coletivo.jpg" alt="" decoding="async">
+            <span class="flow-mod-tag">🤝 Integração</span>
+            <h3 class="flow-mod-title">Compartilhado</h3>
+            <p class="flow-mod-desc">Dividir com outros hóspedes</p>
+          </div>
+        </div>
+
+        <!-- Seleção Progressiva Condicional -->
+        <div id="modality-suboptions-stage">
+          <div class="flow-suboptions-wrap" id="wrap-collective-profiles" style="display:none;">
+            <label class="flow-label" style="font-size:0.82rem;">Selecione o perfil do quarto compartilhado:</label>
+            <div class="flow-profiles-pills">
+              <button type="button" class="flow-profile-pill is-active" data-profile="feminino">👩 Feminino</button>
+              <button type="button" class="flow-profile-pill" data-profile="masculino">👨 Masculino</button>
+              <button type="button" class="flow-profile-pill" data-profile="misto">👥 Misto</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lista de Pousadas com Estado Vazio Honesto -->
+      <section class="flow-inns-section">
+        <div class="flow-inns-header" style="margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
+          <div>
+            <span class="eyebrow">POUSADAS EM ARAÇATIBA</span>
+            <h2 style="font-size:1.5rem;font-weight:800;color:#FFF;margin:0.25rem 0;">Pousadas Oficiais Homologadas</h2>
+            <p style="color:var(--muted);font-size:0.88rem;margin:0;">Vistoriadas pela curadoria do evento com padrão de conforto e proximidade dos bailes.</p>
+          </div>
+          <div>
+            <button type="button" id="btn-skip-lodging-top" class="flow-back-btn" style="border-color:rgba(63,184,176,0.3);">
+              Pular esta etapa / Hospedagem por conta própria →
+            </button>
+          </div>
+        </div>
+
+        <div id="inns-loading-state" style="text-align:center;padding:3rem 0;">
+          <div class="flow-loader-spinner" style="margin:0 auto 1rem auto;width:40px;height:40px;border:3px solid rgba(255,255,255,0.1);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;"></div>
+          <p style="color:var(--muted);font-size:0.9rem;">Consultando pousadas homologadas em Araçatiba...</p>
+        </div>
+
+        <!-- Container dinâmico das pousadas -->
+        <div id="inns-container" class="flow-inns-grid" style="display:none;"></div>
+
+        <!-- Estado Vazio Honesto (renderizado quando 0 pousadas retornadas) -->
+        <div id="inns-empty-state" class="flow-empty-box" style="display:none;">
+          <div class="flow-empty-icon">🏖️</div>
+          <h3 class="flow-empty-title">Pousadas em Fase de Homologação Tarifária</h3>
+          <p class="flow-empty-desc">
+            As pousadas parceiras de Enseada de Araçatiba estão finalizando os laudos de vistoria e as tarifas oficiais congeladas para o Bachatas do Caribe 2027.
+            <br><br>
+            Você pode <strong>garantir seu pacote e adicionais agora</strong> sem nenhum custo adicional de hospedagem, e reservar sua pousada assim que a vitrine oficial for liberada para os inscritos.
+          </p>
+          <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+            <button type="button" id="btn-continue-no-lodging" class="btn btn-gold">
+              Continuar sem Hospedagem Oficial →
+            </button>
+            <a href="./index.html#formatos" class="btn btn-outline">
+              ← Escolher Outro Pacote
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Barra Inferior Flutuante com Resumo em Tempo Real -->
+  <aside class="flow-sticky-summary">
+    <div class="container flow-summary-inner">
+      <div class="flow-summary-details">
+        <div class="flow-summary-item">
+          <span class="flow-summary-label">Pacote</span>
+          <span class="flow-summary-val" id="summary-pkg-name">—</span>
+        </div>
+        <div class="flow-summary-item">
+          <span class="flow-summary-label"><span class="flow-desktop-text">Hospedagem Selecionada</span><span class="flow-mobile-text">Hospedagem</span></span>
+          <span class="flow-summary-val" id="summary-lodging-status" style="color:var(--turq);"><span class="flow-desktop-text">Nenhuma (Por conta própria)</span><span class="flow-mobile-text">Nenhum</span></span>
+        </div>
+        <div class="flow-summary-item">
+          <span class="flow-summary-label">Adicionais</span>
+          <span class="flow-summary-val" id="summary-addons-count"><span class="flow-desktop-text">0 selecionados</span><span class="flow-mobile-text">0</span></span>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+        <div class="flow-summary-total-wrap">
+          <div class="flow-summary-label">Subtotal da Compra</div>
+          <div class="flow-total-val" id="summary-total-val">R$ 0</div>
+        </div>
+        <button type="button" id="btn-bottom-advance" class="btn btn-gold">
+          Avançar
+        </button>
+      </div>
+    </div>
+  </aside>
+  </div>
+
+  <!-- Scripts do Ecossistema -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/catalog.js"></script>
+  <script src="./js/auth-state.js"></script>
+  <script src="./js/hospedagem.js"></script>
+  <script src="./js/checkout-audio.js"></script>
+  <script src="./js/soft-nav-engine.js"></script>
+  <script src="./js/nav-fix.js"></script>
+  <script src="../nav-global.js"></script>
+</body>
+</html>

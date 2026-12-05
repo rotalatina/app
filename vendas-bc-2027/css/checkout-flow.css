@@ -1,0 +1,1653 @@
+/* ============================================================
+   CHECKOUT FLOW & HOSPEDAGEM — Bachatas do Caribe 2027
+   ------------------------------------------------------------
+   Identidade Oficial "Noite Caribe":
+   - Fundo petróleo/noturno (#041a22 / #040915)
+   - Acentos Dourado (#F4C400) e Turquesa (#3FB8B0)
+   - Tipografia Plus Jakarta Sans
+   ============================================================ */
+
+/* --- DIREÇÃO VISUAL "ILHA À NOITE" (CHECKOUT) --- */
+body[data-page="adicionais"],
+body[data-page="resumo"] {
+  background-color: #040915;
+  background-image:
+    linear-gradient(180deg, rgba(2, 11, 24, 0.88) 0%, rgba(4, 9, 21, 0.96) 360px, #040915 100%),
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(10, 25, 47, 0.75) 0%, transparent 70%),
+    url("../../img-videos/BC/fotos/2024/bc%20ilha%20grande/20241115_180403.jpg");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: #F8FAFC;
+}
+
+body[data-page="hospedagem"] {
+  background-color: #040915;
+  background-image:
+    linear-gradient(180deg, rgba(2, 11, 24, 0.88) 0%, rgba(4, 9, 21, 0.96) 360px, #040915 100%),
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(10, 25, 47, 0.75) 0%, transparent 70%);
+  background-size: auto;
+  background-position: center top;
+  background-repeat: no-repeat;
+  color: #F8FAFC;
+}
+
+/* --- HEADER DO FLUXO COM STEPPER --- */
+.flow-header {
+  position: relative;
+  z-index: 10;
+  background: rgba(4, 9, 21, 0.92);
+  border-bottom: 1px solid rgba(63, 184, 176, 0.22);
+  padding: 108px 0 1.25rem;
+}
+
+.flow-header-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.flow-header-top {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+.flow-main-container {
+  padding-top: 1.5rem;
+}
+
+.flow-header-left {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+.flow-header-center {
+  display: none;
+}
+
+.flow-header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.flow-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted, #94A3B8);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.flow-back-btn:hover {
+  color: #FFF;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(63, 184, 176, 0.45);
+}
+
+.flow-brand-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #FFF;
+}
+
+.flow-brand-logo-official {
+  display: block;
+  height: 68px;
+  width: auto;
+  max-width: min(320px, 60vw);
+  object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+  transition: transform 0.2s ease;
+}
+
+.flow-brand-link:hover .flow-brand-logo-official {
+  transform: scale(1.02);
+}
+
+/* Controle de Áudio da Trilha Temática */
+.flow-audio-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.flow-audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(7, 31, 43, 0.85);
+  border: 1px solid rgba(63, 184, 176, 0.35);
+  color: #E2E8F0;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  white-space: nowrap;
+}
+
+.flow-audio-btn:hover {
+  border-color: var(--gold, #F4C400);
+  color: #FFF;
+  background: rgba(11, 27, 79, 0.85);
+}
+
+.flow-audio-btn.is-playing {
+  border-color: rgba(244, 196, 0, 0.75);
+  background: linear-gradient(135deg, rgba(11, 27, 79, 0.92), rgba(7, 31, 43, 0.95));
+  color: var(--gold, #F4C400);
+  box-shadow: 0 0 14px rgba(244, 196, 0, 0.2);
+}
+
+.flow-audio-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--turq, #3FB8B0);
+  transition: all 0.2s ease;
+}
+
+.flow-audio-btn.is-playing .flow-audio-icon {
+  background: var(--gold, #F4C400);
+  color: #040915;
+}
+
+.flow-audio-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.flow-audio-eq span {
+  display: block;
+  width: 2.5px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.45;
+  transition: height 0.2s ease;
+}
+
+.flow-audio-btn.is-playing .flow-audio-eq span {
+  opacity: 1;
+  animation: flowEqPulse 0.85s ease-in-out infinite;
+}
+
+.flow-audio-btn.is-playing .flow-audio-eq span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.flow-audio-btn.is-playing .flow-audio-eq span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes flowEqPulse {
+  0%, 100% { height: 4px; }
+  50% { height: 11px; }
+}
+
+/* Stepper */
+.flow-stepper-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: auto;
+  padding-top: 0;
+}
+
+.flow-step {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--muted, #94A3B8);
+  font-weight: 600;
+  opacity: 0.68;
+  transition: all 0.2s ease;
+}
+
+.flow-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.flow-step.is-active {
+  color: #FFF;
+  opacity: 1;
+}
+
+.flow-step.is-active .flow-step-num {
+  background: var(--gold, #F4C400);
+  color: #040915;
+  box-shadow: 0 0 10px rgba(244, 196, 0, 0.5);
+}
+
+.flow-step.is-done {
+  color: var(--turq, #3FB8B0);
+  opacity: 0.95;
+}
+
+.flow-step.is-done .flow-step-num {
+  background: rgba(63, 184, 176, 0.2);
+  color: var(--turq, #3FB8B0);
+}
+
+.flow-step-line {
+  width: 20px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* User pill no header */
+.flow-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(11, 27, 79, 0.5);
+  border: 1px solid rgba(63, 184, 176, 0.3);
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: #FFF;
+}
+
+.flow-user-email {
+  max-width: 130px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.flow-user-logout {
+  color: #F87171;
+  font-size: 0.75rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 0 0 4px;
+  font-weight: 700;
+}
+
+.flow-user-logout:hover {
+  text-decoration: underline;
+}
+
+/* --- BANNER RESUMO DO PACOTE --- */
+.flow-package-banner {
+  background: linear-gradient(135deg, rgba(11, 27, 79, 0.8) 0%, rgba(4, 26, 34, 0.95) 100%);
+  border-bottom: 1px solid rgba(63, 184, 176, 0.25);
+  padding: 1.5rem 0;
+  margin-bottom: 2rem;
+}
+
+.flow-pkg-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.flow-pkg-info h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 0.2rem 0;
+}
+
+.flow-pkg-info p {
+  color: var(--muted, #94A3B8);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.flow-pkg-price-badge {
+  text-align: right;
+  background: rgba(4, 9, 21, 0.6);
+  border: 1px solid rgba(244, 196, 0, 0.3);
+  padding: 0.75rem 1.25rem;
+  border-radius: 12px;
+}
+
+.flow-pkg-price-label {
+  font-size: 0.75rem;
+  color: var(--muted, #94A3B8);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.flow-pkg-price-val {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--gold, #F4C400);
+}
+
+/* --- SELETOR DE MODALIDADE DE HOSPEDAGEM --- */
+.flow-modalities-box {
+  background: linear-gradient(160deg, rgba(10, 25, 47, 0.9) 0%, rgba(4, 26, 34, 0.92) 100%);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: 18px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 14px 36px rgba(2, 11, 24, 0.55);
+}
+
+.flow-modalities-head {
+  margin-bottom: 1.25rem;
+}
+
+.flow-modalities-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.flow-modality-card {
+  background: rgba(2, 11, 24, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 1.25rem;
+  cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+  position: relative;
+}
+
+.flow-modality-card:hover {
+  border-color: rgba(212, 175, 55, 0.55);
+  transform: translateY(-2px);
+}
+
+.flow-modality-card.is-selected {
+  border-color: var(--gold, #F4C400);
+  background: linear-gradient(145deg, rgba(10, 25, 47, 0.92), rgba(7, 31, 43, 0.9));
+  box-shadow: 0 0 22px rgba(244, 196, 0, 0.2);
+}
+
+/* Fotos dos cards: exclusivamente mobile (desktop permanece como aprovado). */
+.flow-mod-img { display: none; }
+
+.flow-mod-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(63, 184, 176, 0.15);
+  color: var(--turq, #3FB8B0);
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+}
+
+.flow-modality-card.is-selected .flow-mod-tag {
+  background: rgba(244, 196, 0, 0.2);
+  color: var(--gold, #F4C400);
+}
+
+.flow-mod-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0 0 0.35rem 0;
+}
+
+.flow-mod-desc {
+  font-size: 0.85rem;
+  color: var(--muted, #94A3B8);
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* Sub-seletores (Perfil coletivo ou Hóspedes privativo) */
+.flow-suboptions-wrap {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+@keyframes modSuboptionsReveal {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.flow-suboptions-wrap.is-revealing {
+  animation: modSuboptionsReveal 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.flow-profiles-pills {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  margin-top: 0.5rem;
+}
+
+.flow-profile-pill {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  white-space: nowrap;
+  text-align: center;
+  padding: 0.5rem 0.35rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #FFF;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.flow-profile-pill:hover {
+  border-color: var(--turq, #3FB8B0);
+}
+
+.flow-profile-pill.is-active {
+  background: var(--turq, #3FB8B0);
+  color: #040915;
+  border-color: var(--turq, #3FB8B0);
+  box-shadow: 0 0 12px rgba(63, 184, 176, 0.5);
+}
+
+.flow-guests-select-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.flow-select {
+  background: #040915;
+  color: #FFF;
+  border: 1px solid rgba(63, 184, 176, 0.4);
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- PULSOS DE ORIENTACAO: um por vez, curto, sem brilho e sem estado preso --- */
+@keyframes flowProfilePillPulse {
+  0%   { scale: 1; }
+  42%  { scale: 1.055; }
+  100% { scale: 1; }
+}
+.flow-profile-pill.is-pulsing {
+  animation: flowProfilePillPulse 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes flowModCardPulse {
+  0%   { scale: 1; }
+  42%  { scale: 1.03; }
+  100% { scale: 1; }
+}
+/* A entrada usa transform; o pulso usa a propriedade scale, que é independente. */
+#mod-card-collective.is-pulsing,
+#mod-card-private.is-pulsing {
+  animation: flowModCardPulse 720ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* --- OCUPACAO ESCOLHIDA POR ACOMODACAO (tiers reais) --- */
+.flow-tier-wrap {
+  margin-top: 0.7rem;
+}
+.flow-tier-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted, #94A3B8);
+}
+.flow-tier-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.flow-tier-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0.4rem 0.45rem;
+  border-radius: 9px;
+  border: 1px solid rgba(63, 184, 176, 0.32);
+  background: rgba(4, 9, 21, 0.5);
+  color: #F8FAFC;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.flow-tier-btn:hover {
+  border-color: rgba(63, 184, 176, 0.7);
+}
+.flow-tier-btn.is-active {
+  background: rgba(63, 184, 176, 0.18);
+  border-color: var(--turq, #3FB8B0);
+  color: #FFF;
+}
+.flow-tier-price {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--gold, #F4C400);
+}
+
+/* --- LISTA DE POUSADAS ESTILO BOOKING --- */
+.flow-inns-section {
+  margin-bottom: 4rem;
+}
+
+.flow-inns-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.flow-inn-card {
+  display: grid;
+  grid-template-columns: 280px 1fr 220px;
+  background: #071f2b;
+  border: 1px solid rgba(63, 184, 176, 0.25);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.2s ease;
+}
+
+.flow-inn-card:hover {
+  border-color: rgba(63, 184, 176, 0.6);
+}
+
+.flow-inn-media {
+  position: relative;
+  background: #040915;
+  height: 100%;
+  min-height: 200px;
+}
+
+.flow-inn-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.flow-blue-seal-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+  color: #FFF;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.flow-inn-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.flow-inn-head h3 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0 0 0.25rem 0;
+}
+
+.flow-inn-location {
+  color: var(--muted, #94A3B8);
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.flow-inn-desc {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.flow-inn-pricing-col {
+  padding: 1.5rem;
+  background: rgba(4, 9, 21, 0.5);
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  text-align: right;
+  gap: 0.6rem;
+}
+
+.flow-price-subtitle {
+  font-size: 0.75rem;
+  color: var(--muted, #94A3B8);
+  text-transform: uppercase;
+}
+
+.flow-price-val {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--gold, #F4C400);
+}
+
+.flow-price-info {
+  font-size: 0.75rem;
+  color: var(--turq, #3FB8B0);
+}
+
+/* --- ESTADO VAZIO HONESTO --- */
+.flow-empty-box {
+  background: #071f2b;
+  border: 1.5px dashed rgba(63, 184, 176, 0.3);
+  border-radius: 18px;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  max-width: 700px;
+  margin: 2rem auto;
+}
+
+.flow-empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.flow-empty-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #FFF;
+  margin-bottom: 0.5rem;
+}
+
+.flow-empty-desc {
+  color: var(--muted, #94A3B8);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  max-width: 520px;
+  margin: 0 auto 1.5rem auto;
+}
+
+/* --- LOJA DE ADICIONAIS AUTORIZADOS --- */
+.flow-addons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.flow-addon-card {
+  background: linear-gradient(165deg, rgba(10, 25, 47, 0.88) 0%, rgba(4, 26, 34, 0.92) 100%);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 16px;
+  padding: 1.25rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.flow-addon-card:hover {
+  border-color: rgba(212, 175, 55, 0.45);
+  transform: translateY(-2px);
+}
+
+.flow-addon-card.is-selected {
+  border-color: var(--gold, #F4C400);
+  background: linear-gradient(165deg, rgba(11, 27, 79, 0.75), rgba(7, 31, 43, 0.92));
+  box-shadow: 0 0 20px rgba(244, 196, 0, 0.18);
+}
+
+/* Item incluso no pacote continua compravel como unidade extra. */
+.flow-addon-card.has-extra { border-color: rgba(244, 196, 0, 0.5); }
+.review-extra-detail { display: block; color: var(--turq, #3FB8B0); font-size: 0.74rem; line-height: 1.35; margin-top: 0.12rem; }
+
+.addon-card-media {
+  margin-bottom: 0.9rem;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(4, 9, 21, 0.55);
+}
+
+.addon-card-img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+  border-radius: 12px;
+}
+
+.addon-card-placeholder {
+  width: 100%;
+  height: 180px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(11, 27, 79, 0.72), rgba(4, 26, 34, 0.92));
+  border: 1px solid rgba(63, 184, 176, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.25rem;
+}
+
+.flow-addon-head {
+  display: block;
+  margin-bottom: 0.45rem;
+}
+
+.flow-addon-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-addon-price {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--gold, #F4C400);
+  margin-top: 0.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addon-price-unit {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--muted, #94A3B8);
+  margin-left: 0.3rem;
+}
+
+.addon-inclusion-note {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--turq, #3FB8B0);
+  margin: 0 0 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addon-description {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted, #94A3B8);
+  margin: 0.35rem 0 0.55rem;
+}
+
+.addon-included-card {
+  border-color: rgba(63, 184, 176, 0.42);
+  background: linear-gradient(160deg, rgba(63, 184, 176, 0.1), rgba(255, 255, 255, 0.02));
+}
+
+.addon-included-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(63, 184, 176, 0.45);
+  background: rgba(63, 184, 176, 0.14);
+  color: var(--turq, #3FB8B0);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.addon-included-note {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--turq, #3FB8B0);
+  margin: 0.35rem 0 0;
+}
+
+.addon-price-pending {
+  color: var(--muted, #94A3B8);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.addon-unavailable {
+  margin: 0.8rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted, #94A3B8);
+}
+
+.addon-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.addon-qty {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(4, 9, 21, 0.5);
+}
+
+.addon-qty-btn {
+  width: 34px;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--gold, #F4C400);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.addon-qty-btn:hover:not(:disabled) { background: rgba(244, 196, 0, 0.12); }
+.addon-qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.addon-qty-val {
+  min-width: 24px;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #FFF;
+}
+
+.addon-card-actions .btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- RESUMO FLUTUANTE / BARRA INFERIOR --- */
+.flow-sticky-summary {
+  position: sticky;
+  bottom: 0;
+  z-index: 999;
+  background: rgba(4, 9, 21, 0.96);
+  border-top: 1.5px solid rgba(244, 196, 0, 0.4);
+  padding: 1rem 0;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+}
+
+.flow-summary-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.flow-summary-details {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.flow-summary-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.flow-summary-label {
+  font-size: 0.72rem;
+  color: var(--muted, #94A3B8);
+  text-transform: uppercase;
+}
+
+.flow-summary-val {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #FFF;
+}
+
+.flow-summary-total-wrap {
+  text-align: right;
+}
+
+.flow-total-val {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--gold, #F4C400);
+}
+
+/* --- MODAL DE AUTENTICAÇÃO --- */
+.flow-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.flow-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: #08121e;
+  border: 1.5px solid rgba(63, 184, 176, 0.4);
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+}
+
+.flow-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFF;
+  border: none;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.flow-modal-close:hover {
+  background: rgba(239, 68, 68, 0.4);
+}
+
+.flow-modal-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0.3rem 0;
+}
+
+.flow-modal-desc {
+  font-size: 0.85rem;
+  color: var(--muted, #94A3B8);
+  line-height: 1.4;
+  margin-bottom: 1.25rem;
+}
+
+.flow-auth-tabs {
+  display: flex;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 1.25rem;
+}
+
+.flow-auth-tab {
+  flex: 1;
+  text-align: center;
+  padding: 0.6rem 0;
+  color: var(--muted, #94A3B8);
+  font-size: 0.9rem;
+  font-weight: 700;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.flow-auth-tab.is-active {
+  color: var(--gold, #F4C400);
+  border-bottom-color: var(--gold, #F4C400);
+}
+
+.flow-field {
+  margin-bottom: 0.85rem;
+}
+
+.flow-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #FFF;
+  margin-bottom: 0.35rem;
+}
+
+.flow-input {
+  width: 100%;
+  background: #040915;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  color: #FFF;
+  font-size: 0.9rem;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.flow-input:focus {
+  outline: none;
+  border-color: var(--gold, #F4C400);
+}
+
+.flow-alert {
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  margin-bottom: 1rem;
+}
+
+.flow-alert--error {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #FCA5A5;
+}
+
+.flow-alert--success {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #6EE7B7;
+}
+
+.flow-security-note {
+  font-size: 0.72rem;
+  color: var(--muted, #94A3B8);
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.btn-block {
+  width: 100%;
+  display: block;
+  text-align: center;
+}
+
+.flow-mobile-text {
+  display: none;
+}
+
+.flow-desktop-text {
+  display: inline;
+}
+
+/* --- RESPONSIVIDADE MOBILE --- */
+@media (max-width: 860px) {
+  .flow-desktop-text {
+    display: none;
+  }
+  .flow-mobile-text {
+    display: inline;
+  }
+  #review-layout-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .flow-modalities-grid {
+    grid-template-columns: 1fr;
+  }
+  .flow-inn-card {
+    grid-template-columns: 1fr;
+  }
+  .flow-inn-media {
+    height: 190px;
+  }
+  .flow-inn-pricing-col {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    align-items: stretch;
+    text-align: left;
+  }
+  .flow-sticky-summary {
+    padding: 0.48rem 0 calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  }
+  .flow-summary-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.42rem;
+  }
+  .flow-summary-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto;
+    align-items: start;
+    gap: 0.25rem 0.55rem;
+    width: 100%;
+    padding-bottom: 0.42rem;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+  }
+  .flow-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+    min-width: 0;
+  }
+  .flow-summary-label {
+    font-size: 0.6rem;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .flow-summary-val {
+    font-size: 0.76rem;
+    line-height: 1.2;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .flow-sticky-summary .flow-summary-inner > div:last-child {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.65rem !important;
+    flex-wrap: nowrap !important;
+    width: 100%;
+  }
+  .flow-summary-total-wrap {
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.05rem;
+  }
+  .flow-summary-total-wrap .flow-summary-label {
+    font-size: 0.58rem;
+  }
+  .flow-total-val {
+    font-size: 1.08rem;
+    line-height: 1.15;
+  }
+  #btn-bottom-advance,
+  #btn-advance-review,
+  .flow-sticky-summary .btn {
+    padding: 0.42rem 0.95rem;
+    font-size: 0.82rem;
+    min-height: 36px;
+    width: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .flow-header {
+    padding-top: 86px;
+    padding-bottom: 0.9rem;
+  }
+  .flow-header-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "left stepper";
+    align-items: start;
+    gap: 0.35rem;
+  }
+  .flow-header-left {
+    grid-area: left;
+  }
+  .flow-header-right {
+    display: none;
+  }
+  .flow-back-text {
+    display: none;
+  }
+  .flow-back-btn {
+    padding: 0.28rem 0.5rem;
+    font-size: 0.82rem;
+  }
+  .flow-stepper-wrap {
+    grid-area: stepper;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-top: 0.1rem;
+    gap: 0.36rem 0.26rem;
+  }
+  .flow-step {
+    font-size: 0.68rem;
+    gap: 0.24rem;
+    min-width: 0;
+  }
+  .flow-step-num {
+    width: 17px;
+    height: 17px;
+    font-size: 0.64rem;
+    flex-shrink: 0;
+  }
+  .flow-step-title {
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .flow-step-line {
+    width: 7px;
+    flex-shrink: 0;
+  }
+  .flow-step-line:nth-last-child(2) {
+    display: none;
+  }
+  .flow-step:last-child {
+    flex: 0 0 100%;
+    justify-content: center;
+  }
+  .flow-step:last-child .flow-step-title {
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  /* Escolha de modalidade: fotografia full-bleed como cenario real, sem caixa. */
+  .flow-modalities-box {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    margin-bottom: 1.5rem;
+    padding: 1.8rem 1.25rem calc(1.8rem + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    /* Base opaca: o degradê dissolve para #040915 por cima da propria foto.
+       Nenhuma area transparente pode revelar a foto do body (Ilha Grande). */
+    background-color: #040915;
+    background-image:
+      linear-gradient(180deg,
+        #040915 0%,
+        rgba(4, 9, 21, 0) 26px,
+        rgba(4, 9, 21, 0) calc(100% - 26px),
+        #040915 100%),
+      url("../../img-videos/BC/fotos/2025/sabado/Bachatas%20do%20Caribe-490%20(convert.io).jpg");
+    background-size: 100% 100%, cover;
+    background-position: center, center 42%;
+  }
+  .flow-modalities-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(105% 46% at 30% 24%,
+        rgba(4, 9, 21, 0.40) 0%,
+        rgba(4, 9, 21, 0.14) 55%,
+        rgba(4, 9, 21, 0) 85%),
+      linear-gradient(180deg,
+        rgba(4, 9, 21, 0.34) 0%,
+        rgba(4, 9, 21, 0.40) 38%,
+        rgba(4, 9, 21, 0.56) 100%);
+  }
+  .flow-modalities-box > * { position: relative; z-index: 1; }
+  .flow-modalities-head .eyebrow,
+  .flow-modalities-head h2,
+  .flow-modalities-head p {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 2px 10px rgba(0, 0, 0, 0.82);
+  }
+  .flow-modalities-head { margin-bottom: 1.15rem; max-width: 42rem; }
+  .flow-modalities-head p { color: #EAF1F8 !important; font-size: 0.84rem; line-height: 1.45; }
+
+  .flow-modalities-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .flow-modality-card {
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(4, 9, 21, 0.44);
+    border-color: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+  .flow-mod-img {
+    display: block;
+    width: 100%;
+    height: 96px;
+    object-fit: cover;
+    object-position: center;
+  }
+  .flow-mod-tag {
+    display: inline-block;
+    font-size: 0.6rem;
+    margin: 0.5rem 0.55rem 0.15rem;
+  }
+  .flow-mod-title {
+    font-size: 0.94rem;
+    margin: 0;
+    padding: 0 0.55rem 0.12rem;
+  }
+  .flow-mod-desc {
+    font-size: 0.72rem;
+    line-height: 1.25;
+    padding: 0 0.55rem 0.55rem;
+  }
+  .flow-modality-card.is-selected {
+    border-color: var(--gold, #F4C400);
+    background: rgba(7, 31, 43, 0.56);
+    box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.52), 0 10px 24px rgba(2, 11, 24, 0.28);
+  }
+  .flow-modality-card.is-selected::after {
+    content: '\2713';
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(212, 175, 55, 0.94);
+    color: #040915;
+    font-size: 0.72rem;
+    font-weight: 900;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Entrada cinematografica coordenada: lados opostos, suave e legivel. */
+  @keyframes modCardEnterLeft {
+    from { opacity: 0; transform: translate3d(-72px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes modCardEnterRight {
+    from { opacity: 0; transform: translate3d(72px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  #mod-card-private {
+    animation: modCardEnterLeft 1650ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  }
+  #mod-card-collective {
+    animation: modCardEnterRight 1650ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  }
+  .flow-suboptions-wrap {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .flow-suboptions-wrap .flow-label,
+  #modality-suboptions-stage .flow-label {
+    color: #F3F7FF;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  }
+  #modality-suboptions-stage .flow-select,
+  #modality-suboptions-stage .flow-profile-pill {
+    background: rgba(4, 9, 21, 0.38);
+    border-color: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+  /* Tres perfis na mesma linha em 375 e 390 px. */
+  .flow-profiles-pills { gap: 0.35rem; }
+  #modality-suboptions-stage .flow-profile-pill {
+    padding: 0.46rem 0.25rem;
+    font-size: 0.74rem;
+    letter-spacing: -0.01em;
+  }
+  .flow-tier-btn { font-size: 0.7rem; padding: 0.38rem 0.3rem; }
+  .flow-tier-price { font-size: 0.68rem; }
+  #modality-suboptions-stage .flow-profile-pill.is-active {
+    background: rgba(244, 196, 0, 0.16);
+    border-color: rgba(244, 196, 0, 0.7);
+    color: #FFF7D1;
+  }
+
+  .flow-addons-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .flow-addon-card { padding: 0.7rem; border-radius: 12px; }
+  .addon-card-media { margin-bottom: 0.55rem; border-radius: 10px; }
+  .addon-card-img,
+  .addon-card-placeholder { height: 108px; border-radius: 10px; }
+  .flow-addon-head { margin-bottom: 0.35rem; }
+  .flow-addon-title { font-size: 0.86rem; line-height: 1.25; }
+  .flow-addon-price { font-size: 0.82rem; }
+  .addon-price-unit { font-size: 0.62rem; margin-left: 0.2rem; }
+  .addon-inclusion-note { font-size: 0.68rem; margin-bottom: 0.4rem; }
+  .addon-description { font-size: 0.72rem; margin: 0.25rem 0 0.4rem; }
+  .addon-included-badge { font-size: 0.62rem; }
+  .addon-included-note { font-size: 0.68rem; }
+  .addon-card-actions { gap: 0.3rem; margin-top: 0.7rem; }
+  .addon-qty-btn { width: 26px; height: 36px; font-size: 0.95rem; }
+  .addon-qty-val { min-width: 16px; font-size: 0.8rem; }
+  .flow-addon-card .btn { font-size: 0.7rem; padding: 0.4rem 0.2rem; min-height: 36px; white-space: nowrap; line-height: 1.2; }
+  .review-extra-detail { display: block; font-size: 0.7rem; line-height: 1.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-modality-card,
+  .flow-addon-card,
+  .flow-back-btn,
+  .flow-profile-pill,
+  .flow-step {
+    transition: none !important;
+    animation: none !important;
+  }
+  #mod-card-collective,
+  #mod-card-private,
+  .flow-suboptions-wrap.is-revealing {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  /* Sem pulso quando o usuario pede menos movimento. */
+  .flow-profile-pill.is-pulsing,
+  #mod-card-collective.is-pulsing,
+  #mod-card-private.is-pulsing {
+    animation: none !important;
+    scale: 1 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .flow-header {
+    padding: 96px 0 1rem;
+  }
+  .flow-header-left {
+    gap: 0.4rem;
+  }
+  .flow-brand-logo-official {
+    height: 48px;
+    max-width: 240px;
+  }
+  .flow-back-btn {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.78rem;
+  }
+  .flow-audio-btn {
+    padding: 0.36rem 0.7rem;
+    font-size: 0.74rem;
+  }
+  .flow-step-title {
+    font-size: 0.7rem;
+  }
+  .flow-step-line {
+    width: 6px;
+  }
+  .flow-package-banner {
+    padding: 1rem 0;
+  }
+  .flow-pkg-info h1 {
+    font-size: 1.3rem;
+  }
+  .flow-pkg-banner-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .flow-pkg-price-badge {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-sizing: border-box;
+  }
+  .flow-modalities-box {
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 0;
+  }
+  .flow-order-breakdown-card {
+    padding: 1.25rem !important;
+  }
+}
+
+/* ============================================================
+   OS 84707 — PAINEL DE RESERVA TEMPORÁRIA (10 MINUTOS)
+   Cronômetro visual alimentado por seconds_remaining do servidor.
+   ============================================================ */
+.checkout-hold-panel {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(63, 184, 176, 0.35);
+  background: linear-gradient(145deg, rgba(7, 31, 43, 0.95), rgba(4, 9, 21, 0.92));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.checkout-hold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.checkout-hold-kicker {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--turq, #3FB8B0);
+  text-transform: uppercase;
+}
+
+.checkout-hold-state {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--gold, #F4C400);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(244, 196, 0, 0.1);
+  border: 1px solid rgba(244, 196, 0, 0.28);
+  white-space: nowrap;
+}
+
+.checkout-hold-state--active {
+  color: #6EE7B7;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.checkout-hold-state--expired,
+.checkout-hold-state--released {
+  color: #FCA5A5;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.32);
+}
+
+.checkout-hold-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(2.1rem, 8vw, 3rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #FFF;
+  text-align: center;
+  margin: 0.35rem 0 0.6rem;
+  text-shadow: 0 0 22px rgba(63, 184, 176, 0.28);
+}
+
+.checkout-hold-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 0.85rem;
+}
+
+.checkout-hold-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--turq, #3FB8B0), var(--gold, #F4C400));
+  transition: width 0.9s linear;
+}
+
+.checkout-hold-bar--expired,
+.checkout-hold-bar--released {
+  background: linear-gradient(90deg, #EF4444, #F97316);
+}
+
+.checkout-hold-message {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #E2E8F0;
+  margin: 0 0 0.65rem;
+  text-align: center;
+}
+
+.checkout-hold-note {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--gold, #F4C400);
+  text-align: center;
+  margin: 0 0 0.8rem;
+}
+
+.checkout-hold-retry {
+  margin-top: 0.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkout-hold-bar { transition: none; }
+}

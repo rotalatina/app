@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redefinir Senha | Gestão de Parceiros — Rota Latina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../componentes/css/base.css">
+  <link rel="stylesheet" href="css/redefinir-senha.css">
+</head>
+<body>
+  <div id="gp-header-root" data-active="painel-parceiro" data-home-href="../criar-conta/index.html"></div>
+
+  <main class="gp-reset-main">
+    <section class="gp-card gp-reset-card" aria-labelledby="reset-title">
+      <div class="gp-reset-header">
+        <span class="gp-eyebrow">Recuperação de Acesso</span>
+        <h1 id="reset-title">Redefinir senha</h1>
+        <p id="reset-subtitle">Defina uma nova senha segura para acessar sua conta de parceiro.</p>
+      </div>
+
+      <div id="reset-loading-box" class="gp-reset-loading" role="status" aria-live="polite">
+        <span class="gp-reset-spinner" aria-hidden="true"></span>
+        <span>Validando link de recuperação...</span>
+      </div>
+
+      <div id="reset-invalid-box" class="gp-alert gp-alert-danger gp-reset-alert" role="alert" hidden>
+        <p id="reset-invalid-msg">Este link de recuperação é inválido ou expirou.</p>
+        <div class="gp-reset-actions-inline">
+          <a class="gp-btn gp-btn-primary" href="../criar-conta/index.html#forgot">Solicitar novo link</a>
+          <a class="gp-btn gp-btn-ghost" href="../criar-conta/index.html">Voltar ao login</a>
+        </div>
+      </div>
+
+      <form id="reset-password-form" novalidate hidden>
+        <div class="gp-form-grid">
+          <div class="gp-field">
+            <label class="gp-label" for="new-password">Nova senha *</label>
+            <div class="gp-password-wrap">
+              <input
+                class="gp-input"
+                type="password"
+                id="new-password"
+                name="password"
+                autocomplete="new-password"
+                placeholder="Mínimo 8 caracteres"
+                minlength="8"
+                required
+              >
+              <button
+                type="button"
+                class="gp-toggle-pass"
+                data-target="new-password"
+                aria-label="Mostrar nova senha"
+                aria-pressed="false"
+              >
+                Mostrar
+              </button>
+            </div>
+            <div class="gp-strength" aria-live="polite">
+              <div class="gp-strength-bar"><span id="reset-strength-fill"></span></div>
+              <span class="gp-strength-label" id="reset-strength-label">Força da senha: aguardando</span>
+            </div>
+            <span class="gp-error-text" id="err-new-password" aria-live="polite"></span>
+          </div>
+
+          <div class="gp-field">
+            <label class="gp-label" for="confirm-new-password">Confirmar nova senha *</label>
+            <div class="gp-password-wrap">
+              <input
+                class="gp-input"
+                type="password"
+                id="confirm-new-password"
+                name="passwordConfirm"
+                autocomplete="new-password"
+                placeholder="Repita a nova senha"
+                minlength="8"
+                required
+              >
+              <button
+                type="button"
+                class="gp-toggle-pass"
+                data-target="confirm-new-password"
+                aria-label="Mostrar confirmação de nova senha"
+                aria-pressed="false"
+              >
+                Mostrar
+              </button>
+            </div>
+            <span class="gp-error-text" id="err-confirm-new-password" aria-live="polite"></span>
+          </div>
+
+          <ul class="gp-reset-reqs" aria-label="Requisitos da nova senha">
+            <li id="req-min-length" class="gp-reset-req">Mínimo de 8 caracteres</li>
+            <li id="req-match" class="gp-reset-req">Confirmação igual à nova senha</li>
+          </ul>
+        </div>
+
+        <div id="reset-form-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
+
+        <div class="gp-reset-form-actions">
+          <button type="submit" class="gp-btn gp-btn-primary gp-submit-btn" id="btn-save-new-password">
+            Salvar nova senha
+          </button>
+          <a class="gp-btn gp-btn-ghost gp-back-login-btn" href="../criar-conta/index.html">
+            Voltar ao login
+          </a>
+        </div>
+      </form>
+
+      <div id="reset-success-box" class="gp-alert gp-alert-info gp-reset-alert" role="status" hidden>
+        <p id="reset-success-msg">Senha redefinida com sucesso! Redirecionando para a tela de login...</p>
+        <div class="gp-reset-actions-inline">
+          <a class="gp-btn gp-btn-primary" href="../criar-conta/index.html?reset=success">Voltar ao login</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../componentes/js/supabase-client.js"></script>
+  <script src="../componentes/js/nav.js"></script>
+  <script src="js/redefinir-senha.js"></script>
+</body>
+</html>

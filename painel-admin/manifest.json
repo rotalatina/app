@@ -1,0 +1,22 @@
+﻿{
+  "name": "Painel Administrativo Bachatas do Caribe 2027",
+  "short_name": "Painel BC2027",
+  "description": "Painel de controle comercial e pacotes do Bachatas do Caribe 2027",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#080C15",
+  "theme_color": "#080C15",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

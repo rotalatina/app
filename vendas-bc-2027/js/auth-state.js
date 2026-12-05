@@ -1,0 +1,919 @@
+/* ============================================================
+   ESTADO DA COMPRA E AUTENTICAÇÃO — Bachatas do Caribe 2027
+   ------------------------------------------------------------
+   Armazena e orquestra o estado da compra no sessionStorage
+   (chave canônica: bdc2027_sale_state) e integra o Supabase Auth.
+   Garante persistência ao navegar entre etapas, voltar e logar.
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  var STORAGE_KEY = 'bdc2027_sale_state';
+
+  /* OS 84691 (aditamento) — a guarda única está em catalog.js; aqui ela protege
+     o estado da compra contra itens excluídos por UUID, código ou alias,
+     inclusive em sessionStorage e em sincronizações posteriores. */
+  var CANONICAL_BY_ALIAS = {
+    'transporte-rodoviario': 'onibus', onibus: 'onibus',
+    'onibus-semi-leito-ida-e-volta': 'onibus',
+    'traslado-maritimo': 'flexboat', flexboat: 'flexboat', maritimo: 'flexboat',
+    hospedagem: 'hospedagem', refeicoes: 'refeicoes',
+    'almoco-e-jantar': 'refeicoes',
+    'passeio-escuna': 'escuna', escuna: 'escuna',
+    agua: 'agua'
+  };
+
+  function normalizeKey(value) {
+    return String(value == null ? '' : value)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  function canonicalKey(addon) {
+    if (!addon) return '';
+    var candidates = [addon.code, addon.key, addon.name, addon.label].map(normalizeKey).filter(Boolean);
+    for (var i = 0; i < candidates.length; i += 1) {
+      if (CANONICAL_BY_ALIAS[candidates[i]]) return CANONICAL_BY_ALIAS[candidates[i]];
+    }
+    return candidates[0] || '';
+  }
+
+  function isBlockedByCatalogGuard(addon) {
+    var guard = global.BC_CATALOG_GUARD;
+    return Boolean(guard && typeof guard.isBlocked === 'function' && guard.isBlocked(addon));
+  }
+
+  function isForbiddenAddon(addon) {
+    return !addon || !canonicalKey(addon) || isBlockedByCatalogGuard(addon);
+  }
+
+  // ---------------------------------------------------------
+  // 1. GERENCIAMENTO DE ESTADO NO SESSIONSTORAGE
+  // ---------------------------------------------------------
+  function defaultState() {
+    return {
+      packageCode: null,
+      packageName: null,
+      basePrice: 0,
+      step: 'pacote',
+      lodging: null, // { mode, profile, innId, innName, roomId, roomName, guestsCount, price }
+      addons: [],    // unidades extras: { id, code, key, name, label, category, unitPrice, price, quantity, lineTotal, isExtra }
+      customer: null,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function pruneForbiddenAddons(parsed) {
+    if (!parsed || !Array.isArray(parsed.addons) || parsed.addons.length === 0) return parsed;
+    var changed = false;
+    var kept = [];
+    parsed.addons.forEach(function (item) {
+      if (isForbiddenAddon(item)) {
+        changed = true;
+        return;
+      }
+      var normalized = Object.assign({}, item);
+      var key = canonicalKey(item);
+      if (normalized.key !== key) {
+        normalized.key = key;
+        changed = true;
+      }
+      var unit = Number(normalized.unitPrice != null ? normalized.unitPrice : normalized.price || 0);
+      if (!Number.isFinite(unit) || unit < 0) {
+        unit = 0;
+        changed = true;
+      }
+      var quantity = Number(normalized.quantity || 1);
+      if (!Number.isFinite(quantity) || quantity < 1) {
+        quantity = 1;
+        changed = true;
+      }
+      // OS 84695: a linha guarda somente unidades que o comprador selecionou.
+      // A unidade inclusa no pacote nao entra neste array; cada unidade aqui e cobrada.
+      var chargeable = quantity;
+      var lineTotal = Number((unit * chargeable).toFixed(2));
+      if (normalized.chargeableQuantity !== chargeable || normalized.lineTotal !== lineTotal) {
+        normalized.chargeableQuantity = chargeable;
+        normalized.lineTotal = lineTotal;
+        changed = true;
+      }
+      kept.push(normalized);
+    });
+    if (changed) {
+      parsed.addons = kept;
+      try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
+    }
+    return parsed;
+  }
+
+  function getState() {
+    try {
+      var raw = sessionStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return defaultState();
+      return pruneForbiddenAddons(parsed);
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  function saveState(patch) {
+    try {
+      var current = getState();
+      var merged = Object.assign({}, current, patch, {
+        updatedAt: new Date().toISOString()
+      });
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      return merged;
+    } catch (e) {
+      console.warn('Erro ao salvar bdc2027_sale_state:', e);
+      return getState();
+    }
+  }
+
+  function clearState() {
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+  }
+
+  function calculateTotal(state) {
+    var st = state || getState();
+    var base = Number(st.basePrice || 0);
+    var lodgingCost = (st.lodging && st.lodging.price) ? Number(st.lodging.price) : 0;
+    var addonsCost = (Array.isArray(st.addons) ? st.addons : []).reduce(function (sum, item) {
+      if (isForbiddenAddon(item)) return sum;
+      var unit = Number(item.unitPrice != null ? item.unitPrice : item.price);
+      var qty = Number(item.quantity || 1);
+      if (!Number.isFinite(qty) || qty < 0) qty = 0;
+      var chargeable = qty;
+      var line;
+      if (Number.isFinite(unit) && unit >= 0) {
+        line = unit * chargeable;
+      } else {
+        line = Number(item.lineTotal);
+        if (!Number.isFinite(line)) line = 0;
+      }
+      return sum + Math.max(0, line);
+    }, 0);
+    return base + lodgingCost + addonsCost;
+  }
+
+  function setPackage(code) {
+    var catalog = global.Catalog;
+    var formato = catalog && typeof catalog.formato === 'function' ? catalog.formato(code) : null;
+    var name = formato ? formato.nome : (code ? code.toUpperCase() : 'Pacote');
+    var price = formato ? Number(formato.preco || 0) : 0;
+
+    var isExpOrConfort = (code === 'experience' || code === 'confort');
+    var nextStep = isExpOrConfort ? 'hospedagem' : 'adicionais';
+
+    var patch = {
+      packageCode: code,
+      packageName: name,
+      basePrice: price,
+      step: nextStep
+    };
+
+    // O pacote nao poda o catalogo nem remove unidades extras ja registradas.
+    // Item incluso continua compravel: a unica saida e a remocao explicita do comprador.
+    saveState(patch);
+
+    return isExpOrConfort
+      ? 'hospedagem.html?pacote=' + encodeURIComponent(code)
+      : 'adicionais.html?pacote=' + encodeURIComponent(code);
+  }
+
+  function setLodging(lodgingData) {
+    return saveState({
+      lodging: lodgingData,
+      step: 'adicionais'
+    });
+  }
+
+  function removeLodging() {
+    return saveState({
+      lodging: null
+    });
+  }
+
+  function normalizeAddonRecord(addon, official) {
+    var source = official || addon;
+    var key = canonicalKey(source) || canonicalKey(addon) || normalizeKey(source.code || addon.code || addon.id);
+    var label = source.name || source.label || source.rotulo || addon.name || addon.label || key;
+    var unitPrice = Number(source.unitPrice != null ? source.unitPrice : (source.price != null ? source.price : (addon.price != null ? addon.price : addon.avulso || 0)));
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) unitPrice = 0;
+    var quantity = Number(addon.quantity || 1);
+    if (!Number.isFinite(quantity) || quantity < 1) quantity = 1;
+    var includedInPackage = addon.includedInPackage === true;
+    var chargeable = quantity;
+
+    return {
+      id: source.id || addon.id || null,
+      code: source.code || addon.code || key,
+      key: key,
+      name: label,
+      label: label,
+      category: source.category || addon.category || 'servico',
+      unitPrice: unitPrice,
+      price: unitPrice,
+      quantity: quantity,
+      chargeableQuantity: chargeable,
+      lineTotal: Number((unitPrice * chargeable).toFixed(2)),
+      isExtra: addon.isExtra === true,
+      includedInPackage: includedInPackage
+    };
+  }
+
+  function sameAddon(left, right) {
+    if (!left || !right) return false;
+    if (left.id && right.id && String(left.id) === String(right.id)) return true;
+    return Boolean(canonicalKey(left) && canonicalKey(left) === canonicalKey(right));
+  }
+
+  function sanitizeAddonState(state, allowedAddons) {
+    var current = state || getState();
+    var allowed = Array.isArray(allowedAddons) ? allowedAddons : [];
+    if (!Array.isArray(current.addons) || current.addons.length === 0) return current;
+
+    var byId = {};
+    var byKey = {};
+    allowed.forEach(function (row) {
+      if (!row || row.sale_mode === 'incluso' || isBlockedByCatalogGuard(row) || isForbiddenAddon(row)) return;
+      var price = Number(row.price);
+      if (!Number.isFinite(price) || price < 0) return;
+      if (row.id) byId[String(row.id)] = row;
+      var key = canonicalKey(row);
+      if (key) byKey[key] = row;
+    });
+
+    var next = [];
+    current.addons.forEach(function (saved) {
+      var official = (saved.id && byId[String(saved.id)]) || byKey[canonicalKey(saved)];
+      if (!official) return;
+      next.push(normalizeAddonRecord(saved, official));
+    });
+
+    var changed = next.length !== current.addons.length ||
+      JSON.stringify(next) !== JSON.stringify(current.addons);
+    if (!changed) return current;
+    return saveState({ addons: next });
+  }
+
+  function toggleAddon(addon) {
+    if (isForbiddenAddon(addon)) return getState();
+    var current = getState();
+    var list = Array.isArray(current.addons) ? current.addons.slice() : [];
+    var record = normalizeAddonRecord(addon);
+    var existingIndex = list.findIndex(function (item) { return sameAddon(item, record); });
+
+    if (existingIndex > -1) {
+      list.splice(existingIndex, 1);
+    } else {
+      list.push(record);
+    }
+
+    return saveState({ addons: list });
+  }
+
+  // Unidade extra de item incluso: soma uma unidade por clique e so remove por acao explicita.
+  // Nao cria segundo carrinho: tudo permanece em bdc2027_sale_state.addons.
+  function adjustAddonQuantity(addon, delta) {
+    var step = Number(delta);
+    if (!Number.isFinite(step) || step === 0 || isForbiddenAddon(addon)) return getState();
+
+    var current = getState();
+    var list = Array.isArray(current.addons) ? current.addons.slice() : [];
+    var incoming = normalizeAddonRecord(addon);
+    var index = list.findIndex(function (item) { return sameAddon(item, incoming); });
+    var existing = index > -1 ? list[index] : null;
+    var nextQty = Number(existing ? (existing.quantity || 1) : 0) + step;
+
+    if (nextQty <= 0) {
+      if (index > -1) list.splice(index, 1);
+      return saveState({ addons: list });
+    }
+
+    var record = normalizeAddonRecord(Object.assign({}, incoming, {
+      quantity: nextQty,
+      isExtra: true,
+      includedInPackage: true
+    }));
+    if (index > -1) list[index] = record; else list.push(record);
+    return saveState({ addons: list });
+  }
+
+  // Controle de quantidade do card: uma unidade por clique, sem alterar a regra de cobrança.
+  // Acrescimos preservam a natureza do item (extra de pacote ou servico avulso);
+  // reducoes preservam os dados da linha ja registrada e removem a linha ao zerar.
+  function changeAddonUnits(addon, delta) {
+    var step = Number(delta);
+    if (!Number.isFinite(step) || step === 0 || isForbiddenAddon(addon)) return getState();
+
+    var current = getState();
+    var list = Array.isArray(current.addons) ? current.addons.slice() : [];
+    var incoming = normalizeAddonRecord(addon);
+    var index = list.findIndex(function (item) { return sameAddon(item, incoming); });
+    var existing = index > -1 ? list[index] : null;
+
+    if (step < 0) {
+      if (!existing) return current;
+      var remaining = Number(existing.quantity || 1) + step;
+      if (remaining <= 0) {
+        list.splice(index, 1);
+      } else {
+        list[index] = normalizeAddonRecord(Object.assign({}, existing, { quantity: remaining }));
+      }
+      return saveState({ addons: list });
+    }
+
+    var record = normalizeAddonRecord(Object.assign({}, existing || incoming, {
+      quantity: (existing ? Number(existing.quantity || 0) : 0) + step,
+      isExtra: incoming.isExtra,
+      includedInPackage: incoming.includedInPackage
+    }));
+    if (index > -1) list[index] = record; else list.push(record);
+    return saveState({ addons: list });
+  }
+
+  function lookupKey(key) {
+    var normalized = normalizeKey(key);
+    return CANONICAL_BY_ALIAS[normalized] || normalized;
+  }
+
+  function getAddonQuantity(key) {
+    var current = getState();
+    var list = Array.isArray(current.addons) ? current.addons : [];
+    var target = lookupKey(key);
+    return list.reduce(function (sum, item) {
+      return canonicalKey(item) === target ? sum + (Number(item.quantity || 1) || 0) : sum;
+    }, 0);
+  }
+
+  function getAddonLine(key) {
+    var current = getState();
+    var list = Array.isArray(current.addons) ? current.addons : [];
+    var target = lookupKey(key);
+    var found = list.find(function (item) { return canonicalKey(item) === target; });
+    if (!found) return null;
+    var unit = Number(found.unitPrice != null ? found.unitPrice : found.price || 0);
+    var qty = Number(found.quantity || 1);
+    var line = Number(found.lineTotal);
+    if (!Number.isFinite(line)) line = unit * qty;
+    return { quantity: qty, unitPrice: unit, lineTotal: line, isExtra: found.isExtra === true };
+  }
+
+  function isAddonSelected(key) {
+    var current = getState();
+    var list = Array.isArray(current.addons) ? current.addons : [];
+    var target = lookupKey(key);
+    return list.some(function (item) { return canonicalKey(item) === target; });
+  }
+
+  // ---------------------------------------------------------
+  // 2. SUPABASE AUTH CLIENT
+  // ---------------------------------------------------------
+  var supabaseClient = null;
+  function getAuthClient() {
+    if (supabaseClient) return supabaseClient;
+    if (typeof global.supabase !== 'undefined' && global.supabase.createClient) {
+      var url = global.SUPABASE_URL || 'https://dsiyqphktrpjohzpixyx.supabase.co';
+      var key = global.SUPABASE_ANON_KEY || 'sb_publishable_KoLJpHHpQj7aQA5HUw3Zzg_fR64b77F';
+      supabaseClient = global.supabase.createClient(url, key, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+    }
+    return supabaseClient;
+  }
+
+  async function getCurrentSession() {
+    var client = getAuthClient();
+    if (!client) return null;
+    try {
+      var res = await client.auth.getSession();
+      return res && res.data && res.data.session ? res.data.session : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function getCurrentUser() {
+    var session = await getCurrentSession();
+    return session ? session.user : null;
+  }
+
+  async function signInUser(email, password) {
+    var client = getAuthClient();
+    if (!client) throw new Error('Cliente Supabase indisponível.');
+    var res = await client.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+    if (res.error) throw res.error;
+    return res.data;
+  }
+
+  async function signUpUser(email, password, fullName, phone) {
+    var client = getAuthClient();
+    if (!client) throw new Error('Cliente Supabase indisponível.');
+    var res = await client.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        data: {
+          full_name: fullName,
+          phone: phone,
+          role: 'buyer'
+        }
+      }
+    });
+    if (res.error) throw res.error;
+    return res.data;
+  }
+
+  // ---------------------------------------------------------
+  // 2.5. VERIFICAÇÃO DE PERFIL DE CLIENTE (OS Identidade Compartilhada)
+  // ---------------------------------------------------------
+  async function checkCustomerProfileExists() {
+    var client = getAuthClient();
+    if (!client) return { exists: false, error: 'Cliente Supabase indisponível.' };
+    try {
+      var res = await client.rpc('bdc2027_customer_get_profile');
+      if (res.error) {
+        // 42501 = conta não é cliente ou conta excluída logicamente
+        if (res.error.code === '42501') {
+          return { exists: false, reason: res.error.message };
+        }
+        throw res.error;
+      }
+      return { exists: true, profile: res.data };
+    } catch (err) {
+      if (err && err.code === '42501') {
+        return { exists: false, reason: err.message };
+      }
+      return { exists: false, error: err.message || 'Erro ao verificar perfil.' };
+    }
+  }
+
+  async function createCustomerProfileForExistingUser(profileData) {
+    var client = getAuthClient();
+    if (!client) throw new Error('Cliente Supabase indisponível.');
+    // RPC a ser implementada pelo backend (Kakaroto):
+    // bdc2027_customer_create_profile_for_existing_user(p_full_name, p_phone, p_city, p_state, p_emergency_name, p_emergency_phone)
+    var res = await client.rpc('bdc2027_customer_create_profile_for_existing_user', {
+      p_full_name: profileData.fullName || null,
+      p_phone: profileData.phone || null,
+      p_city: profileData.city || null,
+      p_state: profileData.state || null,
+      p_emergency_name: profileData.emergencyName || null,
+      p_emergency_phone: profileData.emergencyPhone || null
+    });
+    if (res.error) throw res.error;
+    return res.data;
+  }
+
+  async function handleExistingAuthUserFlow(onSuccessCallback) {
+    // Verifica se o usuário autenticado já tem perfil de cliente
+    var check = await checkCustomerProfileExists();
+    if (check.exists) {
+      // Já tem perfil de cliente, prossegue normalmente
+      if (typeof onSuccessCallback === 'function') onSuccessCallback();
+      return;
+    }
+    // Não tem perfil de cliente: mostra formulário para criar perfil de cliente
+    showCreateCustomerProfileModal(onSuccessCallback, check.reason);
+  }
+
+  // ---------------------------------------------------------
+  // 2.6. MODAL DE CRIAÇÃO DE PERFIL DE CLIENTE (OS Identidade Compartilhada)
+  // ---------------------------------------------------------
+  function showCreateCustomerProfileModal(onSuccessCallback, reason) {
+    var existing = document.getElementById('create-customer-profile-modal');
+    if (existing) existing.remove();
+
+    var modal = document.createElement('div');
+    modal.id = 'create-customer-profile-modal';
+    modal.className = 'flow-modal-backdrop';
+    modal.innerHTML =
+      '<div class="flow-modal-card" role="dialog" aria-modal="true" aria-labelledby="create-profile-title">' +
+        '<button type="button" class="flow-modal-close" id="btn-close-create-profile" aria-label="Fechar modal">✕</button>' +
+        '<div class="flow-modal-header">' +
+          '<span class="eyebrow">PERFIL DE COMPRADOR</span>' +
+          '<h2 id="create-profile-title" class="flow-modal-title">Criar seu Perfil de Comprador</h2>' +
+          '<p class="flow-modal-desc">Sua identidade já está autenticada. Complete os dados para ativar sua conta de comprador no Bachatas do Caribe 2027.</p>' +
+          (reason ? '<div class="flow-alert flow-alert--info" style="margin-top:0.75rem;">' + escapeHtml(reason) + '</div>' : '') +
+        '</div>' +
+
+        '<div id="create-profile-alert" class="flow-alert" hidden></div>' +
+
+        '<form id="form-create-customer-profile" class="flow-auth-form">' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="cp-full-name">Nome completo *</label>' +
+            '<input type="text" id="cp-full-name" class="flow-input" placeholder="Seu nome completo" required autocomplete="name">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="cp-phone">WhatsApp / Telefone *</label>' +
+            '<input type="tel" id="cp-phone" class="flow-input" placeholder="(11) 99999-9999" required autocomplete="tel">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="cp-city">Cidade</label>' +
+            '<input type="text" id="cp-city" class="flow-input" placeholder="Sua cidade" autocomplete="address-level2">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="cp-state">Estado (UF)</label>' +
+            '<input type="text" id="cp-state" class="flow-input" placeholder="RJ" maxlength="2" style="text-transform:uppercase;" autocomplete="address-level1">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="cp-emergency-name">Nome do Contato de Emergência</label>' +
+            '<input type="text" id="cp-emergency-name" class="flow-input" placeholder="Nome de um familiar ou amigo(a)" autocomplete="name">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="cp-emergency-phone">Telefone de Emergência</label>' +
+            '<input type="tel" id="cp-emergency-phone" class="flow-input" placeholder="(11) 98888-7777" autocomplete="tel">' +
+          '</div>' +
+          '<button type="submit" class="btn btn-gold btn-block" id="btn-submit-create-profile" style="margin-top:1rem;">Criar Perfil de Comprador</button>' +
+        '</form>' +
+
+        '<div class="flow-modal-footer">' +
+          '<p class="flow-security-note">🔒 Seus dados são protegidos. Esta ação não altera suas permissões de administrador, parceiro ou outras funções já existentes.</p>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    var closeBtn = document.getElementById('btn-close-create-profile');
+    closeBtn.onclick = function () { modal.remove(); };
+    modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
+
+    var alertBox = document.getElementById('create-profile-alert');
+    function showAlert(msg, isError) {
+      alertBox.textContent = msg;
+      alertBox.className = 'flow-alert ' + (isError ? 'flow-alert--error' : 'flow-alert--success');
+      alertBox.hidden = false;
+    }
+
+    var form = document.getElementById('form-create-customer-profile');
+    form.onsubmit = async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btn-submit-create-profile');
+      btn.disabled = true;
+      btn.textContent = 'Criando perfil...';
+
+      var profileData = {
+        fullName: document.getElementById('cp-full-name').value.trim(),
+        phone: document.getElementById('cp-phone').value.trim(),
+        city: document.getElementById('cp-city').value.trim(),
+        state: document.getElementById('cp-state').value.trim().toUpperCase(),
+        emergencyName: document.getElementById('cp-emergency-name').value.trim(),
+        emergencyPhone: document.getElementById('cp-emergency-phone').value.trim()
+      };
+
+      if (!profileData.fullName) {
+        showAlert('Informe seu nome completo.', true);
+        btn.disabled = false;
+        btn.textContent = 'Criar Perfil de Comprador';
+        return;
+      }
+      if (!profileData.phone) {
+        showAlert('Informe seu WhatsApp/Telefone.', true);
+        btn.disabled = false;
+        btn.textContent = 'Criar Perfil de Comprador';
+        return;
+      }
+
+      try {
+        await createCustomerProfileForExistingUser(profileData);
+        showAlert('✓ Perfil de comprador criado com sucesso!', false);
+        setTimeout(function () {
+          modal.remove();
+          if (typeof onSuccessCallback === 'function') onSuccessCallback();
+        }, 600);
+      } catch (err) {
+        // Se a RPC não existir ainda (backend não implementado), mostra erro amigável
+        var msg = err.message || 'Erro ao criar perfil.';
+        if (msg.indexOf('function') !== -1 && msg.indexOf('does not exist') !== -1) {
+          msg = 'Funcionalidade em implantação: a criação de perfil para identidade existente requer atualização do backend. Entre em contato com a equipe técnica.';
+        }
+        showAlert('Erro ao criar perfil: ' + msg, true);
+        btn.disabled = false;
+        btn.textContent = 'Criar Perfil de Comprador';
+      }
+    };
+  }
+
+  async function signOutUser() {
+    var client = getAuthClient();
+    if (client) {
+      await client.auth.signOut();
+    }
+  }
+
+  // ---------------------------------------------------------
+  // 3. MODAL DE AUTENTICAÇÃO (LOGIN & CADASTRO)
+  // ---------------------------------------------------------
+  function showAuthModal(onSuccessCallback) {
+    var existing = document.getElementById('sale-auth-modal');
+    if (existing) existing.remove();
+
+    var modal = document.createElement('div');
+    modal.id = 'sale-auth-modal';
+    modal.className = 'flow-modal-backdrop';
+    modal.innerHTML = 
+      '<div class="flow-modal-card" role="dialog" aria-modal="true" aria-labelledby="flow-auth-title">' +
+        '<button type="button" class="flow-modal-close" id="btn-close-auth-modal" aria-label="Fechar modal">✕</button>' +
+        '<div class="flow-modal-header">' +
+          '<span class="eyebrow">CONTA DO COMPRADOR</span>' +
+          '<h2 id="flow-auth-title" class="flow-modal-title">Identifique-se para continuar</h2>' +
+          '<p class="flow-modal-desc">Sua compra fica salva com segurança na sua conta para emissão dos vouchers oficiais.</p>' +
+        '</div>' +
+
+        '<div class="flow-auth-tabs" role="tablist">' +
+          '<button type="button" class="flow-auth-tab is-active" id="tab-login" role="tab" aria-selected="true">Já tenho conta</button>' +
+          '<button type="button" class="flow-auth-tab" id="tab-signup" role="tab" aria-selected="false">Criar nova conta</button>' +
+        '</div>' +
+
+        '<div id="auth-alert-box" class="flow-alert" hidden></div>' +
+
+        '<!-- Formulário de Login -->' +
+        '<form id="form-flow-login" class="flow-auth-form">' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="login-email">E-mail</label>' +
+            '<input type="email" id="login-email" class="flow-input" placeholder="seu@email.com" required autocomplete="username">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="login-password">Senha</label>' +
+            '<input type="password" id="login-password" class="flow-input" placeholder="••••••••" required autocomplete="current-password">' +
+          '</div>' +
+          '<button type="submit" class="btn btn-gold btn-block" id="btn-submit-login" style="margin-top:1rem;">Entrar e continuar compra</button>' +
+        '</form>' +
+
+        '<!-- Formulário de Cadastro -->' +
+        '<form id="form-flow-signup" class="flow-auth-form" hidden>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="signup-name">Nome completo</label>' +
+            '<input type="text" id="signup-name" class="flow-input" placeholder="Seu nome" required autocomplete="name">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="signup-email">E-mail</label>' +
+            '<input type="email" id="signup-email" class="flow-input" placeholder="seu@email.com" required autocomplete="email">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="signup-phone">WhatsApp / Telefone</label>' +
+            '<input type="tel" id="signup-phone" class="flow-input" placeholder="(11) 99999-9999" required autocomplete="tel">' +
+          '</div>' +
+          '<div class="flow-field">' +
+            '<label class="flow-label" for="signup-password">Senha de acesso (mínimo 6 caracteres)</label>' +
+            '<input type="password" id="signup-password" class="flow-input" placeholder="••••••••" required minlength="6" autocomplete="new-password">' +
+          '</div>' +
+          '<button type="submit" class="btn btn-gold btn-block" id="btn-submit-signup" style="margin-top:1rem;">Cadastrar e continuar compra</button>' +
+        '</form>' +
+
+        '<div class="flow-modal-footer">' +
+          '<p class="flow-security-note">🔒 Seus dados e sua compra são protegidos com criptografia e conexão oficial Supabase.</p>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    var closeBtn = document.getElementById('btn-close-auth-modal');
+    closeBtn.onclick = function () { modal.remove(); };
+    modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
+
+    var tabLogin = document.getElementById('tab-login');
+    var tabSignup = document.getElementById('tab-signup');
+    var formLogin = document.getElementById('form-flow-login');
+    var formSignup = document.getElementById('form-flow-signup');
+    var alertBox = document.getElementById('auth-alert-box');
+
+    function showAlert(msg, isError) {
+      alertBox.textContent = msg;
+      alertBox.className = 'flow-alert ' + (isError ? 'flow-alert--error' : 'flow-alert--success');
+      alertBox.hidden = false;
+    }
+
+    tabLogin.onclick = function () {
+      tabLogin.classList.add('is-active');
+      tabLogin.setAttribute('aria-selected', 'true');
+      tabSignup.classList.remove('is-active');
+      tabSignup.setAttribute('aria-selected', 'false');
+      formLogin.hidden = false;
+      formSignup.hidden = true;
+      alertBox.hidden = true;
+    };
+
+    tabSignup.onclick = function () {
+      tabSignup.classList.add('is-active');
+      tabSignup.setAttribute('aria-selected', 'true');
+      tabLogin.classList.remove('is-active');
+      tabLogin.setAttribute('aria-selected', 'false');
+      formLogin.hidden = true;
+      formSignup.hidden = false;
+      alertBox.hidden = true;
+    };
+
+    formLogin.onsubmit = async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btn-submit-login');
+      btn.disabled = true;
+      btn.textContent = 'Autenticando...';
+      var email = document.getElementById('login-email').value.trim();
+      var pass = document.getElementById('login-password').value;
+
+      try {
+        await signInUser(email, pass);
+        showAlert('✓ Login realizado com sucesso!', false);
+        setTimeout(function () {
+          modal.remove();
+          // OS Identidade Compartilhada: após login, verifica se tem perfil de cliente
+          handleExistingAuthUserFlow(onSuccessCallback);
+        }, 600);
+      } catch (err) {
+        showAlert('Erro ao entrar: ' + (err.message || 'Verifique e-mail e senha.'), true);
+        btn.disabled = false;
+        btn.textContent = 'Entrar e continuar compra';
+      }
+    };
+
+    formSignup.onsubmit = async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btn-submit-signup');
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+      var name = document.getElementById('signup-name').value.trim();
+      var email = document.getElementById('signup-email').value.trim();
+      var phone = document.getElementById('signup-phone').value.trim();
+      var pass = document.getElementById('signup-password').value;
+
+      // OS Identidade Compartilhada: primeiro tenta fazer login para ver se o e-mail já existe
+      try {
+        var client = getAuthClient();
+        if (!client) throw new Error('Cliente Supabase indisponível.');
+        var signInRes = await client.auth.signInWithPassword({ email: email, password: pass });
+        if (!signInRes.error) {
+          // Login funcionou: o e-mail já existe no Auth
+          // Não criamos outro usuário; guiamos para criar perfil de cliente
+          showAlert('Este e-mail já possui uma identidade autenticada. Redirecionando para criar seu perfil de comprador...', false);
+          setTimeout(function () {
+            modal.remove();
+            handleExistingAuthUserFlow(onSuccessCallback);
+          }, 800);
+          return;
+        }
+        // Se erro for 'Invalid login credentials', o e-mail existe mas senha está errada
+        if (signInRes.error && /invalid.*credentials|wrong.*password/i.test(signInRes.error.message)) {
+          showAlert('Este e-mail já está cadastrado. Use a aba "Já tenho conta" para entrar com sua senha.', true);
+          btn.disabled = false;
+          btn.textContent = 'Cadastrar e continuar compra';
+          return;
+        }
+        // Se erro for 'User not found', o e-mail não existe -> prossegue com signUp
+      } catch (err) {
+        // Ignora erros de rede etc. e prossegue com signUp
+      }
+
+      // E-mail não existe no Auth: cria nova conta
+      btn.textContent = 'Criando conta...';
+      try {
+        await signUpUser(email, pass, name, phone);
+        showAlert('✓ Conta criada com sucesso! Você já está conectado.', false);
+        setTimeout(function () {
+          modal.remove();
+          if (typeof onSuccessCallback === 'function') onSuccessCallback();
+        }, 600);
+      } catch (err) {
+        showAlert('Erro ao cadastrar: ' + (err.message || 'Tente novamente.'), true);
+        btn.disabled = false;
+        btn.textContent = 'Cadastrar e continuar compra';
+      }
+    };
+  }
+
+  // ---------------------------------------------------------
+  // 4. STEPPER E HEADER COMPARTILHADO DO FLUXO
+  // ---------------------------------------------------------
+  function renderFlowHeader(containerId, activeStep, backUrl) {
+    var c = document.getElementById(containerId);
+    if (!c) return;
+
+    var state = getState();
+    var pkgName = state.packageName || 'Pacote';
+
+    var steps = [
+      { id: 'pacote', num: '1', title: 'Pacote' },
+      { id: 'hospedagem', num: '2', title: 'Hospedagem' },
+      { id: 'adicionais', num: '3', title: 'Adicionais' },
+      { id: 'resumo', num: '4', title: 'Identificação & Resumo' }
+    ];
+
+    var stepIdx = steps.findIndex(function (s) { return s.id === activeStep; });
+    if (stepIdx === -1) stepIdx = 0;
+
+    var stepperHtml = steps.map(function (s, i) {
+      var isDone = i < stepIdx;
+      var isCurrent = i === stepIdx;
+      var cls = isCurrent ? 'is-active' : (isDone ? 'is-done' : '');
+      return (
+        '<div class="flow-step ' + cls + '">' +
+          '<span class="flow-step-num">' + (isDone ? '✓' : s.num) + '</span>' +
+          '<span class="flow-step-title">' + s.title + '</span>' +
+        '</div>'
+      );
+    }).join('<div class="flow-step-line" aria-hidden="true"></div>');
+
+    c.innerHTML =
+      '<header class="flow-header">' +
+        '<div class="container flow-header-inner">' +
+          '<div class="flow-header-top">' +
+            '<div class="flow-header-left">' +
+              (backUrl ? '<a href="' + backUrl + '" class="flow-back-btn" aria-label="Voltar"><span class="flow-back-arrow">←</span><span class="flow-back-text"> Voltar</span></a>' : '') +
+            '</div>' +
+            '<nav class="flow-stepper-wrap" aria-label="Etapas do checkout">' +
+              stepperHtml +
+            '</nav>' +
+            '<div class="flow-header-right">' +
+              '<div id="flow-user-badge-wrap"></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</header>';
+
+    if (global.BC_CHECKOUT_AUDIO && typeof global.BC_CHECKOUT_AUDIO.pauseCheckout === 'function') {
+      global.BC_CHECKOUT_AUDIO.pauseCheckout(true);
+    }
+
+    // Atualiza badge discreto apenas quando o usuário já estiver autenticado
+    getCurrentUser().then(function (user) {
+      var wrap = document.getElementById('flow-user-badge-wrap');
+      if (!wrap) return;
+      if (user) {
+        var email = user.email || 'Comprador';
+        wrap.innerHTML =
+          '<div class="flow-user-pill" title="' + email + '">' +
+            '<span class="flow-user-icon">👤</span>' +
+            '<span class="flow-user-email">' + (email.split('@')[0]) + '</span>' +
+            '<button type="button" id="btn-flow-signout" class="flow-user-logout" title="Sair da conta">Sair</button>' +
+          '</div>';
+        var logoutBtn = document.getElementById('btn-flow-signout');
+        if (logoutBtn) {
+          logoutBtn.onclick = async function () {
+            await signOutUser();
+            location.reload();
+          };
+        }
+      } else {
+        wrap.innerHTML = '';
+      }
+    });
+  }
+
+  // Intercepta cliques em botões de escolha de pacote para registrar o estado imediatamente
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', function (e) {
+      var target = e.target && e.target.closest ? e.target.closest('a[href*="pacote="]') : null;
+      if (target) {
+        var href = target.getAttribute('href') || '';
+        var match = href.match(/pacote=([^&#]+)/);
+        if (match && match[1]) {
+          var code = decodeURIComponent(match[1]);
+          setPackage(code);
+        }
+      }
+    });
+  }
+
+  // Exportação Global
+  global.BC_SALE_STATE = {
+    getState: getState,
+    saveState: saveState,
+    clearState: clearState,
+    sanitizeAddonState: sanitizeAddonState,
+    calculateTotal: calculateTotal,
+    setPackage: setPackage,
+    setLodging: setLodging,
+    removeLodging: removeLodging,
+    toggleAddon: toggleAddon,
+    adjustAddonQuantity: adjustAddonQuantity,
+    changeAddonUnits: changeAddonUnits,
+    getAddonQuantity: getAddonQuantity,
+    getAddonLine: getAddonLine,
+    isAddonSelected: isAddonSelected,
+    getAuthClient: getAuthClient,
+    getCurrentSession: getCurrentSession,
+    getCurrentUser: getCurrentUser,
+    signInUser: signInUser,
+    signUpUser: signUpUser,
+    signOutUser: signOutUser,
+    showAuthModal: showAuthModal,
+    renderFlowHeader: renderFlowHeader,
+    checkCustomerProfileExists: checkCustomerProfileExists,
+    createCustomerProfileForExistingUser: createCustomerProfileForExistingUser,
+    handleExistingAuthUserFlow: handleExistingAuthUserFlow,
+    showCreateCustomerProfileModal: showCreateCustomerProfileModal
+  };
+
+})(typeof window !== 'undefined' ? window : this);

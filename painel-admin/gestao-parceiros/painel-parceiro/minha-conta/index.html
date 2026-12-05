@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha Conta | Gestão de Parceiros — Rota Latina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../componentes/css/base.css">
+  <link rel="stylesheet" href="css/minha-conta.css">
+</head>
+<body>
+  <div
+    id="gp-header-root"
+    data-active="minha-conta"
+    data-mode="portal"
+    data-base-prefix="../"
+    data-home-href="../index.html"
+    data-logo-src="../../../../img-videos/logos/logo-rota-latina-emblema.png"
+  ></div>
+
+  <main class="gp-account-main">
+    <div class="gp-account-topbar">
+      <div>
+        <span class="gp-eyebrow">Portal do Parceiro</span>
+        <h1>Minha Conta</h1>
+      </div>
+      <a class="gp-btn gp-btn-ghost" href="../index.html">Voltar ao Dashboard</a>
+    </div>
+
+    <div id="account-loading" class="gp-card gp-account-card">
+      <p class="gp-muted">Verificando sessão autenticada...</p>
+    </div>
+
+    <section id="account-content" class="gp-card gp-account-card" hidden>
+      <div class="gp-account-summary">
+        <div>
+          <span class="gp-summary-label">E-mail cadastrado (somente leitura)</span>
+          <strong id="account-email-display">—</strong>
+        </div>
+        <div class="gp-alert gp-alert-info" role="note">
+          Por segurança, a alteração de e-mail exige confirmação nos endereços antigo e novo pelo fluxo oficial do Supabase Auth.
+        </div>
+      </div>
+
+      <form id="account-profile-form" autocomplete="off" novalidate>
+        <div class="gp-form-grid">
+          <div class="gp-field">
+            <label class="gp-label" for="account-name">Nome completo *</label>
+            <input class="gp-input" type="text" id="account-name" name="fullName" value="" autocomplete="off" required>
+            <span class="gp-error-text" id="err-account-name" aria-live="polite"></span>
+          </div>
+
+          <div class="gp-field">
+            <label class="gp-label" for="account-phone">Telefone / WhatsApp *</label>
+            <input class="gp-input" type="tel" id="account-phone" name="phone" value="" maxlength="15" autocomplete="off" required>
+            <span class="gp-error-text" id="err-account-phone" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="gp-legal-meta" aria-label="Metadados de aceite legal">
+          <div class="gp-legal-item">
+            <span class="gp-summary-label">Termos de Uso</span>
+            <span id="meta-terms">—</span>
+          </div>
+          <div class="gp-legal-item">
+            <span class="gp-summary-label">Política de Privacidade</span>
+            <span id="meta-privacy">—</span>
+          </div>
+        </div>
+
+        <div id="account-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
+
+        <button type="submit" class="gp-btn gp-btn-primary gp-save-btn" id="btn-save-profile">
+          Salvar alterações
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../componentes/js/supabase-client.js"></script>
+  <script src="../../componentes/js/nav.js"></script>
+  <script src="js/minha-conta.js"></script>
+</body>
+</html>

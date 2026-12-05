@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redefinição de senha — Rota Latina</title>
+</head>
+<body style="margin:0;padding:0;background-color:#040915;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#FFFFFF;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#040915;padding:40px 15px;">
+    <tr>
+      <td align="center">
+        <!-- Card Principal -->
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:540px;background-color:#071f2b;border:1px solid rgba(63,184,176,0.3);border-radius:18px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
+          
+          <!-- Cabeçalho com Identidade Rota Latina -->
+          <tr>
+            <td style="padding:32px 32px 24px 32px;text-align:center;background:linear-gradient(180deg, rgba(11,27,79,0.6) 0%, rgba(7,31,43,0.8) 100%);border-bottom:1px solid rgba(255,255,255,0.08);">
+              <span style="display:inline-block;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#3FB8B0;margin-bottom:8px;">
+                ROTA LATINA • BACHATAS DO CARIBE 2027
+              </span>
+              <h1 style="margin:4px 0 0 0;font-size:22px;font-weight:800;color:#FFFFFF;line-height:1.3;">
+                Gestão de Parceiros
+              </h1>
+            </td>
+          </tr>
+
+          <!-- Corpo da Mensagem -->
+          <tr>
+            <td style="padding:32px 32px 28px 32px;">
+              <p style="margin:0 0 16px 0;font-size:16px;font-weight:700;color:#FFFFFF;">
+                Olá, parceiro(a)!
+              </p>
+              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#CBD5E1;">
+                Recebemos uma solicitação para redefinir a senha de acesso à sua conta no portal <strong>Gestão de Parceiros da Rota Latina</strong>.
+              </p>
+              <p style="margin:0 0 28px 0;font-size:14px;line-height:1.6;color:#CBD5E1;">
+                Para cadastrar uma nova senha segura e retomar o gerenciamento de seus serviços no evento, clique no botão abaixo:
+              </p>
+
+              <!-- Botão de Ação -->
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:28px;">
+                <tr>
+                  <td align="center">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg, #F4C400 0%, #D4A300 100%);color:#040915;font-size:15px;font-weight:800;text-decoration:none;border-radius:10px;box-shadow:0 4px 15px rgba(244,196,0,0.3);letter-spacing:0.2px;">
+                      Redefinir Minha Senha
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Link alternativo -->
+<div style="background-color:rgba(4,9,21,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:14px;margin-bottom:24px;">
+  <p style="margin:0 0 8px 0;font-size:12px;color:#94A3B8;">
+    Não conseguiu acessar pelo botão? Utilize o link abaixo:
+  </p>
+  <p style="margin:0 0 8px 0;font-size:12px;color:#94A3B8;">
+    Copie o endereço completo e cole na barra de endereços do seu navegador:
+  </p>
+  <p style="margin:0;font-size:11px;word-break:break-all;color:#3FB8B0;line-height:1.5;">
+    {{ .ConfirmationURL }}
+  </p>
+</div>
+
+              <!-- Orientação de Segurança -->
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#94A3B8;border-top:1px dashed rgba(255,255,255,0.1);padding-top:18px;">
+                🔒 <strong>Não solicitou esta alteração?</strong><br>
+                Fique tranquilo: sua senha atual permanecerá inalterada e sua conta continua segura. Você pode simplesmente ignorar e apagar este e-mail.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Rodapé do E-mail -->
+          <tr>
+            <td style="padding:20px 32px;background-color:#040915;border-top:1px solid rgba(255,255,255,0.06);text-align:center;">
+              <p style="margin:0 0 4px 0;font-size:12px;font-weight:700;color:#94A3B8;">
+                Rota Latina — Bachatas do Caribe 2027
+              </p>
+              <p style="margin:0;font-size:11px;color:#64748B;">
+                Portal Oficial: <a href="https://parceiros.rotalatina.com.br" style="color:#3FB8B0;text-decoration:none;">parceiros.rotalatina.com.br</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,0 +1,368 @@
+/* ============================================================
+   ACESSO À GESTÃO DE PARCEIROS — Estilos Específicos
+   ============================================================ */
+
+/* Background cinematográfico Ilha Grande — Luminosidade Natural e Nítida */
+.gp-video-bg-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--bg-main, #0b132b);
+  background-image: url('../../assets/images/praia ara - Copia.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+.gp-video-bg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 100%;
+  min-height: 100%;
+  width: auto;
+  height: auto;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+}
+
+/* Redução significativa de opacidade para preservar as cores reais do mar e praia da Ilha Grande */
+.gp-video-bg-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    135deg,
+    rgba(7, 14, 26, 0.35) 0%,
+    rgba(10, 24, 42, 0.18) 100%
+  );
+}
+
+@media (max-width: 768px) {
+  .gp-video-bg-container {
+    background-image: url('../../assets/images/praia ara.jpg');
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-video-bg {
+    display: none;
+  }
+}
+
+/* Texto de apresentação FORA de qualquer card (sem fundo, sem borda, flutuando sobre o vídeo) */
+.gp-intro-panel {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 1rem 0 !important;
+  box-shadow: none !important;
+}
+
+.gp-intro-panel .gp-eyebrow {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #F8FAFC;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  margin-bottom: 0.75rem;
+}
+
+.gp-intro-panel .gp-title {
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.95);
+  margin-bottom: 1.15rem;
+}
+
+.gp-intro-panel .gp-lead {
+  color: #F1F5F9;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.gp-intro-panel .gp-lead strong {
+  color: #FFFFFF;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+}
+
+.gp-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3.5rem;
+}
+
+.gp-signup-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.25rem;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .gp-main {
+    padding: 3.5rem 1.5rem 4rem;
+  }
+
+  .gp-signup-layout {
+    grid-template-columns: 1fr 1.15fr;
+    gap: 3.5rem;
+  }
+}
+
+/* Caixa de autenticação em Glassmorphism refinado com alta legibilidade */
+.gp-form-card {
+  padding: 1.75rem;
+  background: rgba(10, 24, 44, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+}
+
+@media (min-width: 600px) {
+  .gp-form-card {
+    padding: 2.25rem;
+  }
+}
+
+.gp-form-card .gp-input {
+  background: rgba(7, 15, 28, 0.7) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  color: #FFFFFF !important;
+}
+
+.gp-form-card .gp-input:focus {
+  border-color: #F59E0B !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25) !important;
+}
+
+.gp-form-card .gp-label {
+  color: #E2E8F0 !important;
+  font-weight: 600;
+}
+
+.gp-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  background: rgba(7, 15, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.35rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 1.5rem;
+}
+
+.gp-tab {
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #94A3B8;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.75rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.gp-tab.is-active {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.gp-submit-btn {
+  width: 100%;
+  margin-top: 1.25rem;
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  color: #070F1E !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.32) !important;
+}
+
+.gp-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.45) !important;
+}
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.gp-tab:hover {
+  color: var(--text-primary);
+}
+
+.gp-tab.is-active {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.gp-form-header {
+  margin-bottom: 1.25rem;
+}
+
+.gp-form-header h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.gp-form-header p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.gp-form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.gp-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.gp-password-wrap .gp-input {
+  padding-right: 5.2rem;
+}
+
+.gp-toggle-pass {
+  position: absolute;
+  right: 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.gp-toggle-pass:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.gp-login-links {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+}
+
+.gp-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--cyan-primary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.gp-link-btn:hover {
+  color: #38BDF8;
+  text-decoration: underline;
+}
+
+.gp-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+}
+
+.gp-strength-bar {
+  height: 5px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.gp-strength-bar span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--danger);
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.gp-strength-label {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.gp-consents {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.gp-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.gp-checkbox-row input[type="checkbox"] {
+  margin-top: 0.22rem;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--cyan-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gp-form-status {
+  margin-top: 1rem;
+}
+
+.gp-submit-btn {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
+.gp-form-footer {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}

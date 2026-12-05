@@ -1,0 +1,1331 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Painel Administrativo — Bachatas do Caribe 2027</title>
+  
+  <!-- PWA Metadata -->
+  <meta name="theme-color" content="#080C15">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Painel BC2027">
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- Tipografia Oficial Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Estilos do Painel -->
+  <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="componentes/css/admin-partners.css">
+  <link rel="stylesheet" href="componentes/css/admin-customers.css">
+  <link rel="stylesheet" href="componentes/css/admin-lodging.css">
+  <link rel="stylesheet" href="gestao-parceiros/cadastro-estabelecimento/css/cadastro-estabelecimento.css">
+
+  <!-- Supabase JS Client v2 (CDN Oficial) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- ============================================================
+       TELA DE LOGIN (PROTEÇÃO DE ACESSO)
+       ============================================================ -->
+  <div id="view-login" class="login-view">
+    <div class="login-card">
+      <div class="login-header">
+        <h1 class="login-logo">Bachatas do Caribe</h1>
+        <p class="login-tagline">Painel Administrativo Exclusivo Rota Latina</p>
+      </div>
+
+      <form id="form-login">
+        <div class="form-group">
+          <label class="form-label" for="login-email">E-mail Administrativo</label>
+          <input type="email" id="login-email" class="form-input" value="rotalatina86@gmail.com" required placeholder="admin@rotalatina.com.br" autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password">Senha de Acesso</label>
+          <input type="password" id="login-password" class="form-input" required placeholder="••••••••" autocomplete="current-password">
+        </div>
+
+        <button type="submit" id="btn-login-submit" class="btn btn--primary btn--block">
+          Acessar Painel
+        </button>
+        <button type="button" id="btn-login-demo" class="btn btn--secondary btn--block" style="margin-top: 0.75rem;">
+          Acessar Modo Preview (Dados Mockados)
+        </button>
+      </form>
+
+      <div id="admin-unauthorized-notice" class="login-security-notice" hidden style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #FECACA; margin-top: 1rem;">
+        <div id="admin-unauthorized-text" style="margin-bottom: 0.5rem;"></div>
+        <button type="button" id="btn-admin-unauthorized-logout" class="btn btn--secondary btn--sm">Sair desta conta</button>
+      </div>
+
+      <div class="login-security-notice">
+        🔒 <strong>Segurança Supabase Auth:</strong> Acesso restrito a usuários autorizados com papel administrativo no Postgres. Zero exposição de credenciais privilegiadas.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       APLICAÇÃO DO PAINEL (SHELL PRINCIPAL)
+       ============================================================ -->
+  <div id="view-app" class="admin-shell hidden">
+    <!-- Backdrop do Drawer Mobile (OS Nº 27) -->
+    <div id="admin-drawer-backdrop" class="drawer-backdrop"></div>
+
+    <!-- Sidebar / Drawer de Navegação -->
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="drawer-header-mobile">
+        <span class="drawer-title">Menu Administrativo</span>
+        <button type="button" class="btn-drawer-close" id="btn-drawer-close" aria-label="Fechar menu">✕</button>
+      </div>
+
+      <div class="brand-block">
+        <img src="../img-videos/logos/logo-rota-latina-emblema.png" alt="Rota Latina" class="admin-brand-logo">
+        <div class="brand-text">
+          <h2 class="brand-title">Rota Latina</h2>
+          <p class="brand-subtitle">Bachatas do Caribe 2027</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <!-- Item 1: Gestão de Pacotes (Acordeão) -->
+        <div class="nav-accordion-item is-open" data-accordion-tab="tab-packages">
+          <div class="nav-accordion-header">
+            <button class="nav-tab active" data-tab="tab-packages" type="button">
+              <span class="nav-icon">📦</span>
+              <span>Gestão de Pacotes</span>
+            </button>
+            <button type="button" class="nav-accordion-toggle" aria-label="Expandir subabas de Pacotes">
+              <span class="nav-chevron">▾</span>
+            </button>
+          </div>
+          <div class="nav-accordion-subtabs">
+            <button type="button" class="nav-subtab active" data-subtab-target="btn-subtab-pkgs">
+              <span>• Pacotes Oficiais</span>
+            </button>
+            <button type="button" class="nav-subtab" data-subtab-target="btn-subtab-services">
+              <span>• Itens e Serviços</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Item 2: Status & Contrato -->
+        <button class="nav-tab" data-tab="tab-status" type="button">
+          <span class="nav-icon">🛡️</span>
+          <span>Status & Contrato</span>
+        </button>
+
+        <!-- Item 3: Gestão de Parceiros (Acordeão) -->
+        <div class="nav-accordion-item" data-accordion-tab="tab-partners">
+          <div class="nav-accordion-header">
+            <button class="nav-tab" data-tab="tab-partners" type="button">
+              <span class="nav-icon">🤝</span>
+              <span>Gestão de Parceiros</span>
+            </button>
+            <button type="button" class="nav-accordion-toggle" aria-label="Expandir subabas de Parceiros">
+              <span class="nav-chevron">▾</span>
+            </button>
+          </div>
+          <div class="nav-accordion-subtabs">
+            <button type="button" class="nav-subtab active" data-partner-subtab="subtab-partner-accounts">
+              <span>• Contas de Parceiros</span>
+            </button>
+            <button type="button" class="nav-subtab" data-partner-subtab="subtab-partner-establishments">
+              <span>• Estabelecimentos</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Item 4: Central de Hospedagens & Alocação (OS Nº 27) -->
+        <button class="nav-tab" data-tab="tab-lodging" type="button" id="nav-tab-lodging">
+          <span class="nav-icon">🏨</span>
+          <span>Central de Hospedagens</span>
+        </button>
+
+        <!-- Item 5: Clientes (OS84760) -->
+        <button class="nav-tab" data-tab="tab-customers" type="button">
+          <span class="nav-icon">👥</span>
+          <span>Clientes</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-badge">
+          <div class="user-avatar">A</div>
+          <div class="user-info">
+            <span class="user-role">Administrador</span>
+            <p id="header-user-email" class="user-email-text">rotalatina86@gmail.com</p>
+          </div>
+        </div>
+        <button id="btn-logout" class="btn btn--secondary btn--sm btn--block">
+          Encerrar Sessão
+        </button>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="admin-main">
+      <!-- Header Fixo Superior -->
+      <header class="admin-header">
+        <div class="header-left">
+          <button type="button" class="btn-drawer-toggle" id="btn-drawer-toggle" aria-label="Abrir menu de navegação">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <div class="header-title-wrap">
+            <h1>Controle Comercial da Vitrine</h1>
+            <p>Sincronização direta com a página de vendas pública (vendas-bc-2027)</p>
+          </div>
+        </div>
+        <div class="header-right" style="display:flex;align-items:center;gap:0.75rem;">
+          <!-- Sino de Notificações do Painel Administrativo (OS Nº 28 - Seção 7) -->
+          <div class="admin-notifications-wrap" id="admin-notifications-wrap" style="position:relative;">
+            <button type="button" class="btn-admin-bell" id="btn-admin-bell" aria-label="Notificações Administrativas" title="Notificações de novos envios e reenvios" style="position:relative;background:rgba(15,23,42,0.8);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:0.45rem 0.65rem;color:#F8FAFC;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all 0.2s ease;">
+              <span style="font-size:1.15rem;line-height:1;">🔔</span>
+              <span class="admin-bell-badge" id="admin-bell-badge" style="display:none;position:absolute;top:-5px;right:-5px;background:#EF4444;color:#FFF;font-size:0.7rem;font-weight:800;border-radius:10px;padding:0.1rem 0.35rem;min-width:18px;text-align:center;box-shadow:0 0 8px rgba(239,68,68,0.6);">0</span>
+            </button>
+            
+            <!-- Dropdown do Sino Administrativo -->
+            <div class="admin-notifications-dropdown" id="admin-notifications-dropdown" hidden style="position:absolute;right:0;top:calc(100% + 8px);width:380px;max-width:92vw;background:#0F172A;border:1.5px solid rgba(56,189,248,0.4);border-radius:8px;box-shadow:0 12px 35px rgba(0,0,0,0.9);z-index:2500;overflow:hidden;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(30,41,59,0.7);">
+                <div style="display:flex;align-items:center;gap:0.4rem;">
+                  <span style="font-size:1rem;">🔔</span>
+                  <strong style="font-size:0.9rem;color:#F8FAFC;">Notificações Administrativas</strong>
+                </div>
+                <button type="button" id="btn-admin-mark-all-read" style="background:none;border:none;color:#38BDF8;font-size:0.75rem;cursor:pointer;font-weight:600;padding:2px 4px;">Marcar como lidas</button>
+              </div>
+              <div id="admin-notifications-list" style="max-height:360px;overflow-y:auto;padding:0.5rem;display:flex;flex-direction:column;gap:0.4rem;">
+                <!-- Carregado dinamicamente via admin-partners.js -->
+              </div>
+            </div>
+          </div>
+
+          <div id="backend-status-badge" class="status-pill status-pill--readonly">
+            <span class="status-indicator"></span> Supabase — Somente Leitura
+          </div>
+        </div>
+      </header>
+
+      <!-- Corpo das Abas -->
+      <div class="content-body">
+        
+        <!-- ========================================================
+             GESTÃO DE PACOTES (ÁREA CENTRALIZADA INTELIGENTE)
+             ======================================================== -->
+        <section id="tab-packages" class="tab-content active">
+          <!-- Sub-navegação interna de Gestão de Pacotes -->
+          <div class="subtabs-bar" style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.75rem;">
+            <button type="button" class="btn btn--sm subtab-btn active" data-subtab="subtab-pkgs" id="btn-subtab-pkgs" style="font-weight: 700;">
+              📦 Pacotes Oficiais
+            </button>
+            <button type="button" class="btn btn--sm btn--ghost subtab-btn" data-subtab="subtab-services" id="btn-subtab-services" style="font-weight: 700;">
+              📋 Itens e Serviços
+            </button>
+          </div>
+
+          <!-- SUB-ÁREA A: PACOTES -->
+          <div id="subtab-pkgs" class="subtab-view active">
+            <div class="section-banner" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+              <div>
+                <h2>Formatos Comerciais Oficiais</h2>
+                <p>Clique sobre qualquer pacote para gerenciar seus preços, benefícios inclusos e simular impactos comerciais.</p>
+              </div>
+              <button type="button" id="btn-add-package" class="btn btn--primary btn--sm" style="display: none !important;" disabled title="Criação de novos formatos suspensa temporariamente">+ Novo Formato / Pacote</button>
+            </div>
+
+            <div id="packages-grid" class="packages-grid">
+              <!-- Renderizado dinamicamente via app.js -->
+            </div>
+          </div>
+
+          <!-- SUB-ÁREA B: ITENS E SERVIÇOS -->
+          <div id="subtab-services" class="subtab-view" style="display: none;">
+            <div class="section-banner" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+              <div>
+                <h2>Cadastro Central de Itens e Serviços</h2>
+                <p>Cadastre ou edite um serviço uma única vez. As alterações e inclusões propagam automaticamente para os pacotes e para a vitrine.</p>
+              </div>
+              <button type="button" id="btn-add-service" class="btn btn--primary btn--sm">+ Novo Benefício / Serviço</button>
+            </div>
+
+            <div class="matrix-container">
+              <table class="matrix-table" id="services-central-table">
+                <thead>
+                  <tr>
+                    <th class="services-sticky-name" style="width: 260px;">Benefício / Serviço</th>
+                    <th style="width: 120px;">Categoria</th>
+                    <th style="width: 130px;">Preço Avulso</th>
+                    <th style="width: 110px; text-align: center;">Item Ativo / Site</th>
+                    <th>Pacotes que contemplam</th>
+                    <th style="text-align: right; width: 110px;">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="services-tbody">
+                  <!-- Renderizado dinamicamente via app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        
+
+        <!-- ========================================================
+             ABA 3: STATUS & CONTRATO ARQUITETURAL
+             ======================================================== -->
+        <section id="tab-status" class="tab-content">
+          <div class="section-banner">
+            <div>
+              <h2>Auditoria Técnica e Arquitetura de Dados</h2>
+              <p>Informações de integridade, parâmetros de segurança e status do backend.</p>
+            </div>
+          </div>
+
+          <div class="status-card">
+            <h3>Parâmetros de Integração</h3>
+            <div class="status-grid">
+              <div class="status-item">
+                <div class="status-item__label">Projeto Supabase</div>
+                <div class="status-item__val">bachatas-do-caribe-2027</div>
+              </div>
+              <div class="status-item">
+                <div class="status-item__label">Referência do Banco</div>
+                <div class="status-item__val">dsiyqphktrpjohzpixyx (PG 17.11)</div>
+              </div>
+              <div class="status-item">
+                <div class="status-item__label">Arquitetura de Dados</div>
+                <div class="status-item__val text-cyan">Opção B (Canônica com Services)</div>
+              </div>
+              <div class="status-item">
+                <div class="status-item__label">Chave Utilizada</div>
+                <div class="status-item__val">Publishable / Anon (Zero service_role)</div>
+              </div>
+              <div class="status-item">
+                <div class="status-item__label">Administrador Autorizado</div>
+                <div class="status-item__val">rotalatina86@gmail.com</div>
+              </div>
+              <div class="status-item">
+                <div class="status-item__label">Políticas RLS Ativas</div>
+                <div class="status-item__val text-gold">bdc2027_packages_write / services</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="status-card">
+            <h3>Princípios de Fonte Única</h3>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6;">
+              1. <strong>Tabela Canônica (<code style="color: var(--cyan-primary);">app_bdc2027_services</code>):</strong> Centraliza o nome, categoria e ordem de cada serviço.<br>
+              2. <strong>Vínculo Direto:</strong> Ao marcar/desmarcar um serviço na Matriz de Comparação, o pacote correspondente atualiza suas inclusões de forma síncrona nos cards.<br>
+              3. <strong>Prefixo de Preço Flexível:</strong> Campo <code style="color: var(--gold-primary);">price_prefix</code> permite alternar entre preço fixo e "A partir de" livremente pelo painel.<br>
+              4. <strong>Proteção sem DDL:</strong> Durante a fase de homologação, o painel opera em modo preparado e resiliente, aguardando autorização expressa do proprietário para execução do script de migração no Supabase.
+            </p>
+          </div>
+        </section>
+
+        
+
+        <!-- TAB: GESTÃO DE PARCEIROS -->
+        <section id="tab-partners" class="tab-content">
+          <div class="section-header">
+            <div>
+              <h2>Gestão de Parceiros</h2>
+              <p class="section-subtitle">Gerencie contas de proprietários e audite estabelecimentos cadastrados.</p>
+            </div>
+          </div>
+
+          <div class="partners-subtabs" role="tablist" aria-label="Subabas de Gestão de Parceiros">
+            <button type="button" class="partners-subtab-btn active" data-subtab="subtab-partner-accounts">Contas de Parceiros</button>
+            <button type="button" class="partners-subtab-btn" data-subtab="subtab-partner-establishments">Estabelecimentos</button>
+          </div>
+
+          <div id="subtab-partner-accounts" class="partners-subtab-panel">
+            <div class="partners-filters">
+              <input type="search" id="partner-acc-search" class="form-input" placeholder="Buscar por nome ou e-mail...">
+              <select id="partner-acc-status" class="form-input">
+                <option value="">Todas as situações</option>
+                <option value="active">Ativa</option>
+                <option value="blocked">Bloqueada</option>
+                <option value="pending_verification">Aguardando verificação</option>
+              </select>
+            </div>
+            <div class="partners-table-wrap">
+              <table class="partners-table">
+                <thead>
+                  <tr>
+                    <th>Nome Completo</th>
+                    <th>E-mail</th>
+                    <th>Telefone</th>
+                    <th>Criação</th>
+                    <th>Situação</th>
+                    <th>Estabelecimentos</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="partner-accounts-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="subtab-partner-establishments" class="partners-subtab-panel" hidden>
+            <div class="partners-filters">
+              <input type="search" id="partner-est-search" class="form-input" placeholder="Buscar por nome ou proprietário...">
+              <select id="partner-est-type" class="form-input">
+                <option value="">Todas as categorias</option>
+                <option value="pousada">Pousada</option>
+                <option value="restaurante">Restaurante</option>
+                <option value="flexboat">Flexboat</option>
+                <option value="outros">Outros</option>
+              </select>
+              <select id="partner-est-status" class="form-input">
+                <option value="">Todos os status</option>
+                <option value="pending">Pendente</option>
+                <option value="submitted">Aguardando análise</option>
+                <option value="in_review">Em análise</option>
+                <option value="approved">Aprovado</option>
+                <option value="rejected">Rejeitado</option>
+                <option value="suspended">Suspenso</option>
+                <option value="archived">Arquivado / Lixeira</option>
+              </select>
+            </div>
+            <div class="partners-table-wrap">
+              <table class="partners-table">
+                <thead>
+                  <tr>
+                    <th>Estabelecimento</th>
+                    <th>Categoria</th>
+                    <th>Responsável</th>
+                    <th>Data de Cadastro</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="partner-establishments-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TELA DEDICADA: Gestão / Auditoria da Conta de Parceiro (Substitui a Tabela) -->
+          <div id="partner-accounts-detail-view" class="partners-detail-view" hidden>
+            <div class="partners-detail-topbar">
+              <button type="button" class="btn btn--secondary btn-back-to-partners" data-back-to="accounts">
+                ← Voltar à Listagem de Contas
+              </button>
+              <div class="partners-detail-title-wrap">
+                <span class="partners-detail-badge">Conta de Parceiro</span>
+                <h3 id="pa-detail-view-title" class="partners-detail-heading">Gestão da Conta</h3>
+              </div>
+            </div>
+            <div class="partners-detail-card">
+              <div id="pa-details-summary-view" class="partners-detail-summary-box"></div>
+              <form id="form-pa-edit-view" class="partners-detail-form">
+                <h4 class="partners-detail-subheading">Editar Dados Cadastrais do Titular</h4>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="pa-edit-name-view">Nome Completo do Titular *</label>
+                    <input type="text" id="pa-edit-name-view" class="form-input" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="pa-edit-phone-view">Telefone / WhatsApp *</label>
+                    <input type="text" id="pa-edit-phone-view" class="form-input" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="pa-edit-email-view">E-mail de Acesso *</label>
+                  <input type="email" id="pa-edit-email-view" class="form-input" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="pa-block-reason-view">Motivo da Ação de Status / Bloqueio</label>
+                  <input type="text" id="pa-block-reason-view" class="form-input" placeholder="Informe o motivo da suspensão ou reativação...">
+                </div>
+                <div class="partners-detail-actions">
+                  <button type="button" class="btn btn--secondary btn-back-to-partners" data-back-to="accounts">← Cancelar e Voltar</button>
+                  <button type="submit" id="btn-pa-save-account-view" class="btn btn--primary">Salvar Dados Cadastrais</button>
+                  <button type="button" id="btn-pa-toggle-block-view" class="btn btn--secondary">Suspender / Reativar Conta</button>
+                  <button type="button" id="btn-pa-archive-view" class="btn btn--secondary" style="color:var(--danger,#ef4444);">Arquivar Conta</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- TELA DEDICADA: Auditoria e Edição de Estabelecimento (Substitui a Tabela) -->
+          <div id="partner-establishments-detail-view" class="partners-detail-view" hidden>
+            <div class="partners-detail-topbar">
+              <button type="button" class="btn btn--secondary btn-back-to-partners" data-back-to="establishments">
+                ← Voltar à Listagem de Estabelecimentos
+              </button>
+              <div class="partners-detail-title-wrap">
+                <span class="partners-detail-badge" id="pe-detail-category-badge">Estabelecimento</span>
+                <h3 id="pe-detail-view-title" class="partners-detail-heading">Auditoria de Estabelecimento</h3>
+              </div>
+            </div>
+            <div class="partners-detail-card">
+              <!-- 1. Formulário Compartilhado Único no Topo (OS Nº 26) -->
+              <div id="admin-detail-shared-form-mount"></div>
+
+              <!-- 2. Controles Administrativos Imediatamente Abaixo do Formulário -->
+              <div class="admin-audit-decision-box" style="margin-top: 1.5rem; padding: 1.25rem; background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: 8px;">
+                <h4 style="font-size: 1.05rem; font-weight: 700; color: #38BDF8; margin-top: 0; margin-bottom: 0.85rem;">Parecer e Decisão da Curadoria</h4>
+                <div class="form-group" style="margin-bottom: 0.85rem;">
+                  <label class="form-label" for="pe-decision-reason-view" style="font-weight: 600; color: #F8FAFC;">Parecer da Decisão</label>
+                  <input type="text" id="pe-decision-reason-view" class="form-input gp-input" placeholder="Descreva o motivo da aprovação, correções ou recusa...">
+                </div>
+                <div class="form-group" style="margin-bottom: 1.25rem;">
+                  <label class="form-label" for="pe-corrections-msg-view" style="font-weight: 600; color: #F8FAFC;">Mensagem de Correções</label>
+                  <input type="text" id="pe-corrections-msg-view" class="form-input gp-input" placeholder="Ex.: Favor anexar fotos nítidas da fachada...">
+                </div>
+
+                <!-- 3. Botões Administrativos -->
+                <div class="partners-detail-actions" style="display: flex; flex-wrap: wrap; gap: 0.65rem; justify-content: flex-start; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                  <button type="button" class="btn btn--secondary btn-back-to-partners" data-back-to="establishments">← Voltar à Listagem</button>
+                  <button type="button" id="btn-admin-save-est-detail" class="btn btn--secondary" style="font-weight: 600;">Salvar Edição Administrativa</button>
+                  <button type="button" id="btn-admin-send-curation-msg" class="btn btn--primary" style="background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%); font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;" title="Enviar mensagem oficial ao proprietário">✉️ Enviar</button>
+                  <button type="button" class="btn btn--secondary" data-pe-action="approved" style="background: rgba(16, 185, 129, 0.2); color: #34D399; border-color: rgba(16, 185, 129, 0.4);">Aprovar</button>
+                  <button type="button" class="btn btn--secondary" data-pe-action="awaiting_corrections" style="background: rgba(245, 158, 11, 0.2); color: #FBBF24; border-color: rgba(245, 158, 11, 0.4);">Solicitar Correções</button>
+                  <button type="button" class="btn btn--secondary" data-pe-action="rejected" style="background: rgba(239, 68, 68, 0.2); color: #F87171; border-color: rgba(239, 68, 68, 0.4);">Rejeitar</button>
+                  <button type="button" class="btn btn--secondary" data-pe-action="suspended">Suspender</button>
+                  <button type="button" class="btn btn--secondary" data-pe-action="reactivate">Reativar</button>
+                  <button type="button" class="btn btn--secondary" data-pe-action="archived" style="color:var(--danger,#ef4444);">Arquivar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================
+             CLIENTES (OS84760)
+             ======================================================== -->
+        <section id="tab-customers" class="tab-content">
+          <div class="partners-subtabs" role="tablist" aria-label="Subabas de Clientes">
+            <button type="button" class="partners-subtab-btn active" role="tab" aria-selected="true" aria-controls="subtab-customers-accounts" data-subtab="subtab-customers-accounts">Contas</button>
+            <button type="button" class="partners-subtab-btn" role="tab" aria-selected="false" aria-controls="subtab-customers-form" data-subtab="subtab-customers-form">Formulário</button>
+            <button type="button" class="partners-subtab-btn" role="tab" aria-selected="false" aria-controls="subtab-customers-ticket" data-subtab="subtab-customers-ticket">Ingresso</button>
+            <button type="button" class="partners-subtab-btn" role="tab" aria-selected="false" aria-controls="subtab-customers-lodging" data-subtab="subtab-customers-lodging">Hospedagens</button>
+          </div>
+          <div id="subtab-customers-accounts" class="partners-subtab-panel" role="tabpanel">
+            <div class="customer-head">
+              <div class="customer-head-text">
+                <span class="gp-eyebrow">BASE DE CLIENTES DA VITRINE</span>
+                <h3 class="customer-heading">Contas de Clientes</h3>
+                <p class="customer-head-sub">Somente contas criadas em <strong>vendas-bc-2027</strong>. Proprietários, funcionários, administradores e scanners não aparecem nesta lista.</p>
+              </div>
+              <button type="button" id="btn-customer-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+            </div>
+
+            <div class="customer-metrics" aria-label="Resumo das contas de clientes">
+              <div class="customer-metric">
+                <span class="customer-metric-label">Contas ativas</span>
+                <strong class="customer-metric-value" id="customer-metric-active">0</strong>
+              </div>
+              <div class="customer-metric">
+                <span class="customer-metric-label">Excluídas logicamente</span>
+                <strong class="customer-metric-value" id="customer-metric-deleted">0</strong>
+              </div>
+              <div class="customer-metric">
+                <span class="customer-metric-label">Total no filtro</span>
+                <strong class="customer-metric-value" id="customer-metric-total">0</strong>
+              </div>
+            </div>
+
+            <div class="partners-filters customer-filters">
+              <input type="search" id="customer-acc-search" class="form-input" placeholder="Buscar por nome, e-mail ou telefone..." autocomplete="off">
+              <label class="customer-switch" for="customer-acc-include-deleted">
+                <input type="checkbox" id="customer-acc-include-deleted">
+                <span>Incluir contas excluídas</span>
+              </label>
+            </div>
+
+            <div id="customer-list-feedback" class="customer-feedback" hidden></div>
+
+            <div class="partners-table-wrap">
+              <table class="partners-table customer-table">
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th>E-mail de acesso</th>
+                    <th>WhatsApp / Telefone</th>
+                    <th>Situação</th>
+                    <th>Cadastro</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="customer-accounts-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="subtab-customers-form" class="partners-subtab-panel" role="tabpanel" hidden>
+            <div class="customer-head">
+              <div class="customer-head-text">
+                <span class="gp-eyebrow">FICHA INDIVIDUAL DO PARTICIPANTE</span>
+                <h3 class="customer-heading">Formulários de Inscrição</h3>
+                <p class="customer-head-sub">Mesmos registros preenchidos pelo participante na Minha Conta. Apenas fichas reais salvas aparecem aqui.</p>
+              </div>
+              <div class="customer-head-actions">
+                <button type="button" id="btn-customer-form-export" class="btn btn--primary btn--sm customer-export-btn">EXPORTAR PLANILHA EXCEL</button>
+                <button type="button" id="btn-customer-form-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+              </div>
+            </div>
+
+            <div class="customer-metrics customer-metrics--forms" aria-label="Resumo dos formulários">
+              <div class="customer-metric">
+                <span class="customer-metric-label">Ativas</span>
+                <strong class="customer-metric-value" id="customer-form-metric-active">0</strong>
+              </div>
+              <div class="customer-metric">
+                <span class="customer-metric-label">Enviadas</span>
+                <strong class="customer-metric-value" id="customer-form-metric-submitted">0</strong>
+              </div>
+              <div class="customer-metric">
+                <span class="customer-metric-label">Revisadas</span>
+                <strong class="customer-metric-value" id="customer-form-metric-reviewed">0</strong>
+              </div>
+              <div class="customer-metric">
+                <span class="customer-metric-label">Excluídas</span>
+                <strong class="customer-metric-value" id="customer-form-metric-deleted">0</strong>
+              </div>
+              <div class="customer-metric">
+                <span class="customer-metric-label">No filtro</span>
+                <strong class="customer-metric-value" id="customer-form-metric-total">0</strong>
+              </div>
+            </div>
+
+            <div class="partners-filters customer-filters">
+              <input type="search" id="customer-form-search" class="form-input" placeholder="Buscar por nome, e-mail, CPF/passaporte, telefone ou pedido..." autocomplete="off">
+              <select id="customer-form-status" class="form-input" style="max-width:240px;">
+                <option value="">Ativas (padrão)</option>
+                <option value="submitted">Enviadas (ativas)</option>
+                <option value="reviewed">Revisadas (ativas)</option>
+                <option value="deleted">Excluídas</option>
+                <option value="all">Todas (ativas e excluídas)</option>
+              </select>
+            </div>
+
+            <div id="customer-form-list-feedback" class="customer-feedback" hidden></div>
+
+            <div class="partners-table-wrap">
+              <table class="partners-table customer-table customer-forms-table">
+                <thead>
+                  <tr>
+                    <th>Participante</th>
+                    <th>Telefone</th>
+                    <th>Documento</th>
+                    <th>Preenchimento / Atualização</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="customer-forms-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TELA DEDICADA: Detalhe/Edição da Ficha (OS Ficha) -->
+          <div id="customer-form-detail-view" class="partners-detail-view" hidden>
+            <div class="partners-detail-topbar">
+              <button type="button" class="btn btn--secondary btn-back-to-partners" id="btn-back-customer-form-list">← Voltar à Listagem de Formulários</button>
+              <div class="partners-detail-title-wrap">
+                <span class="partners-detail-badge">Ficha de Inscrição</span>
+                <h3 id="customer-form-detail-title" class="partners-detail-heading">Ficha do Participante</h3>
+              </div>
+            </div>
+
+            <div class="customer-detail-grid">
+              <div class="partners-detail-card" id="customer-form-detail-card">
+                <div id="customer-form-detail-summary" class="partners-detail-summary-box"></div>
+                <div id="customer-form-deleted-banner" class="customer-feedback customer-feedback--error" hidden></div>
+                <div id="customer-form-editing-banner" class="customer-editing-banner" hidden>
+                  <strong>Modo de edição ativo</strong> — Revise os dados e informe o motivo antes de salvar.
+                </div>
+                <div class="customer-form-toolbar" id="customer-form-toolbar">
+                  <button type="button" id="btn-customer-form-edit" class="btn btn--primary btn--sm">Editar ficha</button>
+                  <button type="button" id="btn-customer-form-cancel-edit" class="btn btn--secondary btn--sm" hidden>Cancelar edição</button>
+                  <button type="button" id="btn-customer-form-delete" class="btn btn--danger btn--sm">Excluir ficha</button>
+                  <button type="button" id="btn-customer-form-restore" class="btn btn--primary btn--sm" hidden>Recuperar ficha</button>
+                </div>
+                <div id="customer-form-detail-feedback" class="customer-feedback" hidden></div>
+
+                <form id="form-customer-registration-edit" class="partners-detail-form">
+                  <h4 class="partners-detail-subheading">Dados da Ficha (edição administrativa)</h4>
+                  <div class="form-grid-2">
+                    <div class="form-group"><label class="form-label" for="cfr-full-name">Nome completo *</label><input type="text" id="cfr-full-name" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label" for="cfr-account-email">E-mail da conta</label><input type="email" id="cfr-account-email" class="form-input" readonly title="E-mail vinculado à conta autenticada."></div>
+                  </div>
+                  <div class="form-grid-3">
+                    <div class="form-group"><label class="form-label" for="cfr-phone-ddi">DDI *</label><input type="text" id="cfr-phone-ddi" class="form-input" placeholder="+55" required></div>
+                    <div class="form-group"><label class="form-label" for="cfr-phone-area">Cód. área</label><input type="text" id="cfr-phone-area" class="form-input" inputmode="numeric" placeholder="DDD"></div>
+                    <div class="form-group"><label class="form-label" for="cfr-phone-number">Número *</label><input type="text" id="cfr-phone-number" class="form-input" inputmode="numeric" required></div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="form-group"><label class="form-label" for="cfr-doc-type">Tipo documento *</label><select id="cfr-doc-type" class="form-input"><option value="cpf">CPF</option><option value="passport">Passaporte</option></select></div>
+                    <div class="form-group"><label class="form-label" for="cfr-doc-number">Número documento *</label><input type="text" id="cfr-doc-number" class="form-input" required></div>
+                  </div>
+                  <div class="form-grid-3">
+                    <div class="form-group"><label class="form-label" for="cfr-birth-date">Nascimento *</label><input type="date" id="cfr-birth-date" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label" for="cfr-city">Cidade *</label><input type="text" id="cfr-city" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label" for="cfr-state">Estado/Província *</label><input type="text" id="cfr-state" class="form-input" required></div>
+                  </div>
+                  <div class="form-group"><label class="form-label" for="cfr-country">País *</label><input type="text" id="cfr-country" class="form-input" required></div>
+
+                  <h4 class="partners-detail-subheading">Emergência / Experiência</h4>
+                  <div class="form-grid-2">
+                    <div class="form-group"><label class="form-label" for="cfr-em-name">Contato emergência *</label><input type="text" id="cfr-em-name" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label" for="cfr-em-relation">Relação *</label><input type="text" id="cfr-em-relation" class="form-input" required></div>
+                  </div>
+                  <div class="form-grid-3">
+                    <div class="form-group"><label class="form-label" for="cfr-em-ddi">DDI emergência *</label><input type="text" id="cfr-em-ddi" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label" for="cfr-em-area">Cód. área</label><input type="text" id="cfr-em-area" class="form-input" inputmode="numeric"></div>
+                    <div class="form-group"><label class="form-label" for="cfr-em-number">Número *</label><input type="text" id="cfr-em-number" class="form-input" inputmode="numeric" required></div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="form-group"><label class="form-label" for="cfr-dance-level">Nível de dança *</label><input type="text" id="cfr-dance-level" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label" for="cfr-previous">Participações anteriores *</label>
+                      <select id="cfr-previous" class="form-input"><option value="primeira_edicao">É a minha primeira edição</option><option value="1_vez">Já participei 1 vez</option><option value="2_vezes">Já participei 2 vezes</option><option value="3_vezes">Já participei 3 vezes</option></select>
+                    </div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="form-group"><label class="form-label" for="cfr-referred">Recebeu indicação? *</label><select id="cfr-referred" class="form-input"><option value="false">Não</option><option value="true">Sim</option></select></div>
+                    <div class="form-group"><label class="form-label" for="cfr-referred-by">Nome de quem indicou</label><input type="text" id="cfr-referred-by" class="form-input"></div>
+                  </div>
+
+                  <h4 class="partners-detail-subheading">Autorizações e status</h4>
+                  <div class="form-grid-2">
+                    <div class="form-group"><label class="form-label" for="cfr-image-auth">Autorização de imagem</label><select id="cfr-image-auth" class="form-input"><option value="false">Não autorizada</option><option value="true">Autorizada</option></select></div>
+                    <div class="form-group"><label class="form-label" for="cfr-status">Status da ficha</label><select id="cfr-status" class="form-input"><option value="submitted">Enviada</option><option value="reviewed">Revisada</option></select></div>
+                  </div>
+                  <div class="form-group"><label class="form-label" for="cfr-admin-reason">Motivo da alteração administrativa *</label><input type="text" id="cfr-admin-reason" class="form-input" placeholder="Obrigatório para preservar histórico" required></div>
+                  <p class="customer-field-hint">Os campos de aceite dos termos (aceito, versão, data) são preservados do registro original e não são alterados por esta edição administrativa.</p>
+                  <div class="partners-detail-actions" id="customer-form-save-actions" hidden>
+                    <button type="submit" id="btn-customer-form-save" class="btn btn--primary">Salvar alterações da ficha</button>
+                  </div>
+                </form>
+              </div>
+
+              <aside class="customer-msg-panel customer-form-side" aria-label="Mensagens e auditoria da ficha">
+                <div class="customer-form-side-block">
+                  <header class="customer-msg-panel-head">
+                    <span class="gp-eyebrow">COMUNICAÇÃO OFICIAL (OS 84761)</span>
+                    <h4>Enviar mensagem ao participante</h4>
+                    <p id="customer-form-msg-recipient">A mensagem aparece na aba Mensagens da Minha Conta do participante.</p>
+                  </header>
+                  <form id="form-customer-form-message" class="customer-msg-form">
+                    <div class="form-group">
+                      <label class="form-label" for="customer-form-msg-subject">Assunto (opcional)</label>
+                      <input type="text" id="customer-form-msg-subject" class="form-input" maxlength="120" placeholder="Ex.: Confirmação de dados da ficha">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="customer-form-msg-body">Mensagem *</label>
+                      <textarea id="customer-form-msg-body" class="form-input" rows="3" maxlength="500" placeholder="Digite a orientação para o participante..." required></textarea>
+                      <span class="customer-msg-counter" id="customer-form-msg-counter">0 / 500 caracteres</span>
+                    </div>
+                    <div id="customer-form-msg-feedback" class="customer-feedback" hidden></div>
+                    <button type="submit" id="btn-customer-form-msg-send" class="btn btn--primary btn--sm">Enviar mensagem</button>
+                  </form>
+                  <div id="customer-form-msg-list" class="customer-msg-list"></div>
+                </div>
+
+                <div class="customer-form-side-block">
+                  <header class="customer-msg-panel-head">
+                    <span class="gp-eyebrow">HISTÓRICO</span>
+                    <h4>Auditoria da Ficha</h4>
+                    <p>Alterações, exclusões e recuperações ficam registradas com motivo e responsável.</p>
+                  </header>
+                  <div id="customer-form-audit-list" class="customer-msg-list"></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <!-- Modal de confirmação de exclusão lógica da ficha -->
+          <div id="customer-form-delete-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-form-delete-modal-title">
+            <div class="customer-modal-box">
+              <h4 id="customer-form-delete-modal-title">Excluir ficha de inscrição?</h4>
+              <p id="customer-form-delete-modal-desc">Esta ação retira a ficha da listagem ativa por exclusão lógica (pode ser recuperada depois). A conta do participante, compras, pagamentos, vouchers e reservas permanecem intactos.</p>
+              <div class="form-group">
+                <label class="form-label" for="customer-form-delete-reason">Motivo da exclusão (opcional)</label>
+                <input type="text" id="customer-form-delete-reason" class="form-input" maxlength="200" placeholder="Ex.: Registro duplicado ou revisão pendente">
+              </div>
+              <div class="customer-modal-actions">
+                <button type="button" id="btn-customer-form-delete-cancel" class="btn btn--secondary btn--sm">Cancelar</button>
+                <button type="button" id="btn-customer-form-delete-confirm" class="btn btn--danger btn--sm">Confirmar exclusão lógica</button>
+              </div>
+            </div>
+          </div>
+          <div id="subtab-customers-ticket" class="partners-subtab-panel" role="tabpanel" hidden></div>
+          <div id="subtab-customers-lodging" class="partners-subtab-panel" role="tabpanel" hidden></div>
+
+          <!-- TELA DEDICADA: Gestão da Conta do Cliente (OS 84761-B) -->
+          <div id="customer-account-detail-view" class="partners-detail-view" hidden>
+            <div class="partners-detail-topbar">
+              <button type="button" class="btn btn--secondary btn-back-to-partners" id="btn-back-customer-list">
+                ← Voltar à Listagem de Contas
+              </button>
+              <div class="partners-detail-title-wrap">
+                <span class="partners-detail-badge">Conta de Cliente</span>
+                <h3 id="customer-detail-title" class="partners-detail-heading">Gestão da Conta</h3>
+              </div>
+            </div>
+
+            <div class="customer-detail-grid">
+              <div class="partners-detail-card">
+                <div id="customer-detail-summary" class="partners-detail-summary-box"></div>
+                <div id="customer-detail-feedback" class="customer-feedback" hidden></div>
+
+                <form id="form-customer-edit" class="partners-detail-form">
+                  <h4 class="partners-detail-subheading">Dados Cadastrais do Cliente</h4>
+                  <div class="form-grid-2">
+                    <div class="form-group">
+                      <label class="form-label" for="customer-edit-name">Nome Completo *</label>
+                      <input type="text" id="customer-edit-name" class="form-input" required autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="customer-edit-phone">WhatsApp / Telefone</label>
+                      <input type="tel" id="customer-edit-phone" class="form-input" autocomplete="off">
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="customer-edit-email">E-mail de Acesso *</label>
+                    <input type="email" id="customer-edit-email" class="form-input" required autocomplete="off">
+                    <p class="customer-field-hint">O e-mail é a identidade de login. Alterações passam a valer no próximo acesso do cliente.</p>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="customer-edit-reason">Motivo da Alteração</label>
+                    <input type="text" id="customer-edit-reason" class="form-input" placeholder="Ex.: correção solicitada pelo cliente via WhatsApp" autocomplete="off">
+                  </div>
+                  <div class="partners-detail-actions">
+                    <button type="submit" id="btn-customer-save" class="btn btn--primary">Salvar Dados Cadastrais</button>
+                    <button type="button" id="btn-customer-delete" class="btn btn--secondary customer-danger-btn">Excluir Conta (lógica)</button>
+                  </div>
+                </form>
+              </div>
+
+              <aside class="customer-msg-panel" aria-label="Mensagens oficiais do cliente">
+                <header class="customer-msg-panel-head">
+                  <span class="gp-eyebrow">COMUNICAÇÃO OFICIAL</span>
+                  <h4>Mensagens do Cliente</h4>
+                  <p>As mensagens ficam registradas no histórico e aparecem em Minha Conta. O envio por e-mail depende de provedor transacional habilitado.</p>
+                </header>
+
+                <div id="customer-messages-list" class="customer-msg-list"></div>
+
+                <form id="form-customer-message" class="customer-msg-composer">
+                  <input type="text" id="customer-message-subject" class="form-input" maxlength="120" placeholder="Assunto (opcional)" autocomplete="off">
+                  <textarea id="customer-message-body" class="form-input customer-msg-textarea" rows="4" maxlength="500" placeholder="Escreva a mensagem para o cliente (máximo 500 caracteres)..." required></textarea>
+                  <div class="customer-msg-composer-foot">
+                    <span id="customer-message-counter" class="customer-counter">0/500</span>
+                    <button type="submit" id="btn-customer-send-message" class="btn btn--primary">Enviar Mensagem</button>
+                  </div>
+                  <div id="customer-message-feedback" class="customer-feedback" hidden></div>
+                </form>
+              </aside>
+            </div>
+          </div>
+
+          <!-- MODAL: Confirmação de Exclusão Lógica -->
+          <div id="customer-delete-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-delete-modal-title">
+            <div class="customer-modal-card">
+              <h4 id="customer-delete-modal-title">Excluir conta de cliente?</h4>
+              <p>A conta de <strong id="customer-delete-name">este cliente</strong> será marcada como excluída. O histórico é preservado e o acesso à Minha Conta fica bloqueado. Esta ação é registrada na auditoria.</p>
+              <label class="form-label" for="customer-delete-reason">Motivo da exclusão</label>
+              <input type="text" id="customer-delete-reason" class="form-input" placeholder="Descreva o motivo para a auditoria">
+              <div class="customer-modal-actions">
+                <button type="button" id="btn-customer-delete-cancel" class="btn btn--secondary">Cancelar</button>
+                <button type="button" id="btn-customer-delete-confirm" class="btn btn--secondary customer-danger-btn">Confirmar Exclusão</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================
+             CENTRAL DE HOSPEDAGENS & ALOCAÇÃO DE HÓSPEDES (OS Nº 27)
+             ======================================================== -->
+        <section id="tab-lodging" class="tab-content">
+          <div class="lodging-shell">
+            <header class="lodging-header">
+              <div class="lodging-header-text">
+                <span class="gp-eyebrow">CONTROLE OPERACIONAL DE HOSPEDAGENS</span>
+                <h2>Central de Hospedagens & Alocação</h2>
+                <p>Gerencie pousadas credenciadas, quartos, unidades físicas individuais, inventário e alocação de participantes.</p>
+              </div>
+            </header>
+
+            <!-- Sub-navegação interna: Pousadas & Inventário vs Alocação de Hóspedes -->
+            <div class="lodging-subtabs" role="tablist" aria-label="Subabas da Central de Hospedagens">
+              <button type="button" class="lodging-subtab-btn active" data-lodging-subtab="inns">
+                <span>🏨</span>
+                <span>Pousadas & Inventário</span>
+              </button>
+              <button type="button" class="lodging-subtab-btn" data-lodging-subtab="allocation">
+                <span>👥</span>
+                <span>Interface de Alocação de Hóspedes</span>
+              </button>
+            </div>
+
+            <!-- SUB-ÁREA 1: LISTAGEM DE POUSADAS & INVENTÁRIO (ETAPA 5) -->
+            <div id="lodging-panel-inns" class="lodging-panel">
+              <div class="section-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+                <div>
+                  <h3 style="font-size:1.15rem;font-weight:700;color:#F8FAFC;margin:0;">Pousadas Cadastradas e Aprovadas</h3>
+                  <p style="color:#94A3B8;font-size:0.85rem;margin:0.25rem 0 0 0;">Leitura em tempo real dos registros no Supabase via cliente autenticado.</p>
+                </div>
+              </div>
+
+              <div id="lodging-inns-grid" class="lodging-inns-grid">
+                <!-- Cards renderizados dinamicamente via admin-lodging.js -->
+              </div>
+
+              <div id="lodging-inns-empty" class="gp-empty-state" hidden style="padding: 3rem 1rem;">
+                <div class="gp-empty-icon" aria-hidden="true">🏨</div>
+                <h3>Nenhuma pousada encontrada</h3>
+                <p>Não há pousadas cadastradas no evento no momento.</p>
+              </div>
+            </div>
+
+            <!-- DETALHE COMPLETO DA POUSADA (ETAPA 5) -->
+            <div id="lodging-inn-detail-view" class="lodging-inn-detail-view" hidden>
+              <div class="lodging-detail-topbar">
+                <div>
+                  <button type="button" class="btn btn--secondary btn--sm" id="btn-back-to-inns-list" style="margin-bottom:0.5rem;">
+                    ← Voltar à Central de Pousadas
+                  </button>
+                  <h3 id="inn-detail-title" style="margin:0;font-size:1.35rem;font-weight:800;color:#F8FAFC;">Pousada</h3>
+                  <p class="gp-muted" style="margin:0.25rem 0 0;font-size:0.85rem;" id="inn-detail-location">📍 Araçatiba, Angra dos Reis</p>
+                </div>
+                <div>
+                  <span id="inn-detail-status" class="gp-status-pill gp-status--approved">Aprovada</span>
+                </div>
+              </div>
+
+              <!-- Dados Operacionais e Políticas -->
+              <div class="gp-form-grid-2" style="margin-bottom: 1.5rem;">
+                <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
+                  <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Identificação Fiscal</span>
+                  <div style="margin-top: 0.4rem; font-size: 0.9rem; color: #F8FAFC; display:flex; flex-direction:column; gap:0.25rem;">
+                    <div>CNPJ: <strong id="inn-detail-cnpj">50.059.666/0001-93</strong></div>
+                    <div>CADASTUR: <strong id="inn-detail-cadastur">12434546432323</strong></div>
+                  </div>
+                </div>
+                <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
+                  <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Regras do Evento</span>
+                  <div style="margin-top: 0.4rem; font-size: 0.9rem; color: #F8FAFC; display:flex; flex-direction:column; gap:0.25rem;">
+                    <div>Horários: Check-in <strong id="inn-detail-checkin">11:00</strong> | Check-out <strong id="inn-detail-checkout">16:00</strong></div>
+                    <div>Tarifa Coletiva Oficial: <strong style="color:#10B981;" id="inn-detail-collective">R$ 350,00</strong> / pessoa</div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 1.5rem;">
+                <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Tabela de Tarifas Privativas por Ocupação</span>
+                <div id="inn-detail-private-tiers" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.4rem;"></div>
+              </div>
+
+              <!-- Unidades Físicas Individuais (Sem Termos Pai/Filho) -->
+              <div style="margin-bottom: 1.5rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:0.5rem;margin-bottom:0.75rem;">
+                  <h4 style="margin:0;font-size:1.1rem;color:#38BDF8;font-weight:700;">Quartos e Unidades Físicas Individuais</h4>
+                  <span style="font-size:0.8rem;color:#94A3B8;">Identificação individual e isolada por unidade</span>
+                </div>
+                <div id="inn-detail-units-grid" class="lodging-units-grid"></div>
+              </div>
+
+              <!-- Reservas e Hóspedes Associados (Estado Vazio Honesto) -->
+              <div>
+                <h4 style="margin:0 0 0.75rem 0;font-size:1.1rem;color:#F8FAFC;font-weight:700;">Reservas e Hóspedes Associados</h4>
+                <div class="gp-empty-state" style="padding: 2rem 1rem; background: rgba(11,19,43,0.5); border: 1px dashed rgba(255,255,255,0.1); border-radius: 8px;">
+                  <div class="gp-empty-icon" aria-hidden="true">📅</div>
+                  <h4 style="margin:0.35rem 0;font-size:1rem;color:#F8FAFC;">Nenhuma reserva vinculada a esta pousada no momento</h4>
+                  <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
+                    As reservas e hóspedes vinculados aparecerão aqui automaticamente conforme as alocações forem realizadas na interface de alocação.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-ÁREA 2: INTERFACE DE ALOCAÇÃO DE HÓSPEDES (ETAPA 6) -->
+            <div id="lodging-panel-allocation" class="lodging-panel" hidden>
+              <!-- Banner de Governança sobre a RPC Congelada -->
+              <div style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9)); border: 1.5px solid rgba(56, 189, 248, 0.4); border-radius: 10px; padding: 1rem 1.25rem;">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                  <span style="font-size:1.2rem;">🛡️</span>
+                  <strong style="color:#38BDF8;font-size:0.95rem;">Controle de Alocação e Integridade de Concorrência</strong>
+                </div>
+                <p style="margin:0.35rem 0 0 0;font-size:0.85rem;color:#94A3B8;line-height:1.4;">
+                  A interface opera diferenciando fluxos Coletivo e Privativo com validação de capacidade por quarto físico. Conforme determinação do proprietário, a RPC transacional com bloqueio atômico de linha (<code>bdc2027_admin_allocate_guest</code>) está classificada como alteração estrutural e permanece congelada aguardando autorização expressa. A persistência atual é registrada na camada operacional existente sem alteração de DDL.
+                </p>
+              </div>
+
+              <div class="allocation-container">
+                <!-- Coluna 1: Localizar e Selecionar Hóspede(s) -->
+                <div class="allocation-box">
+                  <h3><span>🔍</span> 1. Localizar Hóspede / Compra</h3>
+                  <div class="form-group" style="margin-bottom:0.5rem;">
+                    <input type="search" id="alloc-guest-search" class="form-input" placeholder="Buscar por nome ou e-mail...">
+                  </div>
+
+                  <div id="alloc-guests-list" style="display:flex;flex-direction:column;gap:0.6rem;max-height:360px;overflow-y:auto;">
+                    <!-- Lista de Hóspedes -->
+                  </div>
+
+                  <div id="alloc-guests-empty" class="gp-empty-state" hidden style="padding:1.5rem 1rem;">
+                    <p class="gp-muted" style="margin:0;font-size:0.85rem;">Nenhum participante com vaga de hospedagem pendente de alocação no momento.</p>
+                  </div>
+                </div>
+
+                <!-- Coluna 2: Pousada, Unidade Física e Confirmação -->
+                <div class="allocation-box">
+                  <h3><span>🏨</span> 2. Destino e Unidade Física</h3>
+                  <div class="form-group">
+                    <label class="form-label" for="alloc-inn-select">Pousada Escolhida *</label>
+                    <select id="alloc-inn-select" class="form-input">
+                      <option value="">-- Selecione a pousada --</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="alloc-mode-select">Modalidade da Hospedagem *</label>
+                    <select id="alloc-mode-select" class="form-input">
+                      <option value="coletivo">Hospedagem Coletiva (Alocação por vaga individual)</option>
+                      <option value="privativo">Hospedagem Privativa (Ocupação exclusiva da unidade)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="alloc-unit-select">Quarto / Unidade Física Compatível *</label>
+                    <select id="alloc-unit-select" class="form-input" disabled>
+                      <option value="">Selecione primeiro uma pousada...</option>
+                    </select>
+                    <span class="form-hint">Apenas unidades com capacidade disponível compatível são liberadas.</span>
+                  </div>
+
+                  <div style="margin-top:0.75rem;">
+                    <button type="button" id="btn-confirm-allocation" class="btn btn--primary btn--block" style="font-weight:700;">
+                      ✓ Confirmar Alocação do(s) Hóspede(s)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tabela de Alocações Ativas -->
+              <div class="allocation-box" style="margin-top:0.5rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                  <h3 style="margin:0;"><span>📋</span> Alocações Ativas no Evento</h3>
+                  <span class="gp-status-pill gp-status--approved">Sincronização em Tempo Real</span>
+                </div>
+
+                <div class="allocations-table-wrap">
+                  <table class="allocations-table">
+                    <thead>
+                      <tr>
+                        <th>Hóspede</th>
+                        <th>Modalidade</th>
+                        <th>Pousada</th>
+                        <th>Unidade Física</th>
+                        <th>Data / Hora</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="allocations-tbody"></tbody>
+                  </table>
+                  <div id="allocations-table-empty" class="gp-empty-state" style="padding:2.5rem 1rem;">
+                    <div class="gp-empty-icon" aria-hidden="true">🛌</div>
+                    <h4 style="margin:0.25rem 0;color:#F8FAFC;">Nenhuma alocação realizada até o momento</h4>
+                    <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
+                      Selecione um hóspede e uma unidade física acima para registrar a primeira alocação.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Histórico de Auditoria: Mudança de Quarto e Reorganização -->
+              <div class="allocation-box" style="margin-top:0.5rem;">
+                <h3 style="margin:0;"><span>📜</span> Histórico de Mudança de Quarto e Reorganização (Append-Only)</h3>
+                <div id="audit-history-list" class="audit-history-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       MODAL DE EDIÇÃO COMPLETA DE PACOTE (ITENS + PREÇO)
+       ============================================================ -->
+  <div id="modal-package-edit" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 id="modal-pkg-header-title">Editar Detalhes do Pacote</h3>
+        <button id="btn-close-pkg-modal" class="modal-close">&times;</button>
+      </div>
+      <form id="form-package-edit">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group form-group--full">
+              <label class="form-label" for="modal-pkg-name">Nome do Pacote</label>
+              <input type="text" id="modal-pkg-name" class="form-input" required placeholder="Ex: Experience">
+            </div>
+
+            <div class="form-group form-group--full">
+              <label class="form-label" for="modal-pkg-price">Preço Base de Venda (R$)</label>
+              <input type="number" id="modal-pkg-price" class="form-input" step="0.01" min="0" required placeholder="0.00">
+              <span class="form-hint" id="modal-pkg-price-hint">Preço final anunciado na vitrine comercial.</span>
+            </div>
+
+            <div class="form-group form-group--full">
+              <label class="form-label" for="modal-pkg-image">Foto de Capa do Pacote</label>
+              <div style="padding: 0.85rem 1rem; border: 1.5px dashed #475569; border-radius: 8px; background: rgba(15, 23, 42, 0.6); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" style="margin: 0 auto 0.35rem; display: block; opacity: 0.6;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                <span>Selecione uma imagem para a capa do pacote</span>
+                <input type="file" id="modal-pkg-image-file" class="form-input" accept="image/*" style="margin-top: 0.75rem;">
+                <input type="hidden" id="modal-pkg-image" value="">
+                <img id="modal-pkg-image-preview" alt="Prévia da capa do pacote" style="display: none; width: 100%; max-height: 220px; object-fit: cover; margin-top: 0.75rem; border-radius: 8px;">
+                <button type="button" id="btn-remove-pkg-image" class="btn btn-outline btn-sm" style="display: none; margin-top: 0.75rem;">Remover foto</button>
+              </div>
+              <span class="form-hint">A imagem será enviada ao bucket público event-media ao salvar o pacote.</span>
+            </div>
+
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-pkg-modal" class="btn btn--secondary">Cancelar</button>
+          <button type="submit" class="btn btn--primary">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL INTELIGENTE DE ITEM / SERVIÇO (FONTE CENTRAL)
+       ============================================================ -->
+  <div id="modal-service-edit" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 id="modal-srv-title">Cadastrar Novo Benefício / Serviço</h3>
+        <button id="btn-close-srv-modal" class="modal-close">&times;</button>
+      </div>
+      <form id="form-service-edit">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="modal-srv-name">Nome do Serviço ou Benefício</label>
+            <textarea id="modal-srv-name" class="form-textarea" rows="2" required placeholder="Ex: Passeio de escuna no domingo com caipirinha&#10;Pressione Enter para quebras de linha"></textarea>
+            <span class="form-hint">Suporta quebras de linha com Enter. Aparecerá formatado na tabela e nos pacotes.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modal-srv-desc">Descrição do Serviço (Opcional)</label>
+            <textarea id="modal-srv-desc" class="form-textarea" rows="2" placeholder="Detalhes opcionais sobre o serviço"></textarea>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label" for="modal-srv-category">Categoria</label>
+              <select id="modal-srv-category" class="form-select">
+                <option value="transporte">Transporte</option>
+                <option value="hospedagem">Hospedagem</option>
+                <option value="aula">Aula</option>
+                <option value="festa">Festa</option>
+                <option value="passeio">Passeio</option>
+                <option value="refeicao">Refeição</option>
+                <option value="atividade">Atividade</option>
+                <option value="experiencia">Experiência</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="modal-srv-price">Preço Avulso (R$)</label>
+              <input type="number" id="modal-srv-price" class="form-input" min="0" step="0.01" placeholder="0.00">
+              <span class="form-hint">Preço avulso para venda direta ou adicionais no checkout.</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modal-srv-sale-mode">Modalidade de venda</label>
+            <select id="modal-srv-sale-mode" class="form-select">
+              <option value="avulso">Vendável (avulso)</option>
+              <option value="incluso">Não vendável (incluso no pacote)</option>
+            </select>
+            <span class="form-hint">Controla apenas a possibilidade de compra. Não altera a publicação no site.</span>
+          </div>
+
+          <div class="form-group" id="srv-packages-group">
+            <label class="form-label">Pacotes que contemplam este item</label>
+            <span class="form-hint" style="display: block; margin-bottom: 0.4rem;">Deixe vazio caso deseje um item independente (avulso para checkout futuro).</span>
+            <div id="modal-srv-packages-container" style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.25rem;">
+              <!-- Checkboxes geradas dinamicamente via app.js a partir dos pacotes cadastrados -->
+            </div>
+          </div>
+
+          <div class="form-group" id="srv-image-group">
+            <label class="form-label" for="modal-srv-image-file">Foto do Serviço / Item (Opcional)</label>
+            <div id="modal-srv-image-dropzone" style="padding: 0.85rem 1rem; border: 1.5px dashed #475569; border-radius: 8px; background: rgba(15, 23, 42, 0.6); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+              <span>Selecione uma imagem (JPG, PNG, WebP, GIF ou AVIF • máx. 5 MB)</span>
+              <input type="file" id="modal-srv-image-file" class="form-input" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" style="margin-top: 0.75rem;">
+              <input type="hidden" id="modal-srv-image" value="">
+              <img id="modal-srv-image-preview" alt="Prévia da foto do serviço" style="display: none; width: 100%; max-height: 200px; object-fit: cover; margin-top: 0.75rem; border-radius: 8px;">
+              <button type="button" id="btn-remove-srv-image" class="btn btn-outline btn-sm" style="display: none; margin-top: 0.75rem;">Remover foto</button>
+              <div id="modal-srv-image-status" class="form-hint" style="margin-top: 0.5rem;"></div>
+            </div>
+            <div id="modal-srv-image-package-notice" style="display: none; margin-top: 0.5rem; padding: 0.75rem 1rem; border-radius: 8px; background: rgba(244, 196, 0, 0.08); border: 1px solid rgba(244, 196, 0, 0.35); color: #fde68a; font-size: 0.82rem; line-height: 1.45;">
+              Item de inclusão exclusivo de pacote (<code>package_items</code>), sem registro próprio em <code>app_bdc2027_addons</code>. O upload de foto permanece desabilitado para preservar IDs, preços, ordem e composição dos pacotes.
+            </div>
+            <span class="form-hint">A imagem será enviada ao bucket público event-media/addons/ ao salvar o item.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Publicação no Catálogo</label>
+            <div style="margin-top: 0.25rem; display: flex; gap: 1.25rem; flex-wrap: wrap;">
+              <label style="display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; cursor: pointer;">
+                <input type="checkbox" id="modal-srv-active" checked> <strong>Item Ativo</strong>
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; cursor: pointer;">
+                <input type="checkbox" id="modal-srv-site"> <strong>Site</strong>
+              </label>
+            </div>
+            <span class="form-hint">O item só aparece na vitrine quando Item Ativo e Site estão ligados. Itens excluídos podem ser restaurados pelo botão ↩ e voltam inativos e ocultos; a publicação exige decisão explícita.</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-srv-modal" class="btn btn--secondary">Cancelar</button>
+          <button type="submit" id="btn-submit-srv-modal" class="btn btn--primary">Salvar e Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Detalhes da Conta de Parceiro -->
+  <div id="modal-partner-account" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pa-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-pa-title">Gestão da Conta de Parceiro</h3>
+        <button type="button" class="btn btn--secondary btn--sm" data-close-modal="modal-partner-account">✕</button>
+      </div>
+      <form id="form-pa-edit">
+        <div class="modal-body">
+          <div id="pa-details-summary"></div>
+          <h4 style="font-size:0.95rem;margin:1rem 0 0.5rem;color:var(--text-primary);">Editar Dados do Titular</h4>
+          <div class="form-group">
+            <label class="form-label" for="pa-edit-name">Nome Completo do Titular</label>
+            <input type="text" id="pa-edit-name" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pa-edit-phone">Telefone / WhatsApp</label>
+            <input type="text" id="pa-edit-phone" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pa-edit-email">E-mail de Acesso</label>
+            <input type="email" id="pa-edit-email" class="form-input" required>
+          </div>
+          <div class="form-group" style="margin-top: 1rem;">
+            <label class="form-label" for="pa-block-reason">Motivo da Ação de Status / Bloqueio</label>
+            <input type="text" id="pa-block-reason" class="form-input" placeholder="Informe o motivo da suspensão ou reativação...">
+          </div>
+        </div>
+        <div class="modal-footer" style="flex-wrap: wrap; gap: 0.5rem;">
+          <button type="button" class="btn btn--secondary" data-close-modal="modal-partner-account">Fechar</button>
+          <button type="submit" id="btn-pa-save-account" class="btn btn--primary">Salvar Dados Cadastrais</button>
+          <button type="button" id="btn-pa-toggle-block" class="btn btn--secondary">Suspender / Reativar Conta</button>
+          <button type="button" id="btn-pa-archive" class="btn btn--secondary" style="color:var(--danger,#ef4444);">Arquivar Conta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Auditoria e Edição de Estabelecimento -->
+  <div id="modal-partner-establishment" class="modal-backdrop hidden" style="display:none !important;" role="dialog" aria-modal="true" aria-labelledby="modal-pe-title">
+    <div class="modal-dialog" style="max-width: 980px; width: 95%;">
+      <div class="modal-header">
+        <h3 id="modal-pe-title">Auditoria e Edição de Estabelecimento</h3>
+        <button type="button" class="btn btn--secondary btn--sm" data-close-modal="modal-partner-establishment">✕</button>
+      </div>
+      <div class="modal-body" style="max-height: 82vh; overflow-y: auto; padding: 1.25rem;">
+        <!-- Container de Montagem da Definição Única e Compartilhada dos 4 Formulários (OS Nº 26) -->
+        <div id="modal-pe-shared-form-mount"></div>
+
+        <!-- Barra Administrativa de Decisão da Curadoria -->
+        <div class="admin-audit-decision-box" style="margin-top: 1.5rem; padding: 1.25rem; background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: 8px;">
+          <h4 style="font-size: 1rem; font-weight: 700; color: #38BDF8; margin-top: 0; margin-bottom: 0.75rem;">Parecer e Decisão da Curadoria</h4>
+          <div class="form-group" style="margin-bottom: 0.75rem;">
+            <label class="form-label" for="pe-decision-reason">Parecer da Decisão</label>
+            <input type="text" id="pe-decision-reason" class="form-input" placeholder="Descreva o motivo da aprovação, correções ou recusa...">
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label" for="pe-corrections-msg">Mensagem de Correções</label>
+            <input type="text" id="pe-corrections-msg" class="form-input" placeholder="Ex.: Favor anexar fotos nítidas da fachada...">
+          </div>
+          <div class="modal-footer" style="padding: 0; border: none; background: transparent; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-start;">
+            <button type="button" id="btn-admin-modal-save" class="btn btn--primary">Salvar Edição Administrativa</button>
+            <button type="button" class="btn btn--secondary" data-pe-action="approved" style="background: rgba(16, 185, 129, 0.2); color: #34D399; border-color: rgba(16, 185, 129, 0.4);">Aprovar</button>
+            <button type="button" class="btn btn--secondary" data-pe-action="awaiting_corrections" style="background: rgba(245, 158, 11, 0.2); color: #FBBF24; border-color: rgba(245, 158, 11, 0.4);">Solicitar Correções</button>
+            <button type="button" class="btn btn--secondary" data-pe-action="rejected" style="background: rgba(239, 68, 68, 0.2); color: #F87171; border-color: rgba(239, 68, 68, 0.4);">Rejeitar</button>
+            <button type="button" class="btn btn--secondary" data-pe-action="suspended">Suspender</button>
+            <button type="button" class="btn btn--secondary" data-pe-action="reactivate">Reativar</button>
+            <button type="button" class="btn btn--secondary" data-pe-action="archived">Arquivar</button>
+          </div>
+        </div>
+
+        <!-- Estrutura compatível com verificações legadas (oculta) -->
+        <form id="form-pe-audit" style="display:none !important;" aria-hidden="true">
+          <input type="text" id="pe-name" class="form-input">
+          <select id="pe-type" class="form-input">
+            <option value="pousada">Pousada / Hospedagem</option>
+            <option value="restaurante">Restaurante / Bar</option>
+            <option value="flexboat">Transporte Marítimo</option>
+            <option value="outros">Outros Serviços</option>
+          </select>
+          <input type="text" id="pe-cnpj" class="form-input">
+          <input type="text" id="pe-cadastur" class="form-input" inputmode="numeric" maxlength="14" placeholder="Ex.: 19000000000100 (14 números)">
+          <input type="tel" id="pe-whatsapp" class="form-input">
+          <input type="email" id="pe-contact-email" class="form-input">
+          <input type="text" id="pe-instagram" class="form-input">
+          <input type="url" id="pe-maps" class="form-input">
+          <input type="text" id="pe-address" class="form-input">
+          <input type="text" id="pe-city" class="form-input">
+          <input type="text" id="pe-state" class="form-input">
+          <textarea id="pe-description" class="form-input"></textarea>
+          <input type="text" id="pe-resp-name" class="form-input">
+          <input type="text" id="pe-resp-phone" class="form-input">
+          <div id="pe-pousada-box"></div>
+          <div id="pe-photos-box"></div>
+          <div id="pe-rooms-box"></div>
+          <button type="submit" style="display:none;"></button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container de Notificações -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Scripts da Aplicação -->
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/store.js"></script>
+  <script src="componentes/js/admin-nav.js"></script>
+  <!-- Formulário Único e Compartilhado de Estabelecimentos (OS Nº 26 / OS 84758) -->
+  <script src="componentes/js/form-field-contract.js?v=1.0"></script>
+  <script src="gestao-parceiros/componentes/js/room-inventory.js?v=2.0"></script>
+  <script src="componentes/js/shared-establishment-form.js?v=3.1"></script>
+  <script src="gestao-parceiros/cadastro-estabelecimento/js/cadastro-estabelecimento.js?v=3.0"></script>
+  <script src="componentes/js/admin-partners.js?v=2.3"></script>
+  <script src="componentes/js/xlsx-lite.js?v=1.0"></script>
+  <script src="componentes/js/admin-customers.js?v=2.0"></script>
+  <script src="componentes/js/admin-lodging.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- Service Worker PWA -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) {
+          console.warn('[PWA] Service Worker não registrado neste host:', e);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
+
+

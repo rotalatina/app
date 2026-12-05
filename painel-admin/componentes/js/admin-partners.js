@@ -1,0 +1,1403 @@
+/* ============================================================
+   PAINEL ADMIN — Controlador da Aba Gestão de Parceiros v2.1
+   Integração real com RPCs bdc2027_owner_admin_update,
+   bdc2027_partner_account_admin_update, bdc2027_partner_account_admin_set_status
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  var state = {
+    accounts: [],
+    establishments: [],
+    accountsLoading: false,
+    accountsError: null,
+    establishmentsError: null,
+    selectedAccount: null,
+    selectedEstablishment: null
+  };
+
+  function escapeHtml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function deduplicateAccounts(list) {
+    var seen = {};
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (item) {
+      if (!item || typeof item !== 'object') return;
+      var key = String(item.user_id || item.email || '').trim().toLowerCase();
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      out.push(item);
+    });
+    return out;
+  }
+
+  function formatAccountStatusBadge(status) {
+    var st = String(status || 'active').toLowerCase();
+    if (st === 'blocked' || st === 'suspended') {
+      return { label: 'Bloqueada', cls: 'partner-status-badge--blocked' };
+    }
+    if (st === 'pending_verification') {
+      return { label: 'Aguardando verificação', cls: 'partner-status-badge--pending' };
+    }
+    return { label: 'Ativa', cls: 'partner-status-badge--active' };
+  }
+
+  function formatAccountEstablishmentsCell(acc) {
+    var count = acc.establishments_count != null
+      ? Number(acc.establishments_count)
+      : state.establishments.filter(function (e) { return e.owner_user_id === acc.user_id && !e.is_soft_deleted && String(e.status || '').toLowerCase() !== 'archived'; }).length;
+
+    var names = [];
+    if (Array.isArray(acc.establishments_summary)) {
+      names = acc.establishments_summary
+        .map(function (it) { return it && (it.display_name || it.name); })
+        .filter(Boolean);
+    } else if (typeof acc.establishments_summary === 'string' && acc.establishments_summary.trim()) {
+      names = [acc.establishments_summary.trim()];
+    }
+
+    var parts = ['<strong>' + count + '</strong>'];
+    if (names.length > 0) {
+      parts.push('<span style="color:var(--text-secondary);font-size:0.8rem;"> (' + escapeHtml(names.join(', ')) + ')</span>');
+    }
+
+    var staffActiveCount = Number(acc.staff_links_count || 0);
+    var staffRevokedCount = Number(acc.staff_revoked_count || 0);
+    if (staffActiveCount > 0) {
+      parts.push('<div style="font-size:0.76rem;color:#38BDF8;margin-top:2px;">+' + staffActiveCount + (staffActiveCount === 1 ? ' vínculo de equipe' : ' vínculos de equipe') + '</div>');
+    } else if (staffRevokedCount > 0 && count === 0) {
+      parts.push('<div style="font-size:0.76rem;color:#FCA5A5;margin-top:2px;">Autorização revogada (' + staffRevokedCount + ')</div>');
+    }
+
+    return parts.join('');
+  }
+
+  function filterAccounts(list, query, status) {
+    var q = String(query || '').trim().toLowerCase();
+    var s = String(status || '').toLowerCase();
+    return (Array.isArray(list) ? list : []).filter(function (acc) {
+      var name = String(acc.full_name || '').toLowerCase();
+      var email = String(acc.email || '').toLowerCase();
+      var st = String(acc.account_status || 'active').toLowerCase();
+      if (q && name.indexOf(q) === -1 && email.indexOf(q) === -1) return false;
+      if (s && st !== s) return false;
+      return true;
+    });
+  }
+
+  function filterEstablishments(list, query, type, status) {
+    var q = String(query || '').trim().toLowerCase();
+    var t = String(type || '').toLowerCase();
+    var s = String(status || '').toLowerCase();
+    return (Array.isArray(list) ? list : []).filter(function (est) {
+      var name = String(est.display_name || est.name || '').toLowerCase();
+      var owner = String(est.responsible_name || '').toLowerCase();
+      var estType = String(est.establishment_type || '').toLowerCase();
+      var estStatus = String(est.status || '').toLowerCase();
+      var isSoftDeleted = !!(est.is_soft_deleted || (est.operational_details && est.operational_details.soft_delete));
+
+      if (s === 'archived') {
+        if (estStatus !== 'archived' && !isSoftDeleted) return false;
+      } else if (s) {
+        if (estStatus !== s || isSoftDeleted) return false;
+      } else {
+        if (estStatus === 'archived' || isSoftDeleted) return false;
+      }
+
+      if (q && name.indexOf(q) === -1 && owner.indexOf(q) === -1) return false;
+      if (t && estType !== t) return false;
+      return true;
+    });
+  }
+
+  function syncResponsibleInState(userId, fullName, phone) {
+    state.accounts.forEach(function (acc) {
+      if (acc.user_id === userId) {
+        acc.full_name = fullName;
+        acc.phone = phone;
+      }
+    });
+    state.establishments.forEach(function (est) {
+      if (est.owner_user_id === userId) {
+        est.responsible_name = fullName;
+        est.whatsapp = phone;
+      }
+    });
+  }
+
+  function renderAccountsTable() {
+    if (typeof document === 'undefined') return;
+    var tbody = document.getElementById('partner-accounts-tbody');
+    if (!tbody) return;
+
+    if (state.accountsLoading) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);">Carregando contas de parceiros...</td></tr>';
+      return;
+    }
+
+    var q = (document.getElementById('partner-acc-search') || {}).value || '';
+    var st = (document.getElementById('partner-acc-status') || {}).value || '';
+    var rows = filterAccounts(deduplicateAccounts(state.accounts), q, st);
+
+    if (!rows.length) {
+      var emptyAccMsg = state.accountsError
+        ? 'Não foi possível carregar as contas de parceiros: ' + escapeHtml(state.accountsError)
+        : 'Nenhuma conta de parceiro encontrada.';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);">' + emptyAccMsg + '</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(function (acc) {
+      var statusBadge = formatAccountStatusBadge(acc.account_status);
+      var kindLabel = acc.partner_kind_label
+        ? '<div style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">' + escapeHtml(acc.partner_kind_label) + '</div>'
+        : '';
+      return (
+        '<tr>' +
+          '<td><div>' + escapeHtml(acc.full_name || '—') + '</div>' + kindLabel + '</td>' +
+          '<td>' + escapeHtml(acc.email || '—') + '</td>' +
+          '<td>' + escapeHtml(acc.phone || '—') + '</td>' +
+          '<td>' + (acc.created_at ? new Date(acc.created_at).toLocaleDateString('pt-BR') : '—') + '</td>' +
+          '<td><span class="partner-status-badge ' + statusBadge.cls + '">' + statusBadge.label + '</span></td>' +
+          '<td>' + formatAccountEstablishmentsCell(acc) + '</td>' +
+          '<td><button type="button" class="btn btn--secondary btn--sm" data-open-account="' + escapeHtml(acc.user_id) + '">Gerenciar Conta</button></td>' +
+        '</tr>'
+      );
+    }).join('');
+  }
+
+  function renderEstablishmentsTable() {
+    if (typeof document === 'undefined') return;
+    var tbody = document.getElementById('partner-establishments-tbody');
+    if (!tbody) return;
+    var q = (document.getElementById('partner-est-search') || {}).value || '';
+    var tp = (document.getElementById('partner-est-type') || {}).value || '';
+    var st = (document.getElementById('partner-est-status') || {}).value || '';
+    var rows = filterEstablishments(state.establishments, q, tp, st);
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);">Nenhum estabelecimento cadastrado.</td></tr>';
+      return;
+    }
+
+    var EST_STATUS_LABELS = {
+      approved: 'Aprovado',
+      submitted: 'Aguardando análise',
+      in_review: 'Em análise',
+      awaiting_corrections: 'Correções solicitadas',
+      rejected: 'Rejeitado',
+      suspended: 'Suspenso',
+      archived: 'Arquivado',
+      pending: 'Pendente'
+    };
+
+    tbody.innerHTML = rows.map(function (est) {
+      var createdAt = est.created_at ? new Date(est.created_at).toLocaleDateString('pt-BR') : '—';
+      var rawSt = String(est.status || 'pending').toLowerCase();
+      var isArchivedOrTrash = rawSt === 'archived' || !!(est.is_soft_deleted || (est.operational_details && est.operational_details.soft_delete));
+      var labelSt = isArchivedOrTrash ? 'Arquivado / Lixeira' : (EST_STATUS_LABELS[rawSt] || est.status || 'Pendente');
+      var badgeCls = isArchivedOrTrash ? 'archived' : rawSt;
+      return (
+        '<tr>' +
+          '<td>' + (est.display_name || est.name || '—') + '</td>' +
+          '<td>' + (est.establishment_type || '—') + '</td>' +
+          '<td>' + (est.responsible_name || '—') + '</td>' +
+          '<td>' + createdAt + '</td>' +
+          '<td><span class="partner-status-badge partner-status-badge--' + badgeCls + '">' + labelSt + '</span></td>' +
+          '<td>' +
+            (isArchivedOrTrash
+              ? '<button type="button" class="btn btn--secondary btn--sm" data-open-est="' + est.id + '" title="Consultar cadastro arquivado">Visualizar</button>'
+              : '<button type="button" class="btn btn--secondary btn--sm" data-open-est="' + est.id + '">Auditar / Editar</button>'
+            ) +
+          '</td>' +
+        '</tr>'
+      );
+    }).join('');
+  }
+
+  function showPartnerView(viewName) {
+    var accPanel = document.getElementById('subtab-partner-accounts');
+    var estPanel = document.getElementById('subtab-partner-establishments');
+    var accDetail = document.getElementById('partner-accounts-detail-view');
+    var estDetail = document.getElementById('partner-establishments-detail-view');
+    var subtabsBar = document.querySelector('.partners-subtabs');
+
+    if (viewName === 'account-detail') {
+      if (accPanel) accPanel.hidden = true;
+      if (estPanel) estPanel.hidden = true;
+      if (subtabsBar) subtabsBar.style.display = 'none';
+      if (estDetail) estDetail.hidden = true;
+      if (accDetail) {
+        accDetail.hidden = false;
+        accDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else if (viewName === 'est-detail') {
+      if (accPanel) accPanel.hidden = true;
+      if (estPanel) estPanel.hidden = true;
+      if (subtabsBar) subtabsBar.style.display = 'none';
+      if (accDetail) accDetail.hidden = true;
+      if (estDetail) {
+        estDetail.hidden = false;
+        estDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else if (viewName === 'accounts') {
+      if (accDetail) accDetail.hidden = true;
+      if (estDetail) estDetail.hidden = true;
+      if (subtabsBar) subtabsBar.style.display = 'flex';
+      if (accPanel) accPanel.hidden = false;
+      if (estPanel) estPanel.hidden = true;
+      // Atualiza botões de subaba
+      var btnAcc = document.querySelector('[data-subtab="subtab-partner-accounts"]');
+      var btnEst = document.querySelector('[data-subtab="subtab-partner-establishments"]');
+      if (btnAcc) btnAcc.classList.add('active');
+      if (btnEst) btnEst.classList.remove('active');
+    } else if (viewName === 'establishments') {
+      if (accDetail) accDetail.hidden = true;
+      if (estDetail) estDetail.hidden = true;
+      if (subtabsBar) subtabsBar.style.display = 'flex';
+      if (accPanel) accPanel.hidden = true;
+      if (estPanel) estPanel.hidden = false;
+      // Atualiza botões de subaba
+      var btnAcc = document.querySelector('[data-subtab="subtab-partner-accounts"]');
+      var btnEst = document.querySelector('[data-subtab="subtab-partner-establishments"]');
+      if (btnAcc) btnAcc.classList.remove('active');
+      if (btnEst) btnEst.classList.add('active');
+    }
+  }
+
+  function openAccountModal(userId) {
+    var acc = state.accounts.find(function (a) { return String(a.user_id) === String(userId); });
+    if (!acc) return;
+    state.selectedAccount = acc;
+    var modal = document.getElementById('modal-partner-account');
+    var summary = document.getElementById('pa-details-summary');
+    var btnToggle = document.getElementById('btn-pa-toggle-block');
+
+    var setVal = function (id, v) { var el = document.getElementById(id); if (el) el.value = v || ''; };
+    setVal('pa-edit-name', acc.full_name);
+    setVal('pa-edit-phone', acc.phone);
+    setVal('pa-edit-email', acc.email);
+    setVal('pa-block-reason', acc.block_reason || '');
+
+    // Popula também os campos da tela dedicada
+    setVal('pa-edit-name-view', acc.full_name);
+    setVal('pa-edit-phone-view', acc.phone);
+    setVal('pa-edit-email-view', acc.email);
+    setVal('pa-block-reason-view', acc.block_reason || '');
+
+    var linkedCount = acc.establishments_count != null
+      ? Number(acc.establishments_count)
+      : state.establishments.filter(function (e) { return e.owner_user_id === userId; }).length;
+    var statusBadge = formatAccountStatusBadge(acc.account_status);
+    var staffLinksHtml = '';
+    if (Array.isArray(acc.staff_summary) && acc.staff_summary.length > 0) {
+      staffLinksHtml = '<p><strong>Vínculos de equipe:</strong> ' + acc.staff_summary.map(function (s) {
+        var rTxt = Array.isArray(s.roles) && s.roles.length ? s.roles.join(', ') : 'equipe';
+        return escapeHtml((s.display_name || 'Estabelecimento') + ' (' + rTxt + (s.is_active ? '' : ' — revogado') + ')');
+      }).join('; ') + '</p>';
+    }
+    var summaryHtml =
+      '<div style="background:var(--bg-input, #0F172A);padding:0.85rem;border-radius:6px;border:1px solid var(--border-subtle);">' +
+        '<p><strong>ID do Usuário:</strong> ' + escapeHtml(acc.user_id) + '</p>' +
+        (acc.partner_kind_label ? '<p><strong>Perfil no Portal:</strong> ' + escapeHtml(acc.partner_kind_label) + '</p>' : '') +
+        '<p><strong>Situação Atual:</strong> <span class="partner-status-badge ' + statusBadge.cls + '">' + statusBadge.label + '</span></p>' +
+        '<p><strong>Estabelecimentos próprios:</strong> ' + linkedCount + '</p>' +
+        staffLinksHtml +
+      '</div>';
+
+    if (summary) summary.innerHTML = summaryHtml;
+    var summaryView = document.getElementById('pa-details-summary-view');
+    if (summaryView) summaryView.innerHTML = summaryHtml;
+
+    var toggleTxt = acc.account_status === 'blocked' ? 'Reativar Conta' : 'Suspender Conta';
+    if (btnToggle) btnToggle.textContent = toggleTxt;
+    var btnToggleView = document.getElementById('btn-pa-toggle-block-view');
+    if (btnToggleView) btnToggleView.textContent = toggleTxt;
+
+    var titleView = document.getElementById('pa-detail-view-title');
+    if (titleView) titleView.textContent = 'Gestão da Conta: ' + (acc.full_name || acc.email || 'Parceiro');
+
+    // Abre na tela dedicada em vez do modal
+    showPartnerView('account-detail');
+  }
+
+  async function updatePartnerAccount(userId, fullName, phone, email) {
+    var acc = state.selectedAccount || state.accounts.find(function (a) { return a.user_id === userId; });
+    if (!acc) return { ok: false, error: 'Conta não encontrada.' };
+
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    if (client && typeof client.rpc === 'function') {
+      try {
+        var rpcRes = await client.rpc('bdc2027_partner_account_admin_update', {
+          p_user_id: userId,
+          p_full_name: fullName,
+          p_phone: phone,
+          p_email: email
+        });
+        if (rpcRes.error) {
+          return { ok: false, error: rpcRes.error.message };
+        }
+      } catch (e) {
+        console.warn('RPC partner_account_admin_update erro:', e);
+      }
+    }
+
+    acc.full_name = fullName;
+    acc.phone = phone;
+    acc.email = email;
+    syncResponsibleInState(userId, fullName, phone);
+    renderAccountsTable();
+    renderEstablishmentsTable();
+    return { ok: true };
+  }
+
+  async function toggleAccountBlock(reason) {
+    var acc = state.selectedAccount;
+    if (!acc) return false;
+    var targetStatus = acc.account_status === 'blocked' ? 'active' : 'suspended';
+
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    if (client && typeof client.rpc === 'function') {
+      try {
+        await client.rpc('bdc2027_partner_account_admin_set_status', {
+          p_user_id: acc.user_id,
+          p_status: targetStatus,
+          p_reason: String(reason || '').trim()
+        });
+      } catch (e) {
+        console.warn('RPC partner_account_admin_set_status:', e);
+      }
+    }
+
+    acc.account_status = targetStatus === 'active' ? 'active' : 'blocked';
+    acc.block_reason = String(reason || '').trim();
+    renderAccountsTable();
+    return true;
+  }
+
+  async function archivePartnerAccount(userId, reason) {
+    var acc = state.selectedAccount || state.accounts.find(function (a) { return a.user_id === userId; });
+    if (!acc) return false;
+
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    if (client && typeof client.rpc === 'function') {
+      try {
+        await client.rpc('bdc2027_partner_account_admin_delete_or_archive', {
+          p_user_id: userId,
+          p_action: 'archive',
+          p_reason: String(reason || '').trim()
+        });
+      } catch (e) {
+        console.warn('RPC partner_account_admin_delete_or_archive:', e);
+      }
+    }
+
+    acc.account_status = 'blocked';
+    renderAccountsTable();
+    return true;
+  }
+
+  async function fetchFullEstablishment(estId) {
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    if (client) {
+      // RPC administrativa completa; nada da resposta é silenciosamente descartado.
+      try {
+        var rpcRes = await client.rpc('bdc2027_owner_admin_detail', { p_registration_id: estId });
+        if (!rpcRes.error && rpcRes.data && rpcRes.data.registration) {
+          var d = rpcRes.data;
+          var r = d.registration;
+          r.rooms = Array.isArray(d.rooms) ? d.rooms : (Array.isArray(r.rooms) ? r.rooms : []);
+          r.room_units = Array.isArray(d.room_units) ? d.room_units : (Array.isArray(r.room_units) ? r.room_units : []);
+          r.owner_account = d.owner_account || r.owner_account || null;
+          r.legal = d.legal || r.legal || null;
+          r.original_operational_details = r.operational_details || {};
+          return r;
+        }
+      } catch (eRpc) {
+        console.warn('RPC bdc2027_owner_admin_detail fallback:', eRpc);
+      }
+
+      // Fallback só com dados reais; nunca usar registro de exemplo.
+      try {
+        var selRes = await client
+          .from('app_bdc2027_owner_registrations')
+          .select('*, app_bdc2027_owner_rooms(*, app_bdc2027_owner_room_beds(*))')
+          .eq('id', estId)
+          .single();
+        if (!selRes.error && selRes.data) {
+          var s = selRes.data;
+          s.rooms = s.app_bdc2027_owner_rooms || s.rooms || [];
+          s.room_units = s.room_units || [];
+          return s;
+        }
+      } catch (eSel) {
+        console.warn('Direct select fallback:', eSel);
+      }
+    }
+
+    var found = state.establishments.find(function (e) { return String(e.id) === String(estId); });
+    return found || null;
+  }
+
+  async function saveAdminFullEstablishment(estId) {
+    // O fluxo administrativo usa SharedEstablishmentForm + contrato central.
+    // Sem o formulário compartilhado não há gravação parcial silenciosa.
+    if (state.activeSharedForm && typeof state.activeSharedForm.save === 'function') {
+      var result = await state.activeSharedForm.save(false);
+      return result || { ok: true };
+    }
+    return { ok: false, error: 'Formulário compartilhado indisponível; nenhuma gravação foi feita.' };
+  }
+
+  async function openEstablishmentModal(estId) {
+    var est = await fetchFullEstablishment(estId);
+    if (!est) return;
+    state.selectedEstablishment = est;
+
+    // Garante que o modal antigo permaneça oculto
+    var modal = document.getElementById('modal-partner-establishment');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+
+    // 1. Monta o Formulário Compartilhado Único na Tela Dedicada no TOPO
+    var mountEl = document.getElementById('admin-detail-shared-form-mount');
+    if (mountEl && typeof global.SharedEstablishmentForm !== 'undefined') {
+      global.SharedEstablishmentForm.render(mountEl, { isStaff: true, context: 'admin' });
+      state.activeSharedForm = global.SharedEstablishmentForm.init(mountEl, {
+        context: 'admin',
+        isStaff: true,
+        supabaseClient: global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null,
+        registrationData: est,
+        onSaveSuccess: async function () {
+          if (typeof global.showToast === 'function') global.showToast('Edição administrativa salva com sucesso!', 'success');
+          showPartnerView('establishments');
+          await loadFromSupabase();
+        }
+      });
+      // Oculta a barra de ações padrão do parceiro para que apenas a barra administrativa abaixo controle as ações
+      var partnerActions = mountEl.querySelector('.gp-form-actions');
+      if (partnerActions) partnerActions.style.display = 'none';
+    }
+
+    // 2. Preenche os campos de decisão administrativa
+    var setVal = function (id, val) { var el = document.getElementById(id); if (el) el.value = val || ''; };
+    setVal('pe-decision-reason-view', '');
+    setVal('pe-corrections-msg-view', est.corrections_message || '');
+
+    // Salvar Edição Administrativa é tratado pelo mesmo dispatcher central das ações de curadoria.
+
+    var isArchivedOrTrash = est.status === 'archived' || !!(est.is_soft_deleted || (est.operational_details && est.operational_details.soft_delete));
+
+    // Desativa botões de aprovação caso o estabelecimento esteja arquivado ou na lixeira
+    document.querySelectorAll('[data-pe-action="approved"], [data-pe-action="reactivate"]').forEach(function (btn) {
+      if (isArchivedOrTrash) {
+        btn.disabled = true;
+        btn.style.opacity = '0.5';
+        btn.style.cursor = 'not-allowed';
+        btn.title = 'Estabelecimento arquivado ou na lixeira não pode ser aprovado. Restaure o cadastro antes de auditar.';
+      } else {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.style.cursor = 'pointer';
+        btn.title = '';
+      }
+    });
+
+    var titleView = document.getElementById('pe-detail-view-title');
+    if (titleView) {
+      titleView.textContent = (isArchivedOrTrash ? 'Visualização (Arquivado / Lixeira): ' : 'Auditoria: ') + (est.display_name || est.name || 'Estabelecimento');
+    }
+
+    var catBadge = document.getElementById('pe-detail-category-badge');
+    var catLabels = {
+      pousada: 'Pousada / Hospedagem',
+      restaurante: 'Restaurante / Bar',
+      flexboat: 'Transporte Marítimo',
+      outros: 'Outros Serviços'
+    };
+    if (catBadge) catBadge.textContent = catLabels[est.establishment_type] || est.establishment_type || 'Estabelecimento';
+
+    // 4. Exibe a tela dedicada no topo
+    showPartnerView('est-detail');
+  }
+
+    // ============================================================
+  // OS84759-B — DISPATCHER ÚNICO DE DECISÕES ADMINISTRATIVAS
+  // ============================================================
+  var PE_ACTION_MAP = {
+    approve: 'approve',
+    approved: 'approve',
+    request_corrections: 'request_corrections',
+    awaiting_corrections: 'request_corrections',
+    reject: 'reject',
+    rejected: 'reject',
+    suspend: 'suspend',
+    suspended: 'suspend',
+    reactivate: 'reactivate',
+    archive: 'archive',
+    archived: 'archive',
+    send_message: 'send_message'
+  };
+
+  var ADMINISTRATIVE_ERROR_MESSAGES = {
+    FORBIDDEN: 'Você não tem permissão para executar decisões de curadoria.',
+    NOT_FOUND: 'Estabelecimento não encontrado.',
+    INVALID_ACTION: 'Ação administrativa inválida.',
+    VALIDATION_REQUIRED_REASON: 'Informe o Parecer da Decisão para rejeitar ou suspender o cadastro.',
+    VALIDATION_REQUIRED_MESSAGE: 'Informe a Mensagem de Correções antes de continuar.',
+    SOFT_DELETED_BLOCKED: 'Cadastro na lixeira não pode receber esta decisão. Restaure o cadastro primeiro.',
+    INVALID_TRANSITION: 'Não é possível executar esta ação com o cadastro no estado atual.',
+    STALE_STATE_CONFLICT: 'Este cadastro foi alterado por outra operação. Atualize a tela antes de decidir novamente.',
+    CONCURRENT_LOCK_BUSY: 'Outra decisão está em andamento para este cadastro. Aguarde um instante.'
+  };
+
+  var pendingAdministrativeActions = {};
+
+  function showAdministrativeToast(message, type) {
+    if (typeof global.showToast === 'function') global.showToast(message, type);
+  }
+
+  function generateIdempotencyKey() {
+    var cryptoObj = global.crypto || null;
+    if (cryptoObj && typeof cryptoObj.randomUUID === 'function') return cryptoObj.randomUUID();
+    var bytes = new Array(16);
+    for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+      var arr = new Uint8Array(16);
+      cryptoObj.getRandomValues(arr);
+      for (var j = 0; j < 16; j++) bytes[j] = arr[j];
+    }
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    var hex = bytes.map(function (b) { return (b + 256).toString(16).slice(1); });
+    return hex.slice(0, 4).join('') + '-' + hex.slice(4, 6).join('') + '-' + hex.slice(6, 8).join('') + '-' + hex.slice(8, 10).join('') + '-' + hex.slice(10, 16).join('');
+  }
+
+  function administrativeErrorCode(error) {
+    var message = String((error && (error.message || error.error_description || error.details)) || error || '');
+    var code = String((error && (error.error_code || error.code)) || '').trim();
+    var known = Object.keys(ADMINISTRATIVE_ERROR_MESSAGES);
+    for (var i = 0; i < known.length; i++) {
+      if (code === known[i] || message.indexOf(known[i] + ':') === 0 || message.indexOf(known[i]) !== -1) return known[i];
+    }
+    if (code === '40001') return 'STALE_STATE_CONFLICT';
+    if (code === '55P03') return 'CONCURRENT_LOCK_BUSY';
+    if (code === '42501') return 'FORBIDDEN';
+    if (code === 'P0002') return 'NOT_FOUND';
+    if (code === '23514') return 'INVALID_TRANSITION';
+    return null;
+  }
+
+  function administrativeErrorMessage(error, fallback) {
+    var errorCode = administrativeErrorCode(error);
+    if (errorCode && ADMINISTRATIVE_ERROR_MESSAGES[errorCode]) return ADMINISTRATIVE_ERROR_MESSAGES[errorCode];
+    var raw = String((error && (error.message || error.error_description || error.details)) || error || '').trim();
+    if (raw.indexOf('PGRST202') !== -1 || raw.indexOf('Could not find the function') !== -1 || raw.indexOf('bdc2027_owner_admin_decide') !== -1 && raw.indexOf('not find') !== -1) {
+      return 'Ação indisponível: a RPC bdc2027_owner_admin_decide ainda não está disponível no backend. Nenhuma alteração foi realizada.';
+    }
+    return raw || fallback || 'Não foi possível concluir a operação. Nenhuma alteração foi confirmada.';
+  }
+
+  function setScopeBusy(scope, busy, snapshot) {
+    if (!scope || typeof scope.querySelectorAll !== 'function') return snapshot || [];
+    var selector = '[data-pe-action], #btn-admin-send-curation-msg, #btn-admin-save-est-detail, #btn-admin-modal-save';
+    var buttons = Array.prototype.slice.call(scope.querySelectorAll(selector));
+    if (!busy) {
+      (snapshot || []).forEach(function (item) {
+        item.btn.disabled = item.disabled;
+        if (item.ariaDisabled == null) item.btn.removeAttribute('aria-disabled'); else item.btn.setAttribute('aria-disabled', item.ariaDisabled);
+        item.btn.classList.remove('is-processing');
+        item.btn.removeAttribute('aria-busy');
+        item.btn.removeAttribute('data-pe-processing');
+      });
+      return [];
+    }
+    var saved = buttons.map(function (btn) {
+      return { btn: btn, disabled: btn.disabled, ariaDisabled: btn.getAttribute('aria-disabled') };
+    });
+    buttons.forEach(function (btn) {
+      btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.setAttribute('aria-busy', 'true');
+      btn.setAttribute('data-pe-processing', 'true');
+      btn.classList.add('is-processing');
+    });
+    return saved;
+  }
+
+  function findFieldInScope(scope, ids) {
+    if (!scope || typeof scope.querySelector !== 'function') return null;
+    for (var i = 0; i < ids.length; i++) {
+      var el = scope.querySelector('#' + ids[i]);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  function focusAdministrativeError(scope, errorCode) {
+    if (!scope) return;
+    var field = null;
+    if (errorCode === 'VALIDATION_REQUIRED_MESSAGE') field = findFieldInScope(scope, ['pe-corrections-msg-view', 'pe-corrections-msg']);
+    if (errorCode === 'VALIDATION_REQUIRED_REASON') field = findFieldInScope(scope, ['pe-decision-reason-view', 'pe-decision-reason']);
+    if (field && typeof field.focus === 'function') field.focus();
+  }
+
+  function updateEstablishmentFromDecision(est, data, correctionsMessage) {
+    var registrationId = String(est.id || est.registration_id || '');
+    est.id = est.id || est.registration_id;
+    est.status = data.status;
+    est.updated_at = data.updated_at || est.updated_at || null;
+    if (data.action === 'send_message' || data.action === 'request_corrections') est.corrections_message = correctionsMessage || est.corrections_message || null;
+    var list = state.establishments || [];
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].id || list[i].registration_id || '') === registrationId) {
+        list[i].status = data.status;
+        list[i].updated_at = data.updated_at || list[i].updated_at || null;
+        if (data.action === 'send_message' || data.action === 'request_corrections') list[i].corrections_message = correctionsMessage || list[i].corrections_message || null;
+      }
+    }
+    renderEstablishmentsTable();
+    renderAccountsTable();
+  }
+
+  function notificationFeedback(notification) {
+    if (!notification) return 'Notificação não aplicável.';
+    var status = String(notification.delivery_status || '').trim();
+    if (notification.external_sent === true && status === 'sent') return 'Notificação efetivamente enviada.';
+    if (status === 'failed') return 'Notificação registrada, mas o envio externo falhou.';
+    if (notification.enqueued === false || status === 'not_applicable') return 'Nenhuma notificação externa será enviada.';
+    if (status === 'queued_pending_provider') return 'Notificação registrada; envio externo pendente por falta de provedor de e-mail.';
+    if (status === 'queued' || notification.enqueued === true) return 'Notificação enfileirada; envio externo aguarda confirmação.';
+    return 'Notificação registrada; status de envio indisponível.';
+  }
+
+  async function executeAdministrativeAction(action, options) {
+    options = options || {};
+    var est = state.selectedEstablishment;
+    if (!est) return { ok: false, error: 'Nenhum estabelecimento selecionado.' };
+    var registrationId = est.id || est.registration_id;
+    if (!registrationId) return { ok: false, error: 'Estabelecimento sem identificador válido.' };
+
+    if (action === 'admin_save') {
+      var adminKey = String(registrationId) + ':admin_save';
+      if (pendingAdministrativeActions[adminKey]) return { ok: false, alreadyPending: true, silent: true, error: 'Operação já em andamento.' };
+      pendingAdministrativeActions[adminKey] = true;
+      var adminScopeSnapshot = setScopeBusy(options.scope, true, null);
+      try {
+        var saved;
+        if (options.payload !== undefined) {
+          return await saveEstablishmentAudit(options.payload, options.scope, true);
+        }
+        if (state.activeSharedForm && typeof state.activeSharedForm.save === 'function') {
+          saved = await state.activeSharedForm.save(false);
+        } else {
+          saved = await saveAdminFullEstablishment(registrationId);
+        }
+        if (!saved || saved.ok === false) throw new Error(saved && saved.error ? saved.error : 'Nenhuma gravação foi feita.');
+        return { ok: true, message: 'Edição administrativa salva com sucesso!' };
+      } catch (err) {
+        return { ok: false, error: administrativeErrorMessage(err, 'Falha ao salvar a edição administrativa. Nenhuma alteração foi confirmada.') };
+      } finally {
+        delete pendingAdministrativeActions[adminKey];
+        setScopeBusy(options.scope, false, adminScopeSnapshot);
+      }
+    }
+
+    var contractAction = PE_ACTION_MAP[String(action || '').trim()] || null;
+    if (!contractAction) return { ok: false, error_code: 'INVALID_ACTION', error: ADMINISTRATIVE_ERROR_MESSAGES.INVALID_ACTION };
+
+    var cleanReason = String(options.reason == null ? '' : options.reason).trim();
+    var cleanCorrections = String(options.correctionsMessage == null ? (options.corrections_message == null ? '' : options.corrections_message) : options.correctionsMessage).trim();
+    var scope = options.scope || null;
+
+    if (contractAction === 'reject' && !cleanReason) {
+      return { ok: false, error_code: 'VALIDATION_REQUIRED_REASON', error: 'Informe o Parecer da Decisão para rejeitar o cadastro.' };
+    }
+    if (contractAction === 'suspend' && !cleanReason) {
+      return { ok: false, error_code: 'VALIDATION_REQUIRED_REASON', error: 'Informe o Parecer da Decisão para suspender o cadastro.' };
+    }
+    if (contractAction === 'request_corrections' && !cleanCorrections) {
+      return { ok: false, error_code: 'VALIDATION_REQUIRED_MESSAGE', error: 'Informe a Mensagem de Correções antes de continuar.' };
+    }
+    if (contractAction === 'send_message' && !cleanCorrections) {
+      return { ok: false, error_code: 'VALIDATION_REQUIRED_MESSAGE', error: 'Informe a Mensagem de Correções antes de continuar.' };
+    }
+    if (!est.status) return { ok: false, error: 'Estado atual do estabelecimento indisponível. Atualize a tela antes de decidir.' };
+
+    var pendingKey = String(registrationId) + ':' + contractAction;
+    if (pendingAdministrativeActions[pendingKey]) return { ok: false, alreadyPending: true, silent: true, error: 'Operação já em andamento.' };
+    pendingAdministrativeActions[pendingKey] = true;
+    var scopeSnapshot = setScopeBusy(scope, true, null);
+
+    try {
+      var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+      if (!client || typeof client.rpc !== 'function') throw new Error('Conexão autenticada obrigatória.');
+
+      var rpcParams = {
+        p_registration_id: registrationId,
+        p_action: contractAction,
+        p_expected_status: est.status,
+        p_expected_updated_at: est.updated_at || null,
+        p_idempotency_key: options.idempotencyKey || generateIdempotencyKey(),
+        p_decision_reason: cleanReason || null,
+        p_corrections_message: (contractAction === 'request_corrections' || contractAction === 'send_message') ? cleanCorrections : null
+      };
+
+      var rpcRes;
+      try {
+        rpcRes = await client.rpc('bdc2027_owner_admin_decide', rpcParams);
+      } catch (err) {
+        throw err;
+      }
+
+      if (!rpcRes || rpcRes.error) {
+        var rpcError = rpcRes && rpcRes.error ? rpcRes.error : new Error('Resposta inválida do backend.');
+        throw rpcError;
+      }
+      var data = rpcRes.data;
+      if (!data || data.ok !== true) throw new Error('O backend não confirmou a operação. Nenhuma alteração foi confirmada.');
+
+      updateEstablishmentFromDecision(est, data, cleanCorrections);
+      var notification = data.notification || null;
+      var feedback = notificationFeedback(notification);
+      var isMessage = contractAction === 'send_message';
+      var message = isMessage
+        ? 'Mensagem registrada no sistema. ' + feedback
+        : 'Decisão persistida com sucesso' + (data.status ? ': ' + data.status : '') + '. ' + feedback;
+      return {
+        ok: true,
+        status: data.status,
+        data: data,
+        notification: notification,
+        registrationRecorded: true,
+        notificationFeedback: feedback,
+        message: message
+      };
+    } catch (err) {
+      console.error('Erro em bdc2027_owner_admin_decide:', err && err.message ? err.message : err);
+      var message = administrativeErrorMessage(err, 'Falha ao persistir a decisão. Nenhuma alteração foi confirmada.');
+      var errorCode = administrativeErrorCode(err) || administrativeErrorCode({ message: message }) || null;
+      return { ok: false, error: message, error_code: errorCode, notificationFeedback: 'Nenhuma confirmação de notificação foi recebida.' };
+    } finally {
+      delete pendingAdministrativeActions[pendingKey];
+      setScopeBusy(scope, false, scopeSnapshot);
+    }
+  }
+
+  // ============================================================
+  // OS 28 — SEÇÃO 6: BOTÃO ENVIAR (COMUNICAÇÃO ADMIN -> PARCEIRO)
+  // ============================================================
+  async function sendCurationMessageToPartner(scope) {
+    var container = scope || document.getElementById('partner-establishments-detail-view') || document.getElementById('modal-partner-establishment') || document;
+    var msgInput = findFieldInScope(container, ['pe-corrections-msg-view', 'pe-corrections-msg']);
+    var reasonInput = findFieldInScope(container, ['pe-decision-reason-view', 'pe-decision-reason']);
+    var text = String(msgInput ? msgInput.value : '').trim();
+    var reasonText = String(reasonInput ? reasonInput.value : '').trim();
+
+    if (!text) {
+      showAdministrativeToast('Informe a Mensagem de Correções a ser enviada ao parceiro.', 'warning');
+      if (msgInput && typeof msgInput.focus === 'function') msgInput.focus();
+      return { ok: false, error_code: 'VALIDATION_REQUIRED_MESSAGE', error: 'Informe a Mensagem de Correções antes de continuar.' };
+    }
+
+    var res = await executeAdministrativeAction('send_message', { correctionsMessage: text, reason: reasonText, scope: container });
+    if (!res.ok) {
+      if (!res.silent) showAdministrativeToast(res.error || 'Erro ao registrar mensagem.', 'error');
+      focusAdministrativeError(container, res.error_code);
+      return res;
+    }
+    showAdministrativeToast(res.message, 'success');
+    return res;
+  }
+
+  // ============================================================
+  // OS 28 — SEÇÃO 7: SINO E CENTRAL DE NOTIFICAÇÕES NO ADMIN
+  // ============================================================
+  function getAdminReadNotifs() {
+    try {
+      return JSON.parse(localStorage.getItem('bdc2027_admin_read_notifs') || '[]');
+    } catch(e) { return []; }
+  }
+
+  function setAdminReadNotif(id) {
+    var list = getAdminReadNotifs();
+    if (!list.includes(id)) {
+      list.push(id);
+      localStorage.setItem('bdc2027_admin_read_notifs', JSON.stringify(list));
+    }
+    renderAdminNotifications();
+  }
+
+  function markAllAdminNotifsRead() {
+    var allIds = [];
+    state.establishments.forEach(function(est) {
+      allIds.push('sub-' + est.id);
+      var op = est.operational_details || {};
+      if (typeof op === 'string') { try { op = JSON.parse(op); } catch(e){ op = {}; } }
+      var hist = (op.curation && op.curation.history) || [];
+      hist.forEach(function(h) {
+        if (h.id) allIds.push(h.id);
+      });
+    });
+    localStorage.setItem('bdc2027_admin_read_notifs', JSON.stringify(allIds));
+    renderAdminNotifications();
+    if (typeof global.showToast === 'function') global.showToast('Todas as notificações foram marcadas como lidas.', 'info');
+  }
+
+  function renderAdminNotifications() {
+    var bellBtn = document.getElementById('btn-admin-bell');
+    var badge = document.getElementById('admin-bell-badge');
+    var listEl = document.getElementById('admin-notifications-list');
+    if (!bellBtn || !badge || !listEl) return;
+
+    var readList = getAdminReadNotifs();
+    var notifications = [];
+
+    // 1. Extrai eventos de submissão/reenvio de todos os estabelecimentos
+    state.establishments.forEach(function(est) {
+      var op = est.operational_details || {};
+      if (typeof op === 'string') { try { op = JSON.parse(op); } catch(e){ op = {}; } }
+      var curation = op.curation || {};
+      var history = Array.isArray(curation.history) ? curation.history : [];
+
+      // Histórico de reenvios/submissões
+      history.forEach(function(h) {
+        if (h.action === 'resubmission' || h.action === 'submission' || h.event_type === 'reenvio' || h.event_type === 'novo_envio') {
+          notifications.push({
+            id: h.id || ('sub-' + est.id + '-' + (h.submitted_at || h.date)),
+            estId: est.id,
+            estName: est.display_name || est.name || 'Estabelecimento',
+            estType: est.establishment_type || 'pousada',
+            responsible: est.responsible_name || 'Proprietário',
+            eventType: (h.action === 'resubmission' || h.event_type === 'reenvio') ? 'Reenvio para análise' : 'Novo envio para análise',
+            isResubmission: (h.action === 'resubmission' || h.event_type === 'reenvio'),
+            date: h.submitted_at || h.date || h.created_at || est.created_at,
+            status: est.status || 'submitted',
+            read: readList.includes(h.id)
+          });
+        }
+      });
+
+      // Se o status for submitted e não estiver no histórico
+      if (est.status === 'submitted' && !notifications.some(function(n) { return n.estId === est.id; })) {
+        var subId = 'sub-' + est.id;
+        notifications.push({
+          id: subId,
+          estId: est.id,
+          estName: est.display_name || est.name || 'Estabelecimento',
+          estType: est.establishment_type || 'pousada',
+          responsible: est.responsible_name || 'Proprietário',
+          eventType: 'Envio para análise',
+          isResubmission: false,
+          date: est.created_at || new Date().toISOString(),
+          status: est.status,
+          read: readList.includes(subId)
+        });
+      }
+    });
+
+    // Ordena do mais recente para o mais antigo
+    notifications.sort(function(a, b) {
+      return new Date(b.date || 0) - new Date(a.date || 0);
+    });
+
+    var unreadCount = notifications.filter(function(n) { return !n.read; }).length;
+    if (unreadCount > 0) {
+      badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+
+    if (!notifications.length) {
+      listEl.innerHTML = '<div style="text-align:center;padding:1.5rem;color:#94A3B8;font-size:0.85rem;">Nenhuma notificação recente.</div>';
+      return;
+    }
+
+    listEl.innerHTML = notifications.map(function(n) {
+      var dateFormatted = n.date ? new Date(n.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+      var bgStyle = n.read ? 'background: rgba(30,41,59,0.3); border: 1px solid rgba(255,255,255,0.06);' : 'background: rgba(14,165,233,0.12); border: 1px solid rgba(56,189,248,0.4);';
+      var tagColor = n.isResubmission ? '#FBBF24' : '#34D399';
+      var tagBg = n.isResubmission ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)';
+
+      return (
+        '<div class="admin-notif-item" data-notif-id="' + n.id + '" data-est-id="' + n.estId + '" style="' + bgStyle + 'border-radius:6px;padding:0.65rem 0.75rem;cursor:pointer;transition:all 0.15s ease;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">' +
+            '<span style="font-size:0.75rem;font-weight:700;color:' + tagColor + ';background:' + tagBg + ';padding:2px 6px;border-radius:4px;">' + n.eventType + '</span>' +
+            '<span style="font-size:0.72rem;color:#94A3B8;">' + dateFormatted + '</span>' +
+          '</div>' +
+          '<div style="margin-top:0.35rem;font-size:0.88rem;font-weight:700;color:#F8FAFC;">' + n.estName + ' <span style="font-size:0.75rem;font-weight:400;color:#38BDF8;">(' + n.estType + ')</span></div>' +
+          '<div style="font-size:0.78rem;color:#CBD5E1;margin-top:0.15rem;">Responsável: <strong>' + n.responsible + '</strong></div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">' +
+            '<span style="font-size:0.72rem;color:#94A3B8;">Situação: <strong style="color:#F8FAFC;">' + (n.status === 'submitted' ? 'Aguardando Análise' : n.status) + '</strong></span>' +
+            '<span style="font-size:0.72rem;color:#38BDF8;text-decoration:underline;">Auditar estabelecimento →</span>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    // Adiciona listener aos itens de notificação
+    listEl.querySelectorAll('.admin-notif-item').forEach(function(item) {
+      item.onclick = function() {
+        var notifId = item.getAttribute('data-notif-id');
+        var estId = item.getAttribute('data-est-id');
+        if (notifId) setAdminReadNotif(notifId);
+        var dd = document.getElementById('admin-notifications-dropdown');
+        if (dd) dd.hidden = true;
+        // Navega diretamente para a auditoria do estabelecimento na subaba Estabelecimentos
+        var partTab = document.querySelector('[data-tab="tab-partners"]');
+        if (partTab && !partTab.classList.contains('active')) partTab.click();
+        var estSub = document.querySelector('[data-partner-subtab="subtab-partner-establishments"]');
+        if (estSub) estSub.click();
+        openEstablishmentModal(estId);
+      };
+    });
+  }
+
+  function initAdminNotificationsUI() {
+    var bellBtn = document.getElementById('btn-admin-bell');
+    var dropdown = document.getElementById('admin-notifications-dropdown');
+    var markAllBtn = document.getElementById('btn-admin-mark-all-read');
+
+    if (bellBtn && dropdown) {
+      bellBtn.onclick = function(e) {
+        e.stopPropagation();
+        dropdown.hidden = !dropdown.hidden;
+        renderAdminNotifications();
+      };
+      document.addEventListener('click', function(e) {
+        if (!e.target.closest('#admin-notifications-wrap')) {
+          dropdown.hidden = true;
+        }
+      });
+    }
+
+    if (markAllBtn) {
+      markAllBtn.onclick = function(e) {
+        e.stopPropagation();
+        markAllAdminNotifsRead();
+      };
+    }
+  }
+
+
+  async function saveEstablishmentAudit(payload, scope, rawAdminSave) {
+    var est = state.selectedEstablishment;
+    if (!est) return { ok: false, error: 'Nenhum estabelecimento selecionado.' };
+    if (!rawAdminSave) return executeAdministrativeAction('admin_save', { payload: payload, scope: scope || null });
+
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    if (!client || typeof client.rpc !== 'function') return { ok: false, error: 'Conexão autenticada obrigatória.' };
+    try {
+      var rpcRes = await client.rpc('bdc2027_owner_admin_update', {
+        p_registration_id: est.id || est.registration_id,
+        p_payload: payload
+      });
+      if (!rpcRes || rpcRes.error || !rpcRes.data || rpcRes.data.ok === false) return { ok: false, error: administrativeErrorMessage((rpcRes && rpcRes.error) || {}, 'Falha ao persistir no banco. Nenhuma alteração foi confirmada.') };
+    } catch (e) {
+      console.warn('RPC owner_admin_update erro:', e && e.message ? e.message : e);
+      return { ok: false, error: administrativeErrorMessage(e, 'Falha ao persistir no banco. Nenhuma alteração foi confirmada.') };
+    }
+
+    Object.assign(est, payload);
+    if (est.owner_user_id && payload.responsible_name) {
+      syncResponsibleInState(est.owner_user_id, payload.responsible_name, payload.whatsapp);
+    }
+    renderEstablishmentsTable();
+    renderAccountsTable();
+    return { ok: true };
+  }
+
+  async function applyEstablishmentDecision(action, reason, correctionsMsg, scope) {
+    return executeAdministrativeAction(action, { reason: reason, correctionsMessage: correctionsMsg, scope: scope || null });
+  }
+
+  async function loadFromSupabase(statusParam) {
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function'
+      ? global.AdminAuth.getClient()
+      : null;
+    if (!client) return;
+
+    var estStatusEl = document.getElementById('partner-est-status');
+    var estStatusFilter = typeof statusParam === 'string' ? statusParam : (estStatusEl ? estStatusEl.value : '');
+
+    state.accountsLoading = true;
+    state.accountsError = null;
+    renderAccountsTable();
+    try {
+      // OS 84756: Fonte oficial dinâmica de Contas de Parceiros no Supabase (restrita a admin)
+      var rpcRes = await client.rpc('bdc2027_partner_accounts_list');
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        state.accounts = deduplicateAccounts(rpcRes.data);
+      } else {
+        state.accounts = [];
+        state.accountsError = (rpcRes.error && rpcRes.error.message) || 'Erro ao carregar contas de parceiros.';
+      }
+    } catch (e) {
+      state.accounts = [];
+      state.accountsError = e && e.message ? e.message : 'Erro ao carregar contas.';
+    } finally {
+      state.accountsLoading = false;
+    }
+
+    state.establishmentsError = null;
+    try {
+      var rpcParams = estStatusFilter === 'archived' ? { p_status: 'archived' } : {};
+      var estRpcRes = await client.rpc('bdc2027_owner_admin_list', rpcParams);
+      if (!estRpcRes.error && estRpcRes.data && Array.isArray(estRpcRes.data.rows)) {
+        state.establishments = estRpcRes.data.rows.map(function (r) {
+          // Preservar todos os dados retornados; só acrescentar aliases de interface.
+          return Object.assign({}, r, {
+            id: r.registration_id || r.id,
+            display_name: r.display_name || r.inn_name || r.supplier_name || r.name || '',
+            owner_email: r.owner_email || r.contact_email || '',
+            is_soft_deleted: !!r.is_soft_deleted
+          });
+        });
+      } else {
+        var query = client.from('app_bdc2027_owner_registrations').select('*').order('created_at', { ascending: false });
+        if (estStatusFilter === 'archived') {
+          query = query.eq('status', 'archived');
+        }
+        var estRes = await query;
+        if (!estRes.error && Array.isArray(estRes.data)) {
+          state.establishments = estRes.data.map(function (r) {
+            var op = r.operational_details || {};
+            if (typeof op === 'string') { try { op = JSON.parse(op); } catch (e) { op = {}; } }
+            r.is_soft_deleted = !!op.soft_delete;
+            return r;
+          });
+        } else {
+          state.establishmentsError = (estRes.error && estRes.error.message) || (estRpcRes.error && estRpcRes.error.message) || 'Erro ao carregar estabelecimentos.';
+        }
+      }
+    } catch (e) {
+      state.establishmentsError = e && e.message ? e.message : 'Erro ao carregar estabelecimentos.';
+    }
+
+    renderAccountsTable();
+    renderEstablishmentsTable();
+  }
+
+  function initCustomersSubtabs() {
+    var customers = document.getElementById('tab-customers');
+    if (!customers || customers.__customersSubtabsBound) return;
+    customers.__customersSubtabsBound = true;
+
+    var buttons = Array.prototype.slice.call(customers.querySelectorAll('.partners-subtab-btn'));
+    var panels = Array.prototype.slice.call(customers.querySelectorAll('.partners-subtab-panel'));
+
+    function activateSubtab(selected) {
+      var targetId = selected.getAttribute('data-subtab');
+      buttons.forEach(function (btn) {
+        var active = btn === selected;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.tabIndex = active ? 0 : -1;
+      });
+      panels.forEach(function (panel) { panel.hidden = panel.id !== targetId; });
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () { activateSubtab(btn); });
+    });
+
+    if (buttons.length) activateSubtab(buttons.filter(function (btn) { return btn.classList.contains('active'); })[0] || buttons[0]);
+  }
+
+  function initAdminPartners() {
+    initCustomersSubtabs();
+    var section = document.getElementById('tab-partners');
+    if (!section) return;
+    if (section.__adminPartnersInitialized) return;
+    section.__adminPartnersInitialized = true;
+
+    section.querySelectorAll('.partners-subtab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var targetId = btn.getAttribute('data-subtab');
+        section.querySelectorAll('.partners-subtab-btn').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        section.querySelectorAll('.partners-subtab-panel').forEach(function (panel) {
+          panel.hidden = panel.id !== targetId;
+        });
+        if (targetId === 'subtab-partner-accounts' || targetId === 'subtab-partner-establishments') {
+          loadFromSupabase();
+        }
+      });
+    });
+
+    ['partner-acc-search', 'partner-acc-status'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', renderAccountsTable);
+        el.addEventListener('change', renderAccountsTable);
+      }
+    });
+
+    ['partner-est-search', 'partner-est-type', 'partner-est-status'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('input', renderEstablishmentsTable);
+    });
+
+    var estStatusEl = document.getElementById('partner-est-status');
+    if (estStatusEl) {
+      estStatusEl.addEventListener('change', function () {
+        loadFromSupabase(estStatusEl.value);
+      });
+    }
+
+    section.addEventListener('click', function (e) {
+      var accBtn = e.target.closest && e.target.closest('[data-open-account]');
+      if (accBtn) openAccountModal(accBtn.getAttribute('data-open-account'));
+      var estBtn = e.target.closest && e.target.closest('[data-open-est]');
+      if (estBtn) openEstablishmentModal(estBtn.getAttribute('data-open-est'));
+
+      var backBtn = e.target.closest && e.target.closest('.btn-back-to-partners');
+      if (backBtn) {
+        var backTarget = backBtn.getAttribute('data-back-to') || 'accounts';
+        showPartnerView(backTarget);
+      }
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var m = document.getElementById(btn.getAttribute('data-close-modal'));
+        if (m) m.classList.add('hidden');
+      });
+    });
+
+    // Form Edição de Conta de Parceiro (Modal Legado & Tela Dedicada)
+    var handlePaSubmit = async function (e, isView) {
+      e.preventDefault();
+      var acc = state.selectedAccount;
+      if (!acc) return;
+      var suf = isView ? '-view' : '';
+      var name = (document.getElementById('pa-edit-name' + suf) || {}).value || '';
+      var phone = (document.getElementById('pa-edit-phone' + suf) || {}).value || '';
+      var email = (document.getElementById('pa-edit-email' + suf) || {}).value || '';
+      var res = await updatePartnerAccount(acc.user_id, name, phone, email);
+      if (res.ok) {
+        if (typeof global.showToast === 'function') global.showToast('Conta de parceiro atualizada com sucesso!', 'success');
+        var m = document.getElementById('modal-partner-account');
+        if (m) m.classList.add('hidden');
+        showPartnerView('accounts');
+      } else {
+        if (typeof global.showToast === 'function') global.showToast('Erro: ' + res.error, 'error');
+      }
+    };
+
+    var paForm = document.getElementById('form-pa-edit');
+    if (paForm) paForm.addEventListener('submit', function (e) { handlePaSubmit(e, false); });
+    var paFormView = document.getElementById('form-pa-edit-view');
+    if (paFormView) paFormView.addEventListener('submit', function (e) { handlePaSubmit(e, true); });
+
+    var handlePaToggle = async function (isView) {
+      var suf = isView ? '-view' : '';
+      var reasonEl = document.getElementById('pa-block-reason' + suf);
+      await toggleAccountBlock(reasonEl ? reasonEl.value : '');
+      if (typeof global.showToast === 'function') global.showToast('Situação da conta alterada com sucesso!', 'info');
+      var m = document.getElementById('modal-partner-account');
+      if (m) m.classList.add('hidden');
+      showPartnerView('accounts');
+    };
+
+    var toggleBlockBtn = document.getElementById('btn-pa-toggle-block');
+    if (toggleBlockBtn) toggleBlockBtn.addEventListener('click', function () { handlePaToggle(false); });
+    var toggleBlockBtnView = document.getElementById('btn-pa-toggle-block-view');
+    if (toggleBlockBtnView) toggleBlockBtnView.addEventListener('click', function () { handlePaToggle(true); });
+
+    var handlePaArchive = async function (isView) {
+      var acc = state.selectedAccount;
+      if (!acc) return;
+      var accName = acc.full_name || acc.email || 'este parceiro';
+      var confirmed = global.confirm(
+        'Atenção: Tem certeza que deseja ARQUIVAR a conta de "' + accName + '"?\n\n' +
+        'O acesso será bloqueado e os cadastros vinculados serão afetados. A ação será rejeitada caso existam vouchers ou reservas vinculadas.'
+      );
+      if (!confirmed) return;
+      var suf = isView ? '-view' : '';
+      var reasonEl = document.getElementById('pa-block-reason' + suf);
+      await archivePartnerAccount(acc.user_id, reasonEl ? reasonEl.value : 'Arquivamento solicitado pelo painel admin');
+      if (typeof global.showToast === 'function') global.showToast('Conta arquivada com sucesso.', 'info');
+      var m = document.getElementById('modal-partner-account');
+      if (m) m.classList.add('hidden');
+      showPartnerView('accounts');
+    };
+
+    var archiveAccBtn = document.getElementById('btn-pa-archive');
+    if (archiveAccBtn) archiveAccBtn.addEventListener('click', function () { handlePaArchive(false); });
+    var archiveAccBtnView = document.getElementById('btn-pa-archive-view');
+    if (archiveAccBtnView) archiveAccBtnView.addEventListener('click', function () { handlePaArchive(true); });
+
+    // Form Edição de Estabelecimento (Modal Legado & Tela Dedicada)
+    var handlePeSubmit = async function (e, isView) {
+      e.preventDefault();
+      var est = state.selectedEstablishment;
+      if (!est) return;
+      var suf = isView ? '-view' : '';
+
+      var cadasturVal = ((document.getElementById('pe-cadastur' + suf) || {}).value || '').replace(/\D/g, '');
+      if (cadasturVal.length > 0 && cadasturVal.length !== 14) {
+        if (typeof global.showToast === 'function') {
+          global.showToast('Cadastur inválido. Informe os 14 dígitos numéricos do registro.', 'error');
+        } else {
+          alert('Cadastur inválido. Informe os 14 dígitos numéricos do registro.');
+        }
+        var cInput = document.getElementById('pe-cadastur' + suf);
+        if (cInput) cInput.focus();
+        return;
+      }
+
+      var payload = {
+        display_name: (document.getElementById('pe-name' + suf) || {}).value || est.display_name,
+        establishment_type: (document.getElementById('pe-type' + suf) || {}).value || est.establishment_type,
+        cnpj: (document.getElementById('pe-cnpj' + suf) || {}).value || '',
+        cadastur: cadasturVal || (document.getElementById('pe-cadastur' + suf) || {}).value || '',
+        whatsapp: (document.getElementById('pe-whatsapp' + suf) || {}).value || '',
+        contact_email: (document.getElementById('pe-contact-email' + suf) || {}).value || '',
+        instagram: (document.getElementById('pe-instagram' + suf) || {}).value || '',
+        maps_url: (document.getElementById('pe-maps' + suf) || {}).value || '',
+        address: (document.getElementById('pe-address' + suf) || {}).value || '',
+        city: (document.getElementById('pe-city' + suf) || {}).value || '',
+        state: (document.getElementById('pe-state' + suf) || {}).value || '',
+        description: (document.getElementById('pe-description' + suf) || {}).value || '',
+        responsible_name: (document.getElementById('pe-resp-name' + suf) || {}).value || '',
+        corrections_message: (document.getElementById('pe-corrections-msg' + suf) || {}).value || null
+      };
+
+      var res = await saveEstablishmentAudit(payload, document.getElementById('modal-partner-establishment'));
+      if (res.ok) {
+        if (typeof global.showToast === 'function') global.showToast('Estabelecimento atualizado com sucesso!', 'success');
+        var m = document.getElementById('modal-partner-establishment');
+        if (m) m.classList.add('hidden');
+        showPartnerView('establishments');
+      } else {
+        if (typeof global.showToast === 'function') global.showToast('Erro: ' + res.error, 'error');
+      }
+    };
+
+    var peForm = document.getElementById('form-pe-audit');
+    if (peForm) peForm.addEventListener('submit', function (e) { handlePeSubmit(e, false); });
+    var peFormView = document.getElementById('form-pe-audit-view');
+    if (peFormView) peFormView.addEventListener('submit', function (e) { handlePeSubmit(e, true); });
+
+    // Um único listener delegado atende tela dedicada, modal e futuras categorias.
+    section.addEventListener('click', async function (e) {
+      var actionBtn = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('[data-pe-action], #btn-admin-send-curation-msg, #btn-admin-save-est-detail')
+        : null;
+      if (!actionBtn || !section.contains(actionBtn) || actionBtn.disabled) return;
+      e.preventDefault();
+
+      var container = actionBtn.closest('.admin-audit-decision-box') || actionBtn.closest('.modal-backdrop') || section;
+      var action = actionBtn.getAttribute('data-pe-action') || '';
+
+      if (actionBtn.id === 'btn-admin-save-est-detail') {
+        var saveRes = await executeAdministrativeAction('admin_save', { scope: container });
+        if (!saveRes.ok && !saveRes.silent) showAdministrativeToast('Erro ao salvar: ' + (saveRes.error || 'Nenhuma gravação foi feita.'), 'error');
+        return;
+      }
+
+      if (actionBtn.id === 'btn-admin-send-curation-msg') {
+        await sendCurationMessageToPartner(container);
+        return;
+      }
+
+      var reasonEl = findFieldInScope(container, ['pe-decision-reason-view', 'pe-decision-reason']);
+      var corrEl = findFieldInScope(container, ['pe-corrections-msg-view', 'pe-corrections-msg']);
+      var normalizedAction = PE_ACTION_MAP[action] || action;
+
+      if (normalizedAction === 'archive') {
+        var estName = (state.selectedEstablishment && (state.selectedEstablishment.display_name || state.selectedEstablishment.name)) || 'este estabelecimento';
+        var confirmed = global.confirm(
+          'Atenção: Tem certeza que deseja ARQUIVAR o estabelecimento "' + estName + '"?\n\n' +
+          'O cadastro será retirado imediatamente da vitrine pública de vendas e das listas ativas. Esta decisão administrativa será registrada no histórico de curadoria.'
+        );
+        if (!confirmed) return;
+      }
+
+      var res = await applyEstablishmentDecision(normalizedAction, reasonEl ? reasonEl.value : '', corrEl ? corrEl.value : '', container);
+      if (!res.ok) {
+        if (!res.silent) showAdministrativeToast(res.error || 'Erro ao executar ação administrativa.', 'error');
+        focusAdministrativeError(container, res.error_code);
+        return;
+      }
+
+      showAdministrativeToast(res.message || ('Decisão persistida com sucesso: ' + res.status), 'success');
+      var m = document.getElementById('modal-partner-establishment');
+      if (m) m.classList.add('hidden');
+      if (typeof showPartnerView === 'function') showPartnerView('establishments');
+    });
+
+    var bindCadasturMask = function (inputEl) {
+      if (!inputEl) return;
+      inputEl.setAttribute('inputmode', 'numeric');
+      inputEl.setAttribute('maxlength', '14');
+      var filterFn = function () {
+        var clean = inputEl.value.replace(/\D/g, '').slice(0, 14);
+        if (inputEl.value !== clean) {
+          inputEl.value = clean;
+        }
+      };
+      inputEl.addEventListener('input', filterFn);
+      inputEl.addEventListener('paste', filterFn);
+      inputEl.addEventListener('blur', filterFn);
+    };
+
+    bindCadasturMask(document.getElementById('pe-cadastur'));
+    bindCadasturMask(document.getElementById('pe-cadastur-view'));
+
+    var partnerTabBtn = document.querySelector('[data-tab="tab-partners"]');
+    if (partnerTabBtn) {
+      partnerTabBtn.addEventListener('click', loadFromSupabase);
+    }
+
+    renderAccountsTable();
+    renderEstablishmentsTable();
+    loadFromSupabase();
+    initAdminNotificationsUI();
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAdminPartners);
+    } else {
+      initAdminPartners();
+    }
+  }
+
+  var api = {
+    state: state,
+    loadFromSupabase: loadFromSupabase,
+    filterAccounts: filterAccounts,
+    filterEstablishments: filterEstablishments,
+    syncResponsibleInState: syncResponsibleInState,
+    openAccountModal: openAccountModal,
+    updatePartnerAccount: updatePartnerAccount,
+    toggleAccountBlock: toggleAccountBlock,
+    archivePartnerAccount: archivePartnerAccount,
+    openEstablishmentModal: openEstablishmentModal,
+    saveEstablishmentAudit: saveEstablishmentAudit,
+    applyEstablishmentDecision: applyEstablishmentDecision,
+    sendCurationMessageToPartner: sendCurationMessageToPartner,
+    executeAdministrativeAction: executeAdministrativeAction,
+    renderAccountsTable: renderAccountsTable,
+    renderEstablishmentsTable: renderEstablishmentsTable,
+    init: initAdminPartners
+  };
+
+  global.AdminPartners = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { AdminPartners: api };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

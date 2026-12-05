@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acesso à Gestão de Parceiros | Rota Latina — Bachatas do Caribe 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../componentes/css/base.css">
+  <link rel="stylesheet" href="css/criar-conta.css">
+</head>
+<body>
+  <!-- Background Cinematográfico Ilha Grande -->
+  <div class="gp-video-bg-container" aria-hidden="true">
+    <video
+      class="gp-video-bg"
+      autoplay
+      muted
+      loop
+      playsinline
+      poster="../assets/images/praia ara - Copia.jpg"
+    >
+      <source src="../assets/videos/filmagem aéra camera lenta para background de sessão - ilha grande.mp4" type="video/mp4">
+    </video>
+    <div class="gp-video-bg-overlay"></div>
+  </div>
+
+  <div id="gp-header-root" data-active="criar-conta"></div>
+
+  <main class="gp-main">
+    <section class="gp-signup-layout" aria-labelledby="portal-entry-title">
+      <aside class="gp-intro-panel">
+        <span class="gp-eyebrow">Portal de Parceiros Oficial</span>
+        <h1 id="portal-entry-title" class="gp-title">Gestão de Parceiros Rota Latina</h1>
+        <p class="gp-lead">
+          Acesse sua conta ou cadastre-se para gerenciar hospedagens, restaurantes, transporte marítimo
+          e serviços integrados ao <strong>Bachatas do Caribe 2027</strong>.
+        </p>
+      </aside>
+
+      <div class="gp-card gp-form-card">
+        <div class="gp-tabs" role="tablist" aria-label="Modo de acesso">
+          <button
+            type="button"
+            role="tab"
+            id="tab-login"
+            class="gp-tab is-active"
+            aria-selected="true"
+            aria-controls="panel-login"
+            data-view="login"
+          >
+            Acessar minha conta
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-signup"
+            class="gp-tab"
+            aria-selected="false"
+            aria-controls="panel-signup"
+            data-view="signup"
+          >
+            Criar minha conta
+          </button>
+        </div>
+
+        <!-- FLUXO 1: LOGIN -->
+        <section id="panel-login" role="tabpanel" aria-labelledby="tab-login" data-view-panel="login">
+          <div class="gp-form-header">
+            <h2>Acessar minha conta</h2>
+            <p>Entre com seu e-mail e senha de parceiro.</p>
+          </div>
+
+          <form id="partner-login-form" novalidate>
+            <div class="gp-form-grid">
+              <div class="gp-field">
+                <label class="gp-label" for="login-email">E-mail *</label>
+                <input
+                  class="gp-input"
+                  type="email"
+                  id="login-email"
+                  name="email"
+                  autocomplete="email"
+                  placeholder="voce@empresa.com.br"
+                  required
+                >
+                <span class="gp-error-text" id="err-login-email" aria-live="polite"></span>
+              </div>
+
+              <div class="gp-field">
+                <label class="gp-label" for="login-password">Senha *</label>
+                <div class="gp-password-wrap">
+                  <input
+                    class="gp-input"
+                    type="password"
+                    id="login-password"
+                    name="password"
+                    autocomplete="current-password"
+                    placeholder="Sua senha"
+                    required
+                  >
+                  <button
+                    type="button"
+                    class="gp-toggle-pass"
+                    data-target="login-password"
+                    aria-label="Mostrar senha"
+                    aria-pressed="false"
+                  >
+                    Mostrar
+                  </button>
+                </div>
+                <span class="gp-error-text" id="err-login-password" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="gp-login-links">
+              <button type="button" class="gp-link-btn" id="btn-go-forgot" data-switch-view="forgot">
+                Esqueci minha senha
+              </button>
+            </div>
+
+            <div id="login-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
+
+            <button type="submit" class="gp-btn gp-btn-primary gp-submit-btn" id="btn-submit-login">
+              Entrar
+            </button>
+          </form>
+
+          <footer class="gp-form-footer">
+            Ainda não tem conta?
+            <button type="button" class="gp-link-btn" data-switch-view="signup">Criar minha conta</button>
+          </footer>
+        </section>
+
+        <!-- FLUXO 2: CRIAR CONTA -->
+        <section id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" data-view-panel="signup" hidden>
+          <div class="gp-form-header">
+            <h2>Criar minha conta</h2>
+            <p>Todos os campos marcados com * são obrigatórios.</p>
+          </div>
+
+          <form id="partner-signup-form" novalidate>
+            <div class="gp-form-grid">
+              <div class="gp-field">
+                <label class="gp-label" for="partner-name">Nome completo *</label>
+                <input
+                  class="gp-input"
+                  type="text"
+                  id="partner-name"
+                  name="fullName"
+                  autocomplete="name"
+                  placeholder="Ex.: Mariana Silva"
+                  required
+                >
+                <span class="gp-error-text" id="err-name" aria-live="polite"></span>
+              </div>
+
+              <div class="gp-field">
+                <label class="gp-label" for="partner-email">E-mail *</label>
+                <input
+                  class="gp-input"
+                  type="email"
+                  id="partner-email"
+                  name="email"
+                  autocomplete="email"
+                  placeholder="voce@empresa.com.br"
+                  required
+                >
+                <span class="gp-error-text" id="err-email" aria-live="polite"></span>
+              </div>
+
+              <div class="gp-field">
+                <label class="gp-label" for="partner-phone">Telefone / WhatsApp *</label>
+                <input
+                  class="gp-input"
+                  type="tel"
+                  id="partner-phone"
+                  name="phone"
+                  autocomplete="tel"
+                  inputmode="numeric"
+                  placeholder="(11) 99999-9999"
+                  maxlength="15"
+                  required
+                >
+                <span class="gp-error-text" id="err-phone" aria-live="polite"></span>
+              </div>
+
+              <div class="gp-field">
+                <label class="gp-label" for="partner-password">Senha *</label>
+                <div class="gp-password-wrap">
+                  <input
+                    class="gp-input"
+                    type="password"
+                    id="partner-password"
+                    name="password"
+                    autocomplete="new-password"
+                    placeholder="Mínimo 8 caracteres"
+                    required
+                  >
+                  <button
+                    type="button"
+                    class="gp-toggle-pass"
+                    data-target="partner-password"
+                    aria-label="Mostrar senha"
+                    aria-pressed="false"
+                  >
+                    Mostrar
+                  </button>
+                </div>
+                <div class="gp-strength" aria-live="polite">
+                  <div class="gp-strength-bar"><span id="strength-fill"></span></div>
+                  <span class="gp-strength-label" id="strength-label">Força da senha: aguardando</span>
+                </div>
+                <span class="gp-error-text" id="err-password" aria-live="polite"></span>
+              </div>
+
+              <div class="gp-field">
+                <label class="gp-label" for="partner-password-confirm">Confirmar senha *</label>
+                <div class="gp-password-wrap">
+                  <input
+                    class="gp-input"
+                    type="password"
+                    id="partner-password-confirm"
+                    name="passwordConfirm"
+                    autocomplete="new-password"
+                    placeholder="Repita a senha"
+                    required
+                  >
+                  <button
+                    type="button"
+                    class="gp-toggle-pass"
+                    data-target="partner-password-confirm"
+                    aria-label="Mostrar confirmação de senha"
+                    aria-pressed="false"
+                  >
+                    Mostrar
+                  </button>
+                </div>
+                <span class="gp-error-text" id="err-password-confirm" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="gp-consents">
+              <label class="gp-checkbox-row" for="accept-terms">
+                <input type="checkbox" id="accept-terms" name="acceptTerms" required>
+                <span>
+                  Li e aceito os
+                  <a href="../termos-de-uso.html" id="link-terms">Termos de Uso</a> *
+                </span>
+              </label>
+              <span class="gp-error-text" id="err-terms" aria-live="polite"></span>
+
+              <label class="gp-checkbox-row" for="accept-privacy">
+                <input type="checkbox" id="accept-privacy" name="acceptPrivacy" required>
+                <span>
+                  Li e aceito a
+                  <a href="../politica-de-privacidade.html" id="link-privacy">Política de Privacidade</a> *
+                </span>
+              </label>
+              <span class="gp-error-text" id="err-privacy" aria-live="polite"></span>
+            </div>
+
+            <div id="form-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
+
+            <button type="submit" class="gp-btn gp-btn-primary gp-submit-btn" id="btn-submit-signup">
+              Criar Conta de Parceiro
+            </button>
+          </form>
+
+          <footer class="gp-form-footer">
+            Já possui uma conta de parceiro?
+            <button type="button" class="gp-link-btn" data-switch-view="login">Acessar minha conta</button>
+          </footer>
+        </section>
+
+        <!-- FLUXO 3: ESQUECI MINHA SENHA -->
+        <section id="panel-forgot" data-view-panel="forgot" hidden>
+          <div class="gp-form-header">
+            <h2>Recuperar senha</h2>
+            <p>Informe o e-mail cadastrado para solicitar a recuperação de acesso.</p>
+          </div>
+
+          <form id="partner-forgot-form" novalidate>
+            <div class="gp-form-grid">
+              <div class="gp-field">
+                <label class="gp-label" for="forgot-email">E-mail *</label>
+                <input
+                  class="gp-input"
+                  type="email"
+                  id="forgot-email"
+                  name="email"
+                  autocomplete="email"
+                  placeholder="voce@empresa.com.br"
+                  required
+                >
+                <span class="gp-error-text" id="err-forgot-email" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div id="forgot-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
+
+            <button type="submit" class="gp-btn gp-btn-primary gp-submit-btn" id="btn-submit-forgot">
+              Solicitar recuperação
+            </button>
+          </form>
+
+          <footer class="gp-form-footer">
+            <button type="button" class="gp-link-btn" id="btn-back-login" data-switch-view="login">
+              Voltar ao login
+            </button>
+          </footer>
+        </section>
+
+        <!-- FLUXO 4: REDEFINIR SENHA (LINK DE RECUPERAÇÃO) -->
+        <section id="panel-reset" data-view-panel="reset" hidden>
+          <div class="gp-form-header">
+            <h2>Definir nova senha</h2>
+            <p>Escolha uma nova senha com no mínimo 8 caracteres.</p>
+          </div>
+
+          <form id="partner-reset-form" novalidate>
+            <div class="gp-form-grid">
+              <div class="gp-field">
+                <label class="gp-label" for="reset-password">Nova senha *</label>
+                <div class="gp-password-wrap">
+                  <input
+                    class="gp-input"
+                    type="password"
+                    id="reset-password"
+                    name="password"
+                    autocomplete="new-password"
+                    placeholder="Mínimo 8 caracteres"
+                    required
+                  >
+                  <button
+                    type="button"
+                    class="gp-toggle-pass"
+                    data-target="reset-password"
+                    aria-label="Mostrar nova senha"
+                    aria-pressed="false"
+                  >
+                    Mostrar
+                  </button>
+                </div>
+                <span class="gp-error-text" id="err-reset-password" aria-live="polite"></span>
+              </div>
+
+              <div class="gp-field">
+                <label class="gp-label" for="reset-password-confirm">Confirmar nova senha *</label>
+                <input
+                  class="gp-input"
+                  type="password"
+                  id="reset-password-confirm"
+                  name="passwordConfirm"
+                  autocomplete="new-password"
+                  placeholder="Repita a nova senha"
+                  required
+                >
+                <span class="gp-error-text" id="err-reset-password-confirm" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div id="reset-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
+
+            <button type="submit" class="gp-btn gp-btn-primary gp-submit-btn" id="btn-submit-reset">
+              Salvar nova senha
+            </button>
+          </form>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../componentes/js/supabase-client.js"></script>
+  <script src="../componentes/js/nav.js"></script>
+  <script src="js/criar-conta.js"></script>
+</body>
+</html>

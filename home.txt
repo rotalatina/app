@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="theme-color" content="#040915">
+  <meta name="apple-mobile-web-app-status-bar-style" content="#040915">
+  <title>Rota Latina | Passeios, Dança & Turismo no Paraíso</title>
+  <link rel="icon" type="image/png" href="./img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="apple-touch-icon" type="image/png" href="./img-videos/logos/logo-rota-latina-emblema.png">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    html, body {
+      background-color: #040814 !important;
+      color: #FFFFFF;
+      margin: 0;
+      padding: 0;
+      overflow-x: clip !important;
+      max-width: 100vw !important;
+      position: relative;
+    }
+
+    :root {
+      --bg-deep-night: #040915;
+      --bg-subtle-section: #030712;
+      --gold-accent: #F4C400;
+      --gold-hover: #FFD52E;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* ================= HERO SECTION ================= */
+    .hero-section {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      padding: 120px 0 60px 0;
+      background-color: #060D1E;
+    }
+
+    .hero-video-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .hero-overlay-directional {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(6, 13, 30, 0.92) 0%,
+        rgba(6, 13, 30, 0.75) 45%,
+        rgba(6, 13, 30, 0.25) 100%
+      );
+      z-index: 2;
+    }
+
+    .hero-container {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    .hero-text-block {
+      max-width: 580px;
+      text-align: left;
+    }
+
+    .hero-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 27, 79, 0.8);
+      border: 1px solid rgba(244, 196, 0, 0.5);
+      color: #F4C400;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 6px 16px;
+      border-radius: 40px;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      background-color: #F4C400;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #F4C400;
+    }
+
+    .hero-main-title {
+      font-size: clamp(1.8rem, 2.8vw, 2.6rem) !important;
+      font-weight: 900;
+      line-height: 1.18 !important;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      letter-spacing: -0.3px;
+      margin-bottom: 16px !important;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85);
+    }
+
+    .hero-main-title .highlight-yellow {
+      color: #F4C400;
+    }
+
+    .hero-description {
+      font-size: clamp(0.92rem, 1.4vw, 1.05rem) !important;
+      color: #CBD5E1;
+      line-height: 1.6 !important;
+      margin-bottom: 26px !important;
+      max-width: 520px !important;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .hero-cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: #F4C400;
+      color: #0B1B4F;
+      font-size: 0.88rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 16px 32px;
+      border-radius: 50px;
+      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.5);
+      transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .hero-cta-btn:hover {
+      background: #FFD52E;
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 30px rgba(244, 196, 0, 0.5), 0 6px 15px rgba(0, 0, 0, 0.6);
+    }
+
+    .hero-subhint {
+      font-size: 0.78rem;
+      color: #94A3B8;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      padding-left: 6px;
+    }
+
+    /* ================= CONTAINER GERAL ================= */
+    .site-container {
+      width: min(1240px, 100%);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .text-center { text-align: center; }
+
+    /* ================= SEÇÃO 1: PILARES ================= */
+    .section-concept {
+      background-color: #FAF6F0 !important;
+      padding: 105px 0;
+    }
+
+    .section-concept .section-tag-gold {
+      color: #996F00 !important;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 2.2px;
+    }
+
+    .section-concept .section-title {
+      color: #07132B !important;
+      font-size: clamp(1.8rem, 2.7vw, 2.5rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin: 8px 0 14px 0;
+    }
+
+    .section-concept .highlight-gold {
+      color: #0E3BB0 !important;
+    }
+
+    .section-concept .section-desc {
+      color: #4A5872 !important;
+      font-size: 1rem;
+      max-width: 620px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 28px;
+      margin-top: 50px;
+    }
+
+    .pillar-card {
+      background: #FFFFFF !important;
+      border: 1px solid rgba(7, 19, 43, 0.08) !important;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 14px 32px rgba(7, 19, 43, 0.06) !important;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .pillar-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(7, 19, 43, 0.12) !important;
+    }
+
+    .pillar-card.highlight-card {
+      border: 2px solid #0E3BB0 !important;
+    }
+
+    .pillar-img-box {
+      position: relative;
+      width: 100%;
+      height: 220px;
+    }
+
+    .pillar-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .pillar-floating-tag {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      background: rgba(7, 19, 43, 0.9);
+      color: #FFFFFF;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .pillar-floating-tag.gold-bg {
+      background: #0E3BB0;
+      color: #FFFFFF;
+    }
+
+    .pillar-body {
+      padding: 26px;
+    }
+
+    .pillar-body .pillar-title {
+      color: #07132B !important;
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0 0 10px 0;
+    }
+
+    .pillar-body .pillar-text {
+      color: #4A5872 !important;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    /* ================= SEÇÃO 2: DESTAQUE BC ================= */
+    .section-featured-event {
+      background-color: #EAE2D5 !important;
+      padding: 105px 0;
+    }
+
+    .event-spotlight-card {
+      background: #FFFFFF !important;
+      border: 1px solid rgba(7, 19, 43, 0.1) !important;
+      border-radius: 28px;
+      padding: 48px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+      box-shadow: 0 22px 48px rgba(7, 19, 43, 0.08) !important;
+    }
+
+    .event-badge {
+      background: rgba(14, 59, 176, 0.08) !important;
+      color: #0E3BB0 !important;
+      border: 1px solid rgba(14, 59, 176, 0.25) !important;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      padding: 5px 14px;
+      border-radius: 30px;
+      display: inline-block;
+      margin-bottom: 14px;
+    }
+
+    .event-title {
+      color: #07132B !important;
+      font-size: clamp(1.9rem, 3.2vw, 2.7rem);
+      font-weight: 900;
+      margin: 0 0 12px 0;
+    }
+
+    .event-subtitle {
+      color: #4A5872 !important;
+      font-size: 1.05rem;
+      line-height: 1.55;
+      margin: 0 0 24px 0;
+    }
+
+    .event-highlights-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 32px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .event-highlights-list li {
+      color: #273449 !important;
+      font-size: 0.94rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bullet-check {
+      color: #0E3BB0 !important;
+      font-weight: 900;
+    }
+
+    .gold-cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #F4C400 !important;
+      color: #040915 !important;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 900;
+      padding: 15px 32px;
+      border-radius: 40px;
+      box-shadow: 0 10px 22px rgba(244, 196, 0, 0.35);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .gold-cta-btn:hover {
+      background: #FFD52E !important;
+      transform: translateY(-2px);
+    }
+
+    .event-visual-preview {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 380px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(7, 19, 43, 0.12);
+    }
+
+    .event-visual-preview .preview-full-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .visual-floating-tag {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      background: rgba(7, 19, 43, 0.75);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      padding: 8px 16px;
+      border-radius: 30px;
+    }
+
+    /* ================= SEÇÃO 3: GALERIA ================= */
+    .section-gallery-teaser {
+      background: linear-gradient(180deg, #06122F 0%, #0B1F4D 100%) !important;
+      padding: 105px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .section-gallery-teaser .section-tag-gold {
+      color: #F4C400 !important;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .section-gallery-teaser .section-title {
+      color: #FFFFFF !important;
+      font-size: clamp(1.8rem, 2.7vw, 2.5rem);
+      font-weight: 900;
+      margin: 8px 0 0 0;
+    }
+
+    .section-gallery-teaser .highlight-gold {
+      color: #F4C400 !important;
+    }
+
+    .gallery-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 38px;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .gallery-gold-cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #F4C400 !important;
+      color: #040915 !important;
+      padding: 12px 22px;
+      border-radius: 45px;
+      text-decoration: none;
+      box-shadow: 0 8px 18px rgba(244, 196, 0, 0.25) !important;
+      white-space: nowrap !important;
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+
+    .gallery-gold-cta-btn:hover {
+      background: #FFD52E !important;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(244, 196, 0, 0.38) !important;
+    }
+
+    .btn-badge-dark {
+      background: #040915;
+      color: #F4C400;
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      padding: 4px 8px;
+      border-radius: 14px;
+      white-space: nowrap !important;
+      line-height: 1;
+    }
+
+    .btn-text {
+      font-size: 0.80rem;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      white-space: nowrap !important;
+    }
+
+    .btn-arrow {
+      transition: transform 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .gallery-gold-cta-btn:hover .btn-arrow {
+      transform: translateX(3px);
+    }
+
+    /* GRID DESKTOP: 4 COLUNAS X 3 LINHAS PERFEITAS (12 CÉLULAS) */
+    .puzzle-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 240px;
+      gap: 20px;
+    }
+
+    .puzzle-card.card-hero-2x2 { grid-column: span 2; grid-row: span 2; }
+    .puzzle-card.card-tall-1x2 { grid-column: span 1; grid-row: span 2; }
+    .puzzle-card.card-box-1x1  { grid-column: span 1; grid-row: span 1; }
+
+    .puzzle-card {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #07132B;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      will-change: transform, opacity;
+      transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.3s ease;
+    }
+
+    .puzzle-card:hover {
+      border-color: rgba(244, 196, 0, 0.65);
+    }
+
+    .puzzle-card.puzzle-from-left,
+    .puzzle-card.puzzle-from-right {
+      opacity: 0;
+      transform: translateY(30px) scale(0.95);
+    }
+
+    .puzzle-card.puzzle-from-top {
+      opacity: 0;
+      transform: translateY(-80px) scale(0.95);
+    }
+
+    .puzzle-card.puzzle-from-bottom {
+      opacity: 0;
+      transform: translateY(80px) scale(0.95);
+    }
+
+    .puzzle-card.is-assembled {
+      opacity: 1 !important;
+      transform: translate(0, 0) scale(1) rotate(0deg) !important;
+    }
+
+    .teaser-slides-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .teaser-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1.3s ease-in-out;
+      will-change: opacity;
+    }
+
+    .teaser-slide.active {
+      opacity: 1;
+    }
+
+    .teaser-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1);
+      transition: transform 6s ease-out;
+    }
+
+    .teaser-slide.active img {
+      transform: scale(1.06);
+    }
+
+    .puzzle-label {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      background: rgba(4, 9, 21, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 10px;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .puzzle-label .label-tag {
+      color: #F4C400;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .puzzle-label strong {
+      color: #FFFFFF;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    /* ================= SEÇÃO 4: DEPOIMENTOS ================= */
+    .section-depo-invite {
+      background-color: #040915 !important;
+      background-image: url('./img-videos/desktop/praia do aventureiro ilha grande.jpg');
+      background-size: 70% auto;
+      background-position: center top 120px;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      padding: 160px 0 60px 0;
+      position: relative;
+    }
+
+    .section-depo-invite::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 9, 21, 0.55);
+      z-index: 1;
+    }
+
+    .section-depo-invite .site-container {
+      position: relative;
+      z-index: 2;
+    }
+
+    .depo-invite-box {
+      background: rgba(4, 9, 21, 0.35);
+      border: 2px solid #F4C400 !important;
+      border-radius: 24px;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45) !important;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .depo-invite-content .section-tag-gold {
+      color: #F4C400 !important;
+      font-size: 0.62rem;
+      font-weight: 800;
+    }
+
+    .depo-invite-content h2 {
+      color: #FFFFFF !important;
+      font-size: 0.92rem;
+      font-weight: 900;
+      margin: 2px 0;
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .depo-invite-content p {
+      color: #E6EAF2 !important;
+      font-size: 0.68rem;
+      margin: 0;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .depo-invite-action {
+      flex-shrink: 0;
+    }
+
+    .depo-invite-action .gold-cta-btn {
+      font-size: 0.62rem;
+      padding: 8px 14px;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .depo-invite-action .gold-cta-btn svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    /* ================= SEÇÃO 5: RODAPÉ ================= */
+    .site-footer {
+      background: #02050D !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 60px 0 24px 0;
+    }
+
+    .footer-top-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 40px;
+    }
+
+    .footer-logo-title {
+      color: #FFFFFF;
+      font-size: 1.15rem;
+      font-weight: 900;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-bc {
+      background: #F4C400;
+      color: #040915;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .footer-tagline {
+      color: #94A3B8;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      max-width: 320px;
+    }
+
+    .footer-nav-col h4 {
+      color: #FFFFFF;
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin: 0 0 16px 0;
+    }
+
+    .footer-nav-col ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer-nav-col a {
+      color: #94A3B8;
+      text-decoration: none;
+      font-size: 0.84rem;
+      transition: color 0.2s ease;
+    }
+
+    .footer-nav-col a:hover {
+      color: #F4C400;
+    }
+
+    .footer-highlight {
+      color: #F4C400;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .footer-sub {
+      color: #94A3B8;
+      font-size: 0.82rem;
+    }
+
+    .footer-bottom-bar {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 24px;
+      text-align: center;
+    }
+
+    .footer-bottom-bar p {
+      color: #64748B;
+      font-size: 0.76rem;
+      margin: 0;
+    }
+
+    /* ================= CURSOR IATE ================= */
+    @media (hover: hover) and (pointer: fine) {
+      body, a, button, [role="button"], input, select, textarea {
+        cursor: none !important;
+      }
+
+      .custom-cursor-yacht {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 38px;
+        height: 38px;
+        pointer-events: none;
+        z-index: 999999;
+        transform: translate(-50%, -60%);
+        will-change: transform;
+        filter: drop-shadow(0 4px 8px rgba(4, 9, 21, 0.45));
+        transition: filter 0.25s ease;
+      }
+
+      .custom-cursor-yacht img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .custom-cursor-yacht.is-hovering {
+        filter: drop-shadow(0 0 12px rgba(244, 196, 0, 0.95)) brightness(1.1);
+        transform: translate(-50%, -60%) scale(1.25) !important;
+      }
+
+      .yacht-wake-bubble {
+        position: fixed;
+        pointer-events: none !important;
+        z-index: 999998;
+        border-radius: 50%;
+        background: #F4C400;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        box-shadow: 0 0 6px rgba(4, 9, 21, 0.4), 0 0 10px rgba(244, 196, 0, 0.6);
+        transform: translate(-50%, -50%);
+        animation: wakeBubbleFade 0.65s ease-out forwards;
+      }
+
+      @keyframes wakeBubbleFade {
+        0% {
+          opacity: 0.9;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        50% { opacity: 0.6; }
+        100% {
+          opacity: 0;
+          transform: translate(calc(-50% + var(--drift-x, 0px)), calc(-50% + var(--drift-y, 0px))) scale(2.4);
+        }
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .custom-cursor-yacht, .yacht-wake-bubble {
+        display: none !important;
+      }
+    }
+
+    /* ================= MEDIA QUERIES MOBILE (max-width: 768px) ================= */
+    @media (max-width: 768px) {
+      .site-container {
+        padding: 0 16px !important;
+      }
+
+      /* HERO */
+      .hero-section {
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+        min-height: 100dvh !important;
+        padding: 85px 16px 30px 16px !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        overflow: hidden !important;
+      }
+
+      .hero-overlay-directional {
+        background: linear-gradient(
+          180deg,
+          rgba(6, 13, 30, 0.90) 0%,
+          rgba(6, 13, 30, 0.75) 42%,
+          rgba(6, 13, 30, 0.20) 70%,
+          rgba(6, 13, 30, 0.45) 100%
+        ) !important;
+      }
+
+      .hero-container {
+        padding: 0 !important;
+        width: 100% !important;
+      }
+
+      .hero-text-block {
+        width: 100% !important;
+      }
+
+      .hero-pill-badge {
+        font-size: 0.58rem !important;
+        padding: 4px 10px !important;
+        margin-bottom: 12px !important;
+        letter-spacing: 1.2px !important;
+      }
+
+      .hero-main-title {
+        font-size: clamp(1.35rem, 6.2vw, 1.55rem) !important;
+        line-height: 1.18 !important;
+        margin-bottom: 12px !important;
+        word-break: normal !important;
+        overflow-wrap: break-word !important;
+      }
+
+      .hero-description {
+        font-size: 0.82rem !important;
+        line-height: 1.48 !important;
+        margin-bottom: 20px !important;
+      }
+
+      .hero-actions {
+        width: 100% !important;
+        align-items: stretch !important;
+      }
+
+      .hero-cta-btn {
+        width: 100% !important;
+        justify-content: center !important;
+        padding: 13px 12px !important;
+        font-size: 0.76rem !important;
+        letter-spacing: 0.3px !important;
+        gap: 8px !important;
+        text-align: center !important;
+      }
+
+      .hero-subhint {
+        font-size: 0.70rem !important;
+        text-align: center !important;
+        width: 100% !important;
+        margin-top: 6px !important;
+        padding: 0 !important;
+      }
+
+      /* SEÇÃO 1: PILARES (CARDS EMPILHADOS NO SCROLL) */
+      .section-concept {
+        padding: 60px 0 90px 0 !important;
+        overflow: visible !important;
+        position: relative !important;
+      }
+
+      .section-concept .site-container {
+        overflow: visible !important;
+      }
+
+      .section-concept .section-title {
+        font-size: 1.55rem !important;
+        line-height: 1.2 !important;
+      }
+
+      .pillars-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+        margin-top: 34px !important;
+        position: relative !important;
+        width: 100% !important;
+        overflow: visible !important;
+      }
+
+      .pillar-card {
+        position: -webkit-sticky !important;
+        position: sticky !important;
+        width: 100% !important;
+        background: #FFFFFF !important;
+        border: 1px solid rgba(7, 19, 43, 0.12) !important;
+        border-radius: 22px !important;
+        box-sizing: border-box !important;
+        box-shadow: 0 -4px 18px rgba(7, 19, 43, 0.08), 0 14px 30px rgba(7, 19, 43, 0.14) !important;
+        overflow: hidden !important;
+      }
+
+      /* Card 1: fixa a 75px do topo */
+      .pillar-card:nth-child(1) {
+        top: 75px !important;
+        z-index: 1 !important;
+        margin-bottom: 28px !important;
+      }
+
+      /* Card 2: fixa a 95px sobrepondo o Card 1 */
+      .pillar-card:nth-child(2) {
+        top: 95px !important;
+        z-index: 2 !important;
+        margin-bottom: 28px !important;
+      }
+
+      /* Card 3: fixa a 115px completando o deck */
+      .pillar-card:nth-child(3) {
+        top: 115px !important;
+        z-index: 3 !important;
+        margin-bottom: 0 !important;
+      }
+
+      .pillar-img-box {
+        height: 180px !important;
+        width: 100% !important;
+      }
+
+      .pillar-body {
+        padding: 20px 18px !important;
+        background: #FFFFFF !important;
+      }
+
+      /* SEÇÃO 2: DESTAQUE BC */
+      .section-featured-event {
+        padding: 60px 0 !important;
+      }
+
+      .event-spotlight-card {
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 24px 18px !important;
+        gap: 24px !important;
+        border-radius: 20px !important;
+      }
+
+      .event-title {
+        font-size: 1.6rem !important;
+        line-height: 1.2 !important;
+      }
+
+      .event-subtitle {
+        font-size: 0.9rem !important;
+        margin-bottom: 18px !important;
+      }
+
+      .event-highlights-list {
+        margin-bottom: 24px !important;
+        gap: 10px !important;
+      }
+
+      .event-highlights-list li {
+        font-size: 0.86rem !important;
+      }
+
+      .event-visual-preview {
+        width: 100% !important;
+        height: 250px !important;
+        min-height: 250px !important;
+        display: block !important;
+        border-radius: 16px !important;
+      }
+
+      /* SEÇÃO 3: GALERIA MOBILE */
+      .section-gallery-teaser {
+        background: linear-gradient(180deg, #06122F 0%, #0B1F4D 100%) !important;
+        padding: 55px 0 !important;
+      }
+
+      .gallery-header-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 14px !important;
+        margin-bottom: 22px !important;
+      }
+
+      .section-gallery-teaser .section-title {
+        font-size: 1.5rem !important;
+      }
+
+      .gallery-gold-cta-btn {
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        padding: 12px 10px !important;
+        gap: 8px !important;
+        white-space: nowrap !important;
+        box-sizing: border-box !important;
+      }
+
+      .btn-badge-dark {
+        font-size: 0.62rem !important;
+        padding: 3px 6px !important;
+      }
+
+      .btn-text {
+        font-size: 0.72rem !important;
+        white-space: nowrap !important;
+      }
+
+      /* grid-auto-rows: auto acaba com a invasão dos cards sobre o Card 1 */
+      .puzzle-gallery-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        grid-auto-rows: auto !important;
+        gap: 12px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+
+      .puzzle-card.card-hero-2x2 {
+        grid-column: span 2 !important;
+        grid-row: auto !important;
+        height: 220px !important;
+      }
+
+      .puzzle-card.card-tall-1x2,
+      .puzzle-card.card-box-1x1 {
+        grid-column: span 1 !important;
+        grid-row: auto !important;
+        height: 175px !important;
+      }
+
+      .puzzle-card.card-span-2 {
+        grid-column: span 2 !important;
+        grid-row: auto !important;
+        height: 175px !important;
+      }
+
+      .puzzle-card.puzzle-from-left,
+      .puzzle-card.puzzle-from-right,
+      .puzzle-card.puzzle-from-top,
+      .puzzle-card.puzzle-from-bottom {
+        transform: translateY(18px) scale(0.98) !important;
+        opacity: 0;
+      }
+
+      .puzzle-card.is-assembled {
+        transform: translateY(0) scale(1) !important;
+        opacity: 1 !important;
+      }
+
+      .puzzle-label {
+        padding: 6px 10px !important;
+        bottom: 8px !important;
+        left: 8px !important;
+        right: 8px !important;
+      }
+
+      .puzzle-label .label-tag { font-size: 0.54rem !important; }
+      .puzzle-label strong { font-size: 0.70rem !important; }
+
+      /* SEÇÃO 4: DEPOIMENTOS */
+      .section-depo-invite {
+        padding: 50px 0 !important;
+      }
+
+      .depo-invite-box {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 24px 18px !important;
+        gap: 18px !important;
+      }
+
+      .section-depo-invite .depo-invite-content h2,
+      .section-depo-invite .depo-invite-content p {
+        white-space: normal !important;
+      }
+
+      .depo-invite-content h2 {
+        font-size: 1.25rem !important;
+      }
+
+      .depo-invite-content p {
+        font-size: 0.82rem !important;
+      }
+
+      .depo-invite-action {
+        width: 100% !important;
+      }
+
+      .depo-invite-action .gold-cta-btn {
+        width: 100% !important;
+        justify-content: center !important;
+        font-size: 0.8rem !important;
+        padding: 12px 18px !important;
+      }
+
+      /* RODAPÉ */
+      .site-footer {
+        padding: 45px 0 24px 0 !important;
+      }
+
+      .footer-top-grid {
+        grid-template-columns: 1fr !important;
+        gap: 26px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HERO ================= -->
+  <section class="hero-section">
+    <video class="hero-video-bg" autoplay muted loop playsinline preload="auto">
+      <source media="(max-width: 768px)" src="./img-videos/BC/videos/2026/sexta/dancando-aracatiba.mp4" type="video/mp4">
+      <source src="./img-videos/BC/videos/2026/sabado/dancando-bem-natural.mp4" type="video/mp4">
+    </video>
+
+    <div class="hero-overlay-directional"></div>
+
+    <div class="hero-container">
+      <div class="hero-text-block">
+        <div class="hero-pill-badge">
+          <span class="badge-dot"></span> ILHA GRANDE &bull; VIVÊNCIA ÚNICA
+        </div>
+
+        <h1 class="hero-main-title">
+          ONDE O TURISMO E A DANÇA SE ENCONTRAM NO <span class="highlight-yellow">PARAÍSO.</span>
+        </h1>
+
+        <p class="hero-description">
+          Passeios de escuna exclusivos, praias paradisíacas de águas cristalinas e a vibração contagiante da bachata dominicana. Viva dias inesquecíveis longe de toda a rotina.
+        </p>
+
+        <div class="hero-actions">
+          <a href="bc.html" class="hero-cta-btn">
+            <span>CONHECER O BACHATAS DO CARIBE</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+          <span class="hero-subhint">🌴 Edição especial em Ilha Grande</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEÇÃO 1: PILARES ================= -->
+  <section class="section-concept">
+    <div class="site-container">
+      <div class="section-heading text-center">
+        <span class="section-tag-gold">NOSSA ESSÊNCIA</span>
+        <h2 class="section-title">MUITO MAIS QUE UMA VIAGEM,<br><span class="highlight-gold">UMA CONEXÃO REAL.</span></h2>
+        <p class="section-desc">Criamos experiências que unem a vibração contagiante da bachata ao cenário mais paradisíaco do litoral brasileiro.</p>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="pillar-card">
+          <div class="pillar-img-box">
+            <img src="./img-videos/desktop/ilha-grande-4.jpg" alt="Ilha Grande Turismo e Praias">
+            <span class="pillar-floating-tag">NATUREZA</span>
+          </div>
+          <div class="pillar-body">
+            <h3 class="pillar-title">Turismo & Paraíso</h3>
+            <p class="pillar-text">Navegações de escuna privativa por enseadas de águas calmas e cristalinas na paradisíaca Ilha Grande.</p>
+          </div>
+        </div>
+
+        <div class="pillar-card highlight-card">
+          <div class="pillar-img-box">
+            <img src="./img-videos/BC/fotos/2026/domingo/20260517_140832.jpg" alt="Dança a bordo da escuna">
+            <span class="pillar-floating-tag gold-bg">CULTURA VIVA</span>
+          </div>
+          <div class="pillar-body">
+            <h3 class="pillar-title">Cultura & Bachata</h3>
+            <p class="pillar-text">A autêntica dança dominicana vivida na prática: encontros pé na areia, oficinas envolventes e bailes em alto-mar.</p>
+          </div>
+        </div>
+
+        <div class="pillar-card">
+          <div class="pillar-img-box">
+            <img src="./img-videos/BC/fotos/2024/bc ilha grande/bachatas do caribe primeira edicao (28).jpg" alt="Comunidade Bachatas do Caribe">
+            <span class="pillar-floating-tag">AMIZADE</span>
+          </div>
+          <div class="pillar-body">
+            <h3 class="pillar-title">Amizade & Conexão</h3>
+            <p class="pillar-text">Uma atmosfera acolhedora onde quem viaja sozinho ou em grupo se integra naturalmente desde o primeiro momento.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEÇÃO 2: DESTAQUE BC ================= -->
+  <section class="section-featured-event">
+    <div class="site-container">
+      <div class="event-spotlight-card">
+        <div class="event-content">
+          <span class="event-badge">NOSSO EVENTO</span>
+          <h2 class="event-title">BACHATAS DO CARIBE</h2>
+          <p class="event-subtitle">Três dias de imersão para desconectar da rotina e se conectar com a natureza, vivendo aventuras e novas histórias através da dança e da socialização.</p>
+
+          <ul class="event-highlights-list">
+            <li><span class="bullet-check">✓</span> Passeio exclusivo de escuna pelas enseadas mais paradisíacas da Costa Verde</li>
+            <li><span class="bullet-check">✓</span> Vivências com foco principal nas águas e trilhas preservadas da Ilha Grande</li>
+            <li><span class="bullet-check">✓</span> Práticas e oficinas descontraídas de dança para todos os níveis</li>
+            <li><span class="bullet-check">✓</span> Ambiente integrador e acolhedor para fazer amigos reais e criar memórias</li>
+          </ul>
+
+          <div class="event-cta-wrap">
+            <a href="bc.html" class="gold-cta-btn">
+              <span>CONHECER A PRÓXIMA EDIÇÃO</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="event-visual-preview">
+          <img src="./img-videos/BC/fotos/2026/sabado/DJI_20260516111649_0230_D.jpg" alt="Bachatas do Caribe na Ilha Grande" class="preview-full-img">
+          <div class="visual-floating-tag">
+            <span>COSTA VERDE &bull; ILHA GRANDE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEÇÃO 3: GALERIA ================= -->
+  <section class="section-gallery-teaser" id="galeria-preview">
+    <div class="site-container">
+      <div class="gallery-header-row">
+        <div class="gallery-title-box">
+          <span class="section-tag-gold">HISTÓRICO REAL &bull; EDIÇÕES 2024 &bull; 2025 &bull; 2026</span>
+          <h2 class="section-title">A ENERGIA DAS NOSSAS <span class="highlight-gold">EDIÇÕES.</span></h2>
+        </div>
+
+        <a href="galeria-bc.html" class="gallery-gold-cta-btn">
+          <span class="btn-badge-dark">+600</span>
+          <span class="btn-text">EXPLORAR ÁLBUM COMPLETO</span>
+          <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <div class="puzzle-gallery-grid" id="galleryGrid">
+
+        <!-- CARD 1 -->
+        <div class="puzzle-card card-hero-2x2 puzzle-from-left" data-interval="6000">
+          <div class="teaser-slides-wrap">
+            <div class="teaser-slide active"><img src="./img-videos/BC/fotos/2026/domingo/20260517_140822.jpg" alt="Baile na Escuna"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2025/escuna/Bachatas do Caribe-618 (convert.io).jpg" alt="Edição 2025" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_140239.jpg'"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2024/bc ilha grande/bachatas do caribe primeira edicao (10).jpg" alt="Edição 2024" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_140818.jpg'"></div>
+          </div>
+          <div class="puzzle-label">
+            <span class="label-tag">ED. 2024 A 2026</span>
+            <strong>O Maior Baile em Escuna</strong>
+          </div>
+        </div>
+
+        <!-- CARD 2 -->
+        <div class="puzzle-card card-tall-1x2 puzzle-from-top" data-interval="8000">
+          <div class="teaser-slides-wrap">
+            <div class="teaser-slide active"><img src="./img-videos/BC/fotos/2026/sabado/20260516_110031.jpg" alt="Workshops"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2025/escuna/Bachatas do Caribe-650 (convert.io).jpg" alt="Edição 2025" onerror="this.src='./img-videos/BC/fotos/2026/sabado/20260516_105918.jpg'"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2024/bc ilha grande/bachatas do caribe primeira edicao (16).jpg" alt="Edição 2024" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_101310.jpg'"></div>
+          </div>
+          <div class="puzzle-label">
+            <span class="label-tag">CULTURA & DANÇA</span>
+            <strong>Workshops ao Ar Livre</strong>
+          </div>
+        </div>
+
+        <!-- CARD 3 -->
+        <div class="puzzle-card card-box-1x1 puzzle-from-right" data-interval="10000">
+          <div class="teaser-slides-wrap">
+            <div class="teaser-slide active"><img src="./img-videos/desktop/ilha-grande-6.jpg" alt="Natureza"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2025/sabado/Bachatas do Caribe-347 (convert.io).jpg" alt="Edição 2025" onerror="this.src='./img-videos/desktop/ilha-grande-4.jpg'"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2024/angra em maio/IMG-20240504-WA0101.jpg" alt="Edição 2024" onerror="this.src='./img-videos/BC/fotos/2026/sabado/DJI_20260516111649_0230_D.jpg'"></div>
+          </div>
+          <div class="puzzle-label">
+            <span class="label-tag">NATUREZA</span>
+            <strong>Enseadas Paradisíacas</strong>
+          </div>
+        </div>
+
+        <!-- CARD 4 -->
+        <div class="puzzle-card card-box-1x1 puzzle-from-right" data-interval="12000">
+          <div class="teaser-slides-wrap">
+            <div class="teaser-slide active"><img src="./img-videos/BC/fotos/2026/sabado/20260516_213655.jpg" alt="Festas"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2025/sabado/Bachatas do Caribe-383 (convert.io).jpg" alt="Edição 2025" onerror="this.src='./img-videos/BC/fotos/2026/sabado/20260516_213700.jpg'"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2024/bc ilha grande/IMG-20241117-WA0267.jpg" alt="Edição 2024" onerror="this.src='./img-videos/BC/fotos/2026/sabado/20260516_213719.jpg'"></div>
+          </div>
+          <div class="puzzle-label">
+            <span class="label-tag">NOITES TEMÁTICAS</span>
+            <strong>Social & Noite Caribenha</strong>
+          </div>
+        </div>
+
+        <!-- CARD 5 -->
+        <div class="puzzle-card card-box-1x1 puzzle-from-bottom" data-interval="7000">
+          <div class="teaser-slides-wrap">
+            <div class="teaser-slide active"><img src="./img-videos/BC/fotos/2026/sabado/DJI_20260516102019_0226_D.jpg" alt="Vista Aérea Costa Verde"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2025/sabado/Bachatas do Caribe-622 (convert.io).jpg" alt="Edição 2025" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_140818.jpg'"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2024/angra em maio/rota latina passeio de escuna angra dos reis bachata.jpg" alt="Edição 2024" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_140818.jpg'"></div>
+          </div>
+          <div class="puzzle-label">
+            <span class="label-tag">ILHA GRANDE</span>
+            <strong>Costa Verde & Mirantes</strong>
+          </div>
+        </div>
+
+        <!-- CARD 6 -->
+        <div class="puzzle-card card-box-1x1 puzzle-from-bottom" data-interval="9000">
+          <div class="teaser-slides-wrap">
+            <div class="teaser-slide active"><img src="./img-videos/BC/fotos/2026/domingo/20260517_101537.jpg" alt="Socialização no Deck"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2025/sexta/Bachatas do Caribe-104 (convert.io).jpg" alt="Edição 2025" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_102553.jpg'"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2024/bc ilha grande/IMG-20241118-WA0303.jpg" alt="Edição 2024" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_103113.jpg'"></div>
+          </div>
+          <div class="puzzle-label">
+            <span class="label-tag">AVENTURA</span>
+            <strong>Passeios & Trilha</strong>
+          </div>
+        </div>
+
+        <!-- CARD 7 (PREENCHE O VÃO AO LADO DO CARD 6) -->
+        <div class="puzzle-card card-box-1x1 puzzle-from-bottom" data-interval="8500">
+          <div class="teaser-slides-wrap">
+            <div class="teaser-slide active"><img src="./img-videos/BC/fotos/2026/sabado/20260516_105033.jpg" alt="Vibração Rota Latina"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2025/sabado/Bachatas do Caribe-408 (convert.io).jpg" alt="Edição 2025" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_103113.jpg'"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2024/bc ilha grande/bachatas do caribe primeira edicao (28).jpg" alt="Edição 2024" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_140832.jpg'"></div>
+          </div>
+          <div class="puzzle-label">
+            <span class="label-tag">VIBRAÇÃO POSITIVA</span>
+            <strong>Momentos & Energia</strong>
+          </div>
+        </div>
+
+        <!-- CARD 8 (FECHAMENTO DA GRADE) -->
+        <div class="puzzle-card card-span-2 puzzle-from-right" data-interval="11000">
+          <div class="teaser-slides-wrap">
+            <div class="teaser-slide active"><img src="./img-videos/BC/fotos/2026/domingo/20260517_102328.jpg" alt="Comunidade Rota Latina"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2025/sabado/Bachatas do Caribe-347 (convert.io).jpg" alt="Edição 2025" onerror="this.src='./img-videos/desktop/ilha-grande-4.jpg'"></div>
+            <div class="teaser-slide"><img src="./img-videos/BC/fotos/2024/bc ilha grande/IMG-20241118-WA0300.jpg" alt="Edição 2024" onerror="this.src='./img-videos/BC/fotos/2026/domingo/20260517_103435.jpg'"></div>
+          </div>
+          <div class="puzzle-label">
+            <span class="label-tag">CONEXÕES REAIS</span>
+            <strong>Socialização & Novas Amizades</strong>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEÇÃO 4: DEPOIMENTOS ================= -->
+  <section class="section-depo-invite">
+    <div class="site-container">
+      <div class="depo-invite-box">
+        <div class="depo-invite-content">
+          <span class="section-tag-gold">DEPOIMENTOS EM VÍDEO</span>
+          <h2>QUER SABER O QUE FALAM?</h2>
+          <p>Relatos espontâneos de quem viveu essa experiência na ilha.</p>
+        </div>
+        <div class="depo-invite-action">
+          <a href="bc.html#depoimentos" class="gold-cta-btn">
+            <span>ASSISTIR AOS DEPOIMENTOS</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEÇÃO 5: RODAPÉ ================= -->
+  <footer class="site-footer">
+    <div class="site-container">
+      <div class="footer-top-grid">
+        <div class="footer-brand-col">
+          <div class="footer-logo-title">ROTA LATINA <span class="badge-bc">BC</span></div>
+          <p class="footer-tagline">Turismo de experiência, vivências paradisíacas e a paixão pela autêntica dança dominicana.</p>
+        </div>
+        <div class="footer-nav-col">
+          <h4>Navegação</h4>
+          <ul>
+            <li><a href="home.html">Início</a></li>
+            <li><a href="bc.html">Bachatas do Caribe (Edição VIP)</a></li>
+            <li><a href="galeria-bc.html">Galeria de Fotos e Vídeos</a></li>
+          </ul>
+        </div>
+        <div class="footer-nav-col">
+          <h4>Música & Destino</h4>
+          <ul>
+            <li><span class="footer-highlight">📻 Rádio Rota Latina 24h</span></li>
+            <li><span class="footer-sub">Bachata Tradicional & Ritmos Caribenhos</span></li>
+            <li><span class="footer-sub">Ilha Grande &bull; Angra dos Reis / RJ</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom-bar">
+        <p>&copy; 2026 Rota Latina &bull; Bachatas do Caribe. Todos os direitos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="nav-global.js"></script>
+
+  <!-- CURSOR IATE -->
+  <div class="custom-cursor-yacht" id="cursorYacht">
+    <img src="./img-videos/logos/iate.png" alt="Iate Cursor" onerror="this.src='./img-videos/logos/iate.svg'">
+  </div>
+
+  <script>
+  (function() {
+    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+
+    const yacht = document.getElementById('cursorYacht');
+    if (!yacht) return;
+
+    let mouseX = -100, mouseY = -100;
+    let currentX = -100, currentY = -100;
+    let facingDir = 1;
+    let tilt = 0;
+    let lastTrail = 0;
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+
+      const now = performance.now();
+      if (now - lastTrail > 20) {
+        createWakeParticle(mouseX, mouseY, facingDir);
+        lastTrail = now;
+      }
+    });
+
+    function createWakeParticle(x, y, dir) {
+      const p = document.createElement('div');
+      p.className = 'yacht-wake-bubble';
+
+      const size = Math.random() * 4 + 5;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+
+      const startX = x - (dir * 14);
+      const startY = y + 12;
+      p.style.left = startX + 'px';
+      p.style.top = startY + 'px';
+
+      const driftX = -dir * (Math.random() * 18 + 10);
+      const driftY = (Math.random() - 0.5) * 12;
+      p.style.setProperty('--drift-x', driftX + 'px');
+      p.style.setProperty('--drift-y', driftY + 'px');
+
+      document.body.appendChild(p);
+      setTimeout(() => { p.remove(); }, 650);
+    }
+
+    function loop() {
+      const dx = mouseX - currentX;
+      const dy = mouseY - currentY;
+
+      currentX += dx * 0.28;
+      currentY += dy * 0.28;
+
+      if (dx > 1) facingDir = 1;
+      else if (dx < -1) facingDir = -1;
+
+      const targetTilt = Math.max(Math.min(dx * 0.4, 8), -8);
+      tilt += (targetTilt - tilt) * 0.15;
+
+      yacht.style.left = currentX + 'px';
+      yacht.style.top = currentY + 'px';
+      yacht.style.transform = `translate(-50%, -60%) scaleX(${facingDir}) rotate(${tilt * facingDir}deg)`;
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    const clickables = 'a, button, [role="button"], input, select, textarea, .capsule-radio-box, .pillar-card, .teaser-item';
+    document.addEventListener('mouseover', (e) => {
+      if (e.target.closest(clickables)) yacht.classList.add('is-hovering');
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest(clickables)) yacht.classList.remove('is-hovering');
+    });
+  })();
+  </script>
+
+  <script>
+  (function() {
+    const puzzleCards = document.querySelectorAll('.puzzle-card');
+
+    const puzzleObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const target = entry.target;
+          const index = Array.from(puzzleCards).indexOf(target);
+          setTimeout(() => {
+            target.classList.add('is-assembled');
+          }, index * 90);
+          puzzleObserver.unobserve(target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    puzzleCards.forEach(c => puzzleObserver.observe(c));
+
+    puzzleCards.forEach((card) => {
+      const intervalTime = parseInt(card.getAttribute('data-interval'), 10) || 8000;
+      const slides = card.querySelectorAll('.teaser-slide');
+      if (slides.length <= 1) return;
+
+      let currentIdx = 0;
+      setInterval(() => {
+        slides[currentIdx].classList.remove('active');
+        currentIdx = (currentIdx + 1) % slides.length;
+        slides[currentIdx].classList.add('active');
+      }, intervalTime);
+    });
+  })();
+  </script>
+
+</body>
+</html>

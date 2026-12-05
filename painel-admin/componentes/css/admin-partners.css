@@ -1,0 +1,219 @@
+/* ============================================================
+   PAINEL ADMIN — Módulo Gestão de Parceiros
+   ============================================================ */
+
+.partners-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.75rem;
+}
+
+.partners-subtab-btn {
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  padding: 0.55rem 1rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.partners-subtab-btn.active {
+  background: rgba(14, 165, 233, 0.16);
+  color: var(--text-primary);
+  border-color: var(--cyan-primary);
+}
+
+.partners-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.partners-filters .form-input {
+  max-width: 260px;
+}
+
+.partners-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.partners-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.partners-table th,
+.partners-table td {
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.partners-table th {
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.partner-status-badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.partner-status-badge--active,
+.partner-status-badge--approved {
+  background: rgba(16, 185, 129, 0.15);
+  color: #6EE7B7;
+}
+
+.partner-status-badge--pending,
+.partner-status-badge--submitted,
+.partner-status-badge--in_review,
+.partner-status-badge--awaiting_corrections {
+  background: rgba(245, 158, 11, 0.15);
+  color: #FDE68A;
+}
+
+.partner-status-badge--blocked,
+.partner-status-badge--rejected,
+.partner-status-badge--suspended {
+  background: rgba(239, 68, 68, 0.15);
+  color: #FECACA;
+}
+
+/* Telas Dedicadas de Detalhes / Auditoria de Parceiros */
+.partners-detail-view {
+  background: var(--bg-card, #111A2E);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-md, 10px);
+  padding: 1.5rem;
+  margin-top: 1rem;
+  animation: fadeInPartnersView 0.2s ease-out;
+}
+
+@keyframes fadeInPartnersView {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.partners-detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  flex-wrap: wrap;
+}
+
+.partners-detail-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.partners-detail-heading {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary, #F8FAFC);
+  margin: 0;
+}
+
+.partners-detail-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full, 9999px);
+  background: rgba(14, 165, 233, 0.16);
+  color: var(--cyan-primary, #0EA5E9);
+  border: 1px solid rgba(14, 165, 233, 0.3);
+}
+
+.partners-detail-card {
+  max-width: 900px;
+}
+
+.partners-detail-summary-box {
+  margin-bottom: 1.25rem;
+}
+
+.partners-detail-subheading {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--cyan-primary, #0EA5E9);
+  margin: 1.25rem 0 0.85rem 0;
+}
+
+.partners-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.partners-category-specific-box {
+  background: var(--bg-input, #0F172A);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-left: 3px solid var(--cyan-primary, #0EA5E9);
+  border-radius: 8px;
+  padding: 1.15rem;
+  margin: 1rem 0;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.85rem;
+}
+
+/* ============================================================
+   Harmonização do Formulário Compartilhado no Painel Admin
+   ============================================================ */
+.partners-detail-card {
+  max-width: 1040px !important;
+  width: 100% !important;
+}
+
+#admin-detail-shared-form-mount {
+  width: 100%;
+}
+
+#admin-detail-shared-form-mount .gp-card {
+  background: var(--bg-card, #111A2E) !important;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08)) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+#admin-detail-shared-form-mount .gp-input {
+  background-color: var(--bg-input, #0A0F1D) !important;
+  color: var(--text-primary, #F8FAFC) !important;
+  border: 1px solid var(--border-medium, rgba(255, 255, 255, 0.14)) !important;
+  border-radius: 8px !important;
+}
+
+#admin-detail-shared-form-mount .gp-input:focus {
+  border-color: #38BDF8 !important;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22) !important;
+}

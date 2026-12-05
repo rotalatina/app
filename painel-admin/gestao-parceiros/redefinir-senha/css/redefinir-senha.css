@@ -1,0 +1,215 @@
+/* ============================================================
+   REDEFINIR SENHA — Gestão de Parceiros Rota Latina
+   ============================================================ */
+
+.gp-reset-main {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+.gp-reset-card {
+  padding: 2rem;
+}
+
+.gp-eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cyan-primary);
+  margin-bottom: 0.4rem;
+}
+
+.gp-reset-header {
+  margin-bottom: 1.5rem;
+}
+
+.gp-reset-header h1 {
+  font-size: 1.65rem;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+}
+
+.gp-reset-header p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.gp-reset-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-md, 12px);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.gp-reset-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(63, 184, 176, 0.25);
+  border-top-color: var(--cyan-primary, #3FB8B0);
+  animation: gp-reset-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes gp-reset-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gp-form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.gp-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.gp-password-wrap .gp-input {
+  padding-right: 5.2rem;
+}
+
+.gp-toggle-pass {
+  position: absolute;
+  right: 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.gp-toggle-pass:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.gp-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+}
+
+.gp-strength-bar {
+  height: 5px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.gp-strength-bar span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--danger);
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.gp-strength-label {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.gp-reset-reqs {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm, 8px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gp-reset-req {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.gp-reset-req::before {
+  content: '○';
+  font-size: 0.78rem;
+  color: var(--text-muted, #64748B);
+}
+
+.gp-reset-req.is-valid {
+  color: #34D399;
+}
+
+.gp-reset-req.is-valid::before {
+  content: '✓';
+  font-weight: 700;
+  color: #10B981;
+}
+
+.gp-form-status {
+  margin-top: 1rem;
+}
+
+.gp-reset-form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+}
+
+.gp-submit-btn,
+.gp-back-login-btn {
+  width: 100%;
+  text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.gp-reset-alert[hidden] {
+  display: none !important;
+}
+
+.gp-reset-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.gp-reset-actions-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+@media (max-width: 480px) {
+  .gp-reset-main {
+    padding: 1.5rem 0.9rem 3rem;
+  }
+  .gp-reset-card {
+    padding: 1.35rem;
+  }
+  .gp-reset-header h1 {
+    font-size: 1.45rem;
+  }
+}

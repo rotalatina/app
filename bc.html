@@ -1,0 +1,3325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B1B4F">
+  <title>Bachatas do Caribe | Próxima Edição</title>
+  <link rel="icon" type="image/png" sizes="2000x2000" href="./img-videos/logos/favicon-bc.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #060D1E;
+      color: #FFFFFF;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ================= HERO RESPONSIVO COM VÍDEO ================= */
+    .bc-hero-section {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background-color: #040915;
+      padding: 130px 20px 80px 20px;
+      box-sizing: border-box;
+    }
+
+    /* VÍDEOS DE FUNDO */
+    .bc-bg-video {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      transform: translate(-50%, -50%);
+      object-fit: cover;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .video-desktop { display: block; }
+    .video-mobile { display: none; }
+
+    /* CAMADA DE CONTRASTE CINEMATOGRÁFICA */
+    .bc-hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(4, 9, 21, 0.65) 0%,
+        rgba(4, 9, 21, 0.45) 45%,
+        rgba(4, 9, 21, 0.88) 85%,
+        #040915 100%
+      );
+      z-index: 2;
+    }
+
+    /* CONTEÚDO HERO */
+    .bc-hero-container {
+      position: relative;
+      z-index: 3;
+      max-width: 860px;
+      margin: 0 auto;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .bc-hero-badge {
+      display: inline-block;
+      background: rgba(244, 196, 0, 0.12);
+      border: 1.5px solid rgba(244, 196, 0, 0.45);
+      color: #F4C400;
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      padding: 6px 16px;
+      border-radius: 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 0 16px rgba(244, 196, 0, 0.15);
+    }
+
+    .bc-hero-title {
+      color: #FFFFFF;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.5px;
+      margin: 0 0 18px 0;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+    }
+
+    .gold-highlight {
+      color: #F4C400;
+      text-shadow: 0 0 25px rgba(244, 196, 0, 0.4);
+    }
+
+    .bc-hero-subtitle {
+      color: #E2E8F0;
+      font-size: clamp(0.92rem, 2vw, 1.15rem);
+      line-height: 1.6;
+      max-width: 680px;
+      margin: 0 0 32px 0;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    .bc-hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .bc-btn-primary {
+      background: linear-gradient(135deg, #F4C400 0%, #D4A300 100%);
+      color: #040915 !important;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 0.92rem;
+      padding: 14px 28px;
+      border-radius: 40px;
+      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .bc-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(244, 196, 0, 0.5);
+    }
+
+    .bc-btn-glass {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF !important;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 14px 24px;
+      border-radius: 40px;
+      backdrop-filter: blur(10px);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .bc-btn-glass:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: #F4C400;
+    }
+
+    /* BOTÃO FLUTUANTE DE ÁUDIO DO VÍDEO */
+    .bc-sound-toggle-wrapper {
+      position: absolute;
+      bottom: 30px;
+      right: 28px;
+      z-index: 10;
+    }
+
+    .bc-sound-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(6, 18, 50, 0.75);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid rgba(244, 196, 0, 0.45);
+      color: #FFFFFF;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .bc-sound-toggle-btn:hover,
+    .bc-sound-toggle-btn.is-active {
+      border-color: #F4C400;
+      background: rgba(244, 196, 0, 0.18);
+      color: #F4C400;
+      box-shadow: 0 0 16px rgba(244, 196, 0, 0.35);
+    }
+
+    /* AJUSTES RESPONSIVOS */
+    @media (max-width: 768px) {
+      .video-desktop { display: none !important; }
+      .video-mobile { display: block !important; }
+
+      .bc-hero-section {
+        min-height: 100svh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        padding-top: 95px !important;
+        padding-bottom: 85px !important; /* Respiro amplo para não encostar no mini-player de rodapé */
+        box-sizing: border-box !important;
+      }
+
+      .bc-hero-actions {
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 14px !important;
+        box-sizing: border-box !important;
+        align-items: center !important;
+        gap: 12px !important;
+      }
+
+      .bc-btn-primary, .bc-btn-glass {
+        width: 100% !important;
+        max-width: min(320px, 100%) !important;
+        box-sizing: border-box !important;
+        text-align: center !important;
+        padding: 14px 16px !important;
+        font-size: 0.86rem !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+      }
+
+      /* BOTÃO DE SOM INTEGRADO AO FLUXO (NUNCA MAIS COBRE O BOTÃO DE VIDRO) */
+      .bc-sound-toggle-wrapper {
+        position: relative !important;
+        bottom: auto !important;
+        right: auto !important;
+        left: auto !important;
+        transform: none !important;
+        margin-top: 18px !important;
+        margin-bottom: 6px !important;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        z-index: 10 !important;
+      }
+    }
+
+    /* ========================================================
+       SEÇÃO 02: EDITORIAL EXPANDABLE ACCORDION (bc.html)
+       ======================================================== */
+    .bc-editorial-section {
+      position: relative;
+      width: 100%;
+      background: #040915;
+      padding: 120px 24px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .bc-editorial-section::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 85%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(244, 196, 0, 0.4), transparent);
+    }
+
+    .bc-editorial-container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    /* CABEÇALHO */
+    .bc-editorial-header {
+      text-align: center;
+      max-width: 760px;
+      margin: 0 auto 60px auto;
+    }
+
+    .bc-tag-glow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(244, 196, 0, 0.08);
+      border: 1px solid rgba(244, 196, 0, 0.3);
+      padding: 6px 16px;
+      border-radius: 30px;
+      margin-bottom: 20px;
+    }
+
+    .tag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #F4C400;
+      box-shadow: 0 0 10px #F4C400;
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
+
+    .tag-label {
+      color: #F4C400;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+
+    .bc-editorial-title {
+      color: #FFFFFF;
+      font-size: clamp(2rem, 4.5vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      line-height: 1.15;
+      margin: 0 0 18px 0;
+    }
+
+    .gold-shimmer {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F4C400 50%, #D4A300 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .bc-editorial-lead {
+      color: #94A3B8;
+      font-size: clamp(0.95rem, 1.8vw, 1.12rem);
+      line-height: 1.65;
+      margin: 0;
+    }
+
+    /* WRAPPER DO ACCORDION DESKTOP */
+    .bc-accordion-wrapper {
+      display: flex;
+      gap: 16px;
+      height: 600px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* CADA LÂMINA INDIVIDUAL */
+    .bc-blade {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      border-radius: 24px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0B1B4F;
+      transition: flex 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.4s ease,
+                  box-shadow 0.4s ease;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .bc-blade:hover {
+      border-color: rgba(244, 196, 0, 0.4);
+    }
+
+    .bc-blade.active {
+      flex: 2.8;
+      border-color: rgba(244, 196, 0, 0.7);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(244, 196, 0, 0.18);
+      cursor: default;
+    }
+
+    /* FOTOS DE FUNDO POR LÂMINA */
+    .bc-blade-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease;
+      filter: brightness(0.65) saturate(115%);
+    }
+
+    .bc-blade:hover .bc-blade-bg {
+      transform: scale(1.04);
+    }
+
+    .bc-blade.active .bc-blade-bg {
+      filter: brightness(0.78) saturate(125%);
+    }
+
+    /* CAMINHOS DAS FOTOS LOCAIS */
+    .blade-bg-1 {
+      background-image: url('./img-videos/BC/fotos/2025/escuna/Bachatas do Caribe-796 (convert.io).jpg'),
+                        radial-gradient(circle, #0B1B4F 0%, #040915 100%);
+    }
+    .blade-bg-2 {
+      background-image: url('./img-videos/BC/fotos/2026/sabado/20260516_213700.jpg'),
+                        radial-gradient(circle, #0B1B4F 0%, #040915 100%);
+    }
+    .blade-bg-3 {
+      background-image: url('./img-videos/BC/fotos/2026/domingo/20260517_103004.jpg'),
+                        radial-gradient(circle, #0B1B4F 0%, #040915 100%);
+    }
+
+    /* GRADIENTES E CONTRASTE */
+    .bc-blade-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(4, 9, 21, 0.25) 0%,
+        rgba(4, 9, 21, 0.6) 50%,
+        rgba(4, 9, 21, 0.95) 100%
+      );
+      z-index: 2;
+    }
+
+    .bc-blade.active .bc-blade-overlay {
+      background: linear-gradient(
+        180deg,
+        rgba(4, 9, 21, 0.1) 0%,
+        rgba(4, 9, 21, 0.45) 45%,
+        rgba(4, 9, 21, 0.96) 90%
+      );
+    }
+
+    /* RUÍDO FOSCO ANALÓGICO */
+    .bc-blade-noise {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(rgba(255,255,255,0.02) 1px, transparent 0);
+      background-size: 4px 4px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* MARCA D'ÁGUA NUMÉRICA */
+    .bc-blade-watermark {
+      position: absolute;
+      top: 14px;
+      right: 20px;
+      font-size: 5.5rem;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.05);
+      line-height: 1;
+      z-index: 3;
+      pointer-events: none;
+      transition: color 0.4s ease;
+      user-select: none;
+    }
+
+    .bc-blade.active .bc-blade-watermark {
+      color: rgba(244, 196, 0, 0.15);
+    }
+
+    /* ESTADO RECOLHIDO (DESKTOP) */
+    .bc-blade-collapsed {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 34px 18px;
+      opacity: 1;
+      transition: opacity 0.35s ease;
+    }
+
+    .bc-blade.active .bc-blade-collapsed {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .collapsed-num {
+      color: #F4C400;
+      font-size: 1.1rem;
+      font-weight: 900;
+      margin-bottom: 20px;
+      letter-spacing: 1px;
+    }
+
+    .collapsed-title {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      color: #FFFFFF;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      margin-bottom: 24px;
+    }
+
+    .collapsed-line {
+      width: 2px;
+      height: 44px;
+      background: rgba(244, 196, 0, 0.5);
+    }
+
+    /* ESTADO EXPANDIDO (CONTEÚDO PRINCIPAL) */
+    .bc-blade-expanded {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 48px;
+      box-sizing: border-box;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s,
+                  transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+      pointer-events: none;
+    }
+
+    .bc-blade.active .bc-blade-expanded {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .blade-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+    }
+
+    .blade-badge.gold {
+      background: rgba(244, 196, 0, 0.16);
+      border-color: rgba(244, 196, 0, 0.5);
+      color: #F4C400;
+    }
+
+    .blade-title {
+      color: #FFFFFF;
+      font-size: clamp(1.6rem, 2.5vw, 2.3rem);
+      font-weight: 900;
+      line-height: 1.2;
+      margin: 0 0 14px 0;
+      letter-spacing: -0.5px;
+    }
+
+    .blade-description {
+      color: #E2E8F0;
+      font-size: 0.98rem;
+      line-height: 1.7;
+      max-width: 580px;
+      margin: 0 0 28px 0;
+    }
+
+    .blade-specs {
+      display: flex;
+      gap: 24px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .spec-label {
+      color: #94A3B8;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .spec-val {
+      color: #F4C400;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    /* ADAPTAÇÃO MOBILE INTELIGENTE */
+    @media (max-width: 900px) {
+      .bc-editorial-section {
+        padding: 70px 16px;
+      }
+
+      .bc-accordion-wrapper {
+        flex-direction: column;
+        height: auto;
+        gap: 14px;
+      }
+
+      .bc-blade {
+        flex: none;
+        width: 100%;
+        height: 110px; /* Recolhido compacto */
+        border-radius: 18px;
+      }
+
+      .bc-blade.active {
+        flex: none;
+        height: auto;
+        min-height: 380px;
+      }
+
+      .bc-blade-collapsed {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 24px;
+      }
+
+      .collapsed-title {
+        writing-mode: horizontal-tb;
+        transform: none;
+        margin: 0;
+        font-size: 0.95rem;
+      }
+
+      .collapsed-line {
+        display: none;
+      }
+
+      .bc-blade-expanded {
+        position: relative;
+        padding: 32px 22px 26px 22px;
+        transform: none;
+      }
+
+      .blade-specs {
+        flex-direction: column;
+        gap: 12px;
+      }
+    }
+
+/* SEÇÃO ENXUTA: CABE COM CONFORTO EM 100% DE ZOOM */
+    .bc-focal-section {
+      position: relative;
+      width: 100%;
+      background: #040915;
+      padding: 50px 0 60px 0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .bc-focal-container {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .bc-focal-header {
+      text-align: center;
+      max-width: 640px;
+      padding: 0 20px;
+      margin-bottom: 24px;
+    }
+
+    .bc-focal-tag {
+      display: inline-block;
+      color: #F4C400;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+
+    .bc-focal-title {
+      color: #FFFFFF;
+      font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin: 0 0 8px 0;
+    }
+
+    .bc-focal-title .gold-text {
+      color: #F4C400;
+    }
+
+    .bc-focal-subtitle {
+      color: #94A3B8;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    /* CONTAINER COM DRAG HABILITADO E SNAP SUAVE */
+    .bc-focal-stage-wrapper {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      cursor: grab;
+      padding: 24px 0;
+      user-select: none;
+    }
+
+    .bc-focal-stage-wrapper.is-dragging {
+      cursor: grabbing;
+      scroll-snap-type: none !important;
+    }
+
+    .bc-focal-stage-wrapper::-webkit-scrollbar {
+      display: none;
+    }
+
+    .bc-focal-track {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0 calc(50vw - 120px);
+      gap: 20px;
+      width: max-content;
+    }
+
+    /* CARDS LATERAIS: MUITO MENORES, ESCUROS E EMBAÇADOS */
+    .bc-focal-card {
+      position: relative;
+      flex: 0 0 240px;
+      height: 330px;
+      scroll-snap-align: center;
+      cursor: pointer;
+      transform: scale(0.72);
+      filter: brightness(0.35) blur(6px);
+      opacity: 0.45;
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                  filter 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.5s ease;
+      will-change: transform, filter, opacity;
+    }
+
+    /* CARD EM FOCO (EXPANDIDO, NÍTIDO E EM ALTA DEFINIÇÃO) */
+    .bc-focal-card.is-focal {
+      transform: scale(1.08);
+      filter: brightness(1) blur(0px);
+      opacity: 1;
+      z-index: 5;
+      cursor: default;
+    }
+
+    .focal-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+      transition: border-color 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .bc-focal-card.is-focal .focal-card-inner {
+      border-color: rgba(244, 196, 0, 0.75);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85), 0 0 25px rgba(244, 196, 0, 0.2);
+    }
+
+    .focal-card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .focal-card-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 40%, rgba(4, 9, 21, 0.95) 90%);
+      pointer-events: none;
+    }
+
+    .focal-card-meta {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    .meta-pill {
+      color: #F4C400;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+    }
+
+    .meta-heading {
+      color: #FFFFFF;
+      font-size: 1.02rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    @media (max-width: 768px) {
+      .bc-focal-section {
+        padding: 40px 0 70px 0;
+      }
+      .bc-focal-card {
+        flex: 0 0 210px;
+        height: 300px;
+      }
+      .bc-focal-track {
+        padding: 0 calc(50vw - 105px);
+        gap: 14px;
+      }
+    }
+
+/* ========================================================
+   SEÇÃO DEPOIMENTOS: DESIGN SYSTEM
+   ======================================================== */
+    .bc-testimonials-section {
+      position: relative;
+      width: 100%;
+      background: #040915;
+      padding: 70px 0 80px 0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .bc-testimonials-container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .bc-testimonials-header {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 36px auto;
+    }
+
+    .bc-pill-tag {
+      display: inline-block;
+      color: #F4C400;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .bc-section-title {
+      color: #FFFFFF;
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: -0.6px;
+      margin: 0 0 10px 0;
+    }
+
+    .gold-highlight {
+      color: #F4C400;
+    }
+
+    .bc-section-desc {
+      color: #94A3B8;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* ESTEIRA DE CARDS: GRID NO DESKTOP, CARROSSEL HORIZONTAL NO MOBILE */
+    .testimonials-scroller-wrap {
+      width: 100%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 10px 0 20px 0;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .testimonials-scroller-wrap.is-dragging {
+      cursor: grabbing;
+      scroll-snap-type: none !important;
+    }
+
+    .testimonials-scroller-wrap::-webkit-scrollbar {
+      display: none;
+    }
+
+        .testimonials-track {
+      display: flex;
+      gap: 18px;
+      justify-content: flex-start;
+      padding: 10px 10px 20px 10px;
+      width: max-content;
+    }
+
+    .video-cover-card {
+      flex: 0 0 clamp(240px, 22vw, 280px);
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(11, 27, 79, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      scroll-snap-align: center;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .video-cover-card:hover {
+      transform: translateY(-6px);
+      border-color: #F4C400;
+      box-shadow: 0 16px 35px rgba(0, 0, 0, 0.7), 0 0 20px rgba(244, 196, 0, 0.2);
+    }
+
+    .cover-media-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .cover-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      image-rendering: -webkit-optimize-contrast;
+      display: block;
+      transition: transform 0.6s ease;
+    }
+
+    .video-cover-card:hover .cover-thumb {
+      transform: scale(1.05);
+    }
+
+    .cover-glass-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(4, 9, 21, 0.2) 0%, rgba(4, 9, 21, 0.85) 92%);
+    }
+
+    /* BOTÃO PLAY ELEGANTE */
+    .play-action-circle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(244, 196, 0, 0.9);
+      box-shadow: 0 0 25px rgba(244, 196, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .video-cover-card:hover .play-action-circle {
+      transform: translate(-50%, -50%) scale(1.12);
+      background: #FFD643;
+    }
+
+    .play-triangle {
+      color: #040915;
+      font-size: 1.1rem;
+      margin-left: 3px;
+    }
+
+    .cover-card-info {
+      padding: 16px 18px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cover-meta-badge {
+      color: #F4C400;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+    }
+
+    .cover-author {
+      color: #FFFFFF;
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .cover-quote {
+      color: #94A3B8;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    /* ========================================================
+       LIGHTBOX MODAL DE VÍDEO
+       ======================================================== */
+    .video-theater-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 5, 12, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 100020;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .video-theater-overlay.is-active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .theater-dialog {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 90vw;
+    }
+
+    .theater-close-btn {
+      position: absolute;
+      top: -46px;
+      right: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theater-close-btn:hover {
+      background: #F4C400;
+      color: #040915;
+      border-color: #F4C400;
+    }
+
+    .theater-nav-btn {
+      position: absolute;
+      top: 45%;
+      transform: translateY(-50%);
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(11, 27, 79, 0.85);
+      border: 1.5px solid rgba(244, 196, 0, 0.5);
+      color: #F4C400;
+      font-size: 1.8rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      transition: all 0.2s ease;
+    }
+
+    .theater-nav-btn:hover {
+      background: #F4C400;
+      color: #040915;
+      transform: translateY(-50%) scale(1.08);
+    }
+
+    .theater-prev { left: -60px; }
+    .theater-next { right: -60px; }
+
+    .theater-video-frame {
+      position: relative;
+      width: min(360px, 80vw);
+      height: min(640px, 72vh);
+      background: #000;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid rgba(244, 196, 0, 0.6);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(244, 196, 0, 0.25);
+    }
+
+    .theater-video-frame iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .theater-caption {
+      text-align: center;
+      margin-top: 14px;
+      max-width: 360px;
+    }
+
+    .theater-tag {
+      color: #F4C400;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .theater-title {
+      color: #FFFFFF;
+      font-size: 1.1rem;
+      font-weight: 900;
+      margin: 4px 0 2px 0;
+    }
+
+    .theater-text {
+      color: #94A3B8;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    /* COMPORTAMENTO MOBILE: CARROSSEL COM RESPIRO */
+    @media (max-width: 768px) {
+      .bc-testimonials-section {
+        padding: 50px 0 60px 0;
+      }
+
+      .bc-testimonials-container {
+        padding: 0;
+      }
+
+      .bc-testimonials-header {
+        padding: 0 20px;
+        margin-bottom: 24px;
+      }
+
+      .testimonials-track {
+        justify-content: flex-start;
+        padding: 0 24px;
+        gap: 14px;
+      }
+
+      .video-cover-card {
+        flex: 0 0 220px;
+      }
+
+      .theater-prev { left: -14px; }
+      .theater-next { right: -14px; }
+
+      .theater-nav-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 1.4rem;
+      }
+    }
+
+    /* DIMENSÕES COMPACTAS NO DESKTOP */
+    @media (min-width: 769px) {
+      .bc-testimonials-section {
+        padding: 50px 0 60px 0;
+      }
+
+      .bc-testimonials-header {
+        margin-bottom: 26px;
+      }
+
+            .testimonials-track {
+        gap: 16px;
+        justify-content: flex-start;
+      }
+
+      .video-cover-card {
+        flex: 0 0 185px;
+        max-width: 185px;
+        border-radius: 16px;
+      }
+
+      .cover-card-info {
+        padding: 12px 14px 14px 14px;
+        gap: 2px;
+      }
+
+      .cover-meta-badge {
+        font-size: 0.6rem;
+      }
+
+      .cover-author {
+        font-size: 0.95rem;
+      }
+
+      .cover-quote {
+        font-size: 0.74rem;
+        line-height: 1.35;
+      }
+
+      .play-action-circle {
+        width: 44px;
+        height: 44px;
+      }
+
+      .play-triangle {
+        font-size: 0.95rem;
+      }
+    }
+
+    /* ========================================================
+       MANIFESTO KINÉTICO COM CTA (bc.html)
+       ======================================================== */
+    /* FUNDO AZUL MARINHO DA MARCA */
+    .bc-manifesto-section {
+      position: relative;
+      height: calc(100vh + 2600px); /* Curso ampliado para dar tempo a cada palavra */
+      background: #040915;
+      overflow: visible;
+    }
+
+    .manifesto-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #06153b 0%, #040915 80%);
+      box-sizing: border-box;
+      padding: 24px;
+    }
+
+    .manifesto-ambient-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 700px;
+      height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 196, 0, 0.12) 0%, rgba(11, 27, 79, 0.25) 50%, transparent 75%);
+      pointer-events: none;
+      filter: blur(70px);
+    }
+
+    .manifesto-top-tag {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(244, 196, 0, 0.6);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .manifesto-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 1100px;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    /* PALAVRAS COM TRANSIÇÃO MAIS LONGA E AVELUDADA */
+    .manifesto-phrase,
+    .manifesto-phrase-up {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Cinzel", "Playfair Display", "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(2.4rem, 8vw, 7.5rem);
+      line-height: 1.1;
+      letter-spacing: -1px;
+      color: #F8FAFC;
+      opacity: 0;
+      filter: blur(18px);
+      transform: scale(0.92) translateY(35px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+                  filter 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+      user-select: none;
+      will-change: opacity, filter, transform;
+    }
+
+    .manifesto-phrase.active,
+    .manifesto-phrase-up.active {
+      opacity: 1;
+      filter: blur(0px);
+      transform: scale(1) translateY(0);
+    }
+
+    .manifesto-phrase.disintegrating,
+    .manifesto-phrase-up.disintegrating {
+      opacity: 0;
+      filter: blur(24px);
+      transform: scale(1.16) translateY(-30px);
+    }
+
+    /* CARD DO BOTÃO CTA */
+    .manifesto-cta-box {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      background: rgba(11, 27, 79, 0.55);
+      border: 1.5px solid rgba(244, 196, 0, 0.5);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 36px 30px;
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(244, 196, 0, 0.15);
+      opacity: 0;
+      transform: scale(0.9) translateY(40px);
+      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .manifesto-cta-box.is-visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    .cta-mini-badge {
+      background: rgba(244, 196, 0, 0.15);
+      border: 1px solid rgba(244, 196, 0, 0.4);
+      color: #F4C400;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    .cta-box-title {
+      color: #FFFFFF;
+      font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+      font-weight: 900;
+      margin: 0;
+      letter-spacing: -0.4px;
+    }
+
+    .manifesto-cta-btn {
+      background: linear-gradient(135deg, #F4C400 0%, #D4A300 100%);
+      color: #040915 !important;
+      border: none;
+      font-size: 1rem;
+      font-weight: 900;
+      padding: 16px 32px;
+      border-radius: 40px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.4);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .manifesto-cta-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 15px 35px rgba(244, 196, 0, 0.6);
+    }
+
+    /* CONTADOR NUMÉRICO */
+    .manifesto-counter-wrapper {
+      position: absolute;
+      bottom: 40px;
+      right: 50px;
+      z-index: 10;
+    }
+
+    .manifesto-counter {
+      font-family: "Cinzel", "Playfair Display", Georgia, serif;
+      font-size: clamp(3rem, 7vw, 5.5rem);
+      font-weight: 400;
+      color: rgba(244, 196, 0, 0.8);
+      letter-spacing: -2px;
+      line-height: 1;
+      user-select: none;
+    }
+
+    /* AJUSTE CRUCIAL: ELEVAÇÃO NO MOBILE PARA NÃO BATER NO RÁDIO */
+    @media (max-width: 768px) {
+      .manifesto-counter-wrapper {
+        bottom: 92px !important; /* Altura de segurança acima do player de rodapé */
+        right: 20px !important;
+      }
+      .manifesto-top-tag {
+        top: 24px;
+      }
+      .manifesto-cta-box {
+        padding: 24px 18px;
+        width: 90%;
+      }
+      .manifesto-cta-btn {
+        width: 100%;
+        font-size: 0.88rem;
+        padding: 14px 20px;
+      }
+    }
+
+    /* ========================================================
+       MODAL VIP LISTA DE PRÉ-CADASTRO (bc.html)
+       ======================================================== */
+    .vip-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(2, 5, 12, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .vip-modal-overlay.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .vip-modal-card {
+      position: relative;
+      width: min(560px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(11, 27, 79, 0.95) 0%, rgba(4, 9, 21, 0.98) 100%);
+      border: 1px solid rgba(244, 196, 0, 0.45);
+      border-radius: 26px;
+      padding: 36px 30px 30px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75), 0 0 40px rgba(244, 196, 0, 0.12);
+      box-sizing: border-box;
+      transform: scale(0.94) translateY(24px);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .vip-modal-overlay.is-active .vip-modal-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .vip-modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .vip-modal-close:hover {
+      background: rgba(244, 196, 0, 0.2);
+      border-color: rgba(244, 196, 0, 0.6);
+      color: #F4C400;
+    }
+
+    .vip-modal-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .vip-badge-tag {
+      display: inline-block;
+      background: rgba(244, 196, 0, 0.12);
+      border: 1px solid rgba(244, 196, 0, 0.4);
+      color: #F4C400;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+    }
+
+    .vip-title {
+      color: #FFFFFF;
+      font-size: clamp(1.4rem, 3vw, 1.9rem);
+      font-weight: 900;
+      margin: 0 0 8px 0;
+      letter-spacing: -0.5px;
+    }
+
+    .vip-desc {
+      color: #94A3B8;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .vip-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .vip-field-group label {
+      color: #CBD5E1;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+
+    .vip-field-group input,
+    .vip-field-group select {
+      width: 100%;
+      box-sizing: border-box;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      color: #FFFFFF;
+      font: inherit;
+      font-size: 0.95rem;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .vip-field-group input:focus,
+    .vip-field-group select:focus {
+      border-color: rgba(244, 196, 0, 0.7);
+      background: rgba(244, 196, 0, 0.06);
+    }
+
+    .vip-field-group select option {
+      background: #0B1B4F;
+      color: #FFFFFF;
+    }
+
+    .vip-grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .vip-submit-btn {
+      width: 100%;
+      margin-top: 8px;
+      background: linear-gradient(135deg, #F4C400 0%, #D4A300 100%);
+      color: #040915 !important;
+      border: none;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      padding: 16px 24px;
+      border-radius: 40px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .vip-submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(244, 196, 0, 0.5);
+    }
+
+    .vip-submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* ESTADOS DE ERRO DO FORMULÁRIO */
+    .vip-field-group input.has-error {
+      border-color: #EF4444 !important;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.35) !important;
+      background: rgba(239, 68, 68, 0.08) !important;
+    }
+
+    .label-hint {
+      color: #94A3B8;
+      font-size: 0.68rem;
+      font-weight: 500;
+    }
+
+    .vip-field-group select.has-error {
+      border-color: #EF4444 !important;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.35) !important;
+      background: rgba(239, 68, 68, 0.08) !important;
+    }
+
+    .vip-error-msg {
+      display: none;
+      color: #F87171;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+
+    .vip-error-msg.is-visible {
+      display: block;
+      animation: vipShake 0.25s ease-in-out;
+    }
+
+    @keyframes vipShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    /* TELA DE SUCESSO */
+    .vip-success-box {
+      display: none;
+      text-align: center;
+      padding: 10px 6px;
+    }
+
+    .success-icon-wrap {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+      color: #FFFFFF;
+      font-size: 1.8rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(37, 211, 102, 0.35);
+    }
+
+    .success-title {
+      color: #F4C400;
+      font-size: clamp(1.15rem, 3vw, 1.4rem);
+      font-weight: 900;
+      margin: 0 0 10px 0;
+      letter-spacing: -0.3px;
+    }
+
+    .success-desc {
+      color: #94A3B8;
+      font-size: 0.93rem;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .vip-modal-close-done {
+      margin-top: 6px;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #CBD5E1;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      padding: 12px 26px;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .vip-modal-close-done:hover {
+      border-color: rgba(244, 196, 0, 0.6);
+      color: #F4C400;
+    }
+
+    /* AÇÕES DA TELA DE SUCESSO */
+    .vip-success-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 24px 0;
+      width: 100%;
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-decoration: none;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .action-whatsapp {
+      background: #25D366;
+      color: #040915 !important;
+      box-shadow: 0 8px 20px rgba(37, 211, 102, 0.3);
+    }
+
+    .action-instagram {
+      background: linear-gradient(45deg, #833AB4 0%, #FD1D1D 50%, #FCB045 100%);
+      color: #FFFFFF !important;
+      box-shadow: 0 8px 20px rgba(253, 29, 29, 0.3);
+    }
+
+    .btn-icon {
+      font-size: 1.1rem;
+    }
+
+    @media (max-width: 600px) {
+      .vip-grid-2col {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .vip-modal-card {
+        padding: 28px 18px 22px;
+      }
+    }
+
+    /* ========================================================
+       CURSOR IATE PERSONALIZADO COM RASTRO DE ESPUMA (bc.html)
+       ======================================================== */
+    @media (hover: hover) and (pointer: fine) {
+      body, a, button, [role="button"], input, select, textarea {
+        cursor: none !important;
+      }
+
+      .custom-cursor-yacht {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 38px;
+        height: 38px;
+        pointer-events: none;
+        z-index: 999999;
+        transform: translate(-50%, -60%);
+        will-change: transform;
+        filter: drop-shadow(0 4px 8px rgba(4, 9, 21, 0.45));
+        transition: filter 0.25s ease;
+      }
+
+      .custom-cursor-yacht img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .custom-cursor-yacht.is-hovering {
+        filter: drop-shadow(0 0 12px rgba(244, 196, 0, 0.95)) brightness(1.1);
+        transform: translate(-50%, -60%) scale(1.25) !important;
+      }
+
+      .yacht-wake-bubble {
+        position: fixed;
+        pointer-events: none !important;
+        z-index: 999998;
+        border-radius: 50%;
+        background: #F4C400;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        box-shadow: 0 0 6px rgba(4, 9, 21, 0.4), 0 0 10px rgba(244, 196, 0, 0.6);
+        transform: translate(-50%, -50%);
+        animation: wakeBubbleFade 0.65s ease-out forwards;
+      }
+
+      @keyframes wakeBubbleFade {
+        0% {
+          opacity: 0.9;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        50% { opacity: 0.6; }
+        100% {
+          opacity: 0;
+          transform: translate(calc(-50% + var(--drift-x, 0px)), calc(-50% + var(--drift-y, 0px))) scale(2.4);
+        }
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .custom-cursor-yacht, .yacht-wake-bubble {
+        display: none !important;
+      }
+    }
+</style>
+
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1600968554869501');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+</head>
+<body>
+
+  <!-- ============================================================
+       HERO RESPONSIVO COM ÁUDIO ALTERNADO (DANÇA & TURISMO)
+       ============================================================ -->
+  <section class="bc-hero-section" id="hero">
+    <!-- VÍDEO DESKTOP -->
+    <video class="bc-bg-video video-desktop" autoplay loop muted playsinline preload="auto">
+      <source src="./img-videos/BC/videos/2025/pro-dancando-2025-sabado.mp4" type="video/mp4">
+    </video>
+
+    <!-- VÍDEO MOBILE -->
+    <video class="bc-bg-video video-mobile" autoplay loop muted playsinline preload="auto">
+      <source src="./img-videos/BC/videos/2025/aula-sabado-2025-marcus-maisa.mp4" type="video/mp4">
+    </video>
+
+    <!-- SOBREPOSIÇÃO ESCURA PARA CONTRASTE E LEITURA -->
+    <div class="bc-hero-overlay"></div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <div class="bc-hero-container">
+      <div class="bc-hero-badge">
+        <span>🌴 ILHA GRANDE • VIVÊNCIA EXCLUSIVA</span>
+      </div>
+
+      <h1 class="bc-hero-title">
+        A Imersão Mais Esperada de <span class="gold-highlight">Dança &amp; Turismo</span>
+      </h1>
+
+      <p class="bc-hero-subtitle">
+        Passeios de escuna privativos por praias paradisíacas, noites com o ritmo caribenho e conexões que duram a vida toda.
+      </p>
+
+      <!-- BOTÕES DE AÇÃO DO HERO -->
+      <div class="bc-hero-actions">
+        <a href="vendas-bc-2027/index.html" class="bc-btn-primary">
+          <span>Garantir Acesso Prioritário ➔</span>
+        </a>
+        <a href="#experiencia" class="bc-btn-glass">
+          <span>Conhecer a Vivência</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- BOTÃO DE CONTROLE DE ÁUDIO DO VÍDEO -->
+    <div class="bc-sound-toggle-wrapper">
+      <button type="button" class="bc-sound-toggle-btn" id="btnToggleVideoSound" onclick="toggleHeroVideoAudio()">
+        <span id="soundIcon">🔇</span>
+        <span id="soundLabel">Ouvir com Som</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SEÇÃO 02: O TRIÂNGULO DA VIVÊNCIA BC (EXPANDABLE EDITORIAL ACCORDION)
+       ============================================================ -->
+  <section class="bc-editorial-section" id="experiencia">
+    <div class="bc-editorial-container">
+
+      <!-- CABEÇALHO EDITORIAL -->
+      <div class="bc-editorial-header">
+        <div class="bc-tag-glow">
+          <span class="tag-dot"></span>
+          <span class="tag-label">ARQUITETURA DA IMERSÃO</span>
+        </div>
+        <h2 class="bc-editorial-title">
+          Três Dimensões de um <span class="gold-shimmer">Paraíso Secreto</span>
+        </h2>
+        <p class="bc-editorial-lead">
+          Uma sinfonia entre o mar esmeralda, o calor do ritmo dominicano e laços humanos que permanecem.
+        </p>
+      </div>
+
+      <!-- LÂMINAS INTERATIVAS (ACCORDION DE LUXO) -->
+      <div class="bc-accordion-wrapper" id="bcAccordion">
+
+        <!-- LÂMINA 01: NAVEGAÇÃO -->
+        <div class="bc-blade active" data-index="0">
+          <div class="bc-blade-bg blade-bg-1"></div>
+          <div class="bc-blade-overlay"></div>
+          <div class="bc-blade-noise"></div>
+
+          <!-- NÚMERO DE FUNDO VAZADO (WATERMARK) -->
+          <span class="bc-blade-watermark">01</span>
+
+          <!-- ESTADO RECOLHIDO (DESKTOP) -->
+          <div class="bc-blade-collapsed">
+            <span class="collapsed-num">01</span>
+            <span class="collapsed-title">Escuna &amp; Águas Cristalinas</span>
+            <div class="collapsed-line"></div>
+          </div>
+
+          <!-- ESTADO EXPANDIDO (CONTEÚDO COMPLETO) -->
+          <div class="bc-blade-expanded">
+            <div class="blade-badge">DIMENSÃO I • NATUREZA NAVEGADA</div>
+            <h3 class="blade-title">Passeio de Escuna Privativo</h3>
+            <p class="blade-description">
+              Navegar pelas enseadas mais preservadas de Ilha Grande em um barco reservado unicamente para o nosso grupo. Mergulhos em águas mornas e uma pista aberta no convés flutuando sobre o oceano.
+            </p>
+            <div class="blade-specs">
+              <div class="spec-item">
+                <span class="spec-label">DESTINO</span>
+                <strong class="spec-val">Ilha Grande • Lagoa Azul</strong>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">ATMOSFERA</span>
+                <strong class="spec-val">Convés Musical Exclusivo</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LÂMINA 02: DANÇA & MUSICALIDADE -->
+        <div class="bc-blade" data-index="1">
+          <div class="bc-blade-bg blade-bg-2"></div>
+          <div class="bc-blade-overlay"></div>
+          <div class="bc-blade-noise"></div>
+
+          <span class="bc-blade-watermark">02</span>
+
+          <div class="bc-blade-collapsed">
+            <span class="collapsed-num">02</span>
+            <span class="collapsed-title">A Essência Dominicana</span>
+            <div class="collapsed-line"></div>
+          </div>
+
+          <div class="bc-blade-expanded">
+            <div class="blade-badge gold">DIMENSÃO II • O CORAÇÃO LATINO</div>
+            <h3 class="blade-title">Imersão &amp; Musicalidade Autêntica</h3>
+            <p class="blade-description">
+              Mais que passos decorados: conexão, ginga e a cadência da Bachata Tradicional. Workshops práticos e bailes sociais noturnos projetados para soltar o corpo e destravar a confiança de quem nunca dançou até quem já vive a arte.
+            </p>
+            <div class="blade-specs">
+              <div class="spec-item">
+                <span class="spec-label">FORMATO</span>
+                <strong class="spec-val">Workshops &amp; Bailes Sociais</strong>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">NÍVEL</span>
+                <strong class="spec-val">Do Zero ao Avançado</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LÂMINA 03: CONEXÃO HUMANA -->
+        <div class="bc-blade" data-index="2">
+          <div class="bc-blade-bg blade-bg-3"></div>
+          <div class="bc-blade-overlay"></div>
+          <div class="bc-blade-noise"></div>
+
+          <span class="bc-blade-watermark">03</span>
+
+          <div class="bc-blade-collapsed">
+            <span class="collapsed-num">03</span>
+            <span class="collapsed-title">Comunidade &amp; Conexão</span>
+            <div class="collapsed-line"></div>
+          </div>
+
+          <div class="bc-blade-expanded">
+            <div class="blade-badge">DIMENSÃO III • PERTENCIMENTO</div>
+            <h3 class="blade-title">Ninguém Viaja Sozinho</h3>
+            <p class="blade-description">
+              Uma energia coletiva onde a vergonha se desfaz na primeira hora. Hospedagem integrada, jantares compartilhados à beira-mar e uma roda de pessoas com a mesma frequência de liberdade e celebração.
+            </p>
+            <div class="blade-specs">
+              <div class="spec-item">
+                <span class="spec-label">VIVÊNCIA</span>
+                <strong class="spec-val">Pousada Compartilhada</strong>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">IMPACTO</span>
+                <strong class="spec-val">Conexões Reais para a Vida</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+<!-- SEÇÃO 3: GALERIA MAGNÉTICA ULTRA COMPACTA (ARRASTE LIVRE) -->
+  <section class="bc-focal-section" id="momentos" aria-label="Galeria de Momentos">
+    <div class="bc-focal-container">
+
+      <!-- CABEÇALHO COMPACTO -->
+      <div class="bc-focal-header">
+        <span class="bc-focal-tag">MEMÓRIAS QUE NÃO SE APAGAM</span>
+        <h2 class="bc-focal-title">A Energia do <span class="gold-text">Paraíso</span></h2>
+        <p class="bc-focal-subtitle">
+          Arraste para explorar as vivências que marcam cada edição em Ilha Grande.
+        </p>
+      </div>
+
+      <!-- PALCO DE ARRASTE (DRAG NO DESKTOP / TOUCH NO MOBILE) -->
+      <div class="bc-focal-stage-wrapper" id="bcGalleryWrapper">
+        <div class="bc-focal-track" id="bcFocalTrack">
+
+          <!-- CARD 01: ESCUNA -->
+          <article class="bc-focal-card" data-index="0">
+            <div class="focal-card-inner">
+              <img src="./img-videos/BC/fotos/2025/escuna/Bachatas do Caribe-618 (convert.io).jpg" alt="Passeio de Escuna" class="focal-card-img" onerror="this.src='./img-videos/BC/fotos/2025/escuna/Bachatas do Caribe-650 (convert.io).jpg'">
+              <div class="focal-card-overlay"></div>
+              <div class="focal-card-meta">
+                <span class="meta-pill">ILHA GRANDE</span>
+                <h3 class="meta-heading">Passeio de Escuna Privativa</h3>
+              </div>
+            </div>
+          </article>
+
+          <!-- CARD 02: BAILE NOTURNO -->
+          <article class="bc-focal-card is-focal" data-index="1">
+            <div class="focal-card-inner">
+              <img src="./img-videos/BC/fotos/2026/sabado/20260516_213711.jpg" alt="Baile no Deck" class="focal-card-img" onerror="this.src='./img-videos/BC/fotos/2025/escuna/Bachatas do Caribe-618 (convert.io).jpg'">
+              <div class="focal-card-overlay"></div>
+              <div class="focal-card-meta">
+                <span class="meta-pill">NOITE LATINA</span>
+                <h3 class="meta-heading">Social & Conexão no Deck</h3>
+              </div>
+            </div>
+          </article>
+
+          <!-- CARD 03: WORKSHOPS -->
+          <article class="bc-focal-card" data-index="2">
+            <div class="focal-card-inner">
+              <img src="./img-videos/BC/fotos/2026/sexta/20260515_203234.jpg" alt="Workshops de Dança" class="focal-card-img" onerror="this.src='./img-videos/BC/fotos/2026/sexta/20260515_203805.jpg'">
+              <div class="focal-card-overlay"></div>
+              <div class="focal-card-meta">
+                <span class="meta-pill">APRENDIZADO</span>
+                <h3 class="meta-heading">Bachata do Zero ao Avançado</h3>
+              </div>
+            </div>
+          </article>
+
+          <!-- CARD 04: NATUREZA -->
+          <article class="bc-focal-card" data-index="3">
+            <div class="focal-card-inner">
+              <img src="./img-videos/BC/fotos/2024/angra em maio/IMG_20240504_124902.jpg" alt="Mergulho no Mar" class="focal-card-img" onerror="this.src='./img-videos/BC/fotos/2024/angra em maio/IMG_20240504_173546.jpg'">
+              <div class="focal-card-overlay"></div>
+              <div class="focal-card-meta">
+                <span class="meta-pill">NATUREZA PURA</span>
+                <h3 class="meta-heading">Mergulho em Águas Cristalinas</h3>
+              </div>
+            </div>
+          </article>
+
+          <!-- CARD 05: COMUNIDADE -->
+          <article class="bc-focal-card" data-index="4">
+            <div class="focal-card-inner">
+              <img src="./img-videos/BC/fotos/2024/bc ilha grande/IMG_20241115_205424.jpg" alt="Comunidade BC" class="focal-card-img" onerror="this.src='./img-videos/BC/fotos/2024/bc ilha grande/IMG_20241115_215327.jpg'">
+              <div class="focal-card-overlay"></div>
+              <div class="focal-card-meta">
+                <span class="meta-pill">VIVÊNCIA</span>
+                <h3 class="meta-heading">Amigos para a Vida Inteira</h3>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================
+       SEÇÃO 4: DEPOIMENTOS REAIS (VITRINE HORIZONTAL + LIGHTBOX)
+       ======================================================== -->
+  <section class="bc-testimonials-section" id="depoimentos" aria-label="Depoimentos em Vídeo">
+    <div class="bc-testimonials-container">
+
+      <div class="bc-testimonials-header">
+        <span class="bc-pill-tag">RELATOS REAIS</span>
+        <h2 class="bc-section-title">
+          Quem Viveu <span class="gold-highlight">Conta Como Foi</span>
+        </h2>
+        <p class="bc-section-desc">
+          Toque em qualquer relato para assistir à experiência de quem esteve em Ilha Grande.
+        </p>
+      </div>
+
+      <!-- ESTEIRA HORIZONTAL RESPONSIVA (ARRÁSTAVEL NO MOBILE) -->
+      <div class="testimonials-scroller-wrap">
+                <div class="testimonials-track" id="testimonialsTrack">
+
+          <!-- CARD 0: LETÍCIA -->
+          <article class="video-cover-card" onclick="openVideoModal(0)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/VFhbQc-IHVE/maxresdefault.jpg" alt="Depoimento Letícia" class="cover-thumb" onerror="this.src='https://i.ytimg.com/vi/VFhbQc-IHVE/hqdefault.jpg';">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">1ª VEZ NO BC</span>
+              <h4 class="cover-author">Letícia</h4>
+              <p class="cover-quote">"Cheguei sem saber nenhum passo e saí bailando."</p>
+            </div>
+          </article>
+
+          <!-- CARD 1: GISLEINE -->
+          <article class="video-cover-card" onclick="openVideoModal(1)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/gwHfTcGaTPI/maxresdefault.jpg" alt="Depoimento Gisleine" class="cover-thumb" onerror="this.src='https://i.ytimg.com/vi/gwHfTcGaTPI/hqdefault.jpg';">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">3ª EDIÇÃO</span>
+              <h4 class="cover-author">Gisleine</h4>
+              <p class="cover-quote">"Faz parte do meu roteiro anual de amizade e troca."</p>
+            </div>
+          </article>
+
+          <!-- CARD 2: VIBE EM ARAÇATIBA -->
+          <article class="video-cover-card" onclick="openVideoModal(2)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/alyxbp3KQfg/maxresdefault.jpg" alt="Depoimento Araçatiba" class="cover-thumb" onerror="this.src='https://i.ytimg.com/vi/alyxbp3KQfg/hqdefault.jpg';">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">VIBE DE PRAIA</span>
+              <h4 class="cover-author">Araçatiba Ao Vivo</h4>
+              <p class="cover-quote">"Momentos de pura aventura e celebração na praia."</p>
+            </div>
+          </article>
+
+          <!-- CARD 3: RODA ANIVERSARIANTES -->
+          <article class="video-cover-card" onclick="openVideoModal(3)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/LN0WAwLGNQE/maxresdefault.jpg" alt="Roda de Aniversariantes" class="cover-thumb" onerror="this.src='https://i.ytimg.com/vi/LN0WAwLGNQE/hqdefault.jpg';">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">TRADIÇÃO BC</span>
+              <h4 class="cover-author">Aniversariantes</h4>
+              <p class="cover-quote">"A comemoração coletiva com acolhimento e pista cheia."</p>
+            </div>
+          </article>
+
+          <!-- CARD 4: DJ DEMON -->
+          <article class="video-cover-card" onclick="openVideoModal(4)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/YprHxUjg5v4/hqdefault.jpg" alt="Depoimento DJ Demon" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">MÚSICA &amp; VIBE</span>
+              <h4 class="cover-author">DJ Demon</h4>
+              <p class="cover-quote">"A sensação única de dançar bachata num barco pirata."</p>
+            </div>
+          </article>
+
+          <!-- CARD 5: ROSE MARAVILHA -->
+          <article class="video-cover-card" onclick="openVideoModal(5)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/da9OnVte3N0/hqdefault.jpg" alt="Depoimento Rose Maravilha" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">EMOÇÃO &amp; AMIZADE</span>
+              <h4 class="cover-author">Rose Maravilha</h4>
+              <p class="cover-quote">"Não tem o que tirar nem pôr. Tudo na medida exata."</p>
+            </div>
+          </article>
+
+          <!-- CARD 6: ILZA -->
+          <article class="video-cover-card" onclick="openVideoModal(6)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/QC1D5GzM8FE/hqdefault.jpg" alt="Depoimento Ilza" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">ANIVERSÁRIO VIP</span>
+              <h4 class="cover-author">Ilza</h4>
+              <p class="cover-quote">"Trouxe minha família e foi a melhor celebração."</p>
+            </div>
+          </article>
+
+          <!-- CARD 7: PROFS MARCUS E MAÍSA -->
+          <article class="video-cover-card" onclick="openVideoModal(7)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/ioFSaKaz7kA/hqdefault.jpg" alt="Depoimento Marcus e Maísa" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">PROFESSORES (BSB)</span>
+              <h4 class="cover-author">Marcus &amp; Maísa</h4>
+              <p class="cover-quote">"A ideia de dançar num lugar paradisíaco faz toda a diferença."</p>
+            </div>
+          </article>
+
+          <!-- CARD 8: BIANCA -->
+          <article class="video-cover-card" onclick="openVideoModal(8)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/KgOdzFLbuDE/hqdefault.jpg" alt="Depoimento Bianca" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">SUPERAÇÃO</span>
+              <h4 class="cover-author">Bianca</h4>
+              <p class="cover-quote">"Não sabia o que era e confesso que amei de verdade."</p>
+            </div>
+          </article>
+
+          <!-- CARD 9: FOTOMAN -->
+          <article class="video-cover-card" onclick="openVideoModal(9)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/cqVTBAy2-3w/hqdefault.jpg" alt="Depoimento Fotoman" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">EQUIPE &amp; FOTO</span>
+              <h4 class="cover-author">Fotoman</h4>
+              <p class="cover-quote">"Pessoas muito calorosas, parece uma verdadeira família."</p>
+            </div>
+          </article>
+
+          <!-- CARD 10: PROFS RAPHAEL E KARINNY -->
+          <article class="video-cover-card" onclick="openVideoModal(10)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/xFtgyJ9IkS4/hqdefault.jpg" alt="Depoimento Raphael e Karinny" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">PROFESSORES CONVIDADOS</span>
+              <h4 class="cover-author">Raphael &amp; Karinny</h4>
+              <p class="cover-quote">"Desapega do celular: aqui a gente confraterniza e dança junto."</p>
+            </div>
+          </article>
+
+          <!-- CARD 11: MÔNICA -->
+          <article class="video-cover-card" onclick="openVideoModal(11)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/HJtbq2OnmF4/hqdefault.jpg" alt="Depoimento Mônica" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">CONEXÃO REAL</span>
+              <h4 class="cover-author">Mônica</h4>
+              <p class="cover-quote">"A dança tem esse encanto de unir pessoas de vários lugares."</p>
+            </div>
+          </article>
+
+          <!-- CARD 12: ILZA NA PRAIA -->
+          <article class="video-cover-card" onclick="openVideoModal(12)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/4iWmXpuAyxs/hqdefault.jpg" alt="Depoimento Ilza na Praia" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">VIVÊNCIA PÉ NA AREIA</span>
+              <h4 class="cover-author">Ilza em Araçatiba</h4>
+              <p class="cover-quote">"Me diverti demais com as aulas e com as pessoas queridas."</p>
+            </div>
+          </article>
+
+          <!-- CARD 13: PROF. CAMI -->
+          <article class="video-cover-card" onclick="openVideoModal(13)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/FyyO5UWinN8/hqdefault.jpg" alt="Depoimento Prof. Cami" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">INTERNACIONAL</span>
+              <h4 class="cover-author">Prof. Cami</h4>
+              <p class="cover-quote">"Lleno de clases, barco, paseos y fiesta: todo un sueño."</p>
+            </div>
+          </article>
+
+          <!-- CARD 14: COMUNIDADE BC -->
+          <article class="video-cover-card" onclick="openVideoModal(14)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/TNFNH6epDho/hqdefault.jpg" alt="Depoimento Comunidade BC" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">ENERGIA COLETIVA</span>
+              <h4 class="cover-author">Comunidade BC</h4>
+              <p class="cover-quote">"A sintonia dos grupos dançando com os pés na água."</p>
+            </div>
+          </article>
+
+          <!-- CARD 15: VIVÊNCIA ILHA GRANDE -->
+          <article class="video-cover-card" onclick="openVideoModal(15)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/E6JKmZY2uV4/hqdefault.jpg" alt="Depoimento Vivência" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">DESTINO MÁGICO</span>
+              <h4 class="cover-author">Vivência na Ilha</h4>
+              <p class="cover-quote">"Um roteiro pensado do início ao fim para renovar o corpo e a mente."</p>
+            </div>
+          </article>
+
+          <!-- CARD 16: SOCIAL NO DECK -->
+          <article class="video-cover-card" onclick="openVideoModal(16)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/Z4MCDRxAAUw/hqdefault.jpg" alt="Depoimento Social no Deck" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">NOITES TEMÁTICAS</span>
+              <h4 class="cover-author">Social no Deck</h4>
+              <p class="cover-quote">"A luz das estrelas, música caribenha e a melhor resenha."</p>
+            </div>
+          </article>
+
+          <!-- CARD 17: ESCUNA EM ALTO MAR -->
+          <article class="video-cover-card" onclick="openVideoModal(17)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/9eYBfUELdl8/hqdefault.jpg" alt="Depoimento Escuna" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">CONVÉS FLUTUANTE</span>
+              <h4 class="cover-author">Escuna Exclusiva</h4>
+              <p class="cover-quote">"Mergulhos mornos na Lagoa Azul e baile sobre o mar."</p>
+            </div>
+          </article>
+
+          <!-- CARD 18: APRENDIZADO DO ZERO -->
+          <article class="video-cover-card" onclick="openVideoModal(18)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/kqWGLJgyDy4/hqdefault.jpg" alt="Depoimento Aprendizado" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">PRÁTICA &amp; GINGA</span>
+              <h4 class="cover-author">Workshops Livres</h4>
+              <p class="cover-quote">"Didática leve que faz qualquer pessoa destravar no baile."</p>
+            </div>
+          </article>
+
+          <!-- CARD 19: CONFRATERNIZAÇÃO -->
+          <article class="video-cover-card" onclick="openVideoModal(19)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/QbhcizgeON4/hqdefault.jpg" alt="Depoimento Confraternização" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">INTEGRAÇÃO</span>
+              <h4 class="cover-author">Amizade &amp; Troca</h4>
+              <p class="cover-quote">"Viajei sem conhecer ninguém e voltei com um grupo de amigos."</p>
+            </div>
+          </article>
+
+          <!-- CARD 20: CELEBRAÇÃO FINAL -->
+          <article class="video-cover-card" onclick="openVideoModal(20)">
+            <div class="cover-media-wrap">
+              <img src="https://i.ytimg.com/vi/S6Kf6YfRb60/hqdefault.jpg" alt="Depoimento Celebração" class="cover-thumb">
+              <div class="cover-glass-overlay"></div>
+              <div class="play-action-circle"><span class="play-triangle">▶</span></div>
+            </div>
+            <div class="cover-card-info">
+              <span class="cover-meta-badge">MEMÓRIAS BC</span>
+              <h4 class="cover-author">Celebração Rota Latina</h4>
+              <p class="cover-quote">"Uma viagem inesquecível que já virou parada obrigatória todo ano."</p>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- DISPLAY TEATRAL DE VÍDEO (LIGHTBOX MODAL) -->
+  <div id="videoTheaterModal" class="video-theater-overlay" onclick="closeVideoModal(event)">
+    <div class="theater-dialog" onclick="event.stopPropagation()">
+
+      <!-- BOTÃO FECHAR -->
+      <button type="button" class="theater-close-btn" onclick="closeVideoModal()" aria-label="Fechar Vídeo">✕</button>
+
+      <!-- NAVEGAÇÃO LATERAL (ANTERIOR / PRÓXIMO) -->
+      <button type="button" class="theater-nav-btn theater-prev" onclick="changeTheaterVideo(-1)" aria-label="Vídeo Anterior">‹</button>
+      <button type="button" class="theater-nav-btn theater-next" onclick="changeTheaterVideo(1)" aria-label="Próximo Vídeo">›</button>
+
+      <!-- CONTAINER 9:16 DO VÍDEO ATIVO -->
+      <div class="theater-video-frame">
+        <iframe
+          id="theaterIframe"
+          src=""
+          title="Depoimento em Vídeo"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <!-- LEGENDA DO VÍDEO NO MODAL -->
+      <div class="theater-caption">
+        <span id="theaterTag" class="theater-tag"></span>
+        <h4 id="theaterAuthor" class="theater-title"></h4>
+        <p id="theaterQuote" class="theater-text"></p>
+      </div>
+
+    </div>
+  </div>
+
+    <!-- ========================================================
+       SEÇÃO FINAL: CHAMADA PARA AÇÃO — ESCOLHA SEU PACOTE
+       ======================================================== -->
+  <section class="bc-cta-final-section" aria-label="Escolha seu pacote">
+    <div class="bc-cta-bg">
+      <img src="./img-videos/BC/fotos/2025/escuna/Bachatas do Caribe-618 (convert.io).jpg" alt="Bachatas do Caribe" class="bc-cta-bg-img bc-cta-img-desktop"><img src="./img-videos/BC/fotos/2025/escuna/Bachatas do Caribe-619 (convert.io).jpg" alt="Bachatas do Caribe" class="bc-cta-bg-img bc-cta-img-mobile">
+      <div class="bc-cta-overlay"></div>
+    </div>
+    <div class="bc-cta-content">
+      <h2 class="bc-cta-title">Pronto para embarcar nesta aventura?</h2>
+      <p class="bc-cta-desc">Prepare-se para três dias de música, dança, natureza e momentos inesquecíveis em Ilha Grande.</p>
+      <div class="bc-cta-info">
+        <span class="bc-cta-date">14, 15 e 16 de maio de 2027</span>
+        <span class="bc-cta-location">Araçatiba · Ilha Grande · Angra dos Reis/RJ</span>
+      </div>
+      <a href="vendas-bc-2027/index.html" class="bc-cta-btn">ESCOLHA SEU PACOTE</a>
+    </div>
+  </section>
+
+  <style>
+    .bc-cta-final-section { position: relative; width: 100%; min-height: 60vh; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 80px 20px; box-sizing: border-box; }
+    .bc-cta-bg { position: absolute; inset: 0; z-index: 1; }
+    .bc-cta-bg-img { width: 100%; height: 100%; object-fit: cover; object-position: center; } .bc-cta-img-mobile { display: none; } @media (max-width: 768px) { .bc-cta-img-desktop { display: none; } .bc-cta-img-mobile { display: block; } }
+    .bc-cta-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4,9,21,0.55) 0%, rgba(4,9,21,0.85) 100%); }
+    .bc-cta-content { position: relative; z-index: 2; text-align: center; max-width: 720px; margin: 0 auto; }
+    .bc-cta-title { color: #FFFFFF; font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900; line-height: 1.2; margin: 0 0 16px 0; text-shadow: 0 4px 20px rgba(0,0,0,0.8); }
+    .bc-cta-desc { color: #CBD5E1; font-size: clamp(0.95rem, 1.5vw, 1.1rem); line-height: 1.6; margin: 0 0 24px 0; max-width: 560px; margin-left: auto; margin-right: auto; }
+    .bc-cta-info { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 32px; }
+    .bc-cta-date { color: #F4C400; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.5px; }
+    .bc-cta-location { color: #94A3B8; font-size: 0.9rem; font-weight: 600; }
+    .bc-cta-btn { display: inline-flex; align-items: center; justify-content: center; background: #F4C400; color: #040915; font-size: 1rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; text-decoration: none; padding: 18px 48px; border-radius: 50px; box-shadow: 0 10px 30px rgba(244,196,0,0.4), 0 4px 12px rgba(0,0,0,0.5); transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease; }
+    .bc-cta-btn:hover { background: #FFD52E; transform: translateY(-3px) scale(1.02); box-shadow: 0 14px 36px rgba(244,196,0,0.55), 0 6px 16px rgba(0,0,0,0.6); }
+    @media (max-width: 768px) {
+      .bc-cta-final-section { min-height: 92vh; padding: 0; align-items: flex-start; justify-content: center; }
+      .bc-cta-img-mobile { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+      .bc-cta-overlay { background: linear-gradient(180deg, rgba(4,9,21,0.92) 0%, rgba(4,9,21,0.72) 26%, rgba(4,9,21,0.22) 52%, rgba(4,9,21,0.04) 78%, rgba(4,9,21,0) 100%); }
+      .bc-cta-content { width: 100%; max-width: 100%; padding: 34px 16px 0; }
+      .bc-cta-title { font-size: 1.6rem; }
+      .bc-cta-desc { font-size: 0.95rem; margin-bottom: 18px; }
+      .bc-cta-info { margin-bottom: 22px; }
+      .bc-cta-btn { width: 100%; max-width: 100%; box-sizing: border-box; padding: 15px 20px; font-size: 0.85rem; letter-spacing: 0.5px; }
+    }
+  </style>
+
+  <script>
+    function getActiveHeroVideo() {
+      const isMobile = window.innerWidth <= 768;
+      return isMobile
+        ? document.querySelector('.video-mobile')
+        : document.querySelector('.video-desktop');
+    }
+
+    function syncHeroAudioUI(isMuted) {
+      const soundBtn = document.getElementById('btnToggleVideoSound');
+      const soundIcon = document.getElementById('soundIcon');
+      const soundLabel = document.getElementById('soundLabel');
+      if (!soundBtn) return;
+
+      if (isMuted) {
+        soundBtn.classList.remove('is-active');
+        if (soundIcon) soundIcon.innerText = '🔇';
+        if (soundLabel) soundLabel.innerText = 'Ouvir com Som';
+      } else {
+        soundBtn.classList.add('is-active');
+        if (soundIcon) soundIcon.innerText = '🔊';
+        if (soundLabel) soundLabel.innerText = 'Silenciar Vídeo';
+      }
+    }
+
+    function toggleHeroVideoAudio() {
+      const activeVideo = getActiveHeroVideo();
+      if (!activeVideo) return;
+
+      if (activeVideo.muted) {
+        // Pausa a rádio global ao ativar som do vídeo
+        if (window.pauseRadioGlobal) {
+          window.pauseRadioGlobal();
+        }
+        activeVideo.muted = false;
+        activeVideo.volume = 1.0;
+        activeVideo.play().catch(e => console.log('Interação requerida:', e));
+        syncHeroAudioUI(false);
+      } else {
+        activeVideo.muted = true;
+        syncHeroAudioUI(true);
+      }
+    }
+
+    // LOGÍSTICA DE MÃO DUPLA: Se a rádio der play, muta os vídeos e reseta o botão na hora
+    document.addEventListener('play', function (e) {
+      if (e.target && e.target.tagName === 'AUDIO') {
+        const videos = document.querySelectorAll('.bc-bg-video');
+        videos.forEach(v => {
+          v.muted = true;
+        });
+        syncHeroAudioUI(true);
+      }
+    }, true);
+  </script>
+
+  <!-- LOGICA DO ACCORDION EXPANSIVEL DA VIVENCIA -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const blades = document.querySelectorAll('.bc-blade');
+
+      blades.forEach(blade => {
+        // Desktop: expansão por hover instantâneo com inércia
+        blade.addEventListener('mouseenter', () => {
+          if (window.innerWidth > 900) {
+            blades.forEach(b => b.classList.remove('active'));
+            blade.classList.add('active');
+          }
+        });
+
+        // Mobile: alternância por toque/clique
+        blade.addEventListener('click', () => {
+          if (window.innerWidth <= 900) {
+            const wasActive = blade.classList.contains('active');
+            blades.forEach(b => b.classList.remove('active'));
+            if (!wasActive) {
+              blade.classList.add('active');
+            }
+          }
+        });
+      });
+    });
+  </script>
+
+  <!-- FOCAL BLOOM STAGE: ARRASTE LIVRE E DETECÇÃO DE CENTRO -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const wrapper = document.getElementById('bcGalleryWrapper');
+      const cards = Array.from(document.querySelectorAll('.bc-focal-card'));
+      if (!wrapper || !cards.length) return;
+
+      let isDown = false;
+      let startX = 0;
+      let scrollLeftStart = 0;
+      let isDragging = false;
+
+      // 1. ARRASTE COM MOUSE (DESKTOP DRAG-TO-SCROLL)
+      wrapper.addEventListener('mousedown', (e) => {
+        isDown = true;
+        isDragging = false;
+        startX = e.pageX - wrapper.offsetLeft;
+        scrollLeftStart = wrapper.scrollLeft;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDown) return;
+        isDown = false;
+        wrapper.classList.remove('is-dragging');
+        // Reativa snap suave após soltar
+        setTimeout(updateActiveCardByPosition, 50);
+      });
+
+      wrapper.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - wrapper.offsetLeft;
+        const walk = (x - startX) * 1.4; // Multiplicador de fluidez do arraste
+        if (Math.abs(walk) > 6) {
+          isDragging = true;
+          wrapper.classList.add('is-dragging');
+        }
+        wrapper.scrollLeft = scrollLeftStart - walk;
+        updateActiveCardByPosition();
+      });
+
+      // 2. DETECÇÃO EM TEMPO REAL DO CARD MAIS PRÓXIMO DO CENTRO
+      function updateActiveCardByPosition() {
+        const wrapperCenter = wrapper.getBoundingClientRect().left + wrapper.offsetWidth / 2;
+        let closestCard = null;
+        let minDistance = Infinity;
+
+        cards.forEach(card => {
+          const cardRect = card.getBoundingClientRect();
+          const cardCenter = cardRect.left + cardRect.width / 2;
+          const dist = Math.abs(wrapperCenter - cardCenter);
+
+          if (dist < minDistance) {
+            minDistance = dist;
+            closestCard = card;
+          }
+        });
+
+        if (closestCard) {
+          cards.forEach(c => c.classList.remove('is-focal'));
+          closestCard.classList.add('is-focal');
+        }
+      }
+
+      wrapper.addEventListener('scroll', updateActiveCardByPosition, { passive: true });
+
+      // 3. CLIQUE NA FOTO LATERAL: PUXA DIRETO PARA O CENTRO
+      cards.forEach(card => {
+        card.addEventListener('click', () => {
+          if (isDragging) return; // Evita disparar clique se estiver apenas arrastando
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        });
+      });
+
+      // INICIALIZAÇÃO SEGURA: NÃO ROLA A PÁGINA PARA BAIXO
+      setTimeout(() => {
+        if (cards[1]) {
+          const cardCenter = cards[1].offsetLeft + (cards[1].offsetWidth / 2);
+          wrapper.scrollLeft = cardCenter - (wrapper.offsetWidth / 2);
+          updateActiveCardByPosition();
+        }
+      }, 80);
+
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
+      window.addEventListener('load', () => {
+        if (!window.location.hash || window.location.hash === '#hero') {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      });
+    });
+  </script>
+
+  <!-- ENGINE DO MANIFESTO (DIREÇÃO + DWELL + CTA) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const manifestoSection = document.getElementById('manifesto');
+      const downPhrases = document.querySelectorAll('.manifesto-phrase');
+      const upPhrases = document.querySelectorAll('.manifesto-phrase-up');
+      const downFlowContainer = document.querySelector('.manifesto-flow-down');
+      const upFlowContainer = document.querySelector('.manifesto-flow-up');
+      const ctaBox = document.getElementById('manifestoCtaBox');
+      const counterEl = document.getElementById('manifestoCounter');
+      const manifestoTag = document.getElementById('manifestoTag');
+      const ctaBoxTitle = document.getElementById('ctaBoxTitle');
+      const ctaBtnText = document.getElementById('ctaBtnText');
+
+      if (!manifestoSection || !counterEl) return;
+
+      let lastScrollY = window.scrollY;
+      let reachedEnd = false;
+      let currentDirectionMode = 'down'; // 'down' ou 'up'
+      let lastActiveIdx = -1;
+
+      window.addEventListener('scroll', () => {
+        const currentScrollY = window.scrollY;
+        const isScrollingUp = currentScrollY < lastScrollY;
+        lastScrollY = currentScrollY;
+
+        const rect = manifestoSection.getBoundingClientRect();
+        const totalScroll = manifestoSection.offsetHeight - window.innerHeight;
+        if (totalScroll <= 0) return;
+
+        const scrolled = Math.min(Math.max(-rect.top, 0), totalScroll);
+        const progress = scrolled / totalScroll; // 0.0 a 1.0
+
+        // Se o usuário subiu completamente e saiu da seção, reseta para modo de descida
+        if (scrolled <= 0) {
+          reachedEnd = false;
+          currentDirectionMode = 'down';
+          if (downFlowContainer) downFlowContainer.style.display = 'block';
+          if (upFlowContainer) upFlowContainer.style.display = 'none';
+          if (manifestoTag) manifestoTag.textContent = 'EXPERIÊNCIA 2027';
+        }
+
+        // Detecta se atingiu o fim da esteira de palavras
+        if (progress >= 0.88) {
+          reachedEnd = true;
+        }
+
+        // Inteligência Direcional: Se chegou ao fim e começou a subir, ativa o modo de Retenção
+        if (reachedEnd && isScrollingUp && currentDirectionMode !== 'up') {
+          currentDirectionMode = 'up';
+          if (downFlowContainer) downFlowContainer.style.display = 'none';
+          if (upFlowContainer) upFlowContainer.style.display = 'block';
+          if (manifestoTag) manifestoTag.textContent = 'NÃO DEIXE PARA DEPOIS';
+          if (ctaBoxTitle) ctaBoxTitle.textContent = 'A Escuna Tem Apenas 80 Lugares';
+          if (ctaBtnText) ctaBtnText.textContent = 'Não Quero Perder a Prioridade ➔';
+        } else if (!isScrollingUp && currentDirectionMode === 'up' && progress > 0.9) {
+          // Se estiver descendo no topo final, mantém o CTA pronto
+        }
+
+        // Atualiza contador numérico 001 - 100
+        const counterVal = Math.min(100, Math.max(1, Math.floor(progress * 99) + 1));
+        counterEl.textContent = String(counterVal).padStart(3, '0');
+
+        // Controle de exibição do Botão CTA (aparece a partir de 88% de progresso)
+        if (progress >= 0.88) {
+          ctaBox.classList.add('is-visible');
+          // Desvanece frases de fundo para dar foco total ao CTA
+          downPhrases.forEach(p => p.classList.remove('active'));
+          upPhrases.forEach(p => p.classList.remove('active'));
+          return;
+        } else {
+          ctaBox.classList.remove('is-visible');
+        }
+
+        // Controle das frases ativas com Dwell Time (tempo congelado nítido)
+        const activeCollection = currentDirectionMode === 'down' ? downPhrases : upPhrases;
+        const totalSteps = activeCollection.length;
+        const stepProgress = progress / 0.88; // Normaliza até o surgimento do CTA
+        const step = Math.min(totalSteps - 1, Math.floor(stepProgress * totalSteps));
+
+        if (step !== lastActiveIdx) {
+          activeCollection.forEach((phrase, idx) => {
+            if (idx === step) {
+              phrase.classList.remove('disintegrating');
+              phrase.classList.add('active');
+            } else if (idx < step) {
+              phrase.classList.remove('active');
+              phrase.classList.add('disintegrating');
+            } else {
+              phrase.classList.remove('active', 'disintegrating');
+            }
+          });
+          lastActiveIdx = step;
+        }
+      }, { passive: true });
+    });
+
+    // === ATIVAÇÃO API GOOGLE SHEETS — FORMULÁRIO VIP ===
+    const VIP_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7hDCrAXv4fFxGzutCh4aGjPuZpB4oFvtHjQkWhHTBuNTRvpC4F92Rw-a3Zh-fVw-XOg/exec";
+
+    function openPreCadastroModal() {
+      const modal = document.getElementById('vipModalOverlay');
+      if (modal) modal.classList.add('is-active');
+    }
+
+    function closePreCadastroModal(e) {
+      const modal = document.getElementById('vipModalOverlay');
+      if (modal) modal.classList.remove('is-active');
+    }
+
+    // 1. BLOQUEIO FÍSICO: LIBERA SHIFT, TECLAS DE CONTROLE, DÍGITOS E O SINAL DE '+'
+    function blockAlphaKeys(e, input) {
+      // Libera qualquer tecla especial do sistema (Shift, Alt, Backspace, Delete, Tab, Setas, etc.)
+      if (e.key.length > 1 || e.ctrlKey || e.metaKey) {
+        return true;
+      }
+
+      // Libera o '+' para DDI internacional
+      if (e.key === '+') {
+        return true;
+      }
+
+      // Libera números de 0 a 9
+      if (e.key >= '0' && e.key <= '9') {
+        return true;
+      }
+
+      // Bloqueia qualquer letra ou símbolo alfabético no ato
+      e.preventDefault();
+      return false;
+    }
+
+    // 2. FORMATAÇÃO INTELIGENTE (INTERNACIONAL COM '+' VS NACIONAL COM DDD)
+    function forceOnlyNumbers(input) {
+      let val = input.value;
+
+      // Se houver '+' digitado em qualquer momento, ativa o Modo Internacional
+      if (val.includes('+')) {
+        const digits = val.replace(/\D/g, '');
+        input.value = '+' + digits.slice(0, 15); // Padrão internacional E.164 (até 15 dígitos)
+      } else {
+        // Modo Nacional Brasil com máscara automática
+        let digits = val.replace(/\D/g, '');
+        if (digits.length > 11) digits = digits.slice(0, 11);
+
+        if (digits.length > 10) {
+          input.value = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+        } else if (digits.length > 6) {
+          input.value = `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+        } else if (digits.length > 2) {
+          input.value = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+        } else if (digits.length > 0) {
+          input.value = `(${digits}`;
+        } else {
+          input.value = '';
+        }
+      }
+
+      const err = document.getElementById('err-leadWhatsapp');
+      if (err) {
+        err.textContent = '';
+        err.classList.remove('is-visible');
+        input.classList.remove('has-error');
+      }
+    }
+
+    // 3. COLAGEM BLINDADA (SUPORTA INTERNACIONAL E NACIONAL)
+    function handlePhonePaste(e, input) {
+      e.preventDefault();
+      const pasted = (e.clipboardData || window.clipboardData).getData('text');
+      const isIntl = pasted.trim().includes('+');
+      const cleanDigits = pasted.replace(/\D/g, '');
+
+      input.value = isIntl ? '+' + cleanDigits : cleanDigits;
+      forceOnlyNumbers(input);
+    }
+
+    // LIMPA OS ERROS AUTOMATICAMENTE AO INTERAGIR
+    ['leadNome', 'leadEmail', 'leadNivel', 'leadVeterano', 'leadFormato'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', () => clearFieldError(id));
+        el.addEventListener('change', () => clearFieldError(id));
+      }
+    });
+
+    function setFieldError(id, msg) {
+      const field = document.getElementById(id);
+      const errEl = document.getElementById(`err-${id}`);
+      if (field) field.classList.add('has-error');
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.add('is-visible');
+      }
+    }
+
+    function clearFieldError(id) {
+      const field = document.getElementById(id);
+      const errEl = document.getElementById(`err-${id}`);
+      if (field) field.classList.remove('has-error');
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.remove('is-visible');
+      }
+    }
+
+    // VALIDAÇÃO OBRIGATÓRIA DE TODOS OS CAMPOS
+    function validateVipForm(payload) {
+      let isValid = true;
+
+      // 1. NOME COMPLETO: mínimo 2 palavras, sem dígitos ou símbolos
+      const nameWords = payload.nome.split(/\s+/).filter(w => w.length > 1);
+      const hasDigitsOrSymbols = /[\d!@#$%¨&*()_+=\[\]{};:?,.<>]/g.test(payload.nome);
+      if (nameWords.length < 2 || hasDigitsOrSymbols || payload.nome.length < 5) {
+        setFieldError('leadNome', 'Informe seu nome e sobrenome completos (sem números).');
+        isValid = false;
+      }
+
+      // 2. WHATSAPP: Nacional (DDD 11-99 e 10-11 dígitos) OU Internacional (com + e min 8 dígitos)
+      const rawPhone = payload.whatsapp;
+      const digits = rawPhone.replace(/\D/g, '');
+      if (rawPhone.startsWith('+')) {
+        if (digits.length < 8 || digits.length > 16) {
+          setFieldError('leadWhatsapp', 'Número internacional inválido. Use formato: +[código][número].');
+          isValid = false;
+        }
+      } else {
+        const ddd = parseInt(digits.substring(0, 2), 10);
+        const validDDD = digits.length >= 2 && ddd >= 11 && ddd <= 99;
+        if (!validDDD || (digits.length !== 10 && digits.length !== 11)) {
+          setFieldError('leadWhatsapp', 'Informe um WhatsApp com DDD válido ou inicie com + se for de fora.');
+          isValid = false;
+        }
+      }
+
+      // 3. E-MAIL OBRIGATÓRIO E VÁLIDO
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      if (!emailRegex.test(payload.email)) {
+        setFieldError('leadEmail', 'Digite um e-mail válido com domínio (ex: nome@dominio.com).');
+        isValid = false;
+      }
+
+      // 4. SELECTS OBRIGATÓRIOS
+      if (!payload.nivel) {
+        setFieldError('leadNivel', 'Selecione seu nível de dança.');
+        isValid = false;
+      }
+      if (!payload.veterano) {
+        setFieldError('leadVeterano', 'Selecione se já participou do evento.');
+        isValid = false;
+      }
+      if (!payload.formato) {
+        setFieldError('leadFormato', 'Selecione seu formato de hospedagem pretendido.');
+        isValid = false;
+      }
+
+      return isValid;
+    }
+
+    async function handleVipFormSubmit(e) {
+      e.preventDefault();
+
+      const payload = {
+        nome: document.getElementById('leadNome').value.trim(),
+        whatsapp: document.getElementById('leadWhatsapp').value.trim(),
+        email: document.getElementById('leadEmail').value.trim(),
+        nivel: document.getElementById('leadNivel').value,
+        formato: document.getElementById('leadFormato').value,
+        veterano: document.getElementById('leadVeterano').value
+      };
+
+      const isValid = validateVipForm(payload);
+      if (!isValid) return;
+
+      const btn = document.getElementById('btnSubmitVip');
+      const btnText = document.getElementById('btnSubmitText');
+      btn.disabled = true;
+      btnText.textContent = "Gravando na Lista VIP...";
+
+      try {
+        await fetch(VIP_APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        document.getElementById('vipLeadForm').style.display = 'none';
+        document.getElementById('vipSuccessState').style.display = 'block';
+      } catch (err) {
+        alert("Ocorreu uma instabilidade na conexão. Tente novamente.");
+        btn.disabled = false;
+        btnText.textContent = "Confirmar Meu Acesso Prioritário ➔";
+      }
+    }
+
+    // Abre o modal também pelos links "#lista-vip" do hero
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('a[href="#lista-vip"]').forEach(link => {
+        link.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          openPreCadastroModal();
+        });
+      });
+    });
+  </script>
+
+  <!-- ========================================================
+       MODAL VIP: PRÉ-CADASTRO COM GOOGLE SHEETS
+       ======================================================== -->
+  <div class="vip-modal-overlay" id="vipModalOverlay" role="dialog" aria-modal="true" aria-labelledby="vipModalTitle">
+    <div class="vip-modal-card">
+      <button type="button" class="vip-modal-close" onclick="closePreCadastroModal()" aria-label="Fechar">✕</button>
+
+      <div class="vip-modal-header">
+        <span class="vip-badge-tag">ABRIL 2027 • LOTE ZERO</span>
+        <h3 class="vip-title" id="vipModalTitle">Lista VIP Bachatas do Caribe</h3>
+        <p class="vip-desc">Cadastre-se para receber em primeira mão o link de vagas e a reserva de quartos.</p>
+      </div>
+
+      <!-- FORMULÁRIO COM TODOS OS CAMPOS OBRIGATÓRIOS -->
+      <form id="vipLeadForm" novalidate onsubmit="handleVipFormSubmit(event)">
+        <!-- NOME COMPLETO -->
+        <div class="vip-field-group">
+          <label for="leadNome">Nome Completo *</label>
+          <input type="text" id="leadNome" placeholder="Seu nome e sobrenome" autocomplete="name">
+          <span class="vip-error-msg" id="err-leadNome"></span>
+        </div>
+
+        <div class="vip-grid-2col">
+          <!-- WHATSAPP / TELEFONE (INTERNACIONAL OU BRASIL) -->
+          <div class="vip-field-group">
+            <label for="leadWhatsapp">WhatsApp * <span class="label-hint">(ou com +DDI se for gringo)</span></label>
+            <input
+              type="tel"
+              id="leadWhatsapp"
+              placeholder="(11) 99999-9999 ou +1..."
+              maxlength="20"
+              autocomplete="tel"
+              onkeydown="return blockAlphaKeys(event, this)"
+              oninput="forceOnlyNumbers(this)"
+              onpaste="handlePhonePaste(event, this)"
+            >
+            <span class="vip-error-msg" id="err-leadWhatsapp"></span>
+          </div>
+
+          <!-- E-MAIL -->
+          <div class="vip-field-group">
+            <label for="leadEmail">E-mail *</label>
+            <input type="email" id="leadEmail" placeholder="seu@email.com" autocomplete="email">
+            <span class="vip-error-msg" id="err-leadEmail"></span>
+          </div>
+        </div>
+
+        <div class="vip-grid-2col">
+          <!-- NÍVEL DE DANÇA -->
+          <div class="vip-field-group">
+            <label for="leadNivel">Seu nível de dança *</label>
+            <select id="leadNivel">
+              <option value="" disabled selected>Selecione seu nível...</option>
+              <option value="Iniciante do Zero">Iniciante do Zero</option>
+              <option value="Básico / Intermediário">Básico / Intermediário</option>
+              <option value="Avançado / Professor">Avançado / Professor</option>
+              <option value="Apenas Turismo (Acompanhante)">Apenas Turismo (Acompanhante)</option>
+            </select>
+            <span class="vip-error-msg" id="err-leadNivel"></span>
+          </div>
+
+          <!-- JÁ PARTICIPOU? -->
+          <div class="vip-field-group">
+            <label for="leadVeterano">Já participou do BC? *</label>
+            <select id="leadVeterano">
+              <option value="" disabled selected>Selecione uma opção...</option>
+              <option value="Não, é a primeira vez">Não, é a primeira vez</option>
+              <option value="Sim, já sou veterano(a)">Sim, já sou veterano(a)</option>
+            </select>
+            <span class="vip-error-msg" id="err-leadVeterano"></span>
+          </div>
+        </div>
+
+        <!-- FORMATO DE HOSPEDAGEM -->
+        <div class="vip-field-group">
+          <label for="leadFormato">Formato de hospedagem desejado *</label>
+          <select id="leadFormato">
+            <option value="" disabled selected>Como pretende se hospedar?...</option>
+            <option value="Quarto Compartilhado (Vou sozinho/a)">Quarto Compartilhado (Vou sozinho/a)</option>
+            <option value="Quarto Privativo (Casal/Dupla)">Quarto Privativo (Casal/Dupla)</option>
+            <option value="Grupo de Amigos">Grupo de Amigos</option>
+            <option value="Ainda não decidi">Ainda não decidi</option>
+          </select>
+          <span class="vip-error-msg" id="err-leadFormato"></span>
+        </div>
+
+        <button type="submit" id="btnSubmitVip" class="vip-submit-btn">
+          <span id="btnSubmitText">Confirmar Meu Acesso Prioritário ➔</span>
+        </button>
+      </form>
+
+      <!-- TELA DE SUCESSO: COM GRUPO VIP E INSTAGRAM -->
+      <div id="vipSuccessState" class="vip-success-box" style="display: none;">
+        <div class="success-icon-wrap">✓</div>
+        <h4 class="success-title">Cadastro Prioritário Confirmado!</h4>
+        <p class="success-desc">
+          Seus dados foram salvos no Lote Zero. Para não perder as prévias de datas e valores, entre no nosso grupo silencioso e siga o Instagram oficial:
+        </p>
+
+        <div class="vip-success-actions">
+          <!-- BOTÃO DO GRUPO VIP NO WHATSAPP -->
+          <a href="https://chat.whatsapp.com/HamnGsaa0mFFVhT6rxstJC?s=cl&p=a&mlu=4&ilr=4" target="_blank" rel="noopener noreferrer" class="action-btn action-whatsapp">
+            <span class="btn-icon">💬</span>
+            <span>Entrar no Grupo VIP do WhatsApp</span>
+          </a>
+
+          <!-- BOTÃO DO INSTAGRAM OFICIAL -->
+          <a href="https://www.instagram.com/rotalatina_/" target="_blank" rel="noopener noreferrer" class="action-btn action-instagram">
+            <span class="btn-icon">📸</span>
+            <span>Seguir @rotalatina_ no Instagram</span>
+          </a>
+        </div>
+
+        <button type="button" class="vip-modal-close-done" onclick="closePreCadastroModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       CONTROLE DO LIGHTBOX TEATRAL DE DEPOIMENTOS
+       ======================================================== -->
+  <script>
+        const testimonialData = [
+      { id: "VFhbQc-IHVE", author: "Letícia", tag: "1ª VEZ NO BC", quote: "Cheguei sem saber nenhum passo e saí bailando." },
+      { id: "gwHfTcGaTPI", author: "Gisleine", tag: "3ª EDIÇÃO", quote: "Faz parte do meu roteiro anual de amizade e troca." },
+      { id: "alyxbp3KQfg", author: "Araçatiba Ao Vivo", tag: "VIBE DE PRAIA", quote: "Momentos de pura aventura e celebração na praia." },
+      { id: "LN0WAwLGNQE", author: "Aniversariantes", tag: "TRADIÇÃO BC", quote: "A comemoração coletiva com acolhimento e pista cheia." },
+      { id: "YprHxUjg5v4", author: "DJ Demon", tag: "MÚSICA & VIBE", quote: "A sensação única de dançar bachata num barco pirata." },
+      { id: "da9OnVte3N0", author: "Rose Maravilha", tag: "EMOÇÃO & AMIZADE", quote: "Não tem o que tirar nem pôr. Tudo na medida exata." },
+      { id: "QC1D5GzM8FE", author: "Ilza", tag: "ANIVERSÁRIO VIP", quote: "Trouxe minha família e foi a melhor celebração." },
+      { id: "ioFSaKaz7kA", author: "Marcus & Maísa", tag: "PROFESSORES (BSB)", quote: "A ideia de dançar num lugar paradisíaco faz toda a diferença." },
+      { id: "KgOdzFLbuDE", author: "Bianca", tag: "SUPERAÇÃO", quote: "Não sabia o que era e confesso que amei de verdade." },
+      { id: "cqVTBAy2-3w", author: "Fotoman", tag: "EQUIPE & FOTO", quote: "Pessoas muito calorosas, parece uma verdadeira família." },
+      { id: "xFtgyJ9IkS4", author: "Raphael & Karinny", tag: "PROFESSORES CONVIDADOS", quote: "Desapega do celular: aqui a gente confraterniza e dança junto." },
+      { id: "HJtbq2OnmF4", author: "Mônica", tag: "CONEXÃO REAL", quote: "A dança tem esse encanto de unir pessoas de vários lugares." },
+      { id: "4iWmXpuAyxs", author: "Ilza em Araçatiba", tag: "VIVÊNCIA PÉ NA AREIA", quote: "Me diverti demais com as aulas e com as pessoas queridas." },
+      { id: "FyyO5UWinN8", author: "Prof. Cami", tag: "INTERNACIONAL", quote: "Lleno de clases, barco, paseos y fiesta: todo un sueño." },
+      { id: "TNFNH6epDho", author: "Comunidade BC", tag: "ENERGIA COLETIVA", quote: "A sintonia dos grupos dançando com os pés na água." },
+      { id: "E6JKmZY2uV4", author: "Vivência na Ilha", tag: "DESTINO MÁGICO", quote: "Um roteiro pensado do início ao fim para renovar o corpo e a mente." },
+      { id: "Z4MCDRxAAUw", author: "Social no Deck", tag: "NOITES TEMÁTICAS", quote: "A luz das estrelas, música caribenha e a melhor resenha." },
+      { id: "9eYBfUELdl8", author: "Escuna Exclusiva", tag: "CONVÉS FLUTUANTE", quote: "Mergulhos mornos na Lagoa Azul e baile sobre o mar." },
+      { id: "kqWGLJgyDy4", author: "Workshops Livres", tag: "PRÁTICA & GINGA", quote: "Didática leve que faz qualquer pessoa destravar no baile." },
+      { id: "QbhcizgeON4", author: "Amizade & Troca", tag: "INTEGRAÇÃO", quote: "Viajei sem conhecer ninguém e voltei com um grupo de amigos." },
+      { id: "S6Kf6YfRb60", author: "Celebração Rota Latina", tag: "MEMÓRIAS BC", quote: "Uma viagem inesquecível que já virou parada obrigatória todo ano." }
+    ];
+
+    let currentVideoIdx = 0;
+
+    function openVideoModal(index) {
+      currentVideoIdx = index;
+      const modal = document.getElementById('videoTheaterModal');
+      const iframe = document.getElementById('theaterIframe');
+      const tagEl = document.getElementById('theaterTag');
+      const authorEl = document.getElementById('theaterAuthor');
+      const quoteEl = document.getElementById('theaterQuote');
+
+      const item = testimonialData[currentVideoIdx];
+      if (!item) return;
+
+      iframe.src = `https://www.youtube.com/embed/${item.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
+      tagEl.textContent = item.tag;
+      authorEl.textContent = item.author;
+      quoteEl.textContent = `"${item.quote}"`;
+
+      modal.classList.add('is-active');
+
+      // PAUSA IMEDIATA DA RÁDIO GLOBAL AO ABRIR O DEPOIMENTO
+      if (window.pauseRadioGlobal) {
+        window.pauseRadioGlobal();
+      }
+    }
+
+    function closeVideoModal(e) {
+      const modal = document.getElementById('videoTheaterModal');
+      const iframe = document.getElementById('theaterIframe');
+      if (iframe) iframe.src = "";
+      if (modal) modal.classList.remove('is-active');
+    }
+
+    // ARRASTE LIVRE COM MOUSE (DESKTOP DRAG-TO-SCROLL) PARA DEPOIMENTOS
+    document.addEventListener('DOMContentLoaded', () => {
+      const scroller = document.querySelector('.testimonials-scroller-wrap');
+      if (!scroller) return;
+
+      let isDown = false;
+      let startX = 0;
+      let scrollLeftStart = 0;
+      let hasDragged = false;
+
+      scroller.addEventListener('mousedown', (e) => {
+        isDown = true;
+        hasDragged = false;
+        startX = e.pageX - scroller.offsetLeft;
+        scrollLeftStart = scroller.scrollLeft;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDown) return;
+        isDown = false;
+        scroller.classList.remove('is-dragging');
+      });
+
+      scroller.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - scroller.offsetLeft;
+        const walk = (x - startX) * 1.5; // Multiplicador de agilidade da esteira
+        if (Math.abs(walk) > 5) {
+          hasDragged = true;
+          scroller.classList.add('is-dragging');
+        }
+        scroller.scrollLeft = scrollLeftStart - walk;
+      });
+
+      // Impede que o clique acidental de abrir o vídeo dispare quando o usuário estiver apenas arrastando
+      const cards = scroller.querySelectorAll('.video-cover-card');
+      cards.forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (hasDragged) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+        }, true);
+      });
+    });
+
+    function changeTheaterVideo(dir) {
+      currentVideoIdx += dir;
+      if (currentVideoIdx < 0) currentVideoIdx = testimonialData.length - 1;
+      if (currentVideoIdx >= testimonialData.length) currentVideoIdx = 0;
+      openVideoModal(currentVideoIdx);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('videoTheaterModal');
+      if (!modal || !modal.classList.contains('is-active')) return;
+      if (e.key === 'Escape') closeVideoModal();
+      if (e.key === 'ArrowLeft') changeTheaterVideo(-1);
+      if (e.key === 'ArrowRight') changeTheaterVideo(1);
+    });
+
+    // Quando o usuário chega vindo de um botão externo com #manifesto
+    window.addEventListener('load', () => {
+      if (window.location.hash === '#manifesto' || window.location.hash === '#lista-vip') {
+        setTimeout(() => {
+          const manifesto = document.getElementById('manifesto');
+          if (manifesto) {
+            // Posiciona a rolagem exatamente no final da esteira, onde o botão dourado já está aceso
+            const targetScroll = manifesto.offsetTop + (manifesto.offsetHeight - window.innerHeight);
+            window.scrollTo({ top: targetScroll, behavior: 'smooth' });
+          }
+        }, 350);
+      }
+    });
+
+    // Impede o navegador de restaurar a rolagem anterior no meio da página
+    if ('scrollRestoration' in history) {
+      history.scrollRestoration = 'manual';
+    }
+
+    window.addEventListener('load', () => {
+      // Se não houver âncora específica de seção (#manifesto, etc.) ou se for #hero, vai direto para o topo
+      if (!window.location.hash || window.location.hash === '#hero') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+  </script>
+
+  <!-- CURSOR IATE ROTA LATINA -->
+  <div class="custom-cursor-yacht" id="cursorYacht">
+    <img src="./img-videos/logos/iate.png" alt="Iate Cursor" onerror="this.src='./img-videos/logos/iate.svg'">
+  </div>
+
+  <script>
+    (function() {
+      if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+
+      const yacht = document.getElementById('cursorYacht');
+      if (!yacht) return;
+
+      let mouseX = -100, mouseY = -100;
+      let currentX = -100, currentY = -100;
+      let facingDir = 1;
+      let tilt = 0;
+      let lastTrail = 0;
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+
+        const now = performance.now();
+        if (now - lastTrail > 20) {
+          createWakeParticle(mouseX, mouseY, facingDir);
+          lastTrail = now;
+        }
+      });
+
+      function createWakeParticle(x, y, dir) {
+        const p = document.createElement('div');
+        p.className = 'yacht-wake-bubble';
+
+        const size = Math.random() * 4 + 5;
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+
+        const startX = x - (dir * 14);
+        const startY = y + 12;
+        p.style.left = startX + 'px';
+        p.style.top = startY + 'px';
+
+        const driftX = -dir * (Math.random() * 18 + 10);
+        const driftY = (Math.random() - 0.5) * 12;
+        p.style.setProperty('--drift-x', driftX + 'px');
+        p.style.setProperty('--drift-y', driftY + 'px');
+
+        document.body.appendChild(p);
+        setTimeout(() => { p.remove(); }, 650);
+      }
+
+      function loop() {
+        const dx = mouseX - currentX;
+        const dy = mouseY - currentY;
+
+        currentX += dx * 0.28;
+        currentY += dy * 0.28;
+
+        if (dx > 1) facingDir = 1;
+        else if (dx < -1) facingDir = -1;
+
+        const targetTilt = Math.max(Math.min(dx * 0.4, 8), -8);
+        tilt += (targetTilt - tilt) * 0.15;
+
+        yacht.style.left = currentX + 'px';
+        yacht.style.top = currentY + 'px';
+        yacht.style.transform = `translate(-50%, -60%) scaleX(${facingDir}) rotate(${tilt * facingDir}deg)`;
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      // Elementos clicáveis do BC para acionar o hover dourado
+      const clickables = 'a, button, [role="button"], input, select, textarea, .capsule-radio-box, .bc-blade, .bc-focal-card, .video-cover-card, .manifesto-cta-btn';
+      document.addEventListener('mouseover', (e) => {
+        if (e.target.closest(clickables)) yacht.classList.add('is-hovering');
+      });
+      document.addEventListener('mouseout', (e) => {
+        if (e.target.closest(clickables)) yacht.classList.remove('is-hovering');
+      });
+    })();
+  </script>
+  <script src="nav-global.js?v=4"></script>
+</body>
+</html>

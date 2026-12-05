@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha Conta & Área do Cliente — Bachatas do Caribe 2027</title>
+  <meta name="description" content="Acesse sua conta para consultar compras, reservas, detalhes de hospedagem em Araçatiba, gerenciar participantes, emitir vouchers e solicitar trocas de quarto do festival Bachatas do Caribe 2027.">
+  <meta name="theme-color" content="#040915">
+  <link rel="icon" type="image/png" href="../img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/checkout-flow.css">
+  <link rel="stylesheet" href="./css/cliente-area.css">
+</head>
+<body class="customer-area-body" data-page="minha-conta">
+
+  <!-- Topbar Própria da Área do Cliente -->
+  <header class="ca-topbar">
+    <div class="ca-topbar-inner">
+      <a href="./index.html" class="ca-brand-wrap" title="Bachatas do Caribe 2027">
+        <img src="../img-videos/logos/logo-rota-latina-emblema.png" alt="Rota Latina" class="ca-brand-logo">
+        <span class="ca-brand-title">Bachatas do Caribe <strong>2027</strong></span>
+      </a>
+
+      <div class="ca-nav-actions">
+        <a href="./index.html" class="ca-nav-link">← Ir para o Site</a>
+        <button type="button" class="ca-notif-btn" id="ca-notif-bell" aria-label="Notificações de mensagens" title="Mensagens" hidden>
+          <svg class="ca-notif-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span class="ca-notif-badge" id="ca-notif-badge" hidden>0</span>
+        </button>
+        <div id="ca-user-pill-wrap"></div>
+        <button type="button" class="ca-menu-toggle" id="ca-menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="ca-drawer">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <aside class="ca-drawer" id="ca-drawer" role="dialog" aria-modal="true" aria-label="Menu da Minha Conta" aria-hidden="true">
+    <div class="ca-drawer-backdrop" id="ca-drawer-backdrop" aria-hidden="true"></div>
+    <div class="ca-drawer-panel" id="ca-drawer-panel">
+      <div class="ca-drawer-header">
+        <div class="ca-drawer-user">
+          <div class="ca-drawer-avatar" id="ca-drawer-avatar"></div>
+          <div class="ca-drawer-info">
+            <div class="ca-drawer-name" id="ca-drawer-name">Participante</div>
+            <div class="ca-drawer-nickname" id="ca-drawer-nickname"></div>
+          </div>
+        </div>
+        <button type="button" class="ca-drawer-close" id="ca-drawer-close" aria-label="Fechar menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <nav class="ca-drawer-nav" role="navigation" aria-label="Navegação principal">
+        <button type="button" class="ca-drawer-item is-active" data-tab="overview" data-drawer-link>
+          <span class="ca-drawer-item-icon">📊</span>
+          <span>Visão Geral</span>
+        </button>
+        <button type="button" class="ca-drawer-item" data-tab="orders" data-drawer-link>
+          <span class="ca-drawer-item-icon">🛍️</span>
+          <span>Minhas Compras</span>
+        </button>
+        <button type="button" class="ca-drawer-item" data-tab="lodging" data-drawer-link>
+          <span class="ca-drawer-item-icon">🏨</span>
+          <span>Minha Hospedagem</span>
+        </button>
+        <button type="button" class="ca-drawer-item" data-tab="participants" data-drawer-link>
+          <span class="ca-drawer-item-icon">👥</span>
+          <span>Participantes</span>
+        </button>
+        <button type="button" class="ca-drawer-item" data-tab="vouchers" data-drawer-link>
+          <span class="ca-drawer-item-icon">🎫</span>
+          <span>Meus Vouchers</span>
+        </button>
+        <button type="button" class="ca-drawer-item" data-tab="messages" data-drawer-link>
+          <span class="ca-drawer-item-icon">✉️</span>
+          <span>Mensagens</span>
+        </button>
+        <button type="button" class="ca-drawer-item" data-tab="registration" data-drawer-link>
+          <span class="ca-drawer-item-icon">📝</span>
+          <span>Ficha de Inscrição</span>
+        </button>
+        <button type="button" class="ca-drawer-item" data-tab="profile" data-drawer-link>
+          <span class="ca-drawer-item-icon">👤</span>
+          <span>Meu Perfil</span>
+        </button>
+      </nav>
+      <div class="ca-drawer-footer">
+        <a href="./index.html" class="ca-drawer-site-link" id="ca-drawer-back-site">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Voltar para o site</span>
+        </a>
+        <button type="button" class="ca-drawer-logout" id="ca-drawer-logout">
+          <span class="ca-drawer-logout-icon">🚪</span>
+          <span>Encerrar Sessão</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Hero com Vídeo Aéreo de Ilha Grande -->
+  <section class="ca-hero ca-hero--video" id="ca-hero-section">
+    <div class="ca-hero-media" aria-hidden="true">
+      <video
+        class="ca-hero-video"
+        id="ca-hero-video"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="none"
+        poster="../img-videos/desktop/lagoon.jpg"
+        data-src="../img-videos/desktop/filmagem%20a%C3%A9ra%20camera%20lenta%20para%20background%20de%20sess%C3%A3o%20-%20ilha%20grande%20-%202.mp4"
+      ></video>
+      <div class="ca-hero-scrim"></div>
+      <div class="ca-hero-edge-fade"></div>
+    </div>
+    <div class="ca-hero-inner">
+      <span class="ca-eyebrow ca-hero-eyebrow">
+        <span class="ca-eyebrow-line">PORTAL DO COMPRADOR</span><span class="ca-eyebrow-sep" aria-hidden="true"> • </span><span class="ca-eyebrow-line ca-eyebrow-brand">BACHATAS DO CARIBE<span class="ca-eyebrow-year"> 2027</span></span>
+      </span>
+      <h1 class="ca-hero-title" id="ca-hero-greeting">Olá! Carregando sua conta...</h1>
+      <p class="ca-hero-desc">Acompanhe tudo por aqui.</p>
+    </div>
+  </section>
+
+  <!-- Navegação Horizontal Mobile / Tablet (complementar ao Drawer) -->
+  <nav class="ca-mobile-tabs-bar" id="ca-mobile-tabs-bar" role="tablist" aria-label="Navegação rápida das abas">
+    <div class="ca-mobile-tabs-track">
+      <button type="button" class="ca-mobile-tab is-active" data-tab="overview" role="tab" aria-selected="true">Visão Geral</button>
+      <button type="button" class="ca-mobile-tab" data-tab="orders" role="tab" aria-selected="false">Compras</button>
+      <button type="button" class="ca-mobile-tab" data-tab="lodging" role="tab" aria-selected="false">Hospedagem</button>
+      <button type="button" class="ca-mobile-tab" data-tab="participants" role="tab" aria-selected="false">Participantes</button>
+      <button type="button" class="ca-mobile-tab" data-tab="vouchers" role="tab" aria-selected="false">Vouchers</button>
+      <button type="button" class="ca-mobile-tab" data-tab="messages" role="tab" aria-selected="false">Mensagens<span class="ca-mobile-tab-badge" id="ca-mobile-badge-messages" hidden>0</span></button>
+      <button type="button" class="ca-mobile-tab" data-tab="registration" role="tab" aria-selected="false">Ficha</button>
+      <button type="button" class="ca-mobile-tab" data-tab="profile" role="tab" aria-selected="false">Perfil</button>
+    </div>
+  </nav>
+
+  <!-- Container do Dashboard com Menu Lateral (6 Módulos) -->
+  <div class="ca-dashboard-wrapper">
+    <div class="ca-dashboard-grid">
+
+      <!-- MENU LATERAL (SIDEBAR DESKTOP & ADAPTADO MOBILE) -->
+      <aside class="ca-sidebar" id="ca-sidebar" aria-label="Navegação da Minha Conta">
+        <div class="ca-sidebar-user">
+          <div class="ca-sidebar-avatar" id="ca-sidebar-avatar" aria-hidden="true"></div>
+          <div class="ca-sidebar-info">
+            <div class="ca-sidebar-name" id="ca-sidebar-user-name">Participante</div>
+            <div class="ca-sidebar-role" id="ca-sidebar-user-role">Titular Oficial</div>
+          </div>
+        </div>
+
+        <nav class="ca-sidebar-nav" role="tablist">
+          <!-- MÓDULO 1: VISÃO GERAL -->
+          <button type="button" class="ca-nav-item is-active" data-tab="overview" role="tab" aria-selected="true" id="tab-btn-overview">
+            <span class="ca-nav-item-left">
+              <span class="ca-nav-item-icon">📊</span>
+              <span>Visão Geral</span>
+            </span>
+          </button>
+
+          <!-- MÓDULO 2: MINHAS COMPRAS -->
+          <button type="button" class="ca-nav-item" data-tab="orders" role="tab" aria-selected="false" id="tab-btn-orders">
+            <span class="ca-nav-item-left">
+              <span class="ca-nav-item-icon">🛍️</span>
+              <span>Minhas Compras</span>
+            </span>
+            <span class="ca-tab-badge" id="tab-badge-orders">0</span>
+          </button>
+
+          <!-- MÓDULO 3: MINHA HOSPEDAGEM -->
+          <button type="button" class="ca-nav-item" data-tab="lodging" role="tab" aria-selected="false" id="tab-btn-lodging">
+            <span class="ca-nav-item-left">
+              <span class="ca-nav-item-icon">🏨</span>
+              <span>Minha Hospedagem</span>
+            </span>
+            <span class="ca-tab-badge" id="tab-badge-lodging">0</span>
+          </button>
+
+          <!-- ALIAS DE COMPATIBILIDADE PARA MINHAS RESERVAS -->
+          <button type="button" class="ca-tab-btn" data-tab="reservations" role="tab" aria-selected="false" id="tab-btn-reservations" style="display:none;">
+            <span>🎫</span> Minhas Reservas <span class="ca-tab-badge" id="tab-badge-reservations">0</span>
+          </button>
+
+          <!-- MÓDULO 4: PARTICIPANTES -->
+          <button type="button" class="ca-nav-item" data-tab="participants" role="tab" aria-selected="false" id="tab-btn-participants">
+            <span class="ca-nav-item-left">
+              <span class="ca-nav-item-icon">👥</span>
+              <span>Participantes</span>
+            </span>
+            <span class="ca-tab-badge" id="tab-badge-participants">0</span>
+          </button>
+
+          <!-- MÓDULO 5: MEUS VOUCHERS -->
+          <button type="button" class="ca-nav-item" data-tab="vouchers" role="tab" aria-selected="false" id="tab-btn-vouchers">
+            <span class="ca-nav-item-left">
+              <span class="ca-nav-item-icon">🎫</span>
+              <span>Meus Vouchers</span>
+            </span>
+            <span class="ca-tab-badge" id="tab-badge-vouchers">0</span>
+          </button>
+
+          <!-- MÓDULO 6: MENSAGENS -->
+          <button type="button" class="ca-nav-item" data-tab="messages" role="tab" aria-selected="false" id="tab-btn-messages">
+            <span class="ca-nav-item-left">
+              <span class="ca-nav-item-icon">✉️</span>
+              <span>Mensagens</span>
+            </span>
+            <span class="ca-tab-badge" id="tab-badge-messages" hidden>0</span>
+          </button>
+
+          <!-- MÓDULO 7: FICHA DE INSCRIÇÃO -->
+          <button type="button" class="ca-nav-item" data-tab="registration" role="tab" aria-selected="false" id="tab-btn-registration">
+            <span class="ca-nav-item-left">
+              <span class="ca-nav-item-icon">📝</span>
+              <span>Ficha de Inscrição</span>
+            </span>
+            <span class="ca-tab-badge" id="tab-badge-registration" hidden>!</span>
+          </button>
+
+          <!-- MÓDULO 8: MEU PERFIL -->
+          <button type="button" class="ca-nav-item" data-tab="profile" role="tab" aria-selected="false" id="tab-btn-profile">
+            <span class="ca-nav-item-left">
+              <span class="ca-nav-item-icon">👤</span>
+              <span>Meu Perfil</span>
+            </span>
+          </button>
+
+          <!-- ALIAS DE COMPATIBILIDADE PARA SOLICITAÇÕES DE TROCA -->
+          <button type="button" class="ca-tab-btn" data-tab="exchanges" role="tab" aria-selected="false" id="tab-btn-exchanges" style="display:none;">
+            <span>🔄</span> Solicitações de Troca <span class="ca-tab-badge" id="tab-badge-exchanges">0</span>
+          </button>
+        </nav>
+
+        <div class="ca-sidebar-footer">
+          <button type="button" class="ca-btn-logout-sidebar" id="btn-ca-logout-sidebar">
+            🚪 Encerrar Sessão
+          </button>
+        </div>
+      </aside>
+
+      <!-- ÁREA PRINCIPAL DE CONTEÚDO DOS 6 MÓDULOS -->
+      <main class="ca-content-area" id="ca-main-content">
+
+        <!-- ========================================== -->
+        <!-- MÓDULO 1: VISÃO GERAL                      -->
+        <!-- ========================================== -->
+        <section class="ca-tab-pane is-active" id="tab-pane-overview" role="tabpanel" aria-labelledby="tab-btn-overview">
+          <div class="ca-overview-hero">
+            <div id="ca-overview-status-wrap"></div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MÓDULO 2: MINHAS COMPRAS                   -->
+        <!-- ========================================== -->
+        <section class="ca-tab-pane" id="tab-pane-orders" role="tabpanel" aria-labelledby="tab-btn-orders">
+          <div class="ca-card-header" style="margin-bottom:1.25rem;">
+            <div>
+              <span class="ca-eyebrow">HISTÓRICO FINANCEIRO</span>
+              <h2 class="ca-card-title" style="margin:0;">Minhas Compras</h2>
+            </div>
+          </div>
+          <div id="ca-orders-list">
+            <div class="ca-card">
+              <div class="ca-skeleton" style="height:28px;width:40%;margin-bottom:1rem;"></div>
+              <div class="ca-skeleton" style="height:80px;width:100%;margin-bottom:1rem;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MÓDULO 3: MINHA HOSPEDAGEM & RESERVAS     -->
+        <!-- ========================================== -->
+        <section class="ca-tab-pane" id="tab-pane-lodging" role="tabpanel" aria-labelledby="tab-btn-lodging">
+          <div class="ca-card-header" style="margin-bottom:1.25rem;">
+            <div>
+              <span class="ca-eyebrow">ACOMODAÇÃO OFICIAL DO FESTIVAL</span>
+              <h2 class="ca-card-title" style="margin:0;">Minha Hospedagem & Reservas</h2>
+            </div>
+          </div>
+
+          <!-- Reservas Ativas -->
+          <div id="ca-reservations-list">
+            <div class="ca-card">
+              <div class="ca-skeleton" style="height:28px;width:40%;margin-bottom:1rem;"></div>
+              <div class="ca-skeleton" style="height:60px;width:100%;margin-bottom:1rem;"></div>
+            </div>
+          </div>
+
+          <!-- Detalhes da Pousada e Estrutura -->
+          <div id="ca-lodging-details-card" style="margin-top:1.5rem;"></div>
+        </section>
+
+        <!-- ALIASES DE PAINEL PARA COMPATIBILIDADE DE TESTES -->
+        <section class="ca-tab-pane" id="tab-pane-reservations" role="tabpanel" aria-labelledby="tab-btn-reservations" style="display:none;"></section>
+        <section class="ca-tab-pane" id="tab-pane-exchanges" role="tabpanel" aria-labelledby="tab-btn-exchanges" style="display:none;"></section>
+
+        <!-- ========================================== -->
+        <!-- MÓDULO 4: PARTICIPANTES                    -->
+        <!-- ========================================== -->
+        <section class="ca-tab-pane" id="tab-pane-participants" role="tabpanel" aria-labelledby="tab-btn-participants">
+          <div class="ca-card-header" style="margin-bottom:1.25rem;">
+            <div>
+              <h2 class="ca-card-title" style="margin:0;">Participantes da Acomodação</h2>
+            </div>
+          </div>
+          <div id="ca-participants-list">
+            <div class="ca-card">
+              <div class="ca-skeleton" style="height:28px;width:40%;margin-bottom:1rem;"></div>
+              <div class="ca-skeleton" style="height:70px;width:100%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MÓDULO 5: MEUS VOUCHERS & QR CODE         -->
+        <!-- ========================================== -->
+        <section class="ca-tab-pane" id="tab-pane-vouchers" role="tabpanel" aria-labelledby="tab-btn-vouchers">
+          <div class="ca-card-header" style="margin-bottom:1.25rem;">
+            <div>
+              <h2 class="ca-card-title" style="margin:0;">Credencial Oficial</h2>
+            </div>
+          </div>
+          <div id="ca-vouchers-container">
+            <div class="ca-card">
+              <div class="ca-skeleton" style="height:28px;width:40%;margin-bottom:1rem;"></div>
+              <div class="ca-skeleton" style="height:120px;width:100%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MÓDULO 6: MENSAGENS DA EQUIPE              -->
+        <!-- ========================================== -->
+        <section class="ca-tab-pane" id="tab-pane-messages" role="tabpanel" aria-labelledby="tab-btn-messages">
+          <div class="ca-card-header" style="margin-bottom:1.25rem;">
+            <div>
+              <span class="ca-eyebrow">COMUNICAÇÃO OFICIAL</span>
+              <h2 class="ca-card-title" style="margin:0;">Equipe Rota Latina</h2>
+            </div>
+          </div>
+          <div id="ca-messages-container">
+            <div class="ca-card">
+              <div class="ca-skeleton" style="height:24px;width:45%;margin-bottom:1rem;"></div>
+              <div class="ca-skeleton" style="height:90px;width:100%;margin-bottom:0.75rem;"></div>
+              <div class="ca-skeleton" style="height:90px;width:100%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MÓDULO 7: FICHA DE INSCRIÇÃO               -->
+        <!-- ========================================== -->
+        <section class="ca-tab-pane" id="tab-pane-registration" role="tabpanel" aria-labelledby="tab-btn-registration">
+          <div class="ca-card-header" style="margin-bottom:1.25rem;">
+            <div>
+              <span class="ca-eyebrow">DADOS INDIVIDUAIS DO PARTICIPANTE</span>
+              <h2 class="ca-card-title" style="margin:0;">Ficha de Inscrição</h2>
+              <p style="color:var(--muted);font-size:0.85rem;margin:0.25rem 0 0 0;">
+                Preencha seus dados para participar do Bachatas do Caribe 2027. Esta ficha é individual e vinculada à sua conta.
+              </p>
+            </div>
+          </div>
+          <div id="ca-registration-container">
+            <div class="ca-card">
+              <div class="ca-skeleton" style="height:28px;width:45%;margin-bottom:1rem;"></div>
+              <div class="ca-skeleton" style="height:90px;width:100%;margin-bottom:0.75rem;"></div>
+              <div class="ca-skeleton" style="height:90px;width:100%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MÓDULO 8: MEU PERFIL                       -->
+        <!-- ========================================== -->
+        <section class="ca-tab-pane" id="tab-pane-profile" role="tabpanel" aria-labelledby="tab-btn-profile">
+          <div class="ca-card">
+            <div class="ca-card-header">
+              <div>
+                <span class="ca-eyebrow">CADASTRO DO COMPRADOR</span>
+              </div>
+            </div>
+
+            <form id="form-ca-profile">
+              <div class="ca-profile-header">
+                <div class="ca-profile-avatar-wrap">
+                  <img id="prof-avatar" class="ca-profile-avatar" src="" alt="Foto do perfil" style="display:none;">
+                  <div id="prof-avatar-placeholder" class="ca-profile-avatar-placeholder" aria-hidden="true"></div>
+                  <label class="ca-avatar-upload-btn" for="prof-avatar-input" title="Alterar foto">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                  </label>
+                  <input type="file" id="prof-avatar-input" accept="image/jpeg,image/png,image/webp" hidden>
+                  <button type="button" class="ca-avatar-remove-btn" id="prof-avatar-remove" title="Remover foto" hidden aria-label="Remover foto">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+                <div class="ca-profile-avatar-info">
+                  <p class="ca-hint" style="margin:0 0 0.9rem 0;">Foto Opcional</p>
+                  <div class="ca-field">
+                    <label class="ca-label" for="prof-nickname">Apelido</label>
+                    <input type="text" id="prof-nickname" class="ca-input" placeholder="Como você gostaria de ser chamado?" maxlength="30">
+                  </div>
+                  <div class="ca-field">
+                    <label class="ca-label" for="prof-name">Nome Completo (Titular)</label>
+                    <input type="text" id="prof-name" class="ca-input" readonly title="Alteração de titularidade requer validação cadastral junto à organização.">
+                  </div>
+                </div>
+              </div>
+
+              <div class="ca-form-grid" style="margin-top:1.5rem;">
+                <div class="ca-field">
+                  <label class="ca-label" for="prof-email">E-mail Cadastrado</label>
+                  <input type="email" id="prof-email" class="ca-input" readonly title="E-mail principal vinculado ao Supabase Auth.">
+                </div>
+
+                <div class="ca-field">
+                  <label class="ca-label" for="prof-phone">WhatsApp / Telefone Principal</label>
+                  <input type="tel" id="prof-phone" class="ca-input" placeholder="(21) 99999-9999">
+                </div>
+              </div>
+
+              <div style="margin-top:2rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                  <button type="button" class="btn-ca btn-ca-danger-outline" id="btn-ca-logout-profile">
+                    🚪 Encerrar Sessão da Conta
+                  </button>
+                  <button type="button" class="btn-ca btn-ca-turq" id="btn-ca-change-password">
+                    🔑 Alterar / Recuperar Senha
+                  </button>
+                </div>
+                <button type="submit" class="btn-ca btn-ca-gold" id="btn-save-profile">
+                  Salvar Alterações
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Rodapé Institucional -->
+  <footer style="background:#040915;border-top:1px solid var(--border-subtle);padding:2rem 1.25rem;text-align:center;font-size:0.8rem;color:var(--muted);margin-top:auto;">
+    <div style="max-width:1200px;margin:0 auto;">
+      <p style="margin:0;">Bachatas do Caribe 2027 • Rota Latina • Ilha Grande, Angra dos Reis - RJ</p>
+    </div>
+  </footer>
+
+  <!-- Scripts Oficiais (MPA tradicional fora do soft-nav, sem nav-global.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/catalog.js"></script>
+  <script src="./js/auth-state.js"></script>
+  <script src="./js/cliente-area.js"></script>
+  <script src="./js/nav-fix.js"></script>
+</body>
+</html>

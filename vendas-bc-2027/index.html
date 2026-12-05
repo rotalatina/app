@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bachatas do Caribe 2027 — Três dias para viver algo diferente de tudo | Rota Latina</title>
+  <meta name="description" content="14 a 16 de maio de 2027 em Araçatiba, Ilha Grande. Viagem, natureza, dança e diversão em uma experiência para viver e guardar na memória.">
+  <meta name="theme-color" content="#040915">
+  <link rel="icon" type="image/png" href="../img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/checkout-flow.css">
+</head>
+<body data-page="home">
+  <audio id="bc-checkout-theme-audio" src="../img-videos/tema-piratas-do-caribe.mp3" loop preload="metadata"></audio>
+  <div id="flow-page-root">
+    <div id="app"></div>
+  </div>
+
+  <!-- CDN Supabase Oficial -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Configuração única: destino da Página 2 e contrato do catálogo. -->
+  <script src="./js/config.js"></script>
+  <!-- Catálogo (fonte de verdade comercial e de conteúdo). -->
+  <script src="./js/data.js"></script>
+  <!-- Camada de dados com estados de carregamento, vazio e erro. -->
+  <script src="./js/catalog.js"></script>
+  <!-- Gerenciador de Estado do Fluxo de Compras e Autenticação. -->
+  <script src="./js/auth-state.js"></script>
+  <!-- Controlador da Trilha Sonora Contínua e Exclusividade Mútua. -->
+  <script src="./js/checkout-audio.js"></script>
+  <!-- Efeitos de rolagem e revelação. -->
+  <script src="./js/reveal.js"></script>
+  <!-- Página 1: as 21 sessões. -->
+  <script src="./js/home.js"></script>
+  <!-- Utilitários e roteamento de páginas. -->
+  <script src="./js/app.js"></script>
+  <!-- Motor de Soft Navigation (Alternativa B - OS 84661 Etapa 3B). -->
+  <script src="./js/soft-nav-engine.js"></script>
+
+  <!-- Corrige os caminhos dos links e imagens da navegação global
+       (cabeçalho, drawer e rodapé) para que apontem à raiz do site
+       institucional e à pasta central img-videos.
+       Carregado ANTES do nav-global.js para ajustar a injeção. -->
+  <script src="./js/nav-fix.js"></script>
+  <script src="../nav-global.js"></script>
+</body>
+</html>

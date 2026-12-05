@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Área do Estabelecimento | Gestão de Parceiros — Rota Latina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../componentes/css/base.css">
+  <link rel="stylesheet" href="css/estabelecimento.css">
+</head>
+<body>
+  <div
+    id="gp-header-root"
+    data-active="estabelecimentos"
+    data-mode="portal"
+    data-base-prefix="../"
+    data-home-href="../index.html"
+    data-logo-src="../../../../img-videos/logos/logo-rota-latina-emblema.png"
+  ></div>
+
+  <main class="gp-est-area-main">
+    <div id="est-area-loading" class="gp-card gp-est-area-card">
+      <p class="gp-muted">Carregando área exclusiva do estabelecimento...</p>
+    </div>
+
+    <div id="est-area-not-found" class="gp-card gp-est-area-card" hidden>
+      <h1>Estabelecimento não encontrado</h1>
+      <p class="gp-muted">Não foi possível localizar o estabelecimento solicitado na sua conta.</p>
+      <a class="gp-btn gp-btn-primary" href="../index.html" style="margin-top: 1rem;">Voltar ao Dashboard Geral</a>
+    </div>
+
+    <div id="est-area-content" hidden>
+      <!-- Hero Principal com Identificação, Foto Principal e Ações (OS 84629 / OS 84731) -->
+      <header class="gp-est-area-hero" id="est-area-hero">
+        <div class="gp-est-area-hero-left">
+          <div class="gp-est-area-hero-info">
+            <span class="gp-eyebrow" id="est-area-type">Estabelecimento</span>
+            <h1 id="est-area-name">—</h1>
+            <p class="gp-muted" style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
+              Status: <span id="est-area-status" class="gp-status-pill gp-status--pending">—</span>
+              <span id="est-access-role-badge" class="gp-status-pill gp-status--review" hidden></span>
+              <span id="est-area-location" style="color:var(--text-secondary);font-size:0.875rem;">📍 Araçatiba, Ilha Grande</span>
+            </p>
+          </div>
+          <div class="gp-est-area-actions">
+            <a class="gp-btn gp-btn-ghost" href="../index.html">← Home</a>
+            <a class="gp-btn gp-btn-secondary" id="btn-edit-establishment" href="../../cadastro-estabelecimento/index.html">✏️ Cadastro</a>
+          </div>
+        </div>
+        <div class="gp-est-hero-photo-wrap" id="est-hero-photo-wrap" hidden>
+          <div class="gp-est-hero-photo-glow" id="est-hero-photo-glow" aria-hidden="true"></div>
+          <div class="gp-est-hero-photo-frame">
+            <img id="est-hero-photo-img" class="gp-est-hero-photo-img" alt="Foto principal do estabelecimento" loading="eager">
+            <div class="gp-est-hero-photo-blur-edge" aria-hidden="true"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Barra de Navegação das 7 Áreas Operacionais (Item 4.2 da OS 84629) -->
+      <nav class="gp-est-nav-tabs" role="tablist" aria-label="Navegação da Gestão Operacional de Hospedagem">
+        <button type="button" class="gp-est-tab-btn active" role="tab" id="tab-btn-visao-geral" data-tab="visao-geral" aria-controls="panel-visao-geral" aria-selected="true">
+          <span class="gp-tab-icon">📊</span>
+          <span class="gp-tab-label">Visão Geral</span>
+        </button>
+        <button type="button" class="gp-est-tab-btn" role="tab" id="tab-btn-hospedes-reservas" data-tab="hospedes-reservas" aria-controls="panel-hospedes-reservas" aria-selected="false">
+          <span class="gp-tab-icon">👥</span>
+          <span class="gp-tab-label">Hóspedes & Reservas</span>
+        </button>
+        <button type="button" class="gp-est-tab-btn" role="tab" id="tab-btn-checkin-checkout" data-tab="checkin-checkout" aria-controls="panel-checkin-checkout" aria-selected="false">
+          <span class="gp-tab-icon">🔑</span>
+          <span class="gp-tab-label">Check-in / Check-out</span>
+        </button>
+<!-- Abas Relatorios, Cadastro & Equipe e Curadoria & Pareceres removidas da navegacao (OS 84720). -->
+      </nav>
+
+      <!-- ============================================================
+           ÁREA 1: VISÃO GERAL
+           ============================================================ -->
+      <section id="panel-visao-geral" class="gp-est-panel active" role="tabpanel" aria-labelledby="tab-btn-visao-geral">
+        <!-- Alerta da Curadoria (se houver parecer ou ação necessária) -->
+        <div id="est-curation-alert-box" style="margin-bottom: 1.5rem;" hidden></div>
+
+        <!-- Métricas / Resumo Rápido Operacional (Item 4.1.1 da OS 84629) -->
+        <section class="gp-metrics-grid" aria-label="Métricas da propriedade">
+          <article class="gp-card gp-metric-card">
+            <span class="gp-metric-label">Modalidade</span>
+            <strong class="gp-metric-value" id="stat-system" style="font-size:1.15rem;margin-top:0.35rem;">—</strong>
+          </article>
+          <article class="gp-card gp-metric-card">
+            <span class="gp-metric-label">Acomodações</span>
+            <strong class="gp-metric-value" id="stat-rooms">0 tipos</strong>
+          </article>
+          <article class="gp-card gp-metric-card">
+            <span class="gp-metric-label">Unidades Físicas</span>
+            <strong class="gp-metric-value" id="stat-units">0 quartos</strong>
+          </article>
+          <article class="gp-card gp-metric-card">
+            <span class="gp-metric-label">Capacidade Máxima</span>
+            <strong class="gp-metric-value gp-metric-success" id="stat-capacity">0 hóspedes</strong>
+          </article>
+        </section>
+
+        <!-- Detalhes Operacionais e Tarifas do Evento -->
+        <section class="gp-card" style="margin-bottom: 1.5rem;" aria-label="Regras Operacionais e Tarifas">
+          <div style="margin-bottom: 1rem;">
+            <span class="gp-eyebrow">Políticas do Evento</span>
+            <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Regras de Hospedagem & Tarifas</h2>
+            <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
+              Parâmetros acordados para o Bachatas do Caribe 2027 (14 a 16/05/2027).
+            </p>
+          </div>
+
+          <div class="gp-form-grid-2" id="est-op-rules-top-grid" style="margin-bottom: 1rem;">
+            <div class="gp-info-box">
+              <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Horários Oficiais do Evento</span>
+              <div style="margin-top: 0.35rem; font-size: 0.95rem; color: #F8FAFC;">
+                Check-in: <strong id="est-op-checkin">11:00</strong> | Check-out: <strong id="est-op-checkout">16:00</strong>
+              </div>
+            </div>
+            <div class="gp-info-box" id="est-op-collective-box">
+              <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Tarifa Coletiva (por pessoa)</span>
+              <div style="margin-top: 0.35rem; font-size: 1.15rem; font-weight: 800; color: #34D399;" id="est-op-collective">
+                —
+              </div>
+            </div>
+          </div>
+
+          <div class="gp-info-box" id="est-op-private-tiers-box">
+            <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Tabela de Tarifas Privativas (por ocupação)</span>
+            <div id="est-op-private-tiers" style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.5rem;">
+              <!-- Badges de tarifas privativas -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Fotos Gerais do Estabelecimento (Capa Oficial photos[0]) -->
+        <section class="gp-card" id="est-general-photos-section" style="margin-bottom: 1.5rem;" aria-label="Fotos Gerais do Estabelecimento">
+          <div style="margin-bottom: 1rem;">
+            <span class="gp-eyebrow">Identidade Visual & Apresentação</span>
+            <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Fotos Gerais do Estabelecimento</h2>
+            <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
+              A primeira imagem é a Capa Oficial (photos[0]) exibida no Portal, no Painel Administrativo e na Vitrine.
+            </p>
+          </div>
+          <div id="est-general-photos-container" class="gp-photos-grid">
+            <!-- Galeria de Fotos Gerais gerada dinamicamente via JS -->
+          </div>
+        </section>
+      <details class="gp-card" id="panel-relatorios"><summary>Relatórios</summary>
+        <section class="gp-card" aria-label="Relatórios da Pousada">
+          <!-- Cabeçalho com Ações de Exportação -->
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem;">
+            <div>
+              <span class="gp-eyebrow" style="color: #38BDF8;">Controle Gerencial & Auditoria</span>
+              <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Relatórios Operacionais de Hospedagem</h2>
+              <!-- Relatórios Homologados em Desenvolvimento -->
+              <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
+                Indicadores consolidados, rooming list de participantes, ocupação por unidade e histórico cronológico oficial do evento (14 a 16/05/2027).
+              </p>
+            </div>
+
+          </div>
+
+          <!-- RESUMO CONSOLIDADO DA HOSPEDAGEM (ITEM 4.1 DA OS 84641) -->
+          <div class="gp-card" style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
+            <div style="font-weight: 700; font-size: 0.9rem; color: #F8FAFC; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <span>📊 Resumo Geral da Hospedagem</span>
+              <span id="rep-summary-period-badge" class="gp-status-pill gp-status--approved" style="font-size: 0.75rem;">Período Oficial: 14/05/2027 a 16/05/2027</span>
+            </div>
+
+            <!-- Grid de Métricas: Unidades Físicas -->
+            <div style="font-size: 0.78rem; font-weight: 700; color: #94A3B8; text-transform: uppercase; margin-bottom: 0.5rem;">Inventário Físico</div>
+            <div class="gp-metrics-grid" style="margin-bottom: 1rem;">
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Total de Unidades</span>
+                <span class="gp-metric-value" id="rep-metric-total-units">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Unidades Disponíveis</span>
+                <span class="gp-metric-value gp-metric-success" id="rep-metric-avail-units">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Unidades Ocupadas</span>
+                <span class="gp-metric-value" id="rep-metric-occ-units" style="color: #38BDF8;">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Unidades Bloqueadas</span>
+                <span class="gp-metric-value" id="rep-metric-block-units" style="color: #F59E0B;">—</span>
+              </div>
+            </div>
+
+            <!-- Grid de Métricas: Reservas e Hóspedes -->
+            <div style="font-size: 0.78rem; font-weight: 700; color: #94A3B8; text-transform: uppercase; margin-bottom: 0.5rem;">Reservas & Movimentação</div>
+            <div class="gp-metrics-grid" style="margin-bottom: 1rem;">
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Reservas Confirmadas</span>
+                <span class="gp-metric-value gp-metric-success" id="rep-metric-confirmed-res">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Pendentes Válidas</span>
+                <span class="gp-metric-value" id="rep-metric-pending-res" style="color: #FCD34D;">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Canceladas / Expiradas</span>
+                <span class="gp-metric-value" id="rep-metric-cancelled-res" style="color: #94A3B8;">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Check-ins Realizados</span>
+                <span class="gp-metric-value" id="rep-metric-checkedin-guests" style="color: #22D3EE;">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Checkouts Realizados</span>
+                <span class="gp-metric-value" id="rep-metric-checkedout-guests" style="color: #A855F7;">—</span>
+              </div>
+            </div>
+
+            <!-- Grid de Métricas: Trocas de Acomodação -->
+            <div style="font-size: 0.78rem; font-weight: 700; color: #94A3B8; text-transform: uppercase; margin-bottom: 0.5rem;">Solicitações de Troca</div>
+            <div class="gp-metrics-grid">
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Trocas Pendentes</span>
+                <span class="gp-metric-value" id="rep-metric-pending-ex" style="color: #FCD34D;">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Trocas Aprovadas</span>
+                <span class="gp-metric-value" id="rep-metric-approved-ex" style="color: #38BDF8;">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Trocas Executadas</span>
+                <span class="gp-metric-value gp-metric-success" id="rep-metric-executed-ex">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Trocas Recusadas</span>
+                <span class="gp-metric-value" id="rep-metric-rejected-ex" style="color: #F87171;">—</span>
+              </div>
+            </div>
+          </div>
+
+
+          <!-- SUBPAINEL 5.1: RELATÓRIO POR PERÍODO & ROOMING LIST (ITEM 4.2 DA OS) -->
+          <div id="subpanel-rep-periodo" class="gp-subpanel active">
+            <!-- Estados Visuais -->
+            <div id="rep-periodo-loading" class="gp-muted" hidden style="padding: 2.5rem 1rem; text-align: center;">
+              <div class="gp-spinner" style="display: inline-block; width: 28px; height: 28px; border: 3px solid rgba(56,189,248,0.2); border-top-color: #38BDF8; border-radius: 50%; animation: gpSpin 0.8s linear infinite; margin-bottom: 0.5rem;"></div>
+              <div style="color: #38BDF8; font-weight: 600;">Consultando relatório por período no backend...</div>
+            </div>
+
+            <div id="rep-periodo-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1.25rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                  <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">⚠️ Falha ao carregar relatório</strong>
+                  <span id="rep-periodo-error-msg" style="font-size: 0.85rem; color: #FECACA;">Erro de comunicação ao consultar os dados operacionais.</span>
+                </div>
+                <button type="button" id="btn-retry-rep-periodo" class="gp-btn gp-btn-secondary gp-btn-sm">🔄 Tentar novamente</button>
+              </div>
+            </div>
+
+            <div id="rep-periodo-empty" class="gp-card" hidden style="text-align: center; padding: 3rem 1.5rem; background: rgba(15,23,42,0.4); border: 1px dashed rgba(255,255,255,0.15);">
+              <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📋</div>
+              <div style="font-weight: 700; color: #F8FAFC; margin-bottom: 0.25rem;">Nenhuma reserva encontrada</div>
+              <p class="gp-muted" style="margin: 0; font-size: 0.85rem;">Não foram encontradas reservas para o período e critérios filtrados.</p>
+            </div>
+
+            <!-- Tabela de Resultados (Rooming List Detalhado) -->
+            <div id="rep-periodo-table-wrap" style="overflow-x: auto; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;">
+              <table class="gp-report-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                <thead>
+                  <tr style="background: rgba(15,23,42,0.9); border-bottom: 1px solid rgba(255,255,255,0.15); color: #94A3B8; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px;">
+                    <th style="padding: 0.85rem 1rem;">Pedido</th>
+                    <th style="padding: 0.85rem 1rem;">Quarto / Unidade Canônica</th>
+                    <th style="padding: 0.85rem 1rem;">Modalidade</th>
+                    <th style="padding: 0.85rem 1rem;">Estado</th>
+                    <th style="padding: 0.85rem 1rem;">Período Oficial</th>
+                    <th style="padding: 0.85rem 1rem;">Noites</th>
+                    <th style="padding: 0.85rem 1rem;">Hóspedes Registrados</th>
+                  </tr>
+                </thead>
+                <tbody id="rep-periodo-tbody">
+                  <!-- Linhas renderizadas dinamicamente via JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SUBPAINEL 5.2: OCUPAÇÃO POR UNIDADE FÍSICA (ITEM 4.3 DA OS) -->
+          <div id="subpanel-rep-ocupacao" class="gp-subpanel" hidden>
+            <div class="gp-card" style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+              <div style="font-weight: 700; font-size: 0.88rem; color: #F8FAFC; margin-bottom: 0.75rem;">
+                🔍 Filtrar Período de Ocupação Temporal
+              </div>
+              <div style="display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap;">
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-ocupacao-start-date" style="font-size: 0.8rem;">Data Início</label>
+                  <input type="date" id="rep-ocupacao-start-date" class="gp-input" value="2027-05-14" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-ocupacao-end-date" style="font-size: 0.8rem;">Data Fim</label>
+                  <input type="date" id="rep-ocupacao-end-date" class="gp-input" value="2027-05-16" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                </div>
+                <button type="button" id="btn-filter-rep-ocupacao" class="gp-btn gp-btn-primary gp-btn-sm">🔍 Atualizar Ocupação</button>
+              </div>
+            </div>
+
+            <!-- Estados Visuais -->
+            <div id="rep-ocupacao-loading" class="gp-muted" hidden style="padding: 2.5rem 1rem; text-align: center;">
+              <div class="gp-spinner" style="display: inline-block; width: 28px; height: 28px; border: 3px solid rgba(56,189,248,0.2); border-top-color: #38BDF8; border-radius: 50%; animation: gpSpin 0.8s linear infinite; margin-bottom: 0.5rem;"></div>
+              <div style="color: #38BDF8; font-weight: 600;">Calculando ocupação temporal das unidades...</div>
+            </div>
+
+            <div id="rep-ocupacao-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1.25rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                  <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">⚠️ Falha ao consultar ocupação</strong>
+                  <span id="rep-ocupacao-error-msg" style="font-size: 0.85rem; color: #FECACA;">Erro ao consultar ocupação por unidade.</span>
+                </div>
+                <button type="button" id="btn-retry-rep-ocupacao" class="gp-btn gp-btn-secondary gp-btn-sm">🔄 Tentar novamente</button>
+              </div>
+            </div>
+
+            <div id="rep-ocupacao-empty" class="gp-card" hidden style="text-align: center; padding: 3rem 1.5rem; background: rgba(15,23,42,0.4); border: 1px dashed rgba(255,255,255,0.15);">
+              <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">🏨</div>
+              <div style="font-weight: 700; color: #F8FAFC;">Nenhuma unidade cadastrada</div>
+            </div>
+
+            <!-- Grid de Cards de Unidades -->
+            <div id="rep-ocupacao-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+              <!-- Renderizado dinamicamente -->
+            </div>
+          </div>
+
+          <!-- SUBPAINEL 5.3: HISTÓRICO OPERACIONAL UNIFICADO (ITEM 4.4 DA OS) -->
+          <div id="subpanel-rep-historico" class="gp-subpanel" hidden>
+            <div class="gp-card" style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+              <div style="font-weight: 700; font-size: 0.88rem; color: #F8FAFC; margin-bottom: 0.75rem;">
+                🔍 Filtrar Trilha de Auditoria Operacional
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; align-items: flex-end;">
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-filter-hist-action" style="font-size: 0.8rem;">Tipo de Evento</label>
+                  <select id="rep-filter-hist-action" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                    <option value="">Todos os Eventos</option>
+                    <option value="check_in">Check-in</option>
+                    <option value="check_out">Check-out</option>
+                    <option value="block_created">Bloqueio Criado</option>
+                    <option value="block_released">Bloqueio Liberado</option>
+                    <option value="exchange_requested">Troca Solicitada</option>
+                    <option value="exchange_approved">Troca Aprovada</option>
+                    <option value="exchange_rejected">Troca Recusada</option>
+                    <option value="exchange_executed">Troca Executada</option>
+                    <option value="exchange_cancelled">Troca Cancelada</option>
+                  </select>
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-filter-hist-unit" style="font-size: 0.8rem;">Unidade Canônica</label>
+                  <select id="rep-filter-hist-unit" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                    <option value="">Todas as Unidades</option>
+                  </select>
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-filter-hist-limit" style="font-size: 0.8rem;">Limite de Registros</label>
+                  <select id="rep-filter-hist-limit" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                    <option value="50" selected>Últimos 50 eventos</option>
+                    <option value="100">Últimos 100 eventos</option>
+                    <option value="200">Últimos 200 eventos</option>
+                  </select>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <button type="button" id="btn-filter-rep-hist" class="gp-btn gp-btn-primary gp-btn-sm" style="flex: 1;">🔍 Filtrar</button>
+                  <button type="button" id="btn-clear-rep-hist" class="gp-btn gp-btn-ghost gp-btn-sm">Limpar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Estados Visuais -->
+            <div id="rep-hist-loading" class="gp-muted" hidden style="padding: 2.5rem 1rem; text-align: center;">
+              <div class="gp-spinner" style="display: inline-block; width: 28px; height: 28px; border: 3px solid rgba(56,189,248,0.2); border-top-color: #38BDF8; border-radius: 50%; animation: gpSpin 0.8s linear infinite; margin-bottom: 0.5rem;"></div>
+              <div style="color: #38BDF8; font-weight: 600;">Carregando histórico append-only de eventos...</div>
+            </div>
+
+            <div id="rep-hist-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1.25rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                  <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">⚠️ Falha ao carregar histórico</strong>
+                  <span id="rep-hist-error-msg" style="font-size: 0.85rem; color: #FECACA;">Erro ao consultar histórico operacional.</span>
+                </div>
+                <button type="button" id="btn-retry-rep-hist" class="gp-btn gp-btn-secondary gp-btn-sm">🔄 Tentar novamente</button>
+              </div>
+            </div>
+
+            <div id="rep-hist-empty" class="gp-card" hidden style="text-align: center; padding: 3rem 1.5rem; background: rgba(15,23,42,0.4); border: 1px dashed rgba(255,255,255,0.15);">
+              <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📜</div>
+              <div style="font-weight: 700; color: #F8FAFC;">Nenhum evento registrado</div>
+              <p class="gp-muted" style="margin: 0; font-size: 0.85rem;">Não foram encontrados eventos operacionais para os critérios selecionados.</p>
+            </div>
+
+            <!-- Lista Cronológica de Eventos -->
+            <div id="rep-hist-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <!-- Renderizado dinamicamente -->
+            </div>
+          </div>
+        </section>
+      </details>
+      <details class="gp-card" id="panel-curadoria"><summary>Histórico de pareceres</summary>
+        <section class="gp-card" aria-label="Histórico de Curadoria">
+          <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+              <span class="gp-eyebrow">Auditoria & Comunicações</span>
+              <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Histórico de Pareceres da Curadoria</h2>
+              <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
+                Registro histórico de decisões administrativas e solicitações da curadoria oficial.
+              </p>
+            </div>
+            <a href="../index.html#caixa-entrada" class="gp-btn gp-btn-secondary gp-btn-sm">
+              📬 Ir para Caixa de Entrada Geral
+            </a>
+          </div>
+          <div id="est-curation-history-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <!-- Histórico montado via JS -->
+          </div>
+        </section>
+      </details>
+      </section>
+
+      <!-- ============================================================
+           ÁREA 2: MAPA DE QUARTOS (OS 84638 / OS 84639 — FASE 3C)
+           ============================================================ -->
+      
+
+      <!-- ============================================================
+           ÁREA 3: HÓSPEDES E RESERVAS (OS 84637 / OS 84638 / OS 84639)
+           ============================================================ -->
+      <section id="panel-hospedes-reservas" class="gp-est-panel" role="tabpanel" aria-labelledby="tab-btn-hospedes-reservas">
+        <!-- SUBPAINEL 3.1: RESERVAS & OCUPAÇÃO -->
+        <div id="subpanel-reservas-lista" class="gp-subpanel active">
+          <section class="gp-card" aria-label="Reservas e Ocupação">
+            <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <span class="gp-eyebrow">Controle de Hóspedes</span>
+                <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Reservas e Ocupação do Evento</h2>
+                <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
+                  Acompanhamento dos participantes alocados neste estabelecimento para o Bachatas do Caribe 2027.
+                </p>
+              </div>
+            </div>
+
+            <!-- Resumo Operacional de Unidades e Reservas -->
+            <div id="est-reservas-summary-cards" class="gp-metrics-grid" style="margin-bottom: 1.25rem;">
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Unidades</span>
+                <span class="gp-metric-value" id="reserva-summary-total-units">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Unid. Livres</span>
+                <span class="gp-metric-value gp-metric-success" id="reserva-summary-available-units">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Ocupados</span>
+                <span class="gp-metric-value" id="reserva-summary-current-occupied" style="color: #F59E0B;">—</span>
+              </div>
+            </div>
+
+            <!-- Barra de Filtros Operacionais (OS 84638 — expansível igual Mapa de Quartos) -->
+            <details class="gp-card gp-res-filters-details" id="est-reservas-filters-details">
+              <summary class="gp-res-filters-summary">
+                🔍 Filtros de Consulta Operacional
+              </summary>
+              <div class="gp-res-filters-grid">
+                <div class="gp-field">
+                  <label class="gp-label" for="est-reserva-filter-search" style="font-size: 0.8rem;">Buscar Hóspede</label>
+                  <input type="text" id="est-reserva-filter-search" class="gp-input" placeholder="Nome do participante..." style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="est-reserva-filter-status" style="font-size: 0.8rem;">Estado da Reserva</label>
+                  <select id="est-reserva-filter-status" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                    <option value="">Todos os Estados</option>
+                    <option value="confirmed">Confirmadas</option>
+                    <option value="checked_in">Check-in Realizado</option>
+                    <option value="checked_out">Checkout Realizado</option>
+                    <option value="pending">Pendentes</option>
+                    <option value="cancelled">Canceladas / Expiradas</option>
+                  </select>
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="est-reserva-filter-unit" style="font-size: 0.8rem;">Unidade Canônica</label>
+                  <select id="est-reserva-filter-unit" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                    <option value="">Todas as Unidades</option>
+                  </select>
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="est-reserva-filter-start" style="font-size: 0.8rem;">Data Início</label>
+                  <input type="date" id="est-reserva-filter-start" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="est-reserva-filter-end" style="font-size: 0.8rem;">Data Fim</label>
+                  <input type="date" id="est-reserva-filter-end" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <button type="button" id="btn-filter-reservas" class="gp-btn gp-btn-primary gp-btn-sm" style="flex: 1;">🔍 Filtrar</button>
+                  <button type="button" id="btn-clear-filter-reservas" class="gp-btn gp-btn-ghost gp-btn-sm">Limpar</button>
+                </div>
+              </div>
+            </details>
+
+            <!-- Estado de Carregamento (Loading) -->
+            <div id="est-reservas-loading" class="gp-muted" hidden style="padding: 2.25rem 1rem; text-align: center;">
+              <div class="gp-spinner" style="display: inline-block; width: 30px; height: 30px; border: 3px solid rgba(56,189,248,0.2); border-top-color: #38BDF8; border-radius: 50%; animation: gpSpin 0.8s linear infinite; margin-bottom: 0.6rem;"></div>
+              <div style="color: #38BDF8; font-weight: 600; font-size: 0.95rem;">Consultando reservas e disponibilidade no servidor...</div>
+              <div style="font-size: 0.82rem; color: #94A3B8; margin-top: 0.25rem;">Acessando o inventário canônico com validação em tempo real</div>
+            </div>
+
+            <!-- Estado de Erro (Resiliente, Não-Destrutivo) -->
+            <div id="est-reservas-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1.25rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                  <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">⚠️ Não foi possível consultar as reservas no momento</strong>
+                  <span id="est-reservas-error-msg" style="font-size: 0.85rem; color: #FECACA;">Ocorreu uma falha na comunicação com o servidor de inventário.</span>
+                </div>
+                <button type="button" id="btn-retry-reservas" class="gp-btn gp-btn-secondary gp-btn-sm">🔄 Tentar novamente</button>
+              </div>
+            </div>
+
+            <!-- Lista de Reservas Reais -->
+            <div id="est-reservas-list" hidden style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+
+          </section>
+        </div>
+
+        <!-- SUBPAINEL 3.2: GESTÃO DE TROCAS DE ACOMODAÇÃO (OS 84639 — FASE 3C) -->
+        <div id="subpanel-trocas" class="gp-subpanel">
+          <section class="gp-card" aria-label="Gestão de Trocas de Acomodação">
+            <div style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <span class="gp-eyebrow" style="color: #38BDF8;">Fluxo de Troca e Reatribuição</span>
+                <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Solicitações de Troca de Acomodação</h2>
+                <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
+                  Gestão das transferências de hóspedes entre unidades físicas canônicas com validação de capacidade e execução atômica independente.
+                </p>
+              </div>
+              <button type="button" id="btn-open-request-exchange-modal" class="gp-btn gp-btn-primary gp-btn-sm" style="background: #0284C7; border-color: #0284C7; color: #fff;">
+                + Nova Solicitação de Troca
+              </button>
+            </div>
+
+            <!-- Métricas de Trocas -->
+            <div class="gp-metrics-grid" style="margin-bottom: 1.25rem;">
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Total de Solicitações</span>
+                <span class="gp-metric-value" id="exchange-summary-total">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Pendentes de Decisão</span>
+                <span class="gp-metric-value" id="exchange-summary-pending" style="color: #F59E0B;">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Aprovadas (Aguardando Execução)</span>
+                <span class="gp-metric-value" id="exchange-summary-approved" style="color: #38BDF8;">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Executadas com Sucesso</span>
+                <span class="gp-metric-value gp-metric-success" id="exchange-summary-executed">—</span>
+              </div>
+            </div>
+
+            <!-- Barra de Filtros de Trocas -->
+            <div class="gp-card" style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.22); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+              <div style="font-weight: 700; font-size: 0.88rem; color: #F8FAFC; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                <span>🔍 Filtros de Solicitações de Troca</span>
+                <span class="gp-muted" style="font-size: 0.78rem;">Histórico e Ciclo de Vida</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; align-items: flex-end;">
+                <div class="gp-field">
+                  <label class="gp-label" for="filter-exchange-status" style="font-size: 0.8rem;">Estado da Solicitação</label>
+                  <select id="filter-exchange-status" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                    <option value="">Todos os Estados</option>
+                    <option value="pending">Pendentes</option>
+                    <option value="approved">Aprovadas</option>
+                    <option value="executed">Executadas</option>
+                    <option value="rejected">Recusadas</option>
+                    <option value="cancelled">Canceladas</option>
+                  </select>
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="filter-exchange-search" style="font-size: 0.8rem;">Buscar por Hóspede ou Unidade</label>
+                  <input type="text" id="filter-exchange-search" class="gp-input" placeholder="Nome, quarto ou motivo..." style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <button type="button" id="btn-filter-exchanges" class="gp-btn gp-btn-primary gp-btn-sm" style="flex: 1;">🔍 Filtrar</button>
+                  <button type="button" id="btn-clear-filter-exchanges" class="gp-btn gp-btn-ghost gp-btn-sm">Limpar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Estados de Trocas -->
+            <div id="exchanges-loading" class="gp-muted" hidden style="padding: 2rem 1rem; text-align: center;">
+              <div class="gp-spinner" style="display: inline-block; width: 28px; height: 28px; border: 3px solid rgba(56,189,248,0.2); border-top-color: #38BDF8; border-radius: 50%; animation: gpSpin 0.8s linear infinite; margin-bottom: 0.5rem;"></div>
+              <div style="color: #38BDF8; font-weight: 600;">Consultando solicitações de troca no servidor...</div>
+            </div>
+
+            <div id="exchanges-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1.25rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                  <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">⚠️ Falha ao carregar solicitações de troca</strong>
+                  <span id="exchanges-error-msg" style="font-size: 0.85rem; color: #FECACA;">Não foi possível consultar as solicitações de troca.</span>
+                </div>
+                <button type="button" id="btn-retry-exchanges" class="gp-btn gp-btn-secondary gp-btn-sm">🔄 Tentar novamente</button>
+              </div>
+            </div>
+
+            <div id="exchanges-empty" class="gp-empty-state" style="padding: 2.5rem 1rem;">
+              <div class="gp-empty-icon" aria-hidden="true">🔄</div>
+              <h3>Nenhuma solicitação de troca encontrada</h3>
+              <p>Não há solicitações registradas para este filtro ou todas as trocas já foram concluídas.</p>
+            </div>
+
+            <div id="exchanges-list" hidden style="display: flex; flex-direction: column; gap: 0.85rem;">
+              <!-- Cards de troca montados dinamicamente via JS -->
+            </div>
+          </section>
+        </div>
+      <details class="gp-card" id="panel-mapa-quartos"><summary>Mapa de Quartos</summary>
+        <!-- OS 84729: mapa operacional em cards independentes por unidade fisica -->
+        <div id="subpanel-mapa-grid" class="gp-subpanel active">
+          <div class="gp-map-head">
+            <h2 class="gp-map-title">Mapa Operacional de Quartos e Unidades</h2>
+            <a id="btn-gerenciar-quartos" href="../../cadastro-estabelecimento/index.html" class="gp-btn gp-btn-secondary gp-btn-sm">
+              ✏️ Gerenciar Quartos no Cadastro
+            </a>
+          </div>
+          <div id="est-rooms-container" class="gp-map-unit-grid" aria-live="polite">
+            <!-- Cards independentes por unidade fisica montados via JS -->
+          </div>
+        </div>
+
+        
+      </details>
+      </section>
+
+      <!-- ============================================================
+           ÁREA 4: CHECK-IN / CHECK-OUT
+           ============================================================ -->
+      <section id="panel-checkin-checkout" class="gp-est-panel" role="tabpanel" aria-labelledby="tab-btn-checkin-checkout">
+        <!-- Leitor de Voucher exclusivo deste estabelecimento -->
+        <section id="gp-qr-scanner-slot" class="gp-card gp-qr-slot" aria-label="Leitor de Voucher">
+          <div>
+            <span class="gp-eyebrow">Operação da Recepção</span>
+            <h2>Leitor e Validador de Voucher (QR Code)</h2>
+            <p class="gp-muted">
+              Área exclusiva deste estabelecimento para validação em tempo real de vouchers e check-in de participantes.
+            </p>
+          </div>
+
+          <!-- Interface de Câmera / Leitor Óptico (Item 4.1.5 da OS 84629) -->
+          <div id="voucher-camera-container" class="gp-camera-box" style="margin-top: 1.25rem;">
+            <div id="voucher-camera-viewfinder" class="gp-camera-viewfinder" hidden>
+              <video id="voucher-video-stream" class="gp-camera-video" playsinline autoplay muted></video>
+              <div class="gp-scanner-overlay">
+                <div class="gp-scanner-laser"></div>
+              </div>
+              <button type="button" id="btn-stop-camera" class="gp-btn gp-btn-danger gp-btn-sm" style="position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 10;">
+                ⏹ Parar Câmera
+              </button>
+            </div>
+            <div id="voucher-camera-placeholder" class="gp-camera-placeholder">
+              <div class="gp-camera-icon">📷</div>
+              <p style="font-size: 0.9rem; margin: 0.5rem 0 0.25rem; font-weight: 600;">Escanear QR Code com a Câmera</p>
+              <span class="gp-muted" style="font-size: 0.8rem;">Aponte para o voucher digital ou impresso do participante</span>
+              <div style="display: flex; gap: 0.5rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap;">
+                <button type="button" id="btn-start-camera" class="gp-btn gp-btn-primary">
+                  📷 Abrir Câmera do Dispositivo
+                </button>
+                <label class="gp-btn gp-btn-ghost" style="cursor: pointer; margin: 0;">
+                  📁 Carregar Imagem do QR
+                  <input type="file" id="voucher-file-input" accept="image/*" style="display: none;">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 1.25rem;">
+            <div class="gp-form-grid-2">
+              <div class="gp-field">
+                <label class="gp-label" for="voucher-code-input">Código do Voucher / Credencial *</label>
+                <input type="text" id="voucher-code-input" class="gp-input" placeholder="Ex.: BDC-REF-12345" style="text-transform: uppercase;">
+              </div>
+              <div class="gp-field">
+                <label class="gp-label" for="voucher-service-select">Tipo de Serviço / Benefício *</label>
+                <select id="voucher-service-select" class="gp-input">
+                  <option value="hospedagem_checkin" selected>Hospedagem — Check-in Pousada</option>
+                  <option value="hospedagem_checkout">Hospedagem — Check-out Pousada</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top: 0.85rem; display: flex; gap: 0.65rem; flex-wrap: wrap;">
+              <button type="button" id="btn-validate-voucher" class="gp-btn gp-btn-primary">Validar Voucher</button>
+              <button type="button" id="btn-clear-voucher" class="gp-btn gp-btn-ghost">Limpar</button>
+            </div>
+            <div id="voucher-feedback-box" class="gp-alert" hidden style="margin-top: 1rem;"></div>
+          </div>
+        </section>
+
+      <details class="gp-card" id="panel-cadastro-equipe"><summary>Cadastro e Equipe</summary>
+        <!-- Gestão de Operadores / Funcionários (OS 84738: autorização direta por e-mail e permissão) -->
+        <section id="gp-establishment-staff-section" class="gp-card" aria-label="Gestão de Funcionários">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <span class="gp-eyebrow">Equipe de Atendimento</span>
+              <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Operadores e Validadores</h2>
+              <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
+                Cadastre nome, e-mail e permissão de quem pode operar este estabelecimento. Ao entrar ou criar conta com o mesmo e-mail, o acesso é vinculado automaticamente.
+              </p>
+            </div>
+            <button type="button" id="btn-toggle-invite-box" class="gp-btn gp-btn-secondary gp-btn-sm">+ Autorizar Pessoa</button>
+          </div>
+
+          <div id="staff-invite-box" class="gp-card" hidden style="background: rgba(15,23,42,0.9); border: 1px solid rgba(56,189,248,0.3); border-radius: 10px; margin-bottom: 1.25rem; padding: 1rem;">
+            <h3 style="font-size: 1rem; margin: 0 0 0.75rem 0; color: #F8FAFC;">Autorizar Operador / Validador</h3>
+            <form id="form-invite-staff" autocomplete="off">
+              <div class="gp-form-grid-2">
+                <div class="gp-field">
+                  <label class="gp-label" for="staff-name">Nome Completo *</label>
+                  <input type="text" id="staff-name" class="gp-input" value="" placeholder="Digite o nome completo" autocomplete="off" required>
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="staff-email">E-mail *</label>
+                  <input type="email" id="staff-email" class="gp-input" value="" placeholder="Digite o e-mail" autocomplete="off" required>
+                </div>
+                <div class="gp-field" style="grid-column: 1 / -1;">
+                  <span class="gp-label">Funções / Permissões * <span class="gp-muted" style="font-weight:400;">(selecione uma ou mais)</span></span>
+                  <div id="staff-roles-group" class="gp-staff-roles-group" style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.35rem;">
+                    <label style="display:flex;align-items:flex-start;gap:0.55rem;padding:0.55rem 0.7rem;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.6);cursor:pointer;">
+                      <input type="checkbox" name="staff-roles" value="scanner" checked style="margin-top:0.2rem;">
+                      <span><strong style="color:#F8FAFC;font-size:0.88rem;">Validador de Voucher (Scanner)</strong><br><span class="gp-muted" style="font-size:0.78rem;">Acesso exclusivo ao leitor QR Code e confirmação de vouchers.</span></span>
+                    </label>
+                    <label style="display:flex;align-items:flex-start;gap:0.55rem;padding:0.55rem 0.7rem;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.6);cursor:pointer;">
+                      <input type="checkbox" name="staff-roles" value="manager" style="margin-top:0.2rem;">
+                      <span><strong style="color:#F8FAFC;font-size:0.88rem;">Gerente Operacional (Manager)</strong><br><span class="gp-muted" style="font-size:0.78rem;">Visão geral, hóspedes/reservas e relatórios operacionais (sem editar cadastro ou equipe).</span></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                <button type="submit" id="btn-submit-invite-staff" class="gp-btn gp-btn-primary gp-btn-sm">Autorizar Acesso</button>
+                <button type="button" id="btn-cancel-invite-staff" class="gp-btn gp-btn-ghost gp-btn-sm">Cancelar</button>
+              </div>
+              <div id="staff-invite-msg" class="gp-alert" hidden style="margin-top: 0.75rem;"></div>
+            </form>
+          </div>
+
+          <div id="staff-loading" class="gp-muted" hidden style="padding: 0.75rem 0;">Carregando equipe autorizada...</div>
+
+          <div id="staff-active-section">
+            <div id="staff-empty" class="gp-muted" hidden style="padding: 0.75rem 0;">Nenhuma pessoa autorizada para este estabelecimento ainda.</div>
+            <div id="staff-list" class="gp-staff-grid" hidden style="display: grid; gap: 0.75rem;"></div>
+          </div>
+        </section>
+
+      </details>
+      </section>
+
+      <!-- ============================================================
+           ÁREA 5: RELATÓRIOS OPERACIONAIS (OS 84641 — FASE 3E)
+           ============================================================ -->
+      
+
+      <!-- ============================================================
+           ÁREA 6: CADASTRO E EQUIPE
+           ============================================================ -->
+      
+
+      <!-- ============================================================
+           ÁREA 7: CURADORIA E PARECERES
+           ============================================================ -->
+      
+
+    </div>
+  </main>
+
+  <!-- ============================================================
+       MODAIS OPERACIONAIS DA OS 84638 (FASE 3B)
+       ============================================================ -->
+  <!-- 1. Modal de Detalhes da Unidade Física Canônica -->
+  <div id="modal-unit-details" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="unit-modal-title">
+    <div class="gp-modal-backdrop" data-close-modal="true"></div>
+    <div class="gp-modal-content gp-card" style="max-width: 620px; width: 92%; max-height: 90vh; overflow-y: auto; position: relative; z-index: 1001; margin: auto;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.75rem;">
+        <div>
+          <span class="gp-eyebrow">Detalhes da Unidade Canônica</span>
+          <h2 id="unit-modal-title" style="font-size: 1.25rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">—</h2>
+        </div>
+        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <!-- Identificação e Características -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+        <div class="gp-info-box" style="padding: 0.75rem;">
+          <span style="font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Acomodação / Quarto</span>
+          <div id="unit-modal-room-name" style="font-weight: 700; color: #F8FAFC; margin-top: 0.2rem;">—</div>
+        </div>
+        <div class="gp-info-box" style="padding: 0.75rem;">
+          <span style="font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">UUID Canônico</span>
+          <div id="unit-modal-canonical-id" class="gp-reserva-canonical-badge" style="margin-top: 0.2rem; display: block; word-break: break-all;">—</div>
+        </div>
+        <div class="gp-info-box" style="padding: 0.75rem;">
+          <span style="font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Capacidade & Leitos</span>
+          <div id="unit-modal-capacity-info" style="font-weight: 600; color: #38BDF8; margin-top: 0.2rem;">—</div>
+        </div>
+        <div class="gp-info-box" style="padding: 0.75rem;">
+          <span style="font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Situação Operacional</span>
+          <div id="unit-modal-status-badge" style="margin-top: 0.25rem;">—</div>
+        </div>
+      </div>
+
+      <!-- Reservas Atribuídas à Unidade -->
+      <div style="margin-top: 1rem;">
+        <h3 style="font-size: 1rem; font-weight: 700; color: #F8FAFC; margin: 0 0 0.5rem 0; display: flex; align-items: center; justify-content: space-between;">
+          <span>📋 Reservas Desta Unidade</span>
+          <span id="unit-modal-res-count" class="gp-muted" style="font-size: 0.8rem; font-weight: 400;">0 reservas</span>
+        </h3>
+        <div id="unit-modal-reservations-list" style="display: flex; flex-direction: column; gap: 0.65rem;">
+          <!-- Lista de reservas da unidade montada via JS -->
+        </div>
+      </div>
+
+      <div style="margin-top: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <div id="unit-modal-block-action-container"></div>
+        <button type="button" class="gp-btn gp-btn-secondary gp-btn-sm" data-close-modal="true">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Modal de Confirmação de Check-in -->
+  <div id="modal-checkin-confirm" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="checkin-modal-title">
+    <div class="gp-modal-backdrop" data-close-modal="true"></div>
+    <div class="gp-modal-content gp-card" style="max-width: 520px; width: 92%; position: relative; z-index: 1001; margin: auto; border: 1.5px solid rgba(16,185,129,0.4);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
+        <div>
+          <span class="gp-eyebrow" style="color: #34D399;">Operação de Recepção</span>
+          <h2 id="checkin-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">🛎️ Confirmar Check-in de Hóspede</h2>
+        </div>
+        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <p class="gp-muted" style="font-size: 0.86rem; margin: 0 0 1rem 0; line-height: 1.45;">
+        Esta ação registra a entrada efetiva do hóspede na unidade física canônica alocada e atualiza o estado operacional no sistema.
+      </p>
+
+      <div class="gp-info-box" style="margin-bottom: 1rem; font-size: 0.88rem; line-height: 1.5;">
+        <div>Hóspede(s): <strong id="checkin-guest-name" style="color: #F8FAFC;">—</strong></div>
+        <div style="margin-top: 0.25rem;">Unidade / Quarto: <strong id="checkin-unit-name" style="color: #38BDF8;">—</strong></div>
+        <div style="margin-top: 0.25rem;">Período Previsto: <span id="checkin-dates-preview" class="gp-muted">—</span></div>
+      </div>
+
+      <div class="gp-field" style="margin-bottom: 1rem;">
+        <label class="gp-label" for="checkin-notes-input" style="font-size: 0.82rem;">Observações da Entrada (opcional)</label>
+        <input type="text" id="checkin-notes-input" class="gp-input" placeholder="Ex.: Entrada autorizada na recepção, chaves entregues" style="font-size: 0.85rem;">
+      </div>
+
+      <div id="checkin-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
+
+      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
+        <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Cancelar</button>
+        <button type="button" id="btn-confirm-checkin-exec" class="gp-btn gp-btn-primary gp-btn-sm" style="background: #059669; border-color: #059669; color: #fff;">
+          ✓ Confirmar Entrada (Check-in)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Modal de Confirmação de Check-out -->
+  <div id="modal-checkout-confirm" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
+    <div class="gp-modal-backdrop" data-close-modal="true"></div>
+    <div class="gp-modal-content gp-card" style="max-width: 520px; width: 92%; position: relative; z-index: 1001; margin: auto; border: 1.5px solid rgba(239,68,68,0.4);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
+        <div>
+          <span class="gp-eyebrow" style="color: #F87171;">Operação de Recepção</span>
+          <h2 id="checkout-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">🚪 Confirmar Check-out de Hóspede</h2>
+        </div>
+        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <p class="gp-muted" style="font-size: 0.86rem; margin: 0 0 1rem 0; line-height: 1.45;">
+        Esta ação registra o encerramento operacional da hospedagem, a devolução das chaves e a liberação da unidade física para vistoria.
+      </p>
+
+      <div class="gp-info-box" style="margin-bottom: 1rem; font-size: 0.88rem; line-height: 1.5;">
+        <div>Hóspede(s): <strong id="checkout-guest-name" style="color: #F8FAFC;">—</strong></div>
+        <div style="margin-top: 0.25rem;">Unidade / Quarto: <strong id="checkout-unit-name" style="color: #38BDF8;">—</strong></div>
+        <div style="margin-top: 0.25rem;">Período da Estada: <span id="checkout-dates-preview" class="gp-muted">—</span></div>
+      </div>
+
+      <div class="gp-field" style="margin-bottom: 1rem;">
+        <label class="gp-label" for="checkout-notes-input" style="font-size: 0.82rem;">Observações da Saída (opcional)</label>
+        <input type="text" id="checkout-notes-input" class="gp-input" placeholder="Ex.: Vistoria concluída, frigobar ok, chaves devolvidas" style="font-size: 0.85rem;">
+      </div>
+
+      <div id="checkout-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
+
+      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
+        <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Cancelar</button>
+        <button type="button" id="btn-confirm-checkout-exec" class="gp-btn gp-btn-danger gp-btn-sm" style="background: #DC2626; border-color: #DC2626; color: #fff;">
+          ✓ Confirmar Saída (Check-out)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ============================================================ -->
+  
+
+  <!-- 5. Modal de Liberação de Bloqueio -->
+  <div id="modal-release-block" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="release-block-modal-title">
+    <div class="gp-modal-backdrop" data-close-modal="true"></div>
+    <div class="gp-modal-content gp-card" style="max-width: 500px; width: 92%; position: relative; z-index: 1001; margin: auto; border: 1.5px solid rgba(16,185,129,0.4);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
+        <div>
+          <span class="gp-eyebrow" style="color: #34D399;">Restauração de Disponibilidade</span>
+          <h2 id="release-block-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">🔓 Liberar Bloqueio de Unidade</h2>
+        </div>
+        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <p class="gp-muted" style="font-size: 0.85rem; margin: 0 0 1rem 0; line-height: 1.45;">
+        A liberação encerra o bloqueio, registra a data/horário e o operador responsável na auditoria e restaura o status da unidade para ativa no inventário.
+      </p>
+
+      <div class="gp-info-box" style="margin-bottom: 1rem; font-size: 0.86rem; line-height: 1.5;">
+        <div>Unidade: <strong id="release-block-unit-preview" style="color: #38BDF8;">—</strong></div>
+        <div style="margin-top: 0.25rem;">Período Bloqueado: <span id="release-block-dates-preview" class="gp-muted">—</span></div>
+        <div style="margin-top: 0.25rem;">Motivo Original: <span id="release-block-reason-preview" style="color: #F59E0B;">—</span></div>
+      </div>
+
+      <div class="gp-field" style="margin-bottom: 1rem;">
+        <label class="gp-label" for="release-block-notes-input" style="font-size: 0.82rem;">Observações da Liberação (opcional)</label>
+        <input type="text" id="release-block-notes-input" class="gp-input" placeholder="Ex.: Reparo hidráulico concluído, vistoria aprovada" style="font-size: 0.85rem;">
+      </div>
+
+      <div id="release-block-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
+
+      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
+        <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Cancelar</button>
+        <button type="button" id="btn-confirm-release-block-exec" class="gp-btn gp-btn-primary gp-btn-sm" style="background: #059669; border-color: #059669; color: #fff;">
+          ✓ Confirmar Liberação
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Modal de Solicitação de Troca de Acomodação -->
+  <div id="modal-request-exchange" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="request-exchange-modal-title">
+    <div class="gp-modal-backdrop" data-close-modal="true"></div>
+    <div class="gp-modal-content gp-card" style="max-width: 580px; width: 92%; max-height: 90vh; overflow-y: auto; position: relative; z-index: 1001; margin: auto; border: 1.5px solid rgba(56,189,248,0.4);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
+        <div>
+          <span class="gp-eyebrow" style="color: #38BDF8;">Transferência Operacional</span>
+          <h2 id="request-exchange-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">🔄 Solicitar Troca de Acomodação</h2>
+        </div>
+        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <p class="gp-muted" style="font-size: 0.85rem; margin: 0 0 1rem 0; line-height: 1.45;">
+        Inicia o processo formal de troca. A solicitação ficará com estado <strong>Pendente</strong> até análise e aprovação formal antes da execução.
+      </p>
+
+      <form id="form-request-room-exchange" onsubmit="return false;">
+        <div class="gp-field" style="margin-bottom: 0.85rem;">
+          <label class="gp-label" for="exchange-reservation-select" style="font-size: 0.82rem;">Reserva de Origem *</label>
+          <select id="exchange-reservation-select" class="gp-input" required style="font-size: 0.85rem;">
+            <option value="">Selecione a reserva...</option>
+          </select>
+        </div>
+
+        <div id="exchange-origin-preview-box" class="gp-info-box" style="margin-bottom: 0.85rem; font-size: 0.85rem; line-height: 1.45;" hidden>
+          <div>Hóspede(s): <strong id="exchange-origin-guest" style="color: #F8FAFC;">—</strong></div>
+          <div style="margin-top: 0.25rem;">Unidade Atual: <strong id="exchange-origin-unit" style="color: #38BDF8;">—</strong></div>
+          <div style="margin-top: 0.25rem;">Período: <span id="exchange-origin-dates" class="gp-muted">—</span></div>
+        </div>
+
+        <div class="gp-field" style="margin-bottom: 0.85rem;">
+          <label class="gp-label" for="exchange-target-unit-select" style="font-size: 0.82rem;">Unidade Física Pretendida (Destino) *</label>
+          <select id="exchange-target-unit-select" class="gp-input" required style="font-size: 0.85rem;">
+            <option value="">Selecione a unidade de destino...</option>
+          </select>
+        </div>
+
+        <div class="gp-field" style="margin-bottom: 0.85rem;">
+          <label class="gp-label" for="exchange-reason-select" style="font-size: 0.82rem;">Motivo da Troca *</label>
+          <select id="exchange-reason-select" class="gp-input" required style="font-size: 0.85rem;">
+            <option value="Hóspede solicitou andar térreo / acessibilidade">Hóspede solicitou andar térreo / acessibilidade</option>
+            <option value="Preferência de cama / layout da acomodação">Preferência de cama / layout da acomodação</option>
+            <option value="Manutenção ou ruído no quarto de origem">Manutenção ou ruído no quarto de origem</option>
+            <option value="Reorganização operacional interna da pousada">Reorganização operacional interna da pousada</option>
+            <option value="Upgrade ou realocação autorizada">Upgrade ou realocação autorizada</option>
+            <option value="Outro motivo operacional justificado">Outro motivo operacional justificado</option>
+          </select>
+        </div>
+
+        <div class="gp-field" style="margin-bottom: 1rem;">
+          <label class="gp-label" for="exchange-notes-input" style="font-size: 0.82rem;">Observações Adicionais (opcional)</label>
+          <input type="text" id="exchange-notes-input" class="gp-input" placeholder="Ex.: Autorizado pelo proprietário para acomodar hóspede idoso" style="font-size: 0.85rem;">
+        </div>
+
+        <div id="request-exchange-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
+
+        <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
+          <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Cancelar</button>
+          <button type="button" id="btn-confirm-request-exchange-exec" class="gp-btn gp-btn-primary gp-btn-sm" style="background: #0284C7; border-color: #0284C7; color: #fff;">
+            ✓ Enviar Solicitação
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Modal de Decisão de Troca (Aprovar / Recusar) -->
+  <div id="modal-decide-exchange" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="decide-exchange-modal-title">
+    <div class="gp-modal-backdrop" data-close-modal="true"></div>
+    <div class="gp-modal-content gp-card" style="max-width: 520px; width: 92%; position: relative; z-index: 1001; margin: auto;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
+        <div>
+          <span class="gp-eyebrow" id="decide-exchange-eyebrow">Análise Operacional</span>
+          <h2 id="decide-exchange-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">Decisão de Troca</h2>
+        </div>
+        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <p id="decide-exchange-desc" class="gp-muted" style="font-size: 0.85rem; margin: 0 0 1rem 0; line-height: 1.45;">
+        Aprovar a solicitação autoriza o procedimento, mas NÃO executa a troca automaticamente. A execução é uma operação transacional independente.
+      </p>
+
+      <div class="gp-info-box" style="margin-bottom: 1rem; font-size: 0.86rem; line-height: 1.5;">
+        <div>Transferência: <strong id="decide-exchange-route-preview" style="color: #38BDF8;">—</strong></div>
+        <div style="margin-top: 0.25rem;">Hóspede(s): <span id="decide-exchange-guest-preview" class="gp-muted">—</span></div>
+        <div style="margin-top: 0.25rem;">Motivo da Solicitação: <span id="decide-exchange-reason-preview" style="color: #F8FAFC;">—</span></div>
+      </div>
+
+      <div class="gp-field" style="margin-bottom: 1rem;">
+        <label class="gp-label" for="decide-exchange-notes-input" style="font-size: 0.82rem;">Parecer / Observações da Decisão (opcional)</label>
+        <input type="text" id="decide-exchange-notes-input" class="gp-input" placeholder="Ex.: Parecer favorável emitido pela recepção" style="font-size: 0.85rem;">
+      </div>
+
+      <div id="decide-exchange-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
+
+      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
+        <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Cancelar</button>
+        <button type="button" id="btn-confirm-decide-exchange-exec" class="gp-btn gp-btn-primary gp-btn-sm">
+          Confirmar Decisão
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Modal de Execução Atômica de Troca -->
+  <div id="modal-execute-exchange" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="execute-exchange-modal-title">
+    <div class="gp-modal-backdrop" data-close-modal="true"></div>
+    <div class="gp-modal-content gp-card" style="max-width: 540px; width: 92%; position: relative; z-index: 1001; margin: auto; border: 1.5px solid rgba(16,185,129,0.5);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
+        <div>
+          <span class="gp-eyebrow" style="color: #34D399;">Operação Transacional Atômica</span>
+          <h2 id="execute-exchange-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">⚡ Executar Troca de Acomodação</h2>
+        </div>
+        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <div class="gp-alert" style="background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); color: #A7F3D0; font-size: 0.84rem; margin-bottom: 1rem; line-height: 1.45;">
+        ⚠️ <strong>Atenção:</strong> A execução revalida a disponibilidade em tempo real no banco de dados e transfere atomicamente a reserva para a nova unidade física. O histórico da unidade de origem será preservado de forma imutável.
+      </div>
+
+      <div class="gp-info-box" style="margin-bottom: 1rem; font-size: 0.86rem; line-height: 1.5;">
+        <div>Transferência: <strong id="execute-exchange-route-preview" style="color: #38BDF8;">—</strong></div>
+        <div style="margin-top: 0.25rem;">Hóspede(s): <span id="execute-exchange-guest-preview" class="gp-muted">—</span></div>
+        <div style="margin-top: 0.25rem;">Período da Reserva: <span id="execute-exchange-dates-preview" class="gp-muted">—</span></div>
+      </div>
+
+      <div class="gp-field" style="margin-bottom: 1rem;">
+        <label class="gp-label" for="execute-exchange-notes-input" style="font-size: 0.82rem;">Observações da Execução (opcional)</label>
+        <input type="text" id="execute-exchange-notes-input" class="gp-input" placeholder="Ex.: Mudança realizada, hóspede acomodado na nova suíte" style="font-size: 0.85rem;">
+      </div>
+
+      <div id="execute-exchange-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
+
+      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
+        <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Cancelar</button>
+        <button type="button" id="btn-confirm-execute-exchange-exec" class="gp-btn gp-btn-primary gp-btn-sm" style="background: #059669; border-color: #059669; color: #fff;">
+          ⚡ Confirmar e Executar Troca
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Modal de Cancelamento de Solicitação de Troca -->
+  <div id="modal-cancel-exchange" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cancel-exchange-modal-title">
+    <div class="gp-modal-backdrop" data-close-modal="true"></div>
+    <div class="gp-modal-content gp-card" style="max-width: 500px; width: 92%; position: relative; z-index: 1001; margin: auto; border: 1.5px solid rgba(239,68,68,0.4);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
+        <div>
+          <span class="gp-eyebrow" style="color: #F87171;">Cancelamento de Solicitação</span>
+          <h2 id="cancel-exchange-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">🚫 Cancelar Solicitação de Troca</h2>
+        </div>
+        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <p class="gp-muted" style="font-size: 0.85rem; margin: 0 0 1rem 0; line-height: 1.45;">
+        Deseja cancelar esta solicitação de troca? O registro será arquivado como cancelado no histórico e a reserva permanecerá inalterada na unidade atual.
+      </p>
+
+      <div class="gp-info-box" style="margin-bottom: 1rem; font-size: 0.86rem; line-height: 1.5;">
+        <div>Transferência: <strong id="cancel-exchange-route-preview" style="color: #F87171;">—</strong></div>
+        <div style="margin-top: 0.25rem;">Hóspede(s): <span id="cancel-exchange-guest-preview" class="gp-muted">—</span></div>
+      </div>
+
+      <div class="gp-field" style="margin-bottom: 1rem;">
+        <label class="gp-label" for="cancel-exchange-notes-input" style="font-size: 0.82rem;">Motivo do Cancelamento (opcional)</label>
+        <input type="text" id="cancel-exchange-notes-input" class="gp-input" placeholder="Ex.: Hóspede desistiu da troca" style="font-size: 0.85rem;">
+      </div>
+
+      <div id="cancel-exchange-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
+
+      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
+        <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Fechar</button>
+        <button type="button" id="btn-confirm-cancel-exchange-exec" class="gp-btn gp-btn-danger gp-btn-sm" style="background: #DC2626; border-color: #DC2626; color: #fff;">
+          Confirmar Cancelamento
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Centralizado de Detalhes da Unidade (OS 84730) -->
+  <div id="gp-map-unit-modal" class="gp-map-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gp-map-unit-modal-title">
+    <div class="gp-map-modal__backdrop" data-gp-modal-close="true"></div>
+    <div class="gp-map-modal__dialog" tabindex="-1">
+      <div class="gp-map-modal__content" id="gp-map-unit-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Flutuante -->
+  <div id="gp-toast-container" style="position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none;"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../componentes/js/supabase-client.js"></script>
+  <script src="../../componentes/js/partner-core.js?v=1.1"></script>
+  <script src="../../componentes/js/nav.js"></script>
+  <script src="../../componentes/js/room-inventory.js?v=2.0"></script>
+  <script src="js/estabelecimento.js?v=2.0"></script>
+</body>
+</html>

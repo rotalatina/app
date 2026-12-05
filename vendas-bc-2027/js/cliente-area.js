@@ -1,0 +1,4444 @@
+/* ============================================================
+   ÁREA DO CLIENTE & MINHA CONTA — Bachatas do Caribe 2027
+   ------------------------------------------------------------
+   Controlador Frontend / UX para os 6 Módulos da Minha Conta:
+   1. Visão Geral (Resumo da Conta & Ações Rápidas)
+   2. Minhas Compras (Pedidos, Parcelas e Histórico)
+   3. Minha Hospedagem (Acomodação, Regras e Solicitações de Troca)
+   4. Participantes (Hóspedes vinculados via RLS)
+   5. Meus Vouchers (Credencial Oficial & QR Code com Trava Financeira)
+   6. Meu Perfil (Dados Cadastrais, Edição e Logout Seguro)
+
+   Consome estritamente as RPCs oficiais e RLS nativo do Supabase.
+   Zero chaves privilegiadas de backend • Zero DDL • Anti-IDOR via auth.uid()
+   ============================================================ */
+
+(function (global) {
+  'use strict';
+
+  // -----------------------------------------------------------
+  // 1. SUPABASE CLIENT & STATE
+  // -----------------------------------------------------------
+  function getClient() {
+    if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.getAuthClient === 'function') {
+      return global.BC_SALE_STATE.getAuthClient();
+    }
+    if (typeof global.supabase !== 'undefined' && global.supabase.createClient) {
+      var url = global.SUPABASE_URL || 'https://dsiyqphktrpjohzpixyx.supabase.co';
+      var key = global.SUPABASE_ANON_KEY || 'sb_publishable_KoLJpHHpQj7aQA5HUw3Zzg_fR64b77F';
+      return global.supabase.createClient(url, key, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+    }
+    return null;
+  }
+
+  /* OS 84719: planos de pagamento e intenções vêm das RPCs oficiais.
+     A geração de link só acontece depois da autorização de cobranças reais. */
+  var PAYMENT_FUNCTIONS = {
+    getPlan: 'bdc2027_get_my_payment_plan',
+    requestPayment: 'bdc2027_request_installment_payment'
+  };
+  var GATEWAY_CHARGE_FUNCTION = 'app_bdc2027_infinitepay';
+  var GATEWAY_CHARGES_ENABLED = false;
+  var PAYMENT_ACTION_BUSY = false;
+
+  var state = {
+    user: null,
+    profile: null,
+    orders: [],
+    paymentPlans: {},
+    reservations: [],
+    exchanges: [],
+    participants: [],
+    credential: null,
+    lodgingDetails: null,
+    messages: [],
+    unreadMessages: 0,
+    registration: null,
+    registrationEligible: false,
+    registrationEligibilityReason: null,
+    registrationState: null,
+    registrationOrder: null,
+    registrationPrefill: null,
+    registrationLoaded: false,
+    adminPreviewChecked: false,
+    adminPreviewAllowed: false,
+    adminPreviewActive: false,
+    homologDraft: null,
+    accountBlocked: false,
+    activeTab: 'overview',
+    avatarUrl: null,
+    avatarRemoved: false,
+    displayName: null,
+    nickname: null,
+    drawerOpen: false
+  };
+
+  // OS Ficha: URL real dos termos do evento (raiz do projeto: termos.html).
+  var REGISTRATION_TERMS_URL = '../termos.html';
+  var REGISTRATION_TERMS_VERSION = 'BDC2027-v1';
+  var PHONE_COUNTRIES = [
+    { code: 'BR', name: 'Brasil', ddi: '+55', flag: '🇧🇷', area: true, digits: [10, 11] },
+    { code: 'AR', name: 'Argentina', ddi: '+54', flag: '🇦🇷', area: false, digits: [10, 12] },
+    { code: 'CL', name: 'Chile', ddi: '+56', flag: '🇨🇱', area: false, digits: [9, 9] },
+    { code: 'CO', name: 'Colômbia', ddi: '+57', flag: '🇨🇴', area: false, digits: [10, 10] },
+    { code: 'UY', name: 'Uruguai', ddi: '+598', flag: '🇺🇾', area: false, digits: [8, 8] },
+    { code: 'PY', name: 'Paraguai', ddi: '+595', flag: '🇵🇾', area: false, digits: [9, 9] },
+    { code: 'PE', name: 'Peru', ddi: '+51', flag: '🇵🇪', area: false, digits: [9, 9] },
+    { code: 'BO', name: 'Bolívia', ddi: '+591', flag: '🇧🇴', area: false, digits: [8, 8] },
+    { code: 'EC', name: 'Equador', ddi: '+593', flag: '🇪🇨', area: false, digits: [9, 9] },
+    { code: 'VE', name: 'Venezuela', ddi: '+58', flag: '🇻🇪', area: false, digits: [10, 10] },
+    { code: 'MX', name: 'México', ddi: '+52', flag: '🇲🇽', area: false, digits: [10, 10] },
+    { code: 'CR', name: 'Costa Rica', ddi: '+506', flag: '🇨🇷', area: false, digits: [8, 8] },
+    { code: 'PA', name: 'Panamá', ddi: '+507', flag: '🇵🇦', area: false, digits: [8, 8] },
+    { code: 'DO', name: 'República Dominicana', ddi: '+1809', flag: '🇩🇴', area: false, digits: [7, 10] },
+    { code: 'US', name: 'Estados Unidos', ddi: '+1', flag: '🇺🇸', area: true, digits: [10, 10] },
+    { code: 'CA', name: 'Canadá', ddi: '+1', flag: '🇨🇦', area: true, digits: [10, 10] },
+    { code: 'PT', name: 'Portugal', ddi: '+351', flag: '🇵🇹', area: false, digits: [9, 9] },
+    { code: 'ES', name: 'Espanha', ddi: '+34', flag: '🇪🇸', area: false, digits: [9, 9] },
+    { code: 'FR', name: 'França', ddi: '+33', flag: '🇫🇷', area: false, digits: [9, 9] },
+    { code: 'IT', name: 'Itália', ddi: '+39', flag: '🇮🇹', area: false, digits: [9, 10] },
+    { code: 'DE', name: 'Alemanha', ddi: '+49', flag: '🇩🇪', area: false, digits: [10, 11] },
+    { code: 'GB', name: 'Reino Unido', ddi: '+44', flag: '🇬🇧', area: false, digits: [10, 10] },
+    { code: 'CH', name: 'Suíça', ddi: '+41', flag: '🇨🇭', area: false, digits: [9, 9] },
+    { code: 'NL', name: 'Países Baixos', ddi: '+31', flag: '🇳🇱', area: false, digits: [9, 9] },
+    { code: 'BE', name: 'Bélgica', ddi: '+32', flag: '🇧🇪', area: false, digits: [9, 9] },
+    { code: 'IE', name: 'Irlanda', ddi: '+353', flag: '🇮🇪', area: false, digits: [9, 9] },
+    { code: 'SE', name: 'Suécia', ddi: '+46', flag: '🇸🇪', area: false, digits: [9, 10] },
+    { code: 'PL', name: 'Polônia', ddi: '+48', flag: '🇵🇱', area: false, digits: [9, 9] },
+    { code: 'AU', name: 'Austrália', ddi: '+61', flag: '🇦🇺', area: false, digits: [9, 9] },
+    { code: 'JP', name: 'Japão', ddi: '+81', flag: '🇯🇵', area: false, digits: [10, 10] },
+    { code: 'OTHER', name: 'Outro país', ddi: '+', flag: '🌍', area: false, digits: [6, 15] }
+  ];
+
+  var EMERGENCY_RELATIONS = [
+    'Mãe',
+    'Pai',
+    'Cônjuge / Parceiro(a)',
+    'Irmão / Irmã',
+    'Filho(a)',
+    'Familiar',
+    'Amigo(a)',
+    'Outro'
+  ];
+
+  function renderCountryFlagSvg(code) {
+    var c = String(code || 'OTHER').toUpperCase();
+    var body = '';
+    if (c === 'BR') {
+      body = '<rect width="24" height="16" fill="#009B3A"/><polygon points="12,2 21.5,8 12,14 2.5,8" fill="#FFDF00"/><circle cx="12" cy="8" r="3.4" fill="#002776"/><path d="M9.1 7.6c1.9-.6 4-.3 5.8.7" stroke="#FFF" stroke-width="0.9" fill="none"/>';
+    } else if (c === 'AR') {
+      body = '<rect width="24" height="16" fill="#75AADB"/><rect y="5.3" width="24" height="5.4" fill="#FFF"/><circle cx="12" cy="8" r="1.7" fill="#F4B400"/>';
+    } else if (c === 'CL') {
+      body = '<rect width="24" height="8" fill="#FFF"/><rect y="8" width="24" height="8" fill="#D52B1E"/><rect width="8.5" height="8" fill="#0039A6"/><circle cx="4.25" cy="4" r="1.6" fill="#FFF"/>';
+    } else if (c === 'CO') {
+      body = '<rect width="24" height="8" fill="#FCD116"/><rect y="8" width="24" height="4" fill="#003893"/><rect y="12" width="24" height="4" fill="#CE1126"/>';
+    } else if (c === 'UY') {
+      body = '<rect width="24" height="16" fill="#FFF"/><rect y="2" width="24" height="2" fill="#0038A8"/><rect y="6" width="24" height="2" fill="#0038A8"/><rect y="10" width="24" height="2" fill="#0038A8"/><rect y="14" width="24" height="2" fill="#0038A8"/><rect width="9" height="8" fill="#FFF"/><circle cx="4.5" cy="4" r="2.2" fill="#FCD116"/>';
+    } else if (c === 'PY') {
+      body = '<rect width="24" height="5.3" fill="#D52B1E"/><rect y="5.3" width="24" height="5.4" fill="#FFF"/><rect y="10.7" width="24" height="5.3" fill="#0038A8"/><circle cx="12" cy="8" r="1.5" fill="#F4C400"/>';
+    } else if (c === 'PE') {
+      body = '<rect width="8" height="16" fill="#D91023"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#D91023"/>';
+    } else if (c === 'BO') {
+      body = '<rect width="24" height="5.3" fill="#D52B1E"/><rect y="5.3" width="24" height="5.4" fill="#F9E300"/><rect y="10.7" width="24" height="5.3" fill="#007934"/>';
+    } else if (c === 'EC') {
+      body = '<rect width="24" height="8" fill="#FFD100"/><rect y="8" width="24" height="4" fill="#0033A0"/><rect y="12" width="24" height="4" fill="#EF3340"/><circle cx="12" cy="8" r="1.6" fill="#8B5A2B"/>';
+    } else if (c === 'VE') {
+      body = '<rect width="24" height="5.3" fill="#FFCC00"/><rect y="5.3" width="24" height="5.4" fill="#00247D"/><rect y="10.7" width="24" height="5.3" fill="#CF142B"/><circle cx="12" cy="8" r="1.1" fill="#FFF"/>';
+    } else if (c === 'MX') {
+      body = '<rect width="8" height="16" fill="#006847"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#CE1126"/><circle cx="12" cy="8" r="1.8" fill="#8B5A2B"/>';
+    } else if (c === 'CR') {
+      body = '<rect width="24" height="16" fill="#002B7F"/><rect y="3" width="24" height="10" fill="#FFF"/><rect y="5.3" width="24" height="5.4" fill="#CE1126"/>';
+    } else if (c === 'PA') {
+      body = '<rect width="24" height="16" fill="#FFF"/><rect x="12" width="12" height="8" fill="#D21034"/><rect y="8" width="12" height="8" fill="#005293"/><circle cx="6" cy="4" r="1.5" fill="#005293"/><circle cx="18" cy="12" r="1.5" fill="#D21034"/>';
+    } else if (c === 'DO') {
+      body = '<rect width="12" height="8" fill="#002D62"/><rect x="12" width="12" height="8" fill="#CE1126"/><rect y="8" width="12" height="8" fill="#CE1126"/><rect x="12" y="8" width="12" height="8" fill="#002D62"/><rect x="10.5" width="3" height="16" fill="#FFF"/><rect y="6.5" width="24" height="3" fill="#FFF"/>';
+    } else if (c === 'US') {
+      body = '<rect width="24" height="16" fill="#B22234"/><rect y="2.3" width="24" height="1.8" fill="#FFF"/><rect y="5.8" width="24" height="1.8" fill="#FFF"/><rect y="9.3" width="24" height="1.8" fill="#FFF"/><rect y="12.8" width="24" height="1.8" fill="#FFF"/><rect width="10.5" height="8.5" fill="#3C3B6E"/>';
+    } else if (c === 'CA') {
+      body = '<rect width="6" height="16" fill="#D80621"/><rect x="6" width="12" height="16" fill="#FFF"/><rect x="18" width="6" height="16" fill="#D80621"/><polygon points="12,4 14.2,8.8 12,11.8 9.8,8.8" fill="#D80621"/>';
+    } else if (c === 'PT') {
+      body = '<rect width="9.5" height="16" fill="#006600"/><rect x="9.5" width="14.5" height="16" fill="#FF0000"/><circle cx="9.5" cy="8" r="2.7" fill="#FFDF00"/>';
+    } else if (c === 'ES') {
+      body = '<rect width="24" height="4" fill="#AA151B"/><rect y="4" width="24" height="8" fill="#F1BF00"/><rect y="12" width="24" height="4" fill="#AA151B"/>';
+    } else if (c === 'FR') {
+      body = '<rect width="8" height="16" fill="#002395"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#ED2939"/>';
+    } else if (c === 'IT') {
+      body = '<rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#CE2B37"/>';
+    } else if (c === 'DE') {
+      body = '<rect width="24" height="5.3" fill="#000"/><rect y="5.3" width="24" height="5.4" fill="#DD0000"/><rect y="10.7" width="24" height="5.3" fill="#FFCE00"/>';
+    } else if (c === 'GB') {
+      body = '<rect width="24" height="16" fill="#012169"/><path d="M0,0 L24,16 M24,0 L0,16" stroke="#FFF" stroke-width="2.6"/><path d="M0,0 L24,16 M24,0 L0,16" stroke="#C8102E" stroke-width="1.2"/><rect x="10" width="4" height="16" fill="#FFF"/><rect y="6" width="24" height="4" fill="#FFF"/><rect x="10.8" width="2.4" height="16" fill="#C8102E"/><rect y="6.8" width="24" height="2.4" fill="#C8102E"/>';
+    } else if (c === 'CH') {
+      body = '<rect width="24" height="16" fill="#D52B1E"/><rect x="10.3" y="3.5" width="3.4" height="9" fill="#FFF"/><rect x="7.5" y="6.3" width="9" height="3.4" fill="#FFF"/>';
+    } else if (c === 'NL') {
+      body = '<rect width="24" height="5.3" fill="#AE1C28"/><rect y="5.3" width="24" height="5.4" fill="#FFF"/><rect y="10.7" width="24" height="5.3" fill="#21468B"/>';
+    } else if (c === 'BE') {
+      body = '<rect width="8" height="16" fill="#000"/><rect x="8" width="8" height="16" fill="#FDDA24"/><rect x="16" width="8" height="16" fill="#EF3340"/>';
+    } else if (c === 'IE') {
+      body = '<rect width="8" height="16" fill="#169B62"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#FF883E"/>';
+    } else if (c === 'SE') {
+      body = '<rect width="24" height="16" fill="#006AA7"/><rect x="6.5" width="3" height="16" fill="#FECC00"/><rect y="6.5" width="24" height="3" fill="#FECC00"/>';
+    } else if (c === 'PL') {
+      body = '<rect width="24" height="8" fill="#FFF"/><rect y="8" width="24" height="8" fill="#DC143C"/>';
+    } else if (c === 'AU') {
+      body = '<rect width="24" height="16" fill="#00008B"/><rect width="11" height="8" fill="#012169"/><rect x="4.5" width="2" height="8" fill="#FFF"/><rect y="3" width="11" height="2" fill="#FFF"/><rect x="5" width="1" height="8" fill="#C8102E"/><rect y="3.5" width="11" height="1" fill="#C8102E"/><circle cx="18" cy="11" r="1.4" fill="#FFF"/><circle cx="19" cy="5" r="1" fill="#FFF"/>';
+    } else if (c === 'JP') {
+      body = '<rect width="24" height="16" fill="#FFF"/><circle cx="12" cy="8" r="4.4" fill="#BC002D"/>';
+    } else {
+      body = '<rect width="24" height="16" fill="#0a2636"/><circle cx="12" cy="8" r="5.2" fill="none" stroke="#F4C400" stroke-width="1.2"/><ellipse cx="12" cy="8" rx="2.4" ry="5.2" fill="none" stroke="#F4C400" stroke-width="1"/><line x1="6.8" y1="8" x2="17.2" y2="8" stroke="#F4C400" stroke-width="1"/>';
+    }
+    return '<svg class="ca-flag-svg" viewBox="0 0 24 16" aria-hidden="true">' + body + '</svg>';
+  }
+
+  function normalizeSearchText(str) {
+    return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  // -----------------------------------------------------------
+  // 2. UTILITÁRIOS, FORMATAÇÃO E TOASTS
+  // -----------------------------------------------------------
+  function showToast(message, type) {
+    var container = document.getElementById('ca-toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'ca-toast-container';
+      container.className = 'ca-toast-container';
+      document.body.appendChild(container);
+    }
+    var toast = document.createElement('div');
+    toast.className = 'ca-toast ca-toast--' + (type || 'info');
+    var icon = type === 'success' ? '✓' : (type === 'error' ? '✕' : 'ℹ');
+    toast.innerHTML = '<span>' + icon + '</span><span>' + escapeHtml(message) + '</span>';
+    container.appendChild(toast);
+    setTimeout(function () {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(10px)';
+      toast.style.transition = 'all 0.3s ease';
+      setTimeout(function () { toast.remove(); }, 300);
+    }, 4500);
+  }
+
+  function formatBRL(val) {
+    var n = Number(val) || 0;
+    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function formatDateBR(dateStr) {
+    if (!dateStr) return '—';
+    try {
+      var d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
+  function formatDateTimeBR(dateStr) {
+    if (!dateStr) return '—';
+    try {
+      var d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleString('pt-BR', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
+  function digitsOnly(value) {
+    return String(value || '').replace(/\D/g, '');
+  }
+
+  function sanitizePhoneNumber(value) {
+    return digitsOnly(value).slice(0, 15);
+  }
+
+  function normalizeDdi(value) {
+    var digits = digitsOnly(value).slice(0, 4);
+    return digits ? '+' + digits : '+55';
+  }
+
+  function findPhoneCountry(ddi) {
+    var normalized = normalizeDdi(ddi);
+    for (var i = 0; i < PHONE_COUNTRIES.length; i++) {
+      if (PHONE_COUNTRIES[i].ddi !== '+' && PHONE_COUNTRIES[i].ddi === normalized) return PHONE_COUNTRIES[i];
+    }
+    return PHONE_COUNTRIES[PHONE_COUNTRIES.length - 1];
+  }
+
+  function formatCpf(value) {
+    var d = digitsOnly(value).slice(0, 11);
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return d.slice(0, 3) + '.' + d.slice(3);
+    if (d.length <= 9) return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6);
+    return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9);
+  }
+
+  function isValidCpf(value) {
+    var cpf = digitsOnly(value);
+    if (!/^\d{11}$/.test(cpf)) return false;
+    if (/^(\d)\1{10}$/.test(cpf)) return false;
+    var sum = 0, rest, i;
+    for (i = 1; i <= 9; i++) sum += parseInt(cpf.substring(i - 1, i), 10) * (11 - i);
+    rest = (sum * 10) % 11;
+    if (rest === 10 || rest === 11) rest = 0;
+    if (rest !== parseInt(cpf.substring(9, 10), 10)) return false;
+    sum = 0;
+    for (i = 1; i <= 10; i++) sum += parseInt(cpf.substring(i - 1, i), 10) * (12 - i);
+    rest = (sum * 10) % 11;
+    if (rest === 10 || rest === 11) rest = 0;
+    return rest === parseInt(cpf.substring(10, 11), 10);
+  }
+
+  function ageFromBirthDate(value) {
+    if (!value) return null;
+    var parts = String(value).split('-');
+    if (parts.length !== 3) return null;
+    var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10) - 1, d = parseInt(parts[2], 10);
+    if (!y || m < 0 || !d) return null;
+    var birth = new Date(Date.UTC(y, m, d));
+    if (isNaN(birth.getTime())) return null;
+    var now = new Date();
+    var age = now.getUTCFullYear() - birth.getUTCFullYear();
+    var mm = now.getUTCMonth() - birth.getUTCMonth();
+    if (mm < 0 || (mm === 0 && now.getUTCDate() < birth.getUTCDate())) age--;
+    return age;
+  }
+
+  function isFutureDate(value) {
+    if (!value) return false;
+    var date = new Date(String(value) + 'T00:00:00Z');
+    if (isNaN(date.getTime())) return false;
+    var today = new Date();
+    var todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+    return date.getTime() > todayUtc.getTime();
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // Gerador vetorial SVG de QR Code canônico para credencial
+  function generateQrSvg(payload) {
+    var str = payload || 'BDC2027';
+    var size = 21;
+    var hash = 0;
+    for (var i = 0; i < str.length; i++) {
+      hash = ((hash << 5) - hash) + str.charCodeAt(i);
+      hash |= 0;
+    }
+
+    var grid = [];
+    for (var r = 0; r < size; r++) {
+      grid[r] = [];
+      for (var c = 0; c < size; c++) {
+        grid[r][c] = false;
+      }
+    }
+
+    function drawCorner(r0, c0) {
+      for (var r = 0; r < 7; r++) {
+        for (var c = 0; c < 7; c++) {
+          if (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) {
+            grid[r0 + r][c0 + c] = true;
+          }
+        }
+      }
+    }
+
+    drawCorner(0, 0);
+    drawCorner(0, size - 7);
+    drawCorner(size - 7, 0);
+
+    for (var r = 0; r < size; r++) {
+      for (var c = 0; c < size; c++) {
+        var inTL = r < 8 && c < 8;
+        var inTR = r < 8 && c >= size - 8;
+        var inBL = r >= size - 8 && c < 8;
+        if (!inTL && !inTR && !inBL) {
+          var pseudo = Math.abs(Math.sin((r * size + c) ^ hash) * 10000);
+          grid[r][c] = (pseudo - Math.floor(pseudo)) > 0.45;
+        }
+      }
+    }
+
+    var rects = [];
+    for (var r = 0; r < size; r++) {
+      for (var c = 0; c < size; c++) {
+        if (grid[r][c]) {
+          rects.push('<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#040915" />');
+        }
+      }
+    }
+
+    return '<svg viewBox="0 0 21 21" class="ca-qr-svg" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">' +
+           '<rect width="21" height="21" fill="#FFFFFF"/>' +
+           rects.join('') +
+           '</svg>';
+  }
+
+  // -----------------------------------------------------------
+  // 3. INICIALIZAÇÃO DA SESSÃO E VERIFICAÇÃO DE AUTENTICAÇÃO
+  // -----------------------------------------------------------
+  async function initCustomerArea() {
+    var client = getClient();
+    if (!client) {
+      showUnauthScreen('Serviço de autenticação temporariamente indisponível.');
+      return;
+    }
+
+    if (!state.authListenerAttached && client.auth && typeof client.auth.onAuthStateChange === 'function') {
+      state.authListenerAttached = true;
+      client.auth.onAuthStateChange(function (event) {
+        if (event === 'PASSWORD_RECOVERY') {
+          openPasswordUpdateModal();
+        }
+      });
+    }
+
+    try {
+      var rawToken = null;
+      try {
+        rawToken = localStorage.getItem('sb-dsiyqphktrpjohzpixyx-auth-token');
+      } catch (e) {}
+
+      var sessionRes = await client.auth.getSession();
+      var session = sessionRes && sessionRes.data ? sessionRes.data.session : null;
+
+      if (!session || !session.user || !rawToken) {
+        showUnauthScreen();
+        return;
+      }
+
+      state.user = session.user;
+      renderHeaderUser();
+
+      if (window.location.hash && window.location.hash.indexOf('type=recovery') !== -1) {
+        openPasswordUpdateModal();
+      }
+
+      // OS Identidade Compartilhada: verifica se o usuário autenticado tem perfil de cliente
+      var hasCustomerProfile = await checkCustomerProfile();
+      if (!hasCustomerProfile) {
+        // Usuário autenticado mas sem perfil de cliente: mostra tela para criar perfil
+        showCreateCustomerProfileScreen();
+        return;
+      }
+
+      // Carrega dados de todos os módulos em paralelo
+      await Promise.all([
+        loadProfile(),
+        loadOrders(),
+        loadReservations(),
+        loadExchanges(),
+        loadParticipants(),
+        loadVouchers(),
+        loadMessages(),
+        loadRegistration()
+      ]);
+
+      if (state.accountBlocked) return;
+
+      renderOverview();
+      setupTabs();
+      setupProfileForm();
+      setupDrawer();
+      setupNotificationBell();
+      setupMessagesLiveUpdates();
+      initHeroVideo();
+    } catch (err) { 
+      console.error('Erro na inicialização da área do cliente:', err);
+      showToast('Erro ao carregar os dados da sua conta: ' + (err.message || 'Tente novamente'), 'error');
+    }
+  }
+
+  async function checkCustomerProfile() {
+    var client = getClient();
+    if (!client) return false;
+    try {
+      var res = await client.rpc('bdc2027_customer_get_profile');
+      if (res.error) {
+        if (res.error.code === '42501') {
+          return false;
+        }
+        throw res.error;
+      }
+      return true;
+    } catch (err) {
+      if (err && err.code === '42501') {
+        return false;
+      }
+      return false;
+    }
+  }
+
+  function showUnauthScreen(customMsg) {
+    var main = document.getElementById('ca-main-content');
+    var hero = document.getElementById('ca-hero-section');
+    var navTabs = document.getElementById('ca-tabs-bar');
+    var mobTabs = document.getElementById('ca-mobile-tabs-bar');
+    var notifBell = document.getElementById('ca-notif-bell');
+    var sidebar = document.getElementById('ca-sidebar');
+    var wrapper = document.querySelector('.ca-dashboard-grid');
+    if (hero) hero.style.display = 'none';
+    if (navTabs) navTabs.style.display = 'none';
+    if (mobTabs) mobTabs.style.display = 'none';
+    if (notifBell) notifBell.hidden = true;
+    if (sidebar) sidebar.style.display = 'none';
+    if (wrapper) wrapper.style.gridTemplateColumns = '1fr';
+
+    if (main) {
+      main.innerHTML =
+        '<div class="ca-card" id="ca-auth-panel" style="max-width:500px;margin:2.5rem auto;padding:2.25rem 2rem;">' +
+          '<div style="text-align:center;margin-bottom:1.5rem;">' +
+            '<span class="ca-eyebrow">PORTAL DO COMPRADOR • BACHATAS DO CARIBE 2027</span>' +
+            '<h2 class="ca-card-title" style="margin:0.35rem 0 0.5rem 0;">Acesse sua Conta</h2>' +
+            '<p style="color:var(--muted);font-size:0.88rem;margin:0;line-height:1.5;">' +
+              escapeHtml(customMsg || 'Entre com seu e-mail e senha, crie seu cadastro rápido ou recupere seu acesso para acompanhar compras, hospedagem e vouchers.') +
+            '</p>' +
+          '</div>' +
+
+          '<div class="flow-auth-tabs" role="tablist" style="margin-bottom:1.25rem;">' +
+            '<button type="button" class="flow-auth-tab is-active" id="ca-auth-tab-login" role="tab" aria-selected="true">Entrar</button>' +
+            '<button type="button" class="flow-auth-tab" id="ca-auth-tab-signup" role="tab" aria-selected="false">Criar Conta</button>' +
+            '<button type="button" class="flow-auth-tab" id="ca-auth-tab-recovery" role="tab" aria-selected="false">Recuperar Senha</button>' +
+          '</div>' +
+
+          '<div id="ca-auth-alert" class="flow-alert" hidden style="margin-bottom:1rem;"></div>' +
+
+          '<form id="form-ca-login" class="flow-auth-form">' +
+            '<div class="ca-field" style="margin-bottom:0.9rem;">' +
+              '<label class="ca-label" for="ca-login-email">E-mail</label>' +
+              '<input type="email" id="ca-login-email" class="ca-input" placeholder="seu@email.com" required autocomplete="username">' +
+            '</div>' +
+            '<div class="ca-field" style="margin-bottom:1.1rem;">' +
+              '<label class="ca-label" for="ca-login-password">Senha</label>' +
+              '<input type="password" id="ca-login-password" class="ca-input" placeholder="••••••••" required autocomplete="current-password">' +
+            '</div>' +
+            '<button type="submit" class="btn-ca btn-ca-gold" id="btn-ca-login-submit" style="width:100%;">Entrar na Minha Conta</button>' +
+            '<div style="text-align:center;margin-top:0.75rem;">' +
+              '<button type="button" id="btn-ca-forgot-link" style="background:none;border:none;color:var(--turq);font-size:0.82rem;cursor:pointer;text-decoration:underline;">Esqueci minha senha</button>' +
+            '</div>' +
+          '</form>' +
+
+          '<form id="form-ca-signup" class="flow-auth-form" hidden>' +
+            '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+              '<label class="ca-label" for="ca-signup-name">Nome completo</label>' +
+              '<input type="text" id="ca-signup-name" class="ca-input" placeholder="Seu nome" required autocomplete="name">' +
+            '</div>' +
+            '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+              '<label class="ca-label" for="ca-signup-email">E-mail</label>' +
+              '<input type="email" id="ca-signup-email" class="ca-input" placeholder="seu@email.com" required autocomplete="email">' +
+            '</div>' +
+            '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+              '<label class="ca-label" for="ca-signup-phone">WhatsApp / Telefone</label>' +
+              '<input type="tel" id="ca-signup-phone" class="ca-input" placeholder="(11) 99999-9999" required autocomplete="tel">' +
+            '</div>' +
+            '<div class="ca-field" style="margin-bottom:1.1rem;">' +
+              '<label class="ca-label" for="ca-signup-password">Senha (mínimo 6 caracteres)</label>' +
+              '<input type="password" id="ca-signup-password" class="ca-input" placeholder="••••••••" required minlength="6" autocomplete="new-password">' +
+            '</div>' +
+            '<button type="submit" class="btn-ca btn-ca-gold" id="btn-ca-signup-submit" style="width:100%;">Criar Conta e Acessar</button>' +
+          '</form>' +
+
+          '<form id="form-ca-recovery" class="flow-auth-form" hidden>' +
+            '<div class="ca-field" style="margin-bottom:1.1rem;">' +
+              '<label class="ca-label" for="ca-recovery-email">E-mail cadastrado</label>' +
+              '<input type="email" id="ca-recovery-email" class="ca-input" placeholder="seu@email.com" required autocomplete="email">' +
+            '</div>' +
+            '<button type="submit" class="btn-ca btn-ca-turq" id="btn-ca-recovery-submit" style="width:100%;">Enviar Link de Recuperação</button>' +
+          '</form>' +
+
+          '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);text-align:center;">' +
+            '<a href="./index.html" class="ca-nav-link" style="justify-content:center;display:inline-flex;">← Voltar para a vitrine oficial</a>' +
+          '</div>' +
+        '</div>';
+
+      var alertBox = document.getElementById('ca-auth-alert');
+      var tabLogin = document.getElementById('ca-auth-tab-login');
+      var tabSignup = document.getElementById('ca-auth-tab-signup');
+      var tabRecovery = document.getElementById('ca-auth-tab-recovery');
+      var formLogin = document.getElementById('form-ca-login');
+      var formSignup = document.getElementById('form-ca-signup');
+      var formRecovery = document.getElementById('form-ca-recovery');
+
+      function showAuthAlert(msg, isError) {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.className = 'flow-alert ' + (isError ? 'flow-alert--error' : 'flow-alert--success');
+        alertBox.hidden = false;
+      }
+
+      function switchAuthTab(mode) {
+        if (alertBox) alertBox.hidden = true;
+        var map = {
+          login: { tab: tabLogin, form: formLogin },
+          signup: { tab: tabSignup, form: formSignup },
+          recovery: { tab: tabRecovery, form: formRecovery }
+        };
+        Object.keys(map).forEach(function (k) {
+          var active = (k === mode);
+          if (map[k].tab) {
+            map[k].tab.classList.toggle('is-active', active);
+            map[k].tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          }
+          if (map[k].form) map[k].form.hidden = !active;
+        });
+      }
+
+      if (tabLogin) tabLogin.onclick = function () { switchAuthTab('login'); };
+      if (tabSignup) tabSignup.onclick = function () { switchAuthTab('signup'); };
+      if (tabRecovery) tabRecovery.onclick = function () { switchAuthTab('recovery'); };
+      var forgotLink = document.getElementById('btn-ca-forgot-link');
+      if (forgotLink) forgotLink.onclick = function () { switchAuthTab('recovery'); };
+
+      if (formLogin) {
+        formLogin.onsubmit = async function (e) {
+          e.preventDefault();
+          var btn = document.getElementById('btn-ca-login-submit');
+          btn.disabled = true;
+          btn.textContent = 'Autenticando...';
+          try {
+            var email = document.getElementById('ca-login-email').value.trim();
+            var pass = document.getElementById('ca-login-password').value;
+            if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.signInUser === 'function') {
+              await global.BC_SALE_STATE.signInUser(email, pass);
+            } else {
+              var res = await getClient().auth.signInWithPassword({ email: email, password: pass });
+              if (res.error) throw res.error;
+            }
+            showAuthAlert('✓ Login realizado! Carregando seu painel...', false);
+            setTimeout(function () { location.reload(); }, 450);
+          } catch (err) {
+            showAuthAlert('Erro ao entrar: ' + (err.message || 'Verifique e-mail e senha.'), true);
+            btn.disabled = false;
+            btn.textContent = 'Entrar na Minha Conta';
+          }
+        };
+      }
+
+      if (formSignup) {
+        formSignup.onsubmit = async function (e) {
+          e.preventDefault();
+          var btn = document.getElementById('btn-ca-signup-submit');
+          btn.disabled = true;
+          btn.textContent = 'Verificando...';
+          var name = document.getElementById('ca-signup-name').value.trim();
+          var email = document.getElementById('ca-signup-email').value.trim();
+          var phone = document.getElementById('ca-signup-phone').value.trim();
+          var pass = document.getElementById('ca-signup-password').value;
+
+          // OS Identidade Compartilhada: primeiro tenta fazer login para ver se o e-mail já existe
+          try {
+            var client = getClient();
+            if (!client) throw new Error('Cliente Supabase indisponível.');
+            var signInRes = await client.auth.signInWithPassword({ email: email, password: pass });
+            if (!signInRes.error) {
+              // Login funcionou: o e-mail já existe no Auth
+              showAuthAlert('Este e-mail já possui uma identidade autenticada. Redirecionando para criar seu perfil de comprador...', false);
+              setTimeout(function () { location.reload(); }, 800);
+              return;
+            }
+            // Se erro for 'Invalid login credentials', o e-mail existe mas senha está errada
+            if (signInRes.error && /invalid.*credentials|wrong.*password/i.test(signInRes.error.message)) {
+              showAuthAlert('Este e-mail já está cadastrado. Use a aba "Entrar" para acessar com sua senha.', true);
+              btn.disabled = false;
+              btn.textContent = 'Criar Conta e Acessar';
+              return;
+            }
+            // Se erro for 'User not found', o e-mail não existe -> prossegue com signUp
+          } catch (err) {
+            // Ignora erros de rede etc. e prossegue com signUp
+          }
+
+          // E-mail não existe no Auth: cria nova conta
+          btn.textContent = 'Criando conta...';
+          try {
+            if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.signUpUser === 'function') {
+              await global.BC_SALE_STATE.signUpUser(email, pass, name, phone);
+            } else {
+              var res = await getClient().auth.signUp({
+                email: email,
+                password: pass,
+                options: { data: { full_name: name, phone: phone, role: 'buyer' } }
+              });
+              if (res.error) throw res.error;
+            }
+            showAuthAlert('✓ Cadastro realizado! Carregando sua conta...', false);
+            setTimeout(function () { location.reload(); }, 450);
+          } catch (err) {
+            showAuthAlert('Erro ao cadastrar: ' + (err.message || 'Tente novamente.'), true);
+            btn.disabled = false;
+            btn.textContent = 'Criar Conta e Acessar';
+          }
+        };
+      }
+
+      if (formRecovery) {
+        formRecovery.onsubmit = async function (e) {
+          e.preventDefault();
+          var btn = document.getElementById('btn-ca-recovery-submit');
+          btn.disabled = true;
+          btn.textContent = 'Enviando...';
+          try {
+            var email = document.getElementById('ca-recovery-email').value.trim();
+            var redirectTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, 'minha-conta.html');
+            var res = await getClient().auth.resetPasswordForEmail(email, { redirectTo: redirectTo });
+            if (res.error) throw res.error;
+            showAuthAlert('✓ Enviamos um link de recuperação para ' + email + '. Verifique sua caixa de entrada.', false);
+          } catch (err) {
+            showAuthAlert('Erro ao enviar recuperação: ' + (err.message || 'Tente novamente.'), true);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Enviar Link de Recuperação';
+          }
+        };
+      }
+    }
+  }
+
+  // -----------------------------------------------------------
+  // 3.1. TELA DE CRIAÇÃO DE PERFIL DE CLIENTE (OS Identidade Compartilhada)
+  // -----------------------------------------------------------
+  function showCreateCustomerProfileScreen() {
+    var main = document.getElementById('ca-main-content');
+    var hero = document.getElementById('ca-hero-section');
+    var navTabs = document.getElementById('ca-tabs-bar');
+    var sidebar = document.getElementById('ca-sidebar');
+    var wrapper = document.querySelector('.ca-dashboard-grid');
+    if (hero) hero.style.display = 'none';
+    if (navTabs) navTabs.style.display = 'none';
+    if (sidebar) sidebar.style.display = 'none';
+    if (wrapper) wrapper.style.gridTemplateColumns = '1fr';
+
+    if (!main) return;
+    main.innerHTML =
+      '<div class="ca-card" id="ca-create-profile-panel" style="max-width:560px;margin:2.5rem auto;padding:2.25rem 2rem;">' +
+        '<div style="text-align:center;margin-bottom:1.5rem;">' +
+          '<span class="ca-eyebrow">PORTAL DO COMPRADOR • BACHATAS DO CARIBE 2027</span>' +
+          '<h2 class="ca-card-title" style="margin:0.35rem 0 0.5rem 0;">Complete seu Perfil de Comprador</h2>' +
+          '<p style="color:var(--muted);font-size:0.88rem;margin:0;line-height:1.5;">' +
+            'Sua identidade já está autenticada (<strong>' + escapeHtml(state.user?.email || '') + '</strong>). ' +
+            'Para acessar a área do comprador, precisamos criar seu perfil de cliente. ' +
+            'Isso <strong>não altera</strong> suas permissões de administrador, parceiro ou outras funções já existentes.' +
+          '</p>' +
+        '</div>' +
+
+        '<div id="cp-auth-alert" class="flow-alert" hidden style="margin-bottom:1rem;"></div>' +
+
+        '<form id="form-create-customer-profile" class="flow-auth-form">' +
+          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+            '<label class="ca-label" for="cp-full-name">Nome completo *</label>' +
+            '<input type="text" id="cp-full-name" class="ca-input" placeholder="Seu nome completo" required autocomplete="name">' +
+          '</div>' +
+          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+            '<label class="ca-label" for="cp-phone">WhatsApp / Telefone *</label>' +
+            '<input type="tel" id="cp-phone" class="ca-input" placeholder="(11) 99999-9999" required autocomplete="tel">' +
+          '</div>' +
+          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+            '<label class="ca-label" for="cp-city">Cidade</label>' +
+            '<input type="text" id="cp-city" class="ca-input" placeholder="Sua cidade" autocomplete="address-level2">' +
+          '</div>' +
+          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+            '<label class="ca-label" for="cp-state">Estado (UF)</label>' +
+            '<input type="text" id="cp-state" class="ca-input" placeholder="RJ" maxlength="2" style="text-transform:uppercase;" autocomplete="address-level1">' +
+          '</div>' +
+          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+            '<label class="ca-label" for="cp-emergency-name">Nome do Contato de Emergência</label>' +
+            '<input type="text" id="cp-emergency-name" class="ca-input" placeholder="Nome de um familiar ou amigo(a)" autocomplete="name">' +
+          '</div>' +
+          '<div class="ca-field" style="margin-bottom:1.1rem;">' +
+            '<label class="ca-label" for="cp-emergency-phone">Telefone de Emergência</label>' +
+            '<input type="tel" id="cp-emergency-phone" class="ca-input" placeholder="(11) 98888-7777" autocomplete="tel">' +
+          '</div>' +
+          '<button type="submit" class="btn-ca btn-ca-gold" id="btn-cp-submit" style="width:100%;">Criar Perfil de Comprador</button>' +
+        '</form>' +
+
+        '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);text-align:center;font-size:0.82rem;color:var(--muted);">' +
+          '<button type="button" class="btn-ca btn-ca-outline btn-ca-sm" id="btn-cp-logout">Sair da conta</button>' +
+          ' <a href="./index.html" class="ca-nav-link">← Voltar à vitrine</a>' +
+        '</div>' +
+      '</div>';
+
+    var alertBox = document.getElementById('cp-auth-alert');
+    function showAlert(msg, isError) {
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.className = 'flow-alert ' + (isError ? 'flow-alert--error' : 'flow-alert--success');
+      alertBox.hidden = false;
+    }
+
+    var form = document.getElementById('form-create-customer-profile');
+    form.onsubmit = async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btn-cp-submit');
+      btn.disabled = true;
+      btn.textContent = 'Criando perfil...';
+
+      var profileData = {
+        fullName: document.getElementById('cp-full-name').value.trim(),
+        phone: document.getElementById('cp-phone').value.trim(),
+        city: document.getElementById('cp-city').value.trim(),
+        state: document.getElementById('cp-state').value.trim().toUpperCase(),
+        emergencyName: document.getElementById('cp-emergency-name').value.trim(),
+        emergencyPhone: document.getElementById('cp-emergency-phone').value.trim()
+      };
+
+      if (!profileData.fullName) {
+        showAlert('Informe seu nome completo.', true);
+        btn.disabled = false;
+        btn.textContent = 'Criar Perfil de Comprador';
+        return;
+      }
+      if (!profileData.phone) {
+        showAlert('Informe seu WhatsApp/Telefone.', true);
+        btn.disabled = false;
+        btn.textContent = 'Criar Perfil de Comprador';
+        return;
+      }
+
+      var client = getClient();
+      if (!client) {
+        showAlert('Serviço indisponível. Tente novamente.', true);
+        btn.disabled = false;
+        btn.textContent = 'Criar Perfil de Comprador';
+        return;
+      }
+
+      try {
+        // RPC a ser implementada pelo backend (Kakaroto)
+        var res = await client.rpc('bdc2027_customer_create_profile_for_existing_user', {
+          p_full_name: profileData.fullName || null,
+          p_phone: profileData.phone || null,
+          p_city: profileData.city || null,
+          p_state: profileData.state || null,
+          p_emergency_name: profileData.emergencyName || null,
+          p_emergency_phone: profileData.emergencyPhone || null
+        });
+        if (res.error) throw res.error;
+        showAlert('✓ Perfil de comprador criado com sucesso! Carregando seu painel...', false);
+        setTimeout(function () { location.reload(); }, 600);
+      } catch (err) {
+        var msg = err.message || 'Erro ao criar perfil.';
+        if (msg.indexOf('function') !== -1 && msg.indexOf('does not exist') !== -1) {
+          msg = 'Funcionalidade em implantação: a criação de perfil para identidade existente requer atualização do backend. Entre em contato com a equipe técnica.';
+        }
+        showAlert('Erro ao criar perfil: ' + msg, true);
+        btn.disabled = false;
+        btn.textContent = 'Criar Perfil de Comprador';
+      }
+    };
+
+    var logoutBtn = document.getElementById('btn-cp-logout');
+    if (logoutBtn) {
+      logoutBtn.onclick = doLogout;
+    }
+  }
+
+  function displayInitials(name) {
+    var clean = String(name || '').trim();
+    if (!clean) return '?';
+    var parts = clean.split(/\s+/).filter(function (p) { return p.length > 0; });
+    if (!parts.length) return '?';
+    var first = parts[0].charAt(0);
+    var second = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+    return (first + second).toUpperCase();
+  }
+
+  function renderHeaderUser() {
+    var wrap = document.getElementById('ca-user-pill-wrap');
+    if (wrap && state.user) {
+      var email = state.user.email || 'Cliente';
+      var shortName = state.nickname || (state.profile && state.profile.full_name) || email.split('@')[0];
+      var fullName = (state.profile && state.profile.full_name) || shortName;
+      var firstName = state.nickname ? state.nickname : shortName.split(' ')[0];
+      var avatarHtml = state.avatarUrl 
+        ? '<img class="ca-user-avatar ca-user-avatar-img" src="' + escapeHtml(state.avatarUrl) + '" alt="Foto do perfil">'
+        : '<span class="ca-user-avatar">' + escapeHtml(displayInitials(fullName)) + '</span>';
+      wrap.innerHTML = 
+        '<div class="ca-user-pill">' +
+          avatarHtml +
+          '<span style="font-weight:700;">' + escapeHtml(firstName) + '</span>' +
+          '<button type="button" class="ca-btn-logout" id="btn-ca-logout" title="Sair da conta">Sair</button>' +
+        '</div>';
+
+      var btnOut = document.getElementById('btn-ca-logout');
+      if (btnOut) {
+        btnOut.onclick = doLogout;
+      }
+
+      var notifBell = document.getElementById('ca-notif-bell');
+      if (notifBell) {
+        notifBell.hidden = false;
+      }
+    }
+
+    // Sidebar desktop
+    var sName = document.getElementById('ca-sidebar-user-name');
+    var sRole = document.getElementById('ca-sidebar-user-role');
+    if (sName && state.user) {
+      var displayName = state.nickname || (state.profile && state.profile.full_name) || state.user.email.split('@')[0];
+      var fullName = (state.profile && state.profile.full_name) || displayName;
+      sName.textContent = displayName;
+      var sAvatar = document.getElementById('ca-sidebar-avatar');
+      if (sAvatar) {
+        if (state.avatarUrl) {
+          sAvatar.innerHTML = '<img class="ca-sidebar-avatar-img" src="' + escapeHtml(state.avatarUrl) + '" alt="Foto do perfil">';
+        } else {
+          sAvatar.textContent = displayInitials(fullName);
+        }
+      }
+    }
+    if (sRole) {
+      sRole.textContent = 'Participante Oficial';
+    }
+
+    var btnSideOut = document.getElementById('btn-ca-logout-sidebar');
+    if (btnSideOut) {
+      btnSideOut.onclick = doLogout;
+    }
+
+    var btnProfileLogout = document.getElementById('btn-ca-logout-profile');
+    if (btnProfileLogout) {
+      btnProfileLogout.onclick = doLogout;
+    }
+
+    // Drawer mobile - update avatar and nickname
+    updateDrawerUser();
+  }
+
+  function updateDrawerUser() {
+    var drawerAvatar = document.getElementById('ca-drawer-avatar');
+    var drawerName = document.getElementById('ca-drawer-name');
+    var drawerNickname = document.getElementById('ca-drawer-nickname');
+    if (!drawerAvatar || !drawerName) return;
+
+    var fullName = (state.profile && state.profile.full_name) || (state.user ? state.user.email.split('@')[0] : 'Participante');
+    var displayName = state.nickname || fullName;
+
+    if (state.avatarUrl) {
+      drawerAvatar.innerHTML = '<img src="' + escapeHtml(state.avatarUrl) + '" alt="Foto do perfil" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+    } else {
+      drawerAvatar.textContent = displayInitials(fullName);
+    }
+
+    drawerName.textContent = displayName;
+    if (drawerNickname) {
+      drawerNickname.textContent = state.nickname ? fullName : '';
+      drawerNickname.style.display = state.nickname ? 'block' : 'none';
+    }
+  }
+
+  async function doLogout() {
+    teardownMessagesLiveUpdates();
+    var client = getClient();
+    if (client) {
+      try {
+        await client.auth.signOut();
+      } catch (e) {}
+    }
+    try {
+      localStorage.removeItem('sb-dsiyqphktrpjohzpixyx-auth-token');
+    } catch (e) {}
+    location.reload();
+  }
+
+  // -----------------------------------------------------------
+  // 4. MÓDULO 1: VISÃO GERAL (DASHBOARD UNIFICADO)
+  // -----------------------------------------------------------
+  function renderOverview() {
+    var greeting = document.getElementById('ca-hero-greeting');
+    var overviewGreeting = document.getElementById('ca-overview-greeting');
+    var userName = (state.profile && state.profile.full_name) || (state.user ? state.user.email.split('@')[0] : 'Participante');
+    
+    if (greeting) greeting.textContent = 'Olá, ' + userName + '!';
+    if (overviewGreeting) overviewGreeting.textContent = 'Olá, ' + userName + '! Bem-vindo(a) à sua Área do Cliente.';
+
+    // Atualiza contadores
+    var mOrders = document.getElementById('metric-orders-count');
+    var mRes = document.getElementById('metric-reservations-count');
+    var mPart = document.getElementById('metric-participants-count');
+    var mVouch = document.getElementById('metric-vouchers-count');
+
+    if (mOrders) mOrders.textContent = state.orders.length;
+    if (mRes) mRes.textContent = state.reservations.length;
+    if (mPart) mPart.textContent = state.participants.length;
+    if (mVouch) {
+      var isReady = state.credential && (state.credential.credential_state === 'ready' || state.credential.state === 'ready');
+      mVouch.textContent = isReady ? '1' : (state.orders.length > 0 ? 'Pendente' : '0');
+    }
+
+    // Status do evento na visão geral
+    var statusWrap = document.getElementById('ca-overview-status-wrap');
+    if (statusWrap) {
+      if (state.reservations.length > 0) {
+        var res = state.reservations[0];
+        statusWrap.innerHTML = 
+          '<div style="background:rgba(63,184,176,0.12);border:1px solid var(--border-turq);border-radius:12px;padding:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">' +
+            '<div>' +
+              '<div style="font-size:0.8rem;font-weight:700;color:var(--turq);text-transform:uppercase;">Sua Hospedagem Confirmada</div>' +
+              '<div style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.2rem 0;">' + escapeHtml(res.inn_name || 'Pousada Oficial') + '</div>' +
+              '<div style="font-size:0.85rem;color:var(--muted);">Quarto: ' + escapeHtml(res.unit_label || res.room_name || 'Acomodação Oficial') + ' • Praia de Araçatiba, Ilha Grande</div>' +
+            '</div>' +
+            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver Detalhes →</button>' +
+          '</div>';
+      } else if (state.orders.length > 0) {
+        statusWrap.innerHTML = 
+          '<div style="background:rgba(244,196,0,0.1);border:1px solid var(--border-gold);border-radius:12px;padding:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">' +
+            '<div>' +
+              '<div style="font-size:0.8rem;font-weight:700;color:var(--gold);text-transform:uppercase;">Pedido Registrado</div>' +
+              '<div style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.2rem 0;">Acompanhe o processamento do seu pedido</div>' +
+              '<div style="font-size:0.85rem;color:var(--muted);">Assim que a operadora financeira validar seu pagamento, sua acomodação e voucher serão ativados.</div>' +
+            '</div>' +
+            '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.CUSTOMER_AREA.switchTab(\'orders\')">Ver Compras →</button>' +
+          '</div>';
+      } else {
+        statusWrap.innerHTML = 
+          '<div style="background:rgba(255,255,255,0.04);border:1px solid var(--border-subtle);border-radius:12px;padding:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">' +
+            '<div>' +
+              '<div style="font-size:0.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Nenhum Pacote Ativo</div>' +
+              '<div style="font-size:1.05rem;font-weight:800;color:#FFF;margin:0.2rem 0;">Garanta sua vaga no Bachatas do Caribe 2027</div>' +
+              '<div style="font-size:0.85rem;color:var(--muted);">14 a 16 de Maio de 2027 • Araçatiba, Ilha Grande • 2 diárias oficiais com pensão completa.</div>' +
+            '</div>' +
+            '<a href="./index.html#formatos" class="btn-ca btn-ca-gold btn-ca-sm">Explorar Pacotes →</a>' +
+          '</div>';
+      }
+    }
+  }
+
+  // -----------------------------------------------------------
+  // 5. MÓDULO 2: MINHAS COMPRAS (RPC bdc2027_customer_get_orders)
+  // -----------------------------------------------------------
+  async function loadOrders() {
+    var client = getClient();
+    var listContainer = document.getElementById('ca-orders-list');
+    var badgeCount = document.getElementById('tab-badge-orders');
+    try {
+      var res = await client.rpc('bdc2027_customer_get_orders');
+      if (res && res.error) throw new Error(res.error.message || 'Não foi possível consultar seus pedidos.');
+      if (res.data && res.data.success) {
+        var allOrders = res.data.orders || [];
+        // ETAPA 1: Filtrar apenas pedidos concluídos (confirmed/paid)
+        // Backend deve fornecer RPC filtrada; filtro cliente como fallback
+        var completedOrders = allOrders.filter(function (o) {
+          var status = String(o.status || '').toLowerCase();
+          return status === 'confirmed' || status === 'paid';
+        });
+        state.orders = completedOrders;
+        if (badgeCount) badgeCount.textContent = completedOrders.length;
+        renderOrdersList(completedOrders);
+        await loadPaymentPlans(completedOrders);
+      }
+    } catch (err) {
+      console.error('Erro ao carregar compras:', err);
+      if (listContainer) {
+        listContainer.innerHTML = '<div class="ca-empty-box"><p style="color:#ef4444;">Erro ao consultar histórico de compras: ' + escapeHtml(err.message) + '</p></div>';
+      }
+    }
+  }
+
+  async function loadPaymentPlans(orders) {
+    var client = getClient();
+    if (!client || typeof client.rpc !== 'function' || !orders || !orders.length) return;
+    await Promise.all(orders.map(async function (order) {
+      var orderId = order.order_id;
+      if (!orderId) return;
+      try {
+        var res = await client.rpc(PAYMENT_FUNCTIONS.getPlan, { p_order_id: orderId });
+        if (res && res.error) throw new Error(res.error.message || 'Não foi possível consultar o plano de pagamento.');
+        state.paymentPlans[orderId] = res.data || null;
+      } catch (err) {
+        state.paymentPlans[orderId] = { error: err && err.message ? err.message : 'Não foi possível consultar o plano de pagamento.' };
+      }
+    }));
+    renderOrdersList(state.orders);
+  }
+
+  function statusLabel(value) {
+    var labels = {
+      paid: 'Paga',
+      pending: 'Pendente',
+      overdue: 'Em atraso',
+      refunded: 'Estornada',
+      cancelled: 'Cancelada'
+    };
+    return labels[String(value || '').toLowerCase()] || String(value || 'Pendente');
+  }
+
+  function chargeDescriptor(plan, intent) {
+    var configured = plan && plan.plan ? String(plan.plan.method || '').toLowerCase() : '';
+    if (configured === 'card') {
+      var count = Number(plan.plan.installments);
+      if (!Number.isInteger(count) || count < 1 || count > 12) count = 1;
+      return { method: 'card', installments: count };
+    }
+    var sequence = Number(intent && intent.sequence);
+    if (!Number.isInteger(sequence) || sequence < 1) sequence = 1;
+    return { method: 'pix', installments: sequence };
+  }
+
+  function paymentPlanBlock(order) {
+    var plan = state.paymentPlans[order.order_id];
+    if (!plan) {
+      return '<div style="margin-top:1rem;font-size:0.8rem;color:var(--muted);">Consultando plano de pagamento…</div>';
+    }
+    if (plan.error) {
+      return '<div style="margin-top:1rem;padding:0.75rem;border-radius:10px;background:rgba(239,68,68,0.08);color:#FCA5A5;font-size:0.8rem;">' + escapeHtml(plan.error) + '</div>';
+    }
+
+    var elig = plan.eligibility || {};
+    var configured = plan.plan || {};
+    var installments = Array.isArray(plan.installments) ? plan.installments : [];
+    var rows = installments.map(function (inst) {
+      var payable = inst.status === 'pending' && inst.payable !== false;
+      var descriptor = chargeDescriptor(plan, inst);
+      var chargeLabel = descriptor.method === 'card'
+        ? 'Cartão • ' + descriptor.installments + 'x (contrato do servidor)'
+        : 'Pix • parcela ' + descriptor.installments;
+      return (
+        '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;padding:0.55rem 0;border-bottom:1px solid var(--border-subtle);">' +
+          '<div style="font-size:0.8rem;color:var(--muted);">' +
+            '<strong style="color:#FFF;">Parcela ' + Number(inst.sequence || 1) + '</strong> • ' + formatBRL(inst.amount) +
+            ' • ' + escapeHtml(statusLabel(inst.status)) +
+            ' • venc. ' + formatDateBR(inst.due_date) +
+            '<br><span style="font-size:0.72rem;">' + chargeLabel +
+            (inst.gateway_reference ? ' • ref. ' + escapeHtml(inst.gateway_reference) : '') + '</span>' +
+          '</div>' +
+          (payable && elig.eligible !== false ? (
+            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', ' + Number(inst.sequence) + ', false)">Pagar parcela</button>'
+          ) : '') +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
+        '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Acompanhamento de Pagamento</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0.75rem;margin:0.6rem 0 1rem;">' +
+          '<div><small style="color:var(--muted);">Situação</small><br><strong style="color:#FFF;font-size:0.9rem;">' + escapeHtml(plan.order_status || '—') + '</strong></div>' +
+          '<div><small style="color:var(--muted);">Valor original</small><br><strong style="color:#FFF;font-size:0.9rem;">' + formatBRL(plan.base_total) + '</strong></div>' +
+          '<div><small style="color:var(--muted);">Total pago</small><br><strong style="color:#FFF;font-size:0.9rem;">' + formatBRL(plan.paid_total) + '</strong></div>' +
+          '<div><small style="color:var(--muted);">Saldo pendente</small><br><strong style="color:var(--gold);font-size:0.9rem;">' + formatBRL(plan.balance) + '</strong></div>' +
+        '</div>' +
+        '<div style="font-size:0.78rem;color:var(--muted);line-height:1.7;margin-bottom:0.75rem;">' +
+          'Modalidade: <strong style="color:#FFF;">' + escapeHtml(configured.method || 'pix') + '</strong>' +
+          (configured.installments ? ' • ' + Number(configured.installments) + ' parcela(s)' : '') +
+          ' • Prazo: ' + formatDateBR(plan.deadline) +
+          ' • Dias restantes: ' + (plan.days_remaining == null ? '—' : Number(plan.days_remaining)) +
+          '<br>Elegibilidade: ' + (elig.eligible ? 'disponível' : 'indisponível') +
+          (elig.reason ? ' — ' + escapeHtml(elig.reason) : '') +
+          (Array.isArray(elig.open_installments) && elig.open_installments.length
+            ? ' • Parcelas em aberto: ' + elig.open_installments.map(function (n) { return Number(n); }).join(', ')
+            : '') +
+        '</div>' +
+        (rows || '<div style="font-size:0.8rem;color:var(--muted);">Nenhuma parcela pendente.</div>') +
+        (elig.eligible !== false ? (
+          '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem;">' +
+            '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', null, false)">Antecipar próxima parcela</button>' +
+            '<button type="button" class="btn-ca btn-ca-danger-outline btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', null, true)">Quitar saldo integral</button>' +
+          '</div>'
+        ) : '') +
+      '</div>'
+    );
+  }
+
+  async function invokeInstallmentCharge(orderId, method, installments) {
+    var client = getClient();
+    if (!client || !client.auth || typeof client.auth.getSession !== 'function') {
+      throw new Error('Cliente de acesso indisponível para gerar a cobrança.');
+    }
+    var sessionRes = await client.auth.getSession();
+    var token = sessionRes && sessionRes.data && sessionRes.data.session
+      ? sessionRes.data.session.access_token
+      : null;
+    if (!token) throw new Error('Entre na sua conta para gerar a cobrança.');
+
+    var base = String(global.SUPABASE_URL || '').replace(/\/$/, '');
+    if (!base) throw new Error('Endereço do serviço de pagamento indisponível.');
+    var response;
+    try {
+      response = await fetch(base + '/functions/v1/' + GATEWAY_CHARGE_FUNCTION + '?action=charge', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: String(global.SUPABASE_ANON_KEY || ''),
+          Authorization: 'Bearer ' + token
+        },
+        body: JSON.stringify({
+          order_id: String(orderId || '').trim(),
+          method: method === 'card' ? 'card' : 'pix',
+          installments: Number(installments) || 1
+        })
+      });
+    } catch (err) {
+      throw new Error('Não foi possível contatar o serviço de pagamento. Tente novamente.');
+    }
+    var text = await response.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (err) { data = null; }
+    if (!response.ok || (data && data.error)) {
+      if (data && data.code === 'INTEGRATION_NOT_CONFIGURED') {
+        throw new Error('A cobrança online ainda está aguardando configuração oficial. Nenhuma cobrança foi criada.');
+      }
+      throw new Error((data && data.error) || 'O serviço de pagamento recusou a cobrança. Nenhuma cobrança foi confirmada.');
+    }
+    return data || {};
+  }
+
+  async function requestInstallmentPayment(orderId, sequence, payAll) {
+    if (PAYMENT_ACTION_BUSY) return false;
+    PAYMENT_ACTION_BUSY = true;
+    var buttons = document.querySelectorAll('.ca-pay-action');
+    Array.prototype.forEach.call(buttons, function (btn) { btn.disabled = true; });
+    try {
+      var client = getClient();
+      if (!client || typeof client.rpc !== 'function') throw new Error('Cliente de acesso indisponível.');
+      var res = await client.rpc(PAYMENT_FUNCTIONS.requestPayment, {
+        p_order_id: orderId,
+        p_sequence: sequence == null ? null : Number(sequence),
+        p_pay_all: payAll === true
+      });
+      if (res && res.error) throw new Error(res.error.message || 'Não foi possível solicitar o pagamento.');
+      var result = res.data || {};
+      var intents = Array.isArray(result.intents) ? result.intents : [];
+      if (!intents.length) throw new Error('O servidor não retornou intenções de pagamento para esta solicitação.');
+
+      var plan = state.paymentPlans[orderId] || null;
+      var references = intents.map(function (intent) { return intent.reference || ('parcela ' + intent.sequence); }).join(', ');
+
+      if (!GATEWAY_CHARGES_ENABLED) {
+        showToast('Solicitação registrada (' + references + '). A geração do link aguarda autorização para cobranças reais; nenhuma cobrança foi criada.', 'info');
+        await loadPaymentPlans(state.orders);
+        return false;
+      }
+
+      for (var i = 0; i < intents.length; i++) {
+        var descriptor = chargeDescriptor(plan, intents[i]);
+        await invokeInstallmentCharge(orderId, descriptor.method, descriptor.installments);
+      }
+      showToast('Links de pagamento gerados pelo servidor. Confirme apenas no status oficial do pedido.', 'success');
+      await loadPaymentPlans(state.orders);
+      return true;
+    } catch (err) {
+      showToast((err && err.message) ? err.message : 'Não foi possível solicitar o pagamento.', 'error');
+      return false;
+    } finally {
+      PAYMENT_ACTION_BUSY = false;
+      Array.prototype.forEach.call(buttons, function (btn) { btn.disabled = false; });
+    }
+  }
+
+  function renderOrdersList(orders) {
+    var c = document.getElementById('ca-orders-list');
+    if (!c) return;
+
+    if (!orders || orders.length === 0) {
+      c.innerHTML = 
+        '<div class="ca-empty-box">' +
+          '<div class="ca-empty-icon">🛍️</div>' +
+          '<h3 class="ca-empty-title" style="margin-bottom:1.25rem;">Você ainda não realizou nenhuma compra.</h3>' +
+          '<a href="./index.html#ingressos" class="btn-ca btn-ca-gold">Conhecer as experiências</a>' +
+        '</div>';
+      return;
+    }
+
+    c.innerHTML = orders.map(function (order) {
+      var isCompleted = order.status === 'confirmed' || order.status === 'paid';
+      var statusClass = isCompleted ? 'confirmed' : (order.status === 'cancelled' ? 'cancelled' : 'pending');
+      var statusLabel = isCompleted ? 'Confirmado' : (order.status === 'cancelled' ? 'Cancelado' : 'Aguardando Pagamento');
+
+      var itemsHtml = (order.items || []).map(function (it) {
+        return (
+          '<div class="ca-order-item">' +
+            '<div>' +
+              '<div class="ca-order-item-desc">' + escapeHtml(it.description || 'Item de Compra') + '</div>' +
+              '<div class="ca-order-item-meta">Qtd: ' + (it.quantity || 1) + ' • Tipo: ' + escapeHtml(it.item_type || 'comercial') + '</div>' +
+            '</div>' +
+            '<div class="ca-order-item-price">' + formatBRL(it.line_total) + '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      var installmentsHtml = (order.installments || []).map(function (inst) {
+        var isPaid = inst.status === 'paid';
+        return (
+          '<div class="ca-inst-pill ca-inst-pill--' + (isPaid ? 'paid' : 'pending') + '">' +
+            '<span>' + (isPaid ? '✓' : '⏱') + '</span>' +
+            '<span>Parcela ' + (inst.sequence || 1) + ': ' + formatBRL(inst.amount) + ' (' + (isPaid ? 'Paga' : 'Pendente') + ')</span>' +
+          '</div>'
+        );
+      }).join('');
+
+      return (
+        '<div class="ca-card">' +
+          '<div class="ca-card-header">' +
+            '<div>' +
+              '<div class="ca-eyebrow">PEDIDO ' + escapeHtml(order.order_code || 'BDC') + '</div>' +
+              '<h3 class="ca-card-title">Comprador: ' + escapeHtml(order.buyer_name || 'Titular') + '</h3>' +
+              '<div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem;">Data da compra: ' + formatDateBR(order.created_at) + '</div>' +
+            '</div>' +
+            '<div style="text-align:right;">' +
+              '<span class="ca-badge ca-badge--' + statusClass + '">' + statusLabel + '</span>' +
+              '<div style="font-size:1.35rem;font-weight:900;color:var(--gold);margin-top:0.5rem;">' + formatBRL(order.total) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="margin:1rem 0;">' +
+            '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;">Itens Contratados</div>' +
+            itemsHtml +
+          '</div>' +
+          (installmentsHtml ? (
+            '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
+              '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Plano de Pagamento</div>' +
+              '<div class="ca-installments-pill-list">' + installmentsHtml + '</div>' +
+            '</div>'
+          ) : '') +
+          paymentPlanBlock(order) +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  // -----------------------------------------------------------
+  // 6. MÓDULO 3: MINHA HOSPEDAGEM & RESERVAS (RPCs 3, 4, 5, 6, 7)
+  // -----------------------------------------------------------
+  async function loadReservations() {
+    var client = getClient();
+    var listContainer = document.getElementById('ca-reservations-list');
+    var badgeCount = document.getElementById('tab-badge-reservations');
+    var badgeLodging = document.getElementById('tab-badge-lodging');
+    try {
+      var res = await client.rpc('bdc2027_customer_get_reservations');
+      if (res.data && res.data.success) {
+        state.reservations = res.data.reservations || [];
+        if (badgeCount) badgeCount.textContent = state.reservations.length;
+        if (badgeLodging) badgeLodging.textContent = state.reservations.length;
+        renderReservationsList(state.reservations);
+
+        if (state.reservations.length > 0) {
+          var first = state.reservations[0];
+          loadLodgingDetails(first.inn_id, first.room_id);
+        } else {
+          renderEmptyLodging();
+        }
+      }
+    } catch (err) {
+      console.error('Erro ao carregar reservas:', err);
+      if (listContainer) {
+        listContainer.innerHTML = '<div class="ca-empty-box"><p style="color:#ef4444;">Erro ao carregar reservas: ' + escapeHtml(err.message) + '</p></div>';
+      }
+    }
+  }
+
+  function renderReservationsList(reservations) {
+    var c = document.getElementById('ca-reservations-list');
+    if (!c) return;
+
+    if (!reservations || reservations.length === 0) {
+      c.innerHTML = 
+        '<div class="ca-empty-box">' +
+          '<div class="ca-empty-icon">🏨</div>' +
+          '<h3 class="ca-empty-title">Nenhuma reserva ativa</h3>' +
+          '<p class="ca-empty-desc">Você ainda não possui acomodação reservada para o Bachatas do Caribe 2027.</p>' +
+          '<a href="./hospedagem.html" class="btn-ca btn-ca-gold">Explorar Hospedagem</a>' +
+        '</div>';
+      return;
+    }
+
+    c.innerHTML = reservations.map(function (res) {
+      var isPrivate = res.booking_mode === 'private';
+      var modeLabel = isPrivate ? 'Hospedagem Privativa' : 'Hospedagem Coletiva';
+      var modeBadgeClass = isPrivate ? 'gold' : 'turq';
+
+      var guestsHtml = (res.guests || []).map(function (g) {
+        return (
+          '<div class="ca-guest-card">' +
+            '<div class="ca-guest-avatar">👤</div>' +
+            '<div>' +
+              '<div class="ca-guest-name">' + escapeHtml(g.name || 'Hóspede') + '</div>' +
+              '<div class="ca-guest-doc">CPF: ' + escapeHtml(g.document_masked || g.cpf_masked || '***.***.***-**') + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      var exchangeBannerHtml = '';
+      if (res.active_exchange) {
+        var ex = res.active_exchange;
+        var exStatusClass = ex.state === 'approved' ? 'approved' : (ex.state === 'executed' ? 'executed' : (ex.state === 'rejected' ? 'rejected' : 'pending'));
+        var exStatusLabel = ex.state === 'approved' ? 'Solicitação Aprovada pela Pousada (Aguardando Execução)' :
+                            (ex.state === 'executed' ? 'Troca de Quarto Concluída' :
+                            (ex.state === 'rejected' ? 'Solicitação Não Aprovada' : 'Solicitação de Troca em Análise pela Pousada'));
+
+        exchangeBannerHtml = 
+          '<div class="ca-exchange-banner ca-exchange-banner--' + exStatusClass + '">' +
+            '<div>' +
+              '<strong>🔄 ' + exStatusLabel + '</strong>' +
+              '<div style="font-size:0.8rem;margin-top:0.25rem;">Destino solicitado: ' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + (ex.reason ? ' • Motivo: ' + escapeHtml(ex.reason) : '') + '</div>' +
+            '</div>' +
+            (ex.can_cancel ? (
+              '<button type="button" class="btn-ca btn-ca-danger-outline btn-ca-sm" onclick="window.CUSTOMER_AREA.cancelExchange(\'' + ex.exchange_id + '\')">' +
+                'Desistir / Cancelar Troca' +
+              '</button>'
+            ) : '') +
+          '</div>';
+      }
+
+      return (
+        '<div class="ca-card" id="res-card-' + res.reservation_id + '">' +
+          '<div class="ca-card-header">' +
+            '<div>' +
+              '<div class="ca-eyebrow">RESERVA OFICIAL • ' + escapeHtml(res.order_code || 'BDC-2027') + '</div>' +
+              '<h3 class="ca-card-title">' + escapeHtml(res.inn_name || 'Pousada Oficial') + '</h3>' +
+              '<div style="font-size:0.82rem;color:var(--muted);margin-top:0.25rem;">📍 ' + escapeHtml(res.inn_address || 'Praia de Araçatiba, Ilha Grande - RJ') + '</div>' +
+            '</div>' +
+            '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.5rem;">' +
+              '<span class="ca-badge ca-badge--' + modeBadgeClass + '">' + modeLabel + '</span>' +
+              '<span class="ca-badge ca-badge--confirmed">Status: ' + escapeHtml(res.status || 'Confirmada') + '</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<!-- Quadro de Horários Canônicos -->' +
+          '<div class="ca-canonical-box">' +
+            '<div class="ca-canonical-item">' +
+              '<span class="ca-canonical-label">Check-in Oficial</span>' +
+              '<span class="ca-canonical-val"><strong>' + formatDateBR(res.check_in_date) + '</strong> às ' + escapeHtml(res.check_in_time || '11:00') + '</span>' +
+            '</div>' +
+            '<div class="ca-canonical-item">' +
+              '<span class="ca-canonical-label">Checkout Oficial</span>' +
+              '<span class="ca-canonical-val"><strong>' + formatDateBR(res.check_out_date) + '</strong> às ' + escapeHtml(res.check_out_time || '16:00') + '</span>' +
+            '</div>' +
+            '<div class="ca-canonical-item">' +
+              '<span class="ca-canonical-label">Permanência</span>' +
+              '<span class="ca-canonical-val">2 Diárias Oficiais</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<!-- Detalhes do Quarto e Acomodação -->' +
+          '<div style="background:rgba(4,9,21,0.5);border-radius:12px;padding:1.25rem;margin:1.25rem 0;border:1px solid var(--border-subtle);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">' +
+              '<div>' +
+                '<h4 style="margin:0 0 0.35rem 0;font-size:1.1rem;color:#FFF;">' + escapeHtml(res.room_name || 'Acomodação Oficial') + '</h4>' +
+                '<p style="margin:0;font-size:0.85rem;color:var(--muted);">' + escapeHtml(res.room_description || 'Acomodação selecionada para o evento.') + '</p>' +
+                '<div style="margin-top:0.75rem;font-size:0.88rem;display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
+                  '<strong>Unidade Física: </strong>' +
+                  (res.unit_assigned
+                    ? '<span class="ca-badge ca-badge--confirmed">' + escapeHtml(res.unit_label || 'Unidade Confirmada') + '</span>'
+                    : '<span class="ca-badge ca-badge--pending">Unidade física a ser alocada</span>') +
+                '</div>' +
+              '</div>' +
+
+            '</div>' +
+          '</div>' +
+
+          '<!-- Participantes / Hóspedes -->' +
+          '<div style="margin-top:1.25rem;">' +
+            '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.75rem;">Hóspedes Registrados na Acomodação</div>' +
+            '<div class="ca-guest-list">' + (guestsHtml || '<p style="color:var(--muted);font-size:0.85rem;">Nenhum hóspede adicional registrado.</p>') + '</div>' +
+          '</div>' +
+
+          exchangeBannerHtml +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  // RPC 4: bdc2027_customer_get_lodging_details
+  async function loadLodgingDetails(innId, roomId) {
+    var client = getClient();
+    var c = document.getElementById('ca-lodging-details-card');
+    if (!c) return;
+    try {
+      var res = await client.rpc('bdc2027_customer_get_lodging_details', {
+        p_inn_id: innId,
+        p_room_id: roomId || null
+      });
+      if (res.data && res.data.success) {
+        state.lodgingDetails = res.data;
+        renderLodgingDetails(res.data);
+      }
+    } catch (err) {
+      console.warn('Erro ao carregar detalhes de hospedagem:', err);
+    }
+  }
+
+  function renderLodgingDetails(lodging) {
+    var c = document.getElementById('ca-lodging-details-card');
+    if (!c) return;
+
+    var amenitiesHtml = (lodging.amenities || []).map(function (am) {
+      return '<span class="ca-badge ca-badge--turq" style="margin:0.25rem;">' + escapeHtml(am) + '</span>';
+    }).join('');
+
+    c.innerHTML = 
+      '<div class="ca-card">' +
+        '<div class="ca-card-header">' +
+          '<div>' +
+            '<div class="ca-eyebrow">POUSADA DO EVENTO</div>' +
+            '<h3 class="ca-card-title">' + escapeHtml(lodging.inn_name || 'Pousada Oficial') + '</h3>' +
+            '<div style="font-size:0.85rem;color:var(--muted);margin-top:0.25rem;">📍 ' + escapeHtml(lodging.address || 'Praia de Araçatiba, Ilha Grande, Angra dos Reis - RJ') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="margin:1rem 0;">' +
+          '<p style="font-size:0.92rem;color:#E2E8F0;line-height:1.6;">' + escapeHtml(lodging.description || 'Pousada parceira selecionada para o evento Bachatas do Caribe 2027.') + '</p>' +
+        '</div>' +
+        '<div style="margin:1.5rem 0;">' +
+          '<h4 style="font-size:0.85rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.75rem;">Comodidades e Estrutura</h4>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;">' + (amenitiesHtml || '<p style="color:var(--muted);font-size:0.85rem;">Consulte a recepção para detalhes de comodidades.</p>') + '</div>' +
+        '</div>' +
+        '<div style="background:rgba(4,9,21,0.6);border-radius:12px;padding:1.25rem;margin-top:1.5rem;border:1px solid var(--border-subtle);">' +
+          '<h4 style="font-size:0.85rem;font-weight:700;color:var(--gold);text-transform:uppercase;margin:0 0 0.5rem 0;">Regras da Acomodação</h4>' +
+          '<ul style="margin:0;padding-left:1.2rem;font-size:0.85rem;color:var(--muted);line-height:1.6;">' +
+            '<li>Check-in oficial a partir das 11:00 de sexta-feira (14/05/2027).</li>' +
+            '<li>Checkout oficial até as 16:00 de domingo (16/05/2027).</li>' +
+            '<li>Silêncio nas áreas dos quartos respeitado conforme programação do festival.</li>' +
+            '<li>Pulseira de identificação oficial de porte obrigatório nas dependências da pousada.</li>' +
+          '</ul>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderEmptyLodging() {
+    var c = document.getElementById('ca-lodging-details-card');
+    if (c) {
+      c.innerHTML = 
+        '<div class="ca-empty-box">' +
+          '<div class="ca-empty-icon">🏖️</div>' +
+          '<h3 class="ca-empty-title">Nenhuma pousada vinculada</h3>' +
+        '</div>';
+    }
+  }
+
+  // RPC 6: bdc2027_customer_list_room_exchanges
+  async function loadExchanges() {
+    var listContainer = document.getElementById('ca-exchanges-list');
+    if (!listContainer) return;
+    var client = getClient();
+    var badgeCount = document.getElementById('tab-badge-exchanges');
+    try {
+      var res = await client.rpc('bdc2027_customer_list_room_exchanges');
+      if (res.data && res.data.success) {
+        state.exchanges = res.data.exchanges || [];
+        if (badgeCount) badgeCount.textContent = state.exchanges.length;
+        renderExchangesList(state.exchanges);
+      }
+    } catch (err) {
+      console.warn('Erro ao carregar solicitações de troca:', err);
+    }
+  }
+
+  function renderExchangesList(exchanges) {
+    var c = document.getElementById('ca-exchanges-list');
+    if (!c) return;
+
+    if (!exchanges || exchanges.length === 0) {
+      c.innerHTML = 
+        '<div class="ca-empty-box">' +
+          '<div class="ca-empty-icon">🔄</div>' +
+          '<h3 class="ca-empty-title">Nenhuma solicitação de troca</h3>' +
+          '<p class="ca-empty-desc">Você não possui solicitações de mudança de acomodação registradas. Caso precise solicitar uma troca, utilize o botão na aba "Minha Hospedagem".</p>' +
+        '</div>';
+      return;
+    }
+
+    c.innerHTML = exchanges.map(function (ex) {
+      var statusMap = {
+        pending: { label: 'Em Análise pela Pousada', cls: 'pending' },
+        approved: { label: 'Aprovada — Aguardando Execução', cls: 'approved' },
+        executed: { label: 'Troca Executada', cls: 'confirmed' },
+        rejected: { label: 'Recusada pela Pousada', cls: 'rejected' },
+        cancelled: { label: 'Cancelada', cls: 'cancelled' }
+      };
+      var st = statusMap[ex.state] || { label: ex.state, cls: 'cancelled' };
+
+      return (
+        '<div class="ca-card">' +
+          '<div class="ca-card-header">' +
+            '<div>' +
+              '<div class="ca-eyebrow">SOLICITAÇÃO DE TROCA</div>' +
+              '<h3 class="ca-card-title">' + escapeHtml(ex.inn_name || 'Pousada Oficial') + '</h3>' +
+              '<div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem;">Data da solicitação: ' + formatDateBR(ex.requested_at) + '</div>' +
+            '</div>' +
+            '<div>' +
+              '<span class="ca-badge ca-badge--' + st.cls + '">' + st.label + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="background:rgba(4,9,21,0.6);border-radius:12px;padding:1.25rem;border:1px solid var(--border-subtle);">' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">' +
+              '<div>' +
+                '<span class="ca-canonical-label">Acomodação Atual</span>' +
+                '<div style="font-weight:700;color:#FFF;">' + escapeHtml(ex.from_unit_label || 'Unidade Atual') + '</div>' +
+              '</div>' +
+              '<div>' +
+                '<span class="ca-canonical-label">Acomodação Solicitada</span>' +
+                '<div style="font-weight:700;color:var(--turq);">' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + '</div>' +
+              '</div>' +
+            '</div>' +
+            (ex.reason ? '<div style="font-size:0.85rem;margin-top:0.5rem;"><strong>Motivo: </strong>' + escapeHtml(ex.reason) + '</div>' : '') +
+            (ex.request_notes ? '<div style="font-size:0.85rem;color:var(--muted);margin-top:0.25rem;"><strong>Observações: </strong>' + escapeHtml(ex.request_notes) + '</div>' : '') +
+          '</div>' +
+          (ex.can_cancel ? (
+            '<div style="margin-top:1.25rem;text-align:right;">' +
+              '<button type="button" class="btn-ca btn-ca-danger-outline btn-ca-sm" onclick="window.CUSTOMER_AREA.cancelExchange(\'' + ex.exchange_id + '\')">' +
+                'Desistir / Cancelar Solicitação' +
+              '</button>' +
+            '</div>'
+          ) : '') +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  // RPC 5: bdc2027_customer_request_room_exchange
+  function openExchangeModal(reservationId, innName, currentUnitLabel) {
+    var existing = document.getElementById('ca-exchange-modal');
+    if (existing) existing.remove();
+
+    var modal = document.createElement('div');
+    modal.id = 'ca-exchange-modal';
+    modal.className = 'ca-modal-backdrop';
+    modal.innerHTML = 
+      '<div class="ca-modal-card" role="dialog" aria-modal="true" aria-labelledby="ca-ex-title">' +
+        '<button type="button" class="ca-modal-close" id="btn-close-ex-modal">✕</button>' +
+        '<div class="ca-eyebrow">ACOMPANHAMENTO DE HOSPEDAGEM</div>' +
+        '<h2 id="ca-ex-title" class="ca-card-title" style="margin-bottom:0.5rem;">Solicitar Troca de Acomodação</h2>' +
+        '<p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.5rem;line-height:1.5;">' +
+          'A solicitação será enviada para análise da pousada <strong>' + escapeHtml(innName) + '</strong> e da coordenação do festival. ' +
+          'Ela não altera seu quarto imediatamente nem garante a vaga até que seja avaliada e aprovada pela pousada.' +
+        '</p>' +
+
+        '<form id="form-customer-exchange">' +
+          '<div class="ca-field" style="margin-bottom:1rem;">' +
+            '<label class="ca-label">Unidade Atual</label>' +
+            '<input type="text" class="ca-input" value="' + escapeHtml(currentUnitLabel) + '" readonly>' +
+          '</div>' +
+
+          '<div class="ca-field" style="margin-bottom:1rem;">' +
+            '<label class="ca-label" for="ex-reason">Motivo da Solicitação *</label>' +
+            '<select id="ex-reason" class="ca-select" required>' +
+              '<option value="">Selecione o motivo...</option>' +
+              '<option value="Preferência por andar térreo / mobilidade">Preferência por andar térreo / mobilidade</option>' +
+              '<option value="Preferência por quarto mais silencioso">Preferência por quarto mais silencioso</option>' +
+              '<option value="Preferência por cama de casal">Preferência por cama de casal</option>' +
+              '<option value="Ficar próximo(a) de amigos/grupo">Ficar próximo(a) de amigos/grupo</option>' +
+              '<option value="Outro motivo">Outro motivo</option>' +
+            '</select>' +
+          '</div>' +
+
+          '<div class="ca-field" style="margin-bottom:1.5rem;">' +
+            '<label class="ca-label" for="ex-notes">Observações Complementares (Opcional)</label>' +
+            '<textarea id="ex-notes" class="ca-textarea" rows="3" placeholder="Detalhes que ajudem a pousada a compreender sua solicitação..."></textarea>' +
+          '</div>' +
+
+          '<div style="background:rgba(244,196,0,0.1);border:1px solid var(--border-gold);border-radius:10px;padding:0.85rem;margin-bottom:1.5rem;font-size:0.78rem;color:#FFF;line-height:1.4;">' +
+            '⚠️ A pousada analisará a viabilidade conforme a capacidade do quarto e a disponibilidade no evento (14/05 a 16/05/2027). Caso aprovada, a atualização refletirá na sua conta.' +
+          '</div>' +
+
+          '<div style="display:flex;justify-content:flex-end;gap:0.75rem;">' +
+            '<button type="button" class="btn-ca btn-ca-outline" id="btn-cancel-ex-modal">Cancelar</button>' +
+            '<button type="submit" class="btn-ca btn-ca-gold" id="btn-submit-ex">Enviar Solicitação</button>' +
+          '</div>' +
+        '</form>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    var closeBtn = document.getElementById('btn-close-ex-modal');
+    var cancelBtn = document.getElementById('btn-cancel-ex-modal');
+    closeBtn.onclick = function () { modal.remove(); };
+    cancelBtn.onclick = function () { modal.remove(); };
+    modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
+
+    var form = document.getElementById('form-customer-exchange');
+    form.onsubmit = async function (e) {
+      e.preventDefault();
+      var btnSubmit = document.getElementById('btn-submit-ex');
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = 'Enviando...';
+
+      var reason = document.getElementById('ex-reason').value;
+      var notes = document.getElementById('ex-notes').value.trim();
+
+      var client = getClient();
+      try {
+        var res = await client.rpc('bdc2027_customer_request_room_exchange', {
+          p_reservation_id: reservationId,
+          p_target_unit_id: null,
+          p_reason: reason,
+          p_notes: notes || null
+        });
+
+        if (res.error) throw res.error;
+
+        modal.remove();
+        showToast('✓ Solicitação de troca enviada com sucesso! Acompanhe o status na aba Solicitações.', 'success');
+        await Promise.all([loadReservations(), loadExchanges()]);
+      } catch (err) {
+        showToast('Não foi possível enviar a solicitação: ' + (err.message || 'Erro desconhecido'), 'error');
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Enviar Solicitação';
+      }
+    };
+  }
+
+  // RPC 7: bdc2027_customer_cancel_room_exchange
+  async function cancelExchange(exchangeId) {
+    if (!confirm('Deseja realmente cancelar esta solicitação de troca?')) return;
+    var client = getClient();
+    try {
+      var res = await client.rpc('bdc2027_customer_cancel_room_exchange', {
+        p_exchange_id: exchangeId,
+        p_notes: 'Cancelado pelo próprio cliente na Área do Cliente'
+      });
+      if (res.error) throw res.error;
+      showToast('✓ Solicitação de troca cancelada.', 'info');
+      await Promise.all([loadReservations(), loadExchanges()]);
+    } catch (err) {
+      showToast('Erro ao cancelar solicitação: ' + (err.message || 'Tente novamente'), 'error');
+    }
+  }
+
+  // -----------------------------------------------------------
+  // 7. MÓDULO 4: PARTICIPANTES (TABELA app_bdc2027_participants VIA RLS)
+  // -----------------------------------------------------------
+  async function loadParticipants() {
+    var client = getClient();
+    var listContainer = document.getElementById('ca-participants-list');
+    var badgeCount = document.getElementById('tab-badge-participants');
+    var metricCount = document.getElementById('metric-participants-count');
+
+    try {
+      // Buscar IDs de pedidos CONFIRMADOS do usuário atual
+      var userRes = await client.auth.getUser();
+      var currentUserId = userRes.data?.user?.id;
+      if (!currentUserId) {
+        state.participants = [];
+        if (badgeCount) badgeCount.textContent = '0';
+        if (metricCount) metricCount.textContent = '0';
+        renderParticipantsList([]);
+        return;
+      }
+
+      var ordersRes = await client
+        .from('app_bdc2027_orders')
+        .select('id')
+        .eq('buyer_user_id', currentUserId)
+        .eq('status', 'confirmed');
+
+      if (ordersRes.error) throw ordersRes.error;
+
+      var confirmedOrderIds = (ordersRes.data || []).map(function(o) { return o.id; });
+
+      if (confirmedOrderIds.length === 0) {
+        // Nenhum pedido confirmado: estado vazio (sem participantes)
+        state.participants = [];
+        if (badgeCount) badgeCount.textContent = '0';
+        if (metricCount) metricCount.textContent = '0';
+        renderParticipantsList([]);
+        return;
+      }
+
+      // Buscar participantes vinculados APENAS a esses pedidos confirmados
+      var participantsRes = await client
+        .from('app_bdc2027_participants')
+        .select('id, name, full_name, email, phone, whatsapp, cpf, document_masked, cpf_masked, city, state, inn_name, unit_label, room_name, order_id, user_id, owner_id')
+        .in('order_id', confirmedOrderIds);
+
+      if (participantsRes.error) throw participantsRes.error;
+
+      var participants = participantsRes.data || [];
+
+      // Deduplicar: mesmo participante (nome + documento) não deve aparecer múltiplas vezes
+      var seen = new Set();
+      var uniqueParticipants = participants.filter(function(p) {
+        var key = (p.full_name || p.name || '') + '|' + (p.cpf || p.document_masked || p.cpf_masked || '');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+      state.participants = uniqueParticipants;
+      if (badgeCount) badgeCount.textContent = uniqueParticipants.length;
+      if (metricCount) metricCount.textContent = uniqueParticipants.length;
+      renderParticipantsList(uniqueParticipants);
+    } catch (err) {
+      console.warn('Erro ao carregar participantes:', err);
+      // Fallback: compor hóspedes a partir das reservas confirmadas já carregadas
+      var fallbackGuests = [];
+      (state.reservations || []).forEach(function (r) {
+        (r.guests || []).forEach(function (g) {
+          fallbackGuests.push({
+            name: g.name,
+            document_masked: g.document_masked || g.cpf_masked,
+            inn_name: r.inn_name,
+            unit_label: r.unit_label || r.room_name
+          });
+        });
+      });
+      // Deduplicar fallback também
+      var seenFb = new Set();
+      var uniqueFallback = fallbackGuests.filter(function(g) {
+        var key = (g.name || '') + '|' + (g.document_masked || '');
+        if (seenFb.has(key)) return false;
+        seenFb.add(key);
+        return true;
+      });
+      state.participants = uniqueFallback;
+      if (badgeCount) badgeCount.textContent = uniqueFallback.length;
+      if (metricCount) metricCount.textContent = uniqueFallback.length;
+      renderParticipantsList(uniqueFallback);
+    }
+  }
+
+  function renderParticipantsList(participants) {
+    var c = document.getElementById('ca-participants-list');
+    if (!c) return;
+
+    if (!participants || participants.length === 0) {
+      c.innerHTML = '';
+      return;
+    }
+
+    c.innerHTML = '<div class="ca-participants-grid">' + participants.map(function (p) {
+      var name = p.name || p.full_name || 'Participante';
+      var doc = p.document_masked || p.cpf_masked || '***.***.***-**';
+      var email = p.email || 'Não informado';
+      var phone = p.phone || p.whatsapp || 'Não informado';
+      var lodging = p.inn_name ? (p.inn_name + ' • ' + (p.unit_label || 'Quarto')) : 'Alocação vinculada à reserva do titular';
+
+      return (
+        '<div class="ca-participant-card">' +
+          '<div class="ca-participant-avatar">👤</div>' +
+          '<div style="flex:1;">' +
+            '<div class="ca-participant-name">' + escapeHtml(name) + '</div>' +
+            '<div class="ca-participant-meta"><strong>CPF: </strong>' + escapeHtml(doc) + '</div>' +
+            '<div class="ca-participant-meta"><strong>E-mail: </strong>' + escapeHtml(email) + '</div>' +
+            '<div class="ca-participant-meta"><strong>Telefone: </strong>' + escapeHtml(phone) + '</div>' +
+            '<div style="margin-top:0.5rem;font-size:0.78rem;color:var(--turq);font-weight:700;">🏨 ' + escapeHtml(lodging) + '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('') + '</div>';
+  }
+
+  // -----------------------------------------------------------
+  // 8. MÓDULO 5: MEUS VOUCHERS (RPC bdc2027_my_credential COM TRAVA FINANCEIRA)
+  // -----------------------------------------------------------
+  async function loadVouchers() {
+    var client = getClient();
+    var badgeCount = document.getElementById('tab-badge-vouchers');
+    var metricCount = document.getElementById('metric-vouchers-count');
+
+    try {
+      var res = await client.rpc('bdc2027_my_credential');
+      var raw = (res && res.data) ? res.data : null;
+      var list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+      var readyList = list.filter(function (c) {
+        return c && c.credential_state === 'ready';
+      });
+      var primaryCred = readyList[0] || list[0] || null;
+      state.credential = primaryCred;
+
+      var isReady = readyList.length > 0;
+      if (badgeCount) badgeCount.textContent = String(readyList.length);
+      if (metricCount) metricCount.textContent = isReady ? String(readyList.length) : (state.orders.length > 0 ? 'Pendente' : '0');
+
+      renderVouchers(readyList.length ? readyList : (primaryCred ? [primaryCred] : []), isReady);
+    } catch (err) {
+      console.warn('Consulta à credencial oficial:', err);
+      renderVouchers([], false);
+    }
+  }
+
+  /* OS 84707: o QR Code é exibido somente durante o período oficial do
+     evento. As datas vêm do catálogo institucional (data.js), não de valor
+     inventado; a elegibilidade financeira continua vinda de bdc2027_my_credential. */
+  function eventWindow() {
+    var raw = window.BC_CATALOG && window.BC_CATALOG.evento && window.BC_CATALOG.evento.datas;
+    var match = String(raw || '').match(/(\d{1,2})\s+a\s+(\d{1,2})\s+de\s+([a-zà-ú]+)\s+de\s+(\d{4})/i);
+    if (!match) return null;
+    var months = {
+      janeiro: 0, fevereiro: 1, março: 2, marco: 2, abril: 3, maio: 4, junho: 5,
+      julho: 6, agosto: 7, setembro: 8, outubro: 9, novembro: 10, dezembro: 11
+    };
+    var month = months[match[3].toLowerCase()];
+    if (month == null) return null;
+    var year = Number(match[4]);
+    var start = new Date(year, month, Number(match[1]), 0, 0, 0, 0);
+    var end = new Date(year, month, Number(match[2]), 23, 59, 59, 999);
+    return { start: start, end: end, label: String(raw) };
+  }
+
+  function isVoucherWindowOpen(win) {
+    if (!win) return true;
+    var now = new Date();
+    return now >= win.start && now <= win.end;
+  }
+
+  function renderVouchers(creds, isReady) {
+    var c = document.getElementById('ca-vouchers-container');
+    if (!c) return;
+
+    var list = Array.isArray(creds) ? creds : (creds ? [creds] : []);
+    var readyCreds = list.filter(function (cr) { return cr && cr.credential_state === 'ready'; });
+
+    var win = eventWindow();
+    var voucherWindowOpen = isVoucherWindowOpen(win);
+
+    if (isReady && readyCreds.length > 0 && voucherWindowOpen) {
+      c.innerHTML = readyCreds.map(function (cred) {
+        var ticketCode = cred.credential_code || cred.ticket_code || cred.credential_hash || '';
+        var buyerName = cred.participant_name || cred.full_name || (state.profile && state.profile.full_name) || 'Participante Titular';
+        var innName = cred.inn_name || (state.reservations[0] && state.reservations[0].inn_name) || 'Pousada Oficial';
+        var unitLabel = cred.unit_label || (state.reservations[0] && (state.reservations[0].unit_label || state.reservations[0].room_name)) || 'Acomodação Oficial';
+
+        return (
+          '<div class="ca-voucher-card" style="margin-bottom:1.25rem;">' +
+            '<div class="ca-voucher-grid">' +
+              '<div>' +
+                '<div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem;flex-wrap:wrap;">' +
+                  '<span class="ca-eyebrow">CREDENCIAL OFICIAL DO PARTICIPANTE</span>' +
+                  '<span class="ca-badge ca-badge--confirmed" style="background:linear-gradient(90deg, #10b981, #059669);font-weight:800;">✓ CREDENCIAL PRONTA</span>' +
+                '</div>' +
+                '<h2 style="font-size:1.6rem;font-weight:900;color:#FFF;margin:0 0 0.5rem 0;">' + escapeHtml(buyerName) + '</h2>' +
+                '<p style="color:var(--muted);font-size:0.88rem;margin:0 0 1.25rem 0;">' +
+                  'Apresente este QR Code no embarque marítimo em Angra dos Reis e no check-in da pousada em Araçatiba.' +
+                '</p>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:1rem;background:rgba(4,9,21,0.6);border-radius:12px;padding:1rem;border:1px solid var(--border-subtle);">' +
+                  '<div>' +
+                    '<span class="ca-canonical-label">Evento</span>' +
+                    '<div style="font-weight:700;color:#FFF;">Bachatas do Caribe 2027</div>' +
+                  '</div>' +
+                  '<div>' +
+                    '<span class="ca-canonical-label">Período</span>' +
+                    '<div style="font-weight:700;color:var(--gold);">14 a 16/05/2027</div>' +
+                  '</div>' +
+                  '<div>' +
+                    '<span class="ca-canonical-label">Hospedagem</span>' +
+                    '<div style="font-weight:700;color:var(--turq);">' + escapeHtml(innName) + '</div>' +
+                  '</div>' +
+                  '<div>' +
+                    '<span class="ca-canonical-label">Unidade</span>' +
+                    '<div style="font-weight:700;color:#FFF;">' + escapeHtml(unitLabel) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.print()">🖨️ Imprimir / Salvar Voucher PDF</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ca-qr-box">' +
+                generateQrSvg(ticketCode) +
+                '<div class="ca-qr-code-label">' + escapeHtml(ticketCode) + '</div>' +
+                '<div style="font-size:0.65rem;color:#64748b;margin-top:0.25rem;">Autenticação Digital Criptográfica</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+      return;
+    }
+
+    /* Credencial já elegível, mas fora do período do evento: não expõe QR,
+       código nem dados de embarque antes da liberação oficial. */
+    if (isReady && readyCreds.length > 0 && !voucherWindowOpen) {
+      var periodLabel = win ? win.label : 'período oficial do evento';
+      c.innerHTML =
+        '<div class="ca-card" style="border:1px solid rgba(63,184,176,0.35);">' +
+          '<div class="ca-card-header">' +
+            '<div>' +
+              '<div class="ca-eyebrow">CREDENCIAL E ACESSO AO FESTIVAL</div>' +
+              '<h3 class="ca-card-title">Vouchers & Credencial Oficial</h3>' +
+            '</div>' +
+            '<div><span class="ca-badge ca-badge--pending" style="font-size:0.85rem;">🎫 Disponível no evento</span></div>' +
+          '</div>' +
+          '<div style="background:rgba(4,9,21,0.6);border-radius:14px;padding:1.5rem;margin:1rem 0;border:1px solid var(--border-subtle);display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">' +
+            '<div style="width:70px;height:70px;border-radius:50%;background:rgba(63,184,176,0.15);border:1px solid rgba(63,184,176,0.4);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0;">' +
+              '📅' +
+            '</div>' +
+            '<div style="flex:1;min-width:260px;">' +
+              '<h4 style="font-size:1.1rem;color:#FFF;margin:0 0 0.35rem 0;">Liberação durante o evento</h4>' +
+              '<p style="color:var(--muted);font-size:0.88rem;margin:0;line-height:1.5;">' +
+                'Sua elegibilidade financeira já foi validada nos registros oficiais. O QR Code e o voucher serão exibidos somente no período de ' +
+                escapeHtml(periodLabel) + '.' +
+              '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div style="font-size:0.82rem;color:var(--muted);line-height:1.5;">' +
+            '📌 <strong>Regra Oficial:</strong> o QR Code individual é a credencial única e intransferível para conferência no embarque e no check-in.' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+
+    // Estado com Trava Financeira / Voucher em Processamento (zero códigos fictícios)
+    var hasOrders = state.orders.length > 0;
+    var firstCred = list[0] || null;
+    var reasonText = (firstCred && firstCred.eligibility_reason)
+      ? firstCred.eligibility_reason
+      : (hasOrders ? 'Aguardando quitação financeira' : 'Você ainda não possui pedidos ou credenciais ativas para o evento Bachatas do Caribe 2027.');
+
+    c.innerHTML =
+      '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.35);">' +
+        '<div class="ca-card-header">' +
+          '<div>' +
+            '<div class="ca-eyebrow">CREDENCIAL E ACESSO AO FESTIVAL</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="background:rgba(4,9,21,0.6);border-radius:14px;padding:1.5rem;margin:1rem 0 0 0;border:1px solid var(--border-subtle);display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">' +
+          '<div style="width:70px;height:70px;border-radius:50%;background:rgba(244,196,0,0.15);border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0;">' +
+            '🎫' +
+          '</div>' +
+          '<div style="flex:1;min-width:260px;">' +
+            '<h4 style="font-size:1.1rem;color:#FFF;margin:0;">Liberação de QR Code e Embarque</h4>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // -----------------------------------------------------------
+  // 9. MÓDULO 6: MEU PERFIL (RPCs 1 e 8)
+  // -----------------------------------------------------------
+  async function refreshAvatarFromStorage(prof) {
+    var path = (prof && prof.avatar_path) ? String(prof.avatar_path) : '';
+    if (!path) return;
+    var client = getClient();
+    if (!client || !client.storage) return;
+    try {
+      var signed = await client.storage.from('customer-avatars').createSignedUrl(path, 3600);
+      if (!signed || signed.error || !signed.data || !signed.data.signedUrl) return;
+      // Evita cache do navegador/CDN quando a foto é trocada mantendo o mesmo caminho.
+      var signedUrl = signed.data.signedUrl + (signed.data.signedUrl.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
+      state.avatarUrl = signedUrl;
+      var img = document.getElementById('prof-avatar');
+      if (img) { img.src = signedUrl; img.style.display = 'block'; }
+      var ph = document.getElementById('prof-avatar-placeholder');
+      if (ph) ph.style.display = 'none';
+      var rm = document.getElementById('prof-avatar-remove');
+      if (rm) rm.hidden = false;
+      renderHeaderUser();
+    } catch (e) {}
+  }
+
+  async function loadProfile() {
+    var client = getClient();
+    try {
+      var res = await client.rpc('bdc2027_customer_get_profile');
+      if (res.error) {
+        if (res.error.code === '42501') {
+          showAccountBlocked(res.error.message);
+          return;
+        }
+        throw res.error;
+      }
+      if (res.data && res.data.success) {
+        state.profile = res.data;
+        state.displayName = res.data.display_name || res.data.nickname || null;
+        if (typeof res.data.unread_messages_count === 'number') {
+          state.unreadMessages = res.data.unread_messages_count;
+          updateMessagesBadge();
+        }
+        updateProfileUI(res.data);
+        await refreshAvatarFromStorage(res.data);
+      }
+    } catch (err) {
+      if (err && err.code === '42501') {
+        showAccountBlocked(err.message);
+        return;
+      }
+      console.warn('Erro ao carregar perfil:', err);
+    }
+  }
+
+  // -----------------------------------------------------------
+  // 9.1 MÓDULO 6: MENSAGENS OFICIAIS DA EQUIPE (OS 84761-B)
+  // -----------------------------------------------------------
+  var messagesRealtimeChannel = null;
+  var messagesPollTimer = null;
+  var messagesFocusBound = false;
+
+  function updateMessagesBadge() {
+    var count = Number(state.unreadMessages) || 0;
+    var displayCount = count > 99 ? '99+' : String(count);
+
+    var badge = document.getElementById('tab-badge-messages');
+    if (badge) {
+      badge.textContent = displayCount;
+      badge.hidden = count <= 0;
+    }
+
+    var bell = document.getElementById('ca-notif-bell');
+    var bellBadge = document.getElementById('ca-notif-badge');
+    if (bellBadge) {
+      bellBadge.textContent = displayCount;
+      bellBadge.hidden = count <= 0;
+    }
+    if (bell) {
+      bell.classList.toggle('has-unread', count > 0);
+      bell.setAttribute(
+        'aria-label',
+        count > 0
+          ? (count === 1 ? '1 mensagem não lida — abrir Mensagens' : count + ' mensagens não lidas — abrir Mensagens')
+          : 'Notificações de mensagens — nenhuma não lida'
+      );
+      bell.title = count > 0 ? (count + ' mensagem(ns) não lida(s)') : 'Mensagens';
+    }
+
+    var mobBadge = document.getElementById('ca-mobile-badge-messages');
+    if (mobBadge) {
+      mobBadge.textContent = displayCount;
+      mobBadge.hidden = count <= 0;
+    }
+  }
+
+  function setupNotificationBell() {
+    var bell = document.getElementById('ca-notif-bell');
+    if (!bell) return;
+    bell.hidden = !state.user;
+    bell.onclick = function () {
+      switchTab('messages');
+      loadMessages();
+    };
+    updateMessagesBadge();
+  }
+
+  function teardownMessagesLiveUpdates() {
+    if (messagesPollTimer) {
+      clearInterval(messagesPollTimer);
+      messagesPollTimer = null;
+    }
+    if (messagesRealtimeChannel) {
+      try {
+        var client = getClient();
+        if (client && typeof client.removeChannel === 'function') {
+          client.removeChannel(messagesRealtimeChannel);
+        } else if (typeof messagesRealtimeChannel.unsubscribe === 'function') {
+          messagesRealtimeChannel.unsubscribe();
+        }
+      } catch (e) {}
+      messagesRealtimeChannel = null;
+    }
+  }
+
+  function setupMessagesLiveUpdates() {
+    teardownMessagesLiveUpdates();
+    if (!state.user || !state.user.id) return;
+    var client = getClient();
+
+    // 1. Tempo real via Supabase Realtime quando suportado
+    if (client && typeof client.channel === 'function') {
+      try {
+        messagesRealtimeChannel = client
+          .channel('ca-customer-messages-' + state.user.id)
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'app_bdc2027_customer_messages',
+              filter: 'recipient_user_id=eq.' + state.user.id
+            },
+            function () {
+              loadMessages();
+            }
+          )
+          .subscribe();
+      } catch (e) {
+        messagesRealtimeChannel = null;
+      }
+    }
+
+    // 2. Fallback seguro por visibilidade/foco e atualização periódica leve (30s)
+    if (!messagesFocusBound) {
+      messagesFocusBound = true;
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && state.user && !state.accountBlocked) {
+          loadMessages();
+        }
+      });
+    }
+    messagesPollTimer = setInterval(function () {
+      if (document.visibilityState === 'visible' && state.user && !state.accountBlocked) {
+        loadMessages();
+      }
+    }, 30000);
+  }
+
+  function initHeroVideo() {
+    var video = document.getElementById('ca-hero-video');
+    if (!video) return;
+    var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var saveData = navigator.connection && navigator.connection.saveData;
+    if (prefersReduced || saveData) {
+      video.pause();
+      return;
+    }
+    var src = video.getAttribute('data-src');
+    if (!src) return;
+    var startLoad = function () {
+      if (video.getAttribute('src')) return;
+      video.addEventListener('loadeddata', function () {
+        video.classList.add('is-ready');
+      }, { once: true });
+      video.addEventListener('playing', function () {
+        video.classList.add('is-ready');
+      }, { once: true });
+      video.addEventListener('error', function () {
+        video.classList.remove('is-ready');
+      }, { once: true });
+      video.setAttribute('src', src);
+      try {
+        video.load();
+        var playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(function () {});
+        }
+      } catch (e) {}
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () { setTimeout(startLoad, 60); });
+    } else {
+      setTimeout(startLoad, 60);
+    }
+  }
+
+  function emailDeliveryLabel(status) {
+    if (status === 'sent') return { cls: 'is-sent', label: 'E-mail enviado' };
+    if (status === 'pending') return { cls: 'is-pending', label: 'E-mail pendente' };
+    if (status === 'failed') return { cls: 'is-failed', label: 'E-mail não enviado' };
+    return { cls: 'is-unavailable', label: 'Registrada aqui • e-mail não enviado' };
+  }
+
+  function renderMessages() {
+    var container = document.getElementById('ca-messages-container');
+    if (!container) return;
+
+    var items = Array.isArray(state.messages) ? state.messages : [];
+    var unread = items.filter(function (msg) { return !msg.read_at; }).length;
+    state.unreadMessages = unread;
+    updateMessagesBadge();
+
+    if (!items.length) {
+      container.innerHTML =
+        '<div class="ca-card ca-msg-empty">' +
+          '<div class="ca-msg-empty-icon">✉️</div>' +
+          '<h3>Nenhuma mensagem</h3>' +
+        '</div>';
+      return;
+    }
+
+    var cards = items.map(function (msg) {
+      var isUnread = !msg.read_at;
+      var delivery = emailDeliveryLabel(msg.email_delivery_status);
+      return '<article class="ca-msg-card' + (isUnread ? ' is-unread' : '') + '" data-message-id="' + escapeHtml(msg.id) + '">' +
+        '<header class="ca-msg-card-head">' +
+          '<div>' +
+            '<span class="ca-msg-sender">' + escapeHtml(msg.sender_label || 'Equipe Rota Latina') + '</span>' +
+            '<time class="ca-msg-date" datetime="' + escapeHtml(msg.created_at || '') + '">' + formatDateTimeBR(msg.created_at) + '</time>' +
+          '</div>' +
+          '<div class="ca-msg-badges">' +
+            (isUnread ? '<span class="ca-msg-pill is-unread">Não lida</span>' : '<span class="ca-msg-pill is-read">Lida</span>') +
+            '<span class="ca-msg-pill ' + delivery.cls + '">' + delivery.label + '</span>' +
+          '</div>' +
+        '</header>' +
+        (msg.subject ? '<h3 class="ca-msg-subject">' + escapeHtml(msg.subject) + '</h3>' : '') +
+        '<p class="ca-msg-body">' + escapeHtml(msg.body).replace(/\n/g, '<br>') + '</p>' +
+        '<footer class="ca-msg-card-foot">' +
+          (isUnread
+            ? '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-msg-read-btn" data-mark-read="' + escapeHtml(msg.id) + '">Marcar como lida</button>'
+            : '<span class="ca-msg-read-note">Lida em ' + formatDateTimeBR(msg.read_at) + '</span>') +
+        '</footer>' +
+      '</article>';
+    }).join('');
+
+    container.innerHTML =
+      '<div class="ca-msg-summary">' +
+        '<span><strong>' + unread + '</strong> não lida(s) de ' + items.length + ' mensagem(ns)</span>' +
+        '<button type="button" class="btn-ca btn-ca-outline btn-ca-sm" id="btn-ca-messages-refresh">↻ Atualizar</button>' +
+      '</div>' +
+      '<div class="ca-msg-list">' + cards + '</div>';
+
+    container.querySelectorAll('[data-mark-read]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        markMessageRead(btn.getAttribute('data-mark-read'), btn);
+      });
+    });
+
+    var refresh = document.getElementById('btn-ca-messages-refresh');
+    if (refresh) refresh.addEventListener('click', loadMessages);
+  }
+
+  async function loadMessages() {
+    var client = getClient();
+    if (!client) return;
+    try {
+      var res = await client.rpc('bdc2027_customer_list_messages');
+      if (res.error) {
+        if (res.error.code === '42501') {
+          showAccountBlocked(res.error.message);
+          return;
+        }
+        throw res.error;
+      }
+      var data = res.data || {};
+      state.messages = Array.isArray(data.items) ? data.items : [];
+      state.unreadMessages = typeof data.unread_count === 'number'
+        ? data.unread_count
+        : state.messages.filter(function (msg) { return !msg.read_at; }).length;
+      renderMessages();
+    } catch (err) {
+      if (err && err.code === '42501') {
+        showAccountBlocked(err.message);
+        return;
+      }
+      var container = document.getElementById('ca-messages-container');
+      if (container) {
+        container.innerHTML =
+          '<div class="ca-card ca-msg-empty">' +
+            '<div class="ca-msg-empty-icon">⚠️</div>' +
+            '<h3>Não foi possível carregar as mensagens</h3>' +
+            '<p>' + escapeHtml((err && err.message) || 'Tente novamente em instantes.') + '</p>' +
+          '</div>';
+      }
+    }
+  }
+
+  async function markMessageRead(messageId, button) {
+    if (!messageId) return;
+    var client = getClient();
+    if (!client) return;
+    if (button) { button.disabled = true; button.textContent = 'Marcando...'; }
+    try {
+      var res = await client.rpc('bdc2027_customer_mark_message_read', { p_message_id: messageId });
+      if (res.error) throw res.error;
+      var readAt = res.data && res.data.read_at ? res.data.read_at : new Date().toISOString();
+      state.messages = state.messages.map(function (msg) {
+        if (msg.id === messageId) {
+          var copy = Object.assign({}, msg);
+          copy.read_at = readAt;
+          return copy;
+        }
+        return msg;
+      });
+      renderMessages();
+    } catch (err) {
+      showToast('Não foi possível marcar a mensagem como lida: ' + ((err && err.message) || 'tente novamente'), 'error');
+      if (button) { button.disabled = false; button.textContent = 'Marcar como lida'; }
+    }
+  }
+
+  function showAccountBlocked(customMsg) {
+    if (state.accountBlocked) return;
+    state.accountBlocked = true;
+    var main = document.getElementById('ca-main-content');
+    var hero = document.getElementById('ca-hero-section');
+    var sidebar = document.getElementById('ca-sidebar');
+    var wrapper = document.querySelector('.ca-dashboard-grid');
+    if (hero) hero.style.display = 'none';
+    if (sidebar) sidebar.style.display = 'none';
+    if (wrapper) wrapper.style.gridTemplateColumns = '1fr';
+    if (!main) return;
+    main.innerHTML =
+      '<div class="ca-card ca-account-blocked" role="alert">' +
+        '<span class="ca-eyebrow">ACESSO SUSPENSO</span>' +
+        '<h2>Acesso à conta indisponível</h2>' +
+        '<p>' + escapeHtml(customMsg || 'Esta conta foi desativada pela equipe Rota Latina.') + '</p>' +
+        '<p>Se você acredita que isso é um engano, entre em contato com a equipe oficial pelo WhatsApp de atendimento.</p>' +
+        '<div class="ca-account-blocked-actions">' +
+          '<button type="button" class="btn-ca btn-ca-outline" id="btn-ca-blocked-logout">Encerrar sessão</button>' +
+          '<a href="./index.html" class="btn-ca btn-ca-gold">Voltar à vitrine</a>' +
+        '</div>' +
+      '</div>';
+    var btn = document.getElementById('btn-ca-blocked-logout');
+    if (btn) btn.addEventListener('click', doLogout);
+  }
+
+  // -----------------------------------------------------------
+  // 9.2 MÓDULO 7: FICHA DE INSCRIÇÃO (OS Ficha)
+  // -----------------------------------------------------------
+  // OS Homologação: visualização da ficha para conta administrativa,
+  // apenas em host local e com papel confirmado pelo backend. Não grava nada.
+  function isLocalHomologationHost() {
+    var h = String(window.location.hostname || '').toLowerCase();
+    var proto = String(window.location.protocol || '').toLowerCase();
+    var localHost = h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]';
+    var blockedProd = h === 'rotalatina.com.br' || h === 'www.rotalatina.com.br' || /\.rotalatina\.com\.br$/i.test(h);
+    return !blockedProd && (localHost || proto === 'file:');
+  }
+
+  async function ensureAdminPreviewAccess(client) {
+    if (state.adminPreviewChecked) return;
+    state.adminPreviewChecked = true;
+    if (!client || !isLocalHomologationHost()) return;
+    try {
+      var res = await client.rpc('bdc2027_has_role', { allowed: ['admin', 'coordenador'] });
+      state.adminPreviewAllowed = !res.error && res.data === true;
+    } catch (e) {
+      state.adminPreviewAllowed = false;
+    }
+    if (!state.adminPreviewAllowed) {
+      console.info('[BC HOMOLOG] Visualização administrativa indisponível: papel admin/coordenador não confirmado pelo backend.');
+    }
+  }
+
+  function homologationBannerHtml() {
+    return '<div class="ca-reg-alert ca-reg-alert--warn" role="status" style="border-left:4px solid #F4C400;">' +
+      '<strong>MODO HOMOLOGAÇÃO LOCAL — CONTA ADMINISTRATIVA</strong><br>' +
+      'Ficha exibida sem compra apenas para testar interface, máscaras, validações e responsividade. ' +
+      'Nenhum dado será gravado: não há compra, pagamento, voucher nem inscrição real. ' +
+      'Este ambiente usa o Supabase de produção, então o salvamento permanece bloqueado.' +
+    '</div>';
+  }
+
+  function showHomologationResult(payload) {
+    var container = document.getElementById('ca-registration-container');
+    if (!container) return;
+    state.homologDraft = payload;
+    function line(label, value) {
+      return '<div class="ca-reg-summary-row">' +
+        '<span class="ca-reg-summary-label">' + escapeHtml(label) + '</span>' +
+        '<span class="ca-reg-summary-value">' + escapeHtml(value || '—') + '</span>' +
+      '</div>';
+    }
+    var phone = payload.phone_ddi + (payload.phone_area_code || '') + payload.phone_number;
+    var emergencyPhone = payload.emergency_phone_ddi + (payload.emergency_phone_area_code || '') + payload.emergency_phone_number;
+    container.innerHTML =
+      '<div class="ca-card ca-reg-card">' +
+        homologationBannerHtml() +
+        '<div class="ca-reg-head"><div>' +
+          '<span class="ca-reg-status-pill is-sent">Validação concluída (não gravado)</span>' +
+          '<p class="ca-reg-head-note">Resumo local do preenchimento. Nada foi enviado ao servidor.</p>' +
+        '</div></div>' +
+        '<div class="ca-reg-section"><h3 class="ca-reg-section-title">Identificação</h3>' +
+          line('Nome completo', payload.full_name) +
+          line('E-mail da conta', (state.user && state.user.email) || '') +
+          line('Telefone / WhatsApp', phone) +
+          line('Documento', (payload.document_type === 'cpf' ? 'CPF ' : 'Passaporte ') + payload.document_number) +
+          line('Data de nascimento', payload.birth_date) +
+          line('Cidade / Estado / País', [payload.residence_city, payload.residence_state, payload.residence_country].join(' / ')) +
+        '</div>' +
+        '<div class="ca-reg-section"><h3 class="ca-reg-section-title">Contato de emergência</h3>' +
+          line('Nome', payload.emergency_contact_name) +
+          line('Relação', payload.emergency_contact_relation) +
+          line('Telefone', emergencyPhone) +
+        '</div>' +
+        '<div class="ca-reg-section"><h3 class="ca-reg-section-title">Experiência e autorizações</h3>' +
+          line('Nível de dança', payload.dance_level) +
+          line('Participações anteriores', payload.previous_editions) +
+          line('Indicação', payload.referred ? ('Sim — ' + (payload.referred_by_name || '')) : 'Não') +
+          line('Termos aceitos', payload.terms_accepted ? ('Sim (' + payload.terms_version + ')') : 'Não') +
+          line('Uso de imagem', payload.image_authorization ? 'Autorizado' : 'Não autorizado') +
+        '</div>' +
+        '<div class="ca-reg-actions" style="display:flex;gap:0.75rem;flex-wrap:wrap;">' +
+          '<button type="button" class="btn-ca btn-ca-ghost" onclick="window.CUSTOMER_AREA.renderRegistration()">Voltar e editar</button>' +
+          '<span style="font-size:0.78rem;color:#FCD34D;align-self:center;">Modo homologação: nada foi salvo no banco.</span>' +
+        '</div>' +
+      '</div>';
+    showToast('Preenchimento validado localmente. Nenhum dado foi gravado.', 'success');
+  }
+
+  function registrationStatusLabel(stateName) {
+    if (stateName === 'submitted') return { cls: 'is-pending', label: 'Enviada' };
+    if (stateName === 'reviewed') return { cls: 'is-sent', label: 'Revisada pela equipe' };
+    return { cls: 'is-unavailable', label: 'Pendente de preenchimento' };
+  }
+
+  function updateRegistrationBadge() {
+    var badge = document.getElementById('tab-badge-registration');
+    if (!badge) return;
+    var show = state.registrationEligible && state.registrationState === 'pending_submission';
+    badge.hidden = !show;
+    badge.textContent = show ? '!' : '';
+  }
+
+  function phoneCountryOptions(selectedDdi, selectedCode) {
+    var selected = normalizeDdi(selectedDdi || '+55');
+    var matched = selectedCode
+      ? PHONE_COUNTRIES.find(function (item) { return item.code === selectedCode; })
+      : findPhoneCountry(selected);
+    if (!matched) matched = findPhoneCountry(selected);
+    return PHONE_COUNTRIES.map(function (c) {
+      var isSel = matched.code === c.code;
+      var optVal = c.code === 'OTHER' ? (matched.code === 'OTHER' ? selected : '+') : c.ddi;
+      return '<option value="' + escapeHtml(optVal) + '" data-country="' + escapeHtml(c.code) + '"' + (isSel ? ' selected' : '') + '>' +
+        escapeHtml(c.name + ' (' + (c.ddi === '+' ? '+' : c.ddi) + ')') + '</option>';
+    }).join('');
+  }
+
+  function renderPhoneField(prefix, label, ddi, areaCode, number) {
+    var selectedDdi = normalizeDdi(ddi || '+55');
+    var country = findPhoneCountry(selectedDdi);
+    var isOther = country.code === 'OTHER';
+    var showArea = !!country.area;
+    var areaVal = areaCode ? String(areaCode) : '';
+    var numVal = number ? String(number) : '';
+    var rowCls = 'ca-reg-phone-row' + (isOther ? ' is-custom-ddi' : (!showArea ? ' is-no-area' : ''));
+    return '<div class="ca-field ca-reg-phone-field" data-phone-prefix="' + escapeHtml(prefix) + '">' +
+      '<label class="ca-label" for="' + escapeHtml(prefix) + '-ddi-trigger">' + escapeHtml(label) + '</label>' +
+      '<div class="' + rowCls + '" data-phone-row="' + escapeHtml(prefix) + '">' +
+        '<div class="ca-reg-phone-ddi-wrap">' +
+          '<select id="' + escapeHtml(prefix) + '-ddi" class="ca-sr-select ca-reg-ddi" data-phone-ddi="' + escapeHtml(prefix) + '" data-cselect="phone" data-cselect-title="Selecionar país / DDI" tabindex="-1" aria-hidden="true">' + phoneCountryOptions(selectedDdi, country.code) + '</select>' +
+        '</div>' +
+        '<div class="ca-reg-phone-custom-ddi-wrap" data-phone-custom-ddi-wrap="' + escapeHtml(prefix) + '"' + (isOther ? '' : ' hidden') + '>' +
+          '<input type="text" id="' + escapeHtml(prefix) + '-custom-ddi" class="ca-input ca-reg-custom-ddi" inputmode="numeric" maxlength="5" placeholder="+DDI" value="' + escapeHtml(isOther ? selectedDdi : '') + '" aria-label="Código DDI internacional">' +
+        '</div>' +
+        '<div class="ca-reg-phone-area-wrap" data-phone-area-wrap="' + escapeHtml(prefix) + '"' + (showArea ? '' : ' hidden') + '>' +
+          '<input type="text" id="' + escapeHtml(prefix) + '-area" class="ca-input ca-reg-area" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="DDD" value="' + escapeHtml(areaVal) + '" aria-label="Código de área">' +
+        '</div>' +
+        '<div class="ca-reg-phone-num-wrap">' +
+          '<input type="text" id="' + escapeHtml(prefix) + '-number" class="ca-input ca-reg-number" inputmode="numeric" pattern="[0-9]*" maxlength="15" placeholder="Número" value="' + escapeHtml(numVal) + '" aria-label="Número de telefone">' +
+        '</div>' +
+      '</div>' +
+      '<p class="ca-reg-hint">Selecione o país/DDI. Digite apenas números; não inclua o DDI no número.</p>' +
+    '</div>';
+  }
+
+  function collectPhone(prefix) {
+    var ddiEl = document.querySelector('[data-phone-ddi="' + prefix + '"]');
+    var customDdiEl = document.getElementById(prefix + '-custom-ddi');
+    var areaEl = document.getElementById(prefix + '-area');
+    var numEl = document.getElementById(prefix + '-number');
+    var selectedOpt = ddiEl && ddiEl.options && ddiEl.selectedIndex >= 0 ? ddiEl.options[ddiEl.selectedIndex] : null;
+    var isOther = selectedOpt && selectedOpt.getAttribute('data-country') === 'OTHER';
+    var rawDdi = isOther && customDdiEl ? customDdiEl.value : (ddiEl ? ddiEl.value : '+55');
+    var ddi = isOther ? (digitsOnly(rawDdi) ? '+' + digitsOnly(rawDdi).slice(0, 4) : '+') : normalizeDdi(rawDdi);
+    var area = digitsOnly(areaEl ? areaEl.value : '').slice(0, 3);
+    var number = digitsOnly(numEl ? numEl.value : '').slice(0, 15);
+    return { ddi: ddi, area: area, number: number };
+  }
+
+  function syncPhoneField(prefix) {
+    var ddiEl = document.querySelector('[data-phone-ddi="' + prefix + '"]');
+    var rowEl = document.querySelector('[data-phone-row="' + prefix + '"]');
+    var customDdiWrap = document.querySelector('[data-phone-custom-ddi-wrap="' + prefix + '"]');
+    var customDdiEl = document.getElementById(prefix + '-custom-ddi');
+    var areaWrap = document.querySelector('[data-phone-area-wrap="' + prefix + '"]');
+    var areaEl = document.getElementById(prefix + '-area');
+    var numEl = document.getElementById(prefix + '-number');
+    if (!ddiEl) return;
+    var selectedOpt = ddiEl.options && ddiEl.selectedIndex >= 0 ? ddiEl.options[ddiEl.selectedIndex] : null;
+    var code = selectedOpt ? selectedOpt.getAttribute('data-country') : '';
+    var country = PHONE_COUNTRIES.find(function (c) { return c.code === code; }) || findPhoneCountry(ddiEl.value);
+    var isOther = country.code === 'OTHER';
+    var showArea = !!country.area;
+    if (customDdiWrap) customDdiWrap.hidden = !isOther;
+    if (areaWrap) areaWrap.hidden = !showArea;
+    if (rowEl) {
+      rowEl.classList.toggle('is-no-area', !showArea && !isOther);
+      rowEl.classList.toggle('is-custom-ddi', isOther);
+    }
+    if (!showArea && areaEl) areaEl.value = '';
+    if (areaEl) areaEl.value = digitsOnly(areaEl.value).slice(0, 3);
+    if (numEl) numEl.value = digitsOnly(numEl.value).slice(0, 15);
+    if (customDdiEl) {
+      var cd = digitsOnly(customDdiEl.value).slice(0, 4);
+      customDdiEl.value = cd ? '+' + cd : '';
+      if (isOther && selectedOpt) selectedOpt.value = cd ? '+' + cd : '+';
+    }
+  }
+
+  function validatePhone(prefix, label) {
+    var p = collectPhone(prefix);
+    var country = findPhoneCountry(p.ddi);
+    if (!/^\+\d{1,4}$/.test(p.ddi)) return label + ': DDI inválido.';
+    if (country.area) {
+      if (!/^\d{2,3}$/.test(p.area)) return label + ': informe o código de área (DDD) com 2 ou 3 dígitos.';
+    }
+    var digits = p.number;
+    var min = country.digits ? country.digits[0] : 6;
+    var max = country.digits ? country.digits[1] : 15;
+    if (country.area) {
+      var total = (p.area + digits).length;
+      if (total < min || total > max) return label + ': informe o número com DDD válido para ' + country.name + '.';
+    } else {
+      if (digits.length < min || digits.length > max) return label + ': informe o número válido para ' + country.name + '.';
+    }
+    if (/[^\d]/.test(digits)) return label + ': use apenas números.';
+    return null;
+  }
+
+  function renderRegistrationBlocked(reason) {
+    var title = 'Ficha indisponível no momento';
+    var msg = 'A ficha de inscrição fica disponível apenas para contas com compra concluída e confirmada.';
+    if (reason === 'pending_order_only') {
+      title = 'Aguardando confirmação da compra';
+      msg = 'Identificamos pedido(s) pendente(s), mas a ficha só é liberada após a confirmação da compra. Assim que o pagamento for confirmado, você poderá preencher sua ficha aqui.';
+    }
+    return '<div class="ca-card ca-reg-state-card">' +
+      '<span class="ca-eyebrow">ACESSO À FICHA</span>' +
+      '<h3 class="ca-reg-state-title">' + escapeHtml(title) + '</h3>' +
+      '<p class="ca-reg-state-text">' + escapeHtml(msg) + '</p>' +
+      '<div class="ca-reg-state-actions">' +
+        '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.switchTab(\'orders\')">Ver Minhas Compras</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderRegistration() {
+    var container = document.getElementById('ca-registration-container');
+    if (!container) return;
+    updateRegistrationBadge();
+
+    if (!state.registrationLoaded) {
+      container.innerHTML = '<div class="ca-card"><div class="ca-skeleton" style="height:28px;width:45%;margin-bottom:1rem;"></div><div class="ca-skeleton" style="height:90px;width:100%;"></div></div>';
+      return;
+    }
+    var isPreview = !!state.adminPreviewActive && !state.registrationEligible;
+    if (!state.registrationEligible && !isPreview) {
+      container.innerHTML = renderRegistrationBlocked(state.registrationEligibilityReason);
+      return;
+    }
+
+    var form = (isPreview && state.homologDraft) ? state.homologDraft : (state.registration || {});
+    var prefill = state.registrationPrefill || {};
+    var profile = state.profile || {};
+    var fullName = form.full_name || prefill.full_name || profile.full_name || '';
+    var email = form.account_email || prefill.account_email || profile.email || (state.user ? state.user.email : '') || '';
+    var emailMissing = !String(email || '').trim();
+    var phoneDdi = form.phone_ddi || '+55';
+    var phoneArea = form.phone_area_code || '';
+    var phoneNumber = form.phone_number || '';
+    if (!phoneNumber && prefill.phone_raw) {
+      var rawDigits = digitsOnly(prefill.phone_raw);
+      if (rawDigits.indexOf('55') === 0 && rawDigits.length >= 12) { phoneDdi = '+55'; phoneArea = rawDigits.slice(2, 4); phoneNumber = rawDigits.slice(4); }
+      else { phoneNumber = rawDigits.slice(-11); }
+    }
+    var docType = form.document_type || 'cpf';
+    var docNumber = form.document_number || '';
+    var docDisplay = docType === 'cpf' ? formatCpf(docNumber) : docNumber;
+    var status = isPreview ? { cls: 'is-sent', label: 'Homologação (não gravado)' } : registrationStatusLabel(state.registrationState);
+    var termsUrl = REGISTRATION_TERMS_URL;
+    var termsMissing = !termsUrl;
+    var canEdit = true;
+
+    var html = '';
+    html += '<div class="ca-card ca-reg-card">';
+    if (isPreview) html += homologationBannerHtml();
+    html +=   '<div class="ca-reg-head">';
+    html +=     '<div>';
+    html +=       '<span class="ca-reg-status-pill ' + status.cls + '">' + escapeHtml(status.label) + '</span>';
+    html +=       '<p class="ca-reg-head-note">' + (isPreview
+      ? 'Preencha e valide os campos. O botão final apenas confere o preenchimento local e mostra um resumo; nada é enviado ao servidor.'
+      : 'Preencha todos os campos obrigatórios. A autorização de uso de imagem é opcional e não condiciona sua participação.') + '</p>';
+    html +=     '</div>';
+    if (!isPreview && state.registrationOrder && state.registrationOrder.code) {
+      html += '<div class="ca-reg-order-ref">Pedido: <strong>' + escapeHtml(state.registrationOrder.code) + '</strong></div>';
+    }
+    html +=   '</div>';
+
+    if (emailMissing) {
+      html += '<div class="ca-reg-alert ca-reg-alert--error">Não foi possível carregar o e-mail da conta autenticada. A ficha não pode ser enviada sem e-mail vinculado à conta. Atualize seu perfil ou entre em contato com a equipe.</div>';
+    }
+    if (termsMissing) {
+      html += '<div class="ca-reg-alert ca-reg-alert--warn">O link oficial dos termos do evento não está configurado nesta versão. Para evitar informação incorreta, o envio fica bloqueado até a confirmação da URL real dos termos.</div>';
+    }
+
+    html +=   '<form id="form-ca-registration" novalidate>';
+    html +=     '<div class="ca-reg-section">';
+    html +=       '<h3 class="ca-reg-section-title">Identificação</h3>';
+    html +=       '<div class="ca-form-grid">';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-full-name">Nome completo *</label><input type="text" id="reg-full-name" class="ca-input" value="' + escapeHtml(fullName) + '" autocomplete="name" required></div>';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-email">E-mail da conta *</label><input type="email" id="reg-email" class="ca-input" value="' + escapeHtml(email) + '" readonly title="E-mail vinculado à conta autenticada."><p class="ca-reg-hint">Vinculado à sua conta autenticada.</p></div>';
+    html +=         renderPhoneField('reg-phone', 'Telefone / WhatsApp *', phoneDdi, phoneArea, phoneNumber);
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-doc-type-trigger">Tipo de documento *</label><select id="reg-doc-type" class="ca-sr-select" data-cselect="default" data-cselect-title="Tipo de documento" tabindex="-1" aria-hidden="true"><option value="cpf"' + (docType === 'cpf' ? ' selected' : '') + '>CPF</option><option value="passport"' + (docType === 'passport' ? ' selected' : '') + '>Passaporte</option></select></div>';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-doc-number">Número do documento *</label><input type="text" id="reg-doc-number" class="ca-input" value="' + escapeHtml(docDisplay) + '" inputmode="' + (docType === 'cpf' ? 'numeric' : 'text') + '" maxlength="' + (docType === 'cpf' ? '14' : '32') + '" placeholder="' + (docType === 'cpf' ? '000.000.000-00' : 'Número do passaporte') + '" required><p class="ca-reg-hint" id="reg-doc-hint">' + (docType === 'cpf' ? 'CPF com validação. Apenas números.' : 'Passaporte sem máscara de CPF.') + '</p></div>';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-birth-date">Data de nascimento *</label><input type="date" id="reg-birth-date" class="ca-input" value="' + escapeHtml(form.birth_date || '') + '" required><p class="ca-reg-hint">É necessário ter 18 anos ou mais na data do evento/inscrição.</p></div>';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-city">Cidade *</label><input type="text" id="reg-city" class="ca-input" value="' + escapeHtml(form.residence_city || profile.city || '') + '" required></div>';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-state">Estado / Província *</label><input type="text" id="reg-state" class="ca-input" value="' + escapeHtml(form.residence_state || profile.state || '') + '" required></div>';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-country">País *</label><input type="text" id="reg-country" class="ca-input" value="' + escapeHtml(form.residence_country || 'Brasil') + '" required></div>';
+    html +=       '</div>';
+    html +=     '</div>';
+
+    var savedRelation = String(form.emergency_contact_relation || '').trim();
+    var matchedRelation = EMERGENCY_RELATIONS.find(function (r) {
+      return r !== 'Outro' && normalizeSearchText(r) === normalizeSearchText(savedRelation);
+    });
+    var relationSelectVal = matchedRelation ? matchedRelation : (savedRelation ? 'Outro' : '');
+    var showCustomRelation = relationSelectVal === 'Outro';
+
+    html +=     '<div class="ca-reg-section">';
+    html +=       '<h3 class="ca-reg-section-title">Contato de emergência</h3>';
+    html +=       '<div class="ca-form-grid">';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-emergency-name">Nome do contato *</label><input type="text" id="reg-emergency-name" class="ca-input" value="' + escapeHtml(form.emergency_contact_name || profile.emergency_name || '') + '" required></div>';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-emergency-relation-select-trigger">Relação / parentesco *</label>' +
+                      '<select id="reg-emergency-relation-select" class="ca-sr-select" data-cselect="default" data-cselect-title="Relação com contato de emergência" tabindex="-1" aria-hidden="true">' +
+                        '<option value="">Selecione...</option>' +
+                        EMERGENCY_RELATIONS.map(function (rel) {
+                          return '<option value="' + escapeHtml(rel) + '"' + (relationSelectVal === rel ? ' selected' : '') + '>' + escapeHtml(rel === 'Outro' ? 'Outro (especificar)' : rel) + '</option>';
+                        }).join('') +
+                      '</select>' +
+                      '<div class="ca-reg-custom-relation-wrap" id="reg-emergency-relation-custom-wrap"' + (showCustomRelation ? '' : ' hidden') + '>' +
+                        '<input type="text" id="reg-emergency-relation" class="ca-input" value="' + escapeHtml(savedRelation) + '" placeholder="Ex.: tia, primo, colega" aria-label="Especificar relação com contato de emergência" required>' +
+                      '</div>' +
+                    '</div>';
+    html +=         renderPhoneField('reg-emergency-phone', 'Telefone de emergência *', form.emergency_phone_ddi || '+55', form.emergency_phone_area_code || '', form.emergency_phone_number || '');
+    html +=       '</div>';
+    html +=     '</div>';
+
+    var prev = form.previous_editions || '';
+    html +=     '<div class="ca-reg-section">';
+    html +=       '<h3 class="ca-reg-section-title">Experiência no evento</h3>';
+    html +=       '<div class="ca-form-grid">';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-dance-level-trigger">Nível de dança *</label><select id="reg-dance-level" class="ca-sr-select" data-cselect="default" data-cselect-title="Nível de dança" tabindex="-1" aria-hidden="true" required>' +
+                    '<option value="">Selecione...</option>' +
+                    ['Iniciante','Intermediário','Avançado','Profissional/Instrutor'].map(function (opt) {
+                      return '<option value="' + escapeHtml(opt) + '"' + (form.dance_level === opt ? ' selected' : '') + '>' + escapeHtml(opt) + '</option>';
+                    }).join('') +
+                  '</select></div>';
+    html +=         '<div class="ca-field"><label class="ca-label" for="reg-previous-editions-trigger">Participações anteriores *</label><select id="reg-previous-editions" class="ca-sr-select" data-cselect="default" data-cselect-title="Participações anteriores" tabindex="-1" aria-hidden="true" required>' +
+                    '<option value="">Selecione...</option>' +
+                    '<option value="primeira_edicao"' + (prev === 'primeira_edicao' ? ' selected' : '') + '>É a minha primeira edição</option>' +
+                    '<option value="1_vez"' + (prev === '1_vez' ? ' selected' : '') + '>Já participei 1 vez</option>' +
+                    '<option value="2_vezes"' + (prev === '2_vezes' ? ' selected' : '') + '>Já participei 2 vezes</option>' +
+                    '<option value="3_vezes"' + (prev === '3_vezes' ? ' selected' : '') + '>Já participei 3 vezes</option>' +
+                  '</select></div>';
+    html +=         '<div class="ca-field ca-field--full"><span class="ca-label">Você recebeu indicação de alguém? *</span><div class="ca-reg-radio-row">' +
+                    '<label class="ca-reg-radio' + (form.referred === true ? ' is-checked' : '') + '"><input type="radio" name="reg-referred" value="yes"' + (form.referred === true ? ' checked' : '') + '> Sim</label>' +
+                    '<label class="ca-reg-radio' + (form.referred === false ? ' is-checked' : '') + '"><input type="radio" name="reg-referred" value="no"' + (form.referred === false ? ' checked' : '') + '> Não</label>' +
+                  '</div></div>';
+    html +=         '<div class="ca-field ca-field--full" id="reg-referred-by-wrap"' + (form.referred === true ? '' : ' hidden') + '><label class="ca-label" for="reg-referred-by-name">Nome de quem indicou *</label><input type="text" id="reg-referred-by-name" class="ca-input" value="' + escapeHtml(form.referred_by_name || '') + '" placeholder="Informe o nome de quem indicou"></div>';
+    html +=       '</div>';
+    html +=     '</div>';
+
+    html +=     '<div class="ca-reg-section">';
+    html +=       '<h3 class="ca-reg-section-title">Autorizações</h3>';
+    html +=       '<div class="ca-reg-checks">';
+    html +=         '<label class="ca-reg-check">';
+    html +=           '<input type="checkbox" id="reg-terms-accepted"' + (form.terms_accepted ? ' checked' : '') + (termsMissing ? ' disabled' : '') + ' required>';
+    html +=           '<span>Li e aceito os termos do evento * ' +
+                      (termsUrl ? '<a href="' + escapeHtml(termsUrl) + '" target="_blank" rel="noopener noreferrer" class="ca-reg-link">Ler termos</a>' : '<span class="ca-reg-link-missing">(link oficial pendente de confirmação)</span>') +
+                    '</span>';
+    html +=         '</label>';
+    html +=         '<label class="ca-reg-check">';
+    html +=           '<input type="checkbox" id="reg-image-authorization"' + (form.image_authorization ? ' checked' : '') + '>';
+    html +=           '<span>Autorizo o uso da minha imagem em fotos e vídeos do evento para divulgação institucional. <strong>(Opcional)</strong></span>';
+    html +=         '</label>';
+    html +=       '</div>';
+    if (form.terms_accepted_at) {
+      html += '<p class="ca-reg-hint">Aceite dos termos registrado em ' + escapeHtml(formatDateTimeBR(form.terms_accepted_at)) + ' (versão ' + escapeHtml(form.terms_version || REGISTRATION_TERMS_VERSION) + ').</p>';
+    }
+    html +=     '</div>';
+
+    html +=     '<div class="ca-reg-actions">';
+    html +=       '<p id="ca-registration-feedback" class="ca-reg-feedback" aria-live="polite"></p>';
+    html +=       '<button type="submit" class="btn-ca btn-ca-gold" id="btn-save-registration"' + ((emailMissing || termsMissing) ? ' disabled' : '') + '>' + (isPreview ? 'Validar preenchimento (sem gravar)' : 'Salvar ficha de inscrição') + '</button>';
+    html +=     '</div>';
+    html +=   '</form>';
+    html += '</div>';
+
+    container.innerHTML = html;
+    bindRegistrationForm();
+  }
+
+  var activeCustomSelect = null;
+
+  function closeActiveCustomSelect(restoreFocus) {
+    if (!activeCustomSelect) return;
+    var current = activeCustomSelect;
+    activeCustomSelect = null;
+    if (current.wrap) current.wrap.classList.remove('is-open');
+    if (current.trigger) current.trigger.setAttribute('aria-expanded', 'false');
+    if (current.backdrop && current.backdrop.parentNode) current.backdrop.parentNode.removeChild(current.backdrop);
+    if (current.portal && current.portal.parentNode) current.portal.parentNode.removeChild(current.portal);
+    if (current.onCleanup) current.onCleanup();
+    if (restoreFocus && current.trigger && typeof current.trigger.focus === 'function') {
+      current.trigger.focus();
+    }
+  }
+
+  function enhanceRegistrationSelects(form) {
+    closeActiveCustomSelect(false);
+    var chevronSvg = '<svg class="ca-cselect-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5.5 7.5L10 12L14.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var checkSvg = '<svg class="ca-cselect-check" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 10.5L8.2 14.2L15.8 6.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var searchSvg = '<svg class="ca-cselect-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.8" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+    form.querySelectorAll('select[data-cselect]').forEach(function (selectEl) {
+      var mode = selectEl.getAttribute('data-cselect') || 'default';
+      var isPhone = mode === 'phone';
+      var title = selectEl.getAttribute('data-cselect-title') || 'Selecionar opção';
+      var triggerId = (selectEl.id || ('cselect-' + Math.random().toString(36).slice(2, 7))) + '-trigger';
+      var listboxId = triggerId + '-listbox';
+
+      var wrap = document.createElement('div');
+      wrap.className = 'ca-cselect' + (isPhone ? ' ca-cselect--phone' : '');
+      selectEl.parentNode.insertBefore(wrap, selectEl);
+      wrap.appendChild(selectEl);
+
+      var trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.id = triggerId;
+      trigger.className = 'ca-cselect-trigger';
+      trigger.setAttribute('role', 'combobox');
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.setAttribute('aria-controls', listboxId);
+      trigger.setAttribute('aria-label', title);
+
+      var valueSpan = document.createElement('span');
+      valueSpan.className = 'ca-cselect-value';
+      trigger.appendChild(valueSpan);
+      trigger.insertAdjacentHTML('beforeend', chevronSvg);
+      wrap.appendChild(trigger);
+
+      function getOptionItems() {
+        var items = [];
+        for (var i = 0; i < selectEl.options.length; i++) {
+          var opt = selectEl.options[i];
+          var countryCode = opt.getAttribute('data-country') || '';
+          var countryObj = isPhone ? PHONE_COUNTRIES.find(function (c) { return c.code === countryCode; }) : null;
+          items.push({
+            index: i,
+            value: opt.value,
+            text: opt.textContent || '',
+            country: countryObj,
+            searchKey: normalizeSearchText(
+              countryObj
+                ? (countryObj.name + ' ' + countryObj.code + ' ' + countryObj.ddi + ' ' + digitsOnly(countryObj.ddi))
+                : opt.textContent
+            )
+          });
+        }
+        return items;
+      }
+
+      function renderTrigger() {
+        var idx = selectEl.selectedIndex >= 0 ? selectEl.selectedIndex : 0;
+        var opt = selectEl.options[idx];
+        if (isPhone) {
+          var code = opt ? opt.getAttribute('data-country') : 'BR';
+          var country = PHONE_COUNTRIES.find(function (c) { return c.code === code; }) || PHONE_COUNTRIES[0];
+          var ddiText = country.code === 'OTHER' ? 'Outro' : country.ddi;
+          valueSpan.className = 'ca-cselect-value';
+          valueSpan.innerHTML = renderCountryFlagSvg(country.code) + '<span class="ca-ddi-code">' + escapeHtml(ddiText) + '</span>';
+          trigger.setAttribute('aria-label', title + ': ' + country.name + ' ' + country.ddi);
+        } else {
+          var txt = opt ? opt.textContent : 'Selecione...';
+          var isPlaceholder = !opt || !opt.value;
+          valueSpan.className = 'ca-cselect-value' + (isPlaceholder ? ' is-placeholder' : '');
+          valueSpan.textContent = txt;
+          trigger.setAttribute('aria-label', title + ': ' + txt);
+        }
+      }
+
+      function openMenu() {
+        if (activeCustomSelect && activeCustomSelect.trigger === trigger) {
+          closeActiveCustomSelect(true);
+          return;
+        }
+        closeActiveCustomSelect(false);
+
+        var panel = document.createElement('div');
+        panel.className = 'ca-cselect-accordion' + (isPhone ? ' ca-cselect-accordion--phone' : '');
+
+        var searchInput = null;
+        if (isPhone) {
+          var searchWrap = document.createElement('div');
+          searchWrap.className = 'ca-cselect-search-wrap';
+          searchWrap.innerHTML = '<div class="ca-cselect-search-box">' + searchSvg +
+            '<input type="search" class="ca-cselect-search" placeholder="Buscar país, sigla ou DDI (+55)..." autocomplete="off" aria-label="Buscar país ou DDI"></div>';
+          panel.appendChild(searchWrap);
+          searchInput = searchWrap.querySelector('input');
+        }
+
+        var list = document.createElement('ul');
+        list.id = listboxId;
+        list.className = 'ca-cselect-list';
+        list.setAttribute('role', 'listbox');
+        list.setAttribute('aria-label', title);
+        panel.appendChild(list);
+
+        // Monta o painel diretamente no fluxo da ficha (efeito sanfona, sem tela separada)
+        var phoneFieldHost = isPhone ? wrap.closest('.ca-reg-phone-field') : null;
+        var phoneRow = phoneFieldHost ? phoneFieldHost.querySelector('.ca-reg-phone-row') : null;
+        if (phoneFieldHost && phoneRow && phoneRow.nextSibling) {
+          phoneFieldHost.insertBefore(panel, phoneRow.nextSibling);
+        } else if (phoneFieldHost) {
+          phoneFieldHost.appendChild(panel);
+        } else {
+          wrap.appendChild(panel);
+        }
+
+        var allItems = getOptionItems();
+        var filtered = allItems.slice();
+        var activeIdx = Math.max(0, filtered.findIndex(function (it) { return it.index === selectEl.selectedIndex; }));
+
+        function commitSelection(item) {
+          selectEl.selectedIndex = item.index;
+          renderTrigger();
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          closeActiveCustomSelect(true);
+        }
+
+        function renderOptions() {
+          list.innerHTML = '';
+          if (!filtered.length) {
+            var empty = document.createElement('li');
+            empty.className = 'ca-cselect-empty';
+            empty.textContent = isPhone ? 'Nenhum país encontrado.' : 'Nenhuma opção encontrada.';
+            list.appendChild(empty);
+            return;
+          }
+          if (activeIdx >= filtered.length) activeIdx = 0;
+          if (activeIdx < 0) activeIdx = 0;
+
+          filtered.forEach(function (item, idx) {
+            var isSel = item.index === selectEl.selectedIndex;
+            var li = document.createElement('li');
+            li.setAttribute('role', 'presentation');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ca-cselect-option' + (isSel ? ' is-selected' : '') + (idx === activeIdx ? ' is-active' : '');
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+            btn.setAttribute('data-opt-idx', String(idx));
+
+            if (isPhone && item.country) {
+              btn.innerHTML = '<span class="ca-cselect-option-main">' +
+                  renderCountryFlagSvg(item.country.code) +
+                  '<span class="ca-cselect-option-label">' + escapeHtml(item.country.name) + '</span>' +
+                '</span>' +
+                '<span class="ca-cselect-option-meta">' +
+                  '<span>' + escapeHtml(item.country.ddi) + '</span>' +
+                  (isSel ? checkSvg : '') +
+                '</span>';
+            } else {
+              btn.innerHTML = '<span class="ca-cselect-option-main">' +
+                  '<span class="ca-cselect-option-label">' + escapeHtml(item.text) + '</span>' +
+                '</span>' +
+                (isSel ? checkSvg : '');
+            }
+
+            btn.addEventListener('click', function () { commitSelection(item); });
+            btn.addEventListener('mouseenter', function () { activeIdx = idx; updateActiveVisual(); });
+            li.appendChild(btn);
+            list.appendChild(li);
+          });
+        }
+
+        function updateActiveVisual() {
+          var btns = list.querySelectorAll('.ca-cselect-option');
+          btns.forEach(function (b, idx) {
+            b.classList.toggle('is-active', idx === activeIdx);
+          });
+          var cur = btns[activeIdx];
+          if (cur && typeof cur.scrollIntoView === 'function') {
+            cur.scrollIntoView({ block: 'nearest' });
+          }
+        }
+
+        function handleKeyDown(e) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeActiveCustomSelect(true);
+            return;
+          }
+          if (e.key === 'Tab') {
+            closeActiveCustomSelect(false);
+            return;
+          }
+          if (!filtered.length) return;
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIdx = (activeIdx + 1) % filtered.length;
+            updateActiveVisual();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+            updateActiveVisual();
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            activeIdx = 0;
+            updateActiveVisual();
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            activeIdx = filtered.length - 1;
+            updateActiveVisual();
+          } else if (e.key === 'Enter' || (e.key === ' ' && document.activeElement !== searchInput)) {
+            e.preventDefault();
+            if (filtered[activeIdx]) commitSelection(filtered[activeIdx]);
+          }
+        }
+
+        function handleOutsidePointer(e) {
+          if (panel.contains(e.target) || trigger.contains(e.target)) return;
+          closeActiveCustomSelect(false);
+        }
+
+        renderOptions();
+
+        wrap.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(function () {
+          panel.classList.add('is-visible');
+          var selectedBtn = list.querySelector('.ca-cselect-option.is-selected');
+          if (selectedBtn && typeof selectedBtn.scrollIntoView === 'function') {
+            selectedBtn.scrollIntoView({ block: 'nearest' });
+          }
+          if (searchInput && window.innerWidth > 768) {
+            searchInput.focus();
+          }
+        });
+
+        document.addEventListener('keydown', handleKeyDown);
+        document.addEventListener('pointerdown', handleOutsidePointer, true);
+
+        if (searchInput) {
+          searchInput.addEventListener('input', function () {
+            var q = normalizeSearchText(searchInput.value.trim());
+            filtered = q
+              ? allItems.filter(function (it) { return it.searchKey.indexOf(q) !== -1; })
+              : allItems.slice();
+            activeIdx = 0;
+            renderOptions();
+          });
+        }
+
+        activeCustomSelect = {
+          wrap: wrap,
+          trigger: trigger,
+          portal: panel,
+          onCleanup: function () {
+            document.removeEventListener('keydown', handleKeyDown);
+            document.removeEventListener('pointerdown', handleOutsidePointer, true);
+          }
+        };
+      }
+
+      trigger.addEventListener('click', openMenu);
+      trigger.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+          if (!activeCustomSelect || activeCustomSelect.trigger !== trigger) {
+            e.preventDefault();
+            openMenu();
+          }
+        }
+      });
+
+      selectEl.addEventListener('change', renderTrigger);
+      renderTrigger();
+    });
+  }
+
+  function enhanceBirthDatePicker(form) {
+    var input = form.querySelector('#reg-birth-date');
+    if (!input || input.dataset.dpEnhanced === '1') return;
+    input.dataset.dpEnhanced = '1';
+
+    var MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    var MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    var WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+    var today = new Date();
+    var maxDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+    var minYear = 1920;
+    var maxYear = maxDate.getFullYear();
+
+    function pad2(n) { return n < 10 ? '0' + n : String(n); }
+    function toIso(y, m, d) { return y + '-' + pad2(m + 1) + '-' + pad2(d); }
+    function parseIso(str) {
+      if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+      var parts = str.split('-').map(Number);
+      var dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      if (dt.getFullYear() !== parts[0] || dt.getMonth() !== parts[1] - 1 || dt.getDate() !== parts[2]) return null;
+      return dt;
+    }
+    function formatBr(dt) {
+      return pad2(dt.getDate()) + '/' + pad2(dt.getMonth() + 1) + '/' + dt.getFullYear();
+    }
+    function isDisabledDate(y, m, d) {
+      var candidate = new Date(y, m, d);
+      if (candidate > maxDate) return true;
+      if (y < minYear) return true;
+      return false;
+    }
+
+    var calSvg = '<svg class="ca-dp-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2.2" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 2.8V5.6M13.5 2.8V5.6M3 8.2H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    var chevronSvg = '<svg class="ca-cselect-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5.5 7.5L10 12L14.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'ca-datepicker';
+    input.parentNode.insertBefore(wrap, input);
+    input.classList.add('ca-sr-select');
+    input.setAttribute('tabindex', '-1');
+    input.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(input);
+
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.id = 'reg-birth-date-trigger';
+    trigger.className = 'ca-cselect-trigger ca-dp-trigger';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-expanded', 'false');
+
+    var valueSpan = document.createElement('span');
+    valueSpan.className = 'ca-cselect-value';
+    trigger.appendChild(valueSpan);
+    trigger.insertAdjacentHTML('beforeend', chevronSvg);
+    wrap.appendChild(trigger);
+
+    var fieldLabel = wrap.parentNode ? wrap.parentNode.querySelector('label[for="reg-birth-date"]') : null;
+    if (fieldLabel) fieldLabel.setAttribute('for', 'reg-birth-date-trigger');
+
+    function renderTrigger() {
+      var parsed = parseIso(input.value);
+      if (parsed) {
+        valueSpan.className = 'ca-cselect-value';
+        valueSpan.innerHTML = calSvg + '<span>' + escapeHtml(formatBr(parsed)) + '</span>';
+        trigger.setAttribute('aria-label', 'Data de nascimento: ' + formatBr(parsed));
+      } else {
+        valueSpan.className = 'ca-cselect-value is-placeholder';
+        valueSpan.innerHTML = calSvg + '<span>Selecione a data de nascimento</span>';
+        trigger.setAttribute('aria-label', 'Selecionar data de nascimento');
+      }
+    }
+
+    function openPicker() {
+      if (activeCustomSelect && activeCustomSelect.trigger === trigger) {
+        closeActiveCustomSelect(true);
+        return;
+      }
+      closeActiveCustomSelect(false);
+
+      var selected = parseIso(input.value);
+      var viewYear = selected ? selected.getFullYear() : Math.min(maxYear, Math.max(minYear, today.getFullYear() - 30));
+      var viewMonth = selected ? selected.getMonth() : today.getMonth();
+      var mode = 'days'; // 'days' | 'months' | 'years'
+      var yearPageStart = Math.floor(viewYear / 12) * 12;
+
+      var panel = document.createElement('div');
+      panel.className = 'ca-datepicker-panel';
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', 'Calendário de data de nascimento');
+
+      function clampMonth() {
+        if (viewYear > maxYear) { viewYear = maxYear; viewMonth = Math.min(viewMonth, maxDate.getMonth()); }
+        if (viewYear === maxYear && viewMonth > maxDate.getMonth()) viewMonth = maxDate.getMonth();
+        if (viewYear < minYear) { viewYear = minYear; viewMonth = 0; }
+      }
+
+      function renderPanel() {
+        clampMonth();
+        panel.innerHTML = '';
+
+        var head = document.createElement('div');
+        head.className = 'ca-dp-head';
+
+        var prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'ca-dp-nav';
+        prevBtn.setAttribute('aria-label', mode === 'years' ? 'Anos anteriores' : 'Mês anterior');
+        prevBtn.innerHTML = '&#8249;';
+
+        var nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'ca-dp-nav';
+        nextBtn.setAttribute('aria-label', mode === 'years' ? 'Próximos anos' : 'Próximo mês');
+        nextBtn.innerHTML = '&#8250;';
+
+        var titleGroup = document.createElement('div');
+        titleGroup.className = 'ca-dp-title-group';
+
+        var monthBtn = document.createElement('button');
+        monthBtn.type = 'button';
+        monthBtn.className = 'ca-dp-pill' + (mode === 'months' ? ' is-active' : '');
+        monthBtn.textContent = MONTHS[viewMonth];
+        monthBtn.addEventListener('click', function () {
+          mode = (mode === 'months') ? 'days' : 'months';
+          renderPanel();
+        });
+
+        var yearBtn = document.createElement('button');
+        yearBtn.type = 'button';
+        yearBtn.className = 'ca-dp-pill' + (mode === 'years' ? ' is-active' : '');
+        yearBtn.textContent = String(viewYear);
+        yearBtn.addEventListener('click', function () {
+          mode = (mode === 'years') ? 'days' : 'years';
+          yearPageStart = Math.floor(viewYear / 12) * 12;
+          renderPanel();
+        });
+
+        titleGroup.appendChild(monthBtn);
+        titleGroup.appendChild(yearBtn);
+
+        if (mode === 'years') {
+          prevBtn.disabled = yearPageStart <= minYear;
+          nextBtn.disabled = yearPageStart + 11 >= maxYear;
+          prevBtn.addEventListener('click', function () { yearPageStart = Math.max(minYear, yearPageStart - 12); renderPanel(); });
+          nextBtn.addEventListener('click', function () { yearPageStart = Math.min(maxYear - 11, yearPageStart + 12); renderPanel(); });
+        } else if (mode === 'months') {
+          prevBtn.disabled = viewYear <= minYear;
+          nextBtn.disabled = viewYear >= maxYear;
+          prevBtn.addEventListener('click', function () { viewYear = Math.max(minYear, viewYear - 1); renderPanel(); });
+          nextBtn.addEventListener('click', function () { viewYear = Math.min(maxYear, viewYear + 1); renderPanel(); });
+        } else {
+          prevBtn.disabled = viewYear === minYear && viewMonth === 0;
+          nextBtn.disabled = viewYear === maxYear && viewMonth >= maxDate.getMonth();
+          prevBtn.addEventListener('click', function () {
+            viewMonth -= 1;
+            if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+            renderPanel();
+          });
+          nextBtn.addEventListener('click', function () {
+            viewMonth += 1;
+            if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+            renderPanel();
+          });
+        }
+
+        head.appendChild(prevBtn);
+        head.appendChild(titleGroup);
+        head.appendChild(nextBtn);
+        panel.appendChild(head);
+
+        if (mode === 'years') {
+          var yGrid = document.createElement('div');
+          yGrid.className = 'ca-dp-grid-3';
+          for (var y = yearPageStart; y < yearPageStart + 12; y++) {
+            (function (yr) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'ca-dp-cell' + (yr === viewYear ? ' is-selected' : '');
+              b.textContent = String(yr);
+              b.disabled = yr < minYear || yr > maxYear;
+              b.addEventListener('click', function () {
+                viewYear = yr;
+                mode = 'months';
+                renderPanel();
+              });
+              yGrid.appendChild(b);
+            })(y);
+          }
+          panel.appendChild(yGrid);
+        } else if (mode === 'months') {
+          var mGrid = document.createElement('div');
+          mGrid.className = 'ca-dp-grid-3';
+          MONTHS_SHORT.forEach(function (label, mIdx) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ca-dp-cell' + (mIdx === viewMonth ? ' is-selected' : '');
+            b.textContent = label;
+            b.disabled = viewYear === maxYear && mIdx > maxDate.getMonth();
+            b.addEventListener('click', function () {
+              viewMonth = mIdx;
+              mode = 'days';
+              renderPanel();
+            });
+            mGrid.appendChild(b);
+          });
+          panel.appendChild(mGrid);
+        } else {
+          var wkRow = document.createElement('div');
+          wkRow.className = 'ca-dp-weekdays';
+          WEEKDAYS.forEach(function (w) {
+            var s = document.createElement('span');
+            s.textContent = w;
+            wkRow.appendChild(s);
+          });
+          panel.appendChild(wkRow);
+
+          var dGrid = document.createElement('div');
+          dGrid.className = 'ca-dp-days';
+          var firstDay = new Date(viewYear, viewMonth, 1).getDay();
+          var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+          for (var pad = 0; pad < firstDay; pad++) {
+            var blank = document.createElement('span');
+            blank.className = 'ca-dp-blank';
+            dGrid.appendChild(blank);
+          }
+
+          for (var day = 1; day <= daysInMonth; day++) {
+            (function (dNum) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              var dis = isDisabledDate(viewYear, viewMonth, dNum);
+              var isSel = selected && selected.getFullYear() === viewYear && selected.getMonth() === viewMonth && selected.getDate() === dNum;
+              b.className = 'ca-dp-day' + (isSel ? ' is-selected' : '');
+              b.textContent = String(dNum);
+              b.disabled = dis;
+              b.addEventListener('click', function () {
+                input.value = toIso(viewYear, viewMonth, dNum);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                renderTrigger();
+                closeActiveCustomSelect(true);
+              });
+              dGrid.appendChild(b);
+            })(day);
+          }
+          panel.appendChild(dGrid);
+        }
+
+        var foot = document.createElement('div');
+        foot.className = 'ca-dp-foot';
+        foot.innerHTML = '<span class="ca-dp-foot-note">Mínimo 18 anos</span>' +
+          '<button type="button" class="ca-dp-close-btn">Fechar</button>';
+        foot.querySelector('.ca-dp-close-btn').addEventListener('click', function () {
+          closeActiveCustomSelect(true);
+        });
+        panel.appendChild(foot);
+      }
+
+      function handleKeyDown(e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeActiveCustomSelect(true);
+        }
+      }
+
+      function handleOutsidePointer(e) {
+        if (panel.contains(e.target) || trigger.contains(e.target)) return;
+        closeActiveCustomSelect(false);
+      }
+
+      renderPanel();
+      wrap.appendChild(panel);
+      wrap.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+      requestAnimationFrame(function () {
+        panel.classList.add('is-visible');
+      });
+
+      document.addEventListener('keydown', handleKeyDown);
+      document.addEventListener('pointerdown', handleOutsidePointer, true);
+
+      activeCustomSelect = {
+        wrap: wrap,
+        trigger: trigger,
+        portal: panel,
+        onCleanup: function () {
+          document.removeEventListener('keydown', handleKeyDown);
+          document.removeEventListener('pointerdown', handleOutsidePointer, true);
+        }
+      };
+    }
+
+    trigger.addEventListener('click', openPicker);
+    trigger.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        if (!activeCustomSelect || activeCustomSelect.trigger !== trigger) {
+          e.preventDefault();
+          openPicker();
+        }
+      }
+    });
+
+    input.addEventListener('change', renderTrigger);
+    renderTrigger();
+  }
+
+  function bindRegistrationForm() {
+    var form = document.getElementById('form-ca-registration');
+    if (!form) return;
+    enhanceRegistrationSelects(form);
+    enhanceBirthDatePicker(form);
+    form.querySelectorAll('[data-phone-ddi]').forEach(function (sel) {
+      sel.addEventListener('change', function () { syncPhoneField(sel.getAttribute('data-phone-ddi')); });
+    });
+    form.querySelectorAll('.ca-reg-custom-ddi').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var digits = digitsOnly(this.value).slice(0, 4);
+        this.value = digits ? '+' + digits : '';
+        var prefix = this.id.replace(/-custom-ddi$/, '');
+        var sel = document.querySelector('[data-phone-ddi="' + prefix + '"]');
+        if (sel && sel.selectedIndex >= 0) {
+          var opt = sel.options[sel.selectedIndex];
+          if (opt && opt.getAttribute('data-country') === 'OTHER') opt.value = digits ? '+' + digits : '+';
+        }
+      });
+    });
+    form.querySelectorAll('.ca-reg-area, .ca-reg-number').forEach(function (input) {
+      input.addEventListener('input', function () {
+        this.value = digitsOnly(this.value).slice(0, this.classList.contains('ca-reg-area') ? 3 : 15);
+      });
+    });
+    var relSelect = document.getElementById('reg-emergency-relation-select');
+    var relCustomWrap = document.getElementById('reg-emergency-relation-custom-wrap');
+    var relInput = document.getElementById('reg-emergency-relation');
+    if (relSelect && relInput) {
+      relSelect.addEventListener('change', function () {
+        var v = relSelect.value;
+        if (v === 'Outro') {
+          if (relCustomWrap) relCustomWrap.hidden = false;
+          if (EMERGENCY_RELATIONS.indexOf(relInput.value) !== -1) relInput.value = '';
+          relInput.focus();
+        } else {
+          if (relCustomWrap) relCustomWrap.hidden = true;
+          relInput.value = v;
+        }
+      });
+    }
+    var docType = document.getElementById('reg-doc-type');
+    var docNum = document.getElementById('reg-doc-number');
+    var docHint = document.getElementById('reg-doc-hint');
+    if (docType && docNum) {
+      docType.addEventListener('change', function () {
+        var isCpf = docType.value === 'cpf';
+        docNum.value = isCpf ? formatCpf(docNum.value) : digitsOnly(docNum.value) ? docNum.value : docNum.value.replace(/[^A-Za-z0-9\-]/g, '');
+        docNum.setAttribute('inputmode', isCpf ? 'numeric' : 'text');
+        docNum.setAttribute('maxlength', isCpf ? '14' : '32');
+        docNum.placeholder = isCpf ? '000.000.000-00' : 'Número do passaporte';
+        if (docHint) docHint.textContent = isCpf ? 'CPF com validação. Apenas números.' : 'Passaporte sem máscara de CPF.';
+      });
+      docNum.addEventListener('input', function () {
+        if (docType.value === 'cpf') {
+          var pos = docNum.selectionStart;
+          var oldLen = docNum.value.length;
+          docNum.value = formatCpf(docNum.value);
+          var newLen = docNum.value.length;
+          try { docNum.setSelectionRange(pos + (newLen - oldLen), pos + (newLen - oldLen)); } catch (e) {}
+        } else {
+          docNum.value = docNum.value.replace(/[^A-Za-z0-9\-]/g, '').slice(0, 32);
+        }
+      });
+    }
+    form.querySelectorAll('input[name="reg-referred"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        form.querySelectorAll('.ca-reg-radio').forEach(function (lbl) {
+          var inp = lbl.querySelector('input[type="radio"]');
+          lbl.classList.toggle('is-checked', !!(inp && inp.checked));
+        });
+        var wrap = document.getElementById('reg-referred-by-wrap');
+        var yes = form.querySelector('input[name="reg-referred"]:checked');
+        var show = yes && yes.value === 'yes';
+        if (wrap) wrap.hidden = !show;
+        var byName = document.getElementById('reg-referred-by-name');
+        if (!show && byName) byName.value = '';
+      });
+    });
+    form.addEventListener('submit', saveRegistration);
+  }
+
+  function setRegistrationFeedback(message, type) {
+    var el = document.getElementById('ca-registration-feedback');
+    if (!el) return;
+    el.textContent = message || '';
+    el.className = 'ca-reg-feedback' + (type ? ' is-' + type : '');
+  }
+
+  function validateRegistrationForm() {
+    var errors = [];
+    var fullName = (document.getElementById('reg-full-name') || {}).value || '';
+    var email = (document.getElementById('reg-email') || {}).value || '';
+    var docType = (document.getElementById('reg-doc-type') || {}).value || '';
+    var docNumber = (document.getElementById('reg-doc-number') || {}).value || '';
+    var birthDate = (document.getElementById('reg-birth-date') || {}).value || '';
+    var city = (document.getElementById('reg-city') || {}).value || '';
+    var st = (document.getElementById('reg-state') || {}).value || '';
+    var country = (document.getElementById('reg-country') || {}).value || '';
+    var emergencyName = (document.getElementById('reg-emergency-name') || {}).value || '';
+    var emergencyRelation = (document.getElementById('reg-emergency-relation') || {}).value || '';
+    var danceLevel = (document.getElementById('reg-dance-level') || {}).value || '';
+    var previousEditions = (document.getElementById('reg-previous-editions') || {}).value || '';
+    var referredEl = document.querySelector('input[name="reg-referred"]:checked');
+    var referredByName = (document.getElementById('reg-referred-by-name') || {}).value || '';
+    var termsAccepted = !!(document.getElementById('reg-terms-accepted') && document.getElementById('reg-terms-accepted').checked);
+    var imageAuthorization = !!(document.getElementById('reg-image-authorization') && document.getElementById('reg-image-authorization').checked);
+
+    if (!fullName.trim()) errors.push('Informe o nome completo.');
+    if (!String(email).trim()) errors.push('E-mail da conta autenticada não disponível.');
+    var phoneErr = validatePhone('reg-phone', 'Telefone/WhatsApp');
+    if (phoneErr) errors.push(phoneErr);
+    if (!['cpf', 'passport'].includes(docType)) errors.push('Selecione o tipo de documento.');
+    if (docType === 'cpf') {
+      if (!isValidCpf(docNumber)) errors.push('CPF inválido. Confira os dígitos.');
+    } else {
+      var pass = String(docNumber).replace(/[^A-Za-z0-9\-]/g, '').trim();
+      if (pass.length < 5) errors.push('Informe um passaporte válido.');
+    }
+    if (!birthDate) errors.push('Informe a data de nascimento.');
+    if (birthDate && isFutureDate(birthDate)) errors.push('Data de nascimento não pode ser futura.');
+    var age = ageFromBirthDate(birthDate);
+    if (age !== null && age < 18) errors.push('A inscrição é permitida apenas para maiores de 18 anos.');
+    if (!city.trim()) errors.push('Informe a cidade.');
+    if (!st.trim()) errors.push('Informe o estado/província.');
+    if (!country.trim()) errors.push('Informe o país.');
+    if (!emergencyName.trim()) errors.push('Informe o nome do contato de emergência.');
+    if (!emergencyRelation.trim()) errors.push('Informe a relação do contato de emergência.');
+    var emPhoneErr = validatePhone('reg-emergency-phone', 'Telefone de emergência');
+    if (emPhoneErr) errors.push(emPhoneErr);
+    if (!danceLevel.trim()) errors.push('Selecione o nível de dança.');
+    if (!previousEditions) errors.push('Selecione as participações anteriores.');
+    if (!referredEl) errors.push('Informe se você recebeu indicação.');
+    var referred = referredEl ? referredEl.value === 'yes' : false;
+    if (referred && !referredByName.trim()) errors.push('Informe o nome de quem indicou.');
+    if (!termsAccepted) errors.push('É necessário aceitar os termos do evento.');
+    if (!REGISTRATION_TERMS_URL) errors.push('Link oficial dos termos não configurado. O envio está bloqueado até confirmação da URL real.');
+
+    return {
+      ok: errors.length === 0,
+      errors: errors,
+      payload: {
+        full_name: fullName.trim(),
+        phone_ddi: collectPhone('reg-phone').ddi,
+        phone_area_code: collectPhone('reg-phone').area,
+        phone_number: collectPhone('reg-phone').number,
+        document_type: docType,
+        document_number: docType === 'cpf' ? digitsOnly(docNumber) : String(docNumber).replace(/[^A-Za-z0-9\-]/g, '').trim(),
+        birth_date: birthDate,
+        residence_city: city.trim(),
+        residence_state: st.trim(),
+        residence_country: country.trim(),
+        emergency_contact_name: emergencyName.trim(),
+        emergency_contact_relation: emergencyRelation.trim(),
+        emergency_phone_ddi: collectPhone('reg-emergency-phone').ddi,
+        emergency_phone_area_code: collectPhone('reg-emergency-phone').area,
+        emergency_phone_number: collectPhone('reg-emergency-phone').number,
+        dance_level: danceLevel.trim(),
+        previous_editions: previousEditions,
+        referred: referred,
+        referred_by_name: referred ? referredByName.trim() : null,
+        terms_accepted: true,
+        terms_version: REGISTRATION_TERMS_VERSION,
+        image_authorization: !!imageAuthorization
+      }
+    };
+  }
+
+  async function loadRegistration() {
+    var client = getClient();
+    var container = document.getElementById('ca-registration-container');
+    if (!client) return;
+    await ensureAdminPreviewAccess(client);
+    try {
+      var res = await client.rpc('bdc2027_customer_get_registration_form');
+      if (res.error) {
+        if (res.error.code === '42501') {
+          var msg = res.error.message || '';
+          if (/conta.*desativad|suspens/i.test(msg)) { showAccountBlocked(msg); return; }
+          state.registrationEligible = false;
+          state.registrationEligibilityReason = 'no_confirmed_order';
+          state.registrationState = 'blocked_no_confirmed_order';
+          state.registration = null;
+          state.registrationLoaded = true;
+          state.adminPreviewActive = state.adminPreviewAllowed;
+          renderRegistration();
+          return;
+        }
+        throw res.error;
+      }
+      var data = res.data || {};
+      if (!data.success) throw new Error(data.message || 'Não foi possível carregar a ficha.');
+      state.registrationEligible = !!data.eligible;
+      state.registrationEligibilityReason = data.eligibility_reason || null;
+      state.registrationState = data.state || null;
+      state.registrationOrder = data.order || null;
+      state.registrationPrefill = data.prefill || null;
+      state.registration = data.form || null;
+      state.registrationLoaded = true;
+      state.adminPreviewActive = state.adminPreviewAllowed && !state.registrationEligible;
+      renderRegistration();
+    } catch (err) {
+      if (err && err.code === '42501') { showAccountBlocked(err.message); return; }
+      if (state.adminPreviewAllowed) {
+        state.registrationEligible = false;
+        state.registrationLoaded = true;
+        state.adminPreviewActive = true;
+        renderRegistration();
+        return;
+      }
+      if (container) {
+        container.innerHTML = '<div class="ca-card ca-reg-state-card"><h3 class="ca-reg-state-title">Não foi possível carregar a ficha</h3><p class="ca-reg-state-text">' + escapeHtml((err && err.message) || 'Tente novamente em instantes.') + '</p><button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.loadRegistration()">Tentar novamente</button></div>';
+      }
+    }
+  }
+
+  async function saveRegistration(event) {
+    if (event) event.preventDefault();
+    if (!state.registrationEligible && state.adminPreviewActive) {
+      var previewValidation = validateRegistrationForm();
+      if (!previewValidation.ok) {
+        setRegistrationFeedback(previewValidation.errors[0], 'error');
+        showToast(previewValidation.errors[0], 'error');
+        return;
+      }
+      showHomologationResult(previewValidation.payload);
+      return;
+    }
+    var client = getClient();
+    if (!client) return;
+    if (!state.registrationEligible) { setRegistrationFeedback('Ficha indisponível: é necessária compra concluída e confirmada.', 'error'); return; }
+    var validation = validateRegistrationForm();
+    if (!validation.ok) {
+      setRegistrationFeedback(validation.errors[0], 'error');
+      showToast(validation.errors[0], 'error');
+      return;
+    }
+    var btn = document.getElementById('btn-save-registration');
+    if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
+    setRegistrationFeedback('Salvando sua ficha...', 'info');
+    try {
+      var res = await client.rpc('bdc2027_customer_save_registration_form', { p_payload: validation.payload });
+      if (res.error) {
+        if (res.error.code === '42501') { showAccountBlocked(res.error.message); return; }
+        throw res.error;
+      }
+      var data = res.data || {};
+      if (!data.success) throw new Error(data.message || 'Não foi possível salvar a ficha.');
+      state.registration = data.form || state.registration;
+      state.registrationState = data.state || state.registrationState;
+      state.registrationEligible = data.eligible !== false;
+      state.registrationOrder = data.order || state.registrationOrder;
+      state.registrationPrefill = data.prefill || state.registrationPrefill;
+      state.registrationLoaded = true;
+      renderRegistration();
+      showToast('Ficha de inscrição salva com sucesso.', 'success');
+      var fb = document.getElementById('ca-registration-feedback');
+      if (fb) { fb.textContent = 'Ficha salva com sucesso. Você pode atualizar os dados quando necessário.'; fb.className = 'ca-reg-feedback is-success'; }
+    } catch (err) {
+      if (err && err.code === '42501') { showAccountBlocked(err.message); return; }
+      var msg = (err && err.message) || 'Não foi possível salvar a ficha.';
+      setRegistrationFeedback(msg, 'error');
+      showToast('Erro ao salvar ficha: ' + msg, 'error');
+      var btn2 = document.getElementById('btn-save-registration');
+      if (btn2) { btn2.disabled = false; btn2.textContent = 'Salvar ficha de inscrição'; }
+    }
+  }
+
+  function updateProfileUI(prof) {
+    var placeholderEl = document.getElementById('prof-avatar-placeholder');
+    if (placeholderEl) placeholderEl.textContent = displayInitials(prof.full_name || prof.display_name || prof.nickname);
+
+    var greeting = document.getElementById('ca-hero-greeting');
+    if (greeting) {
+      var name = prof.display_name || prof.nickname || prof.full_name || state.user.email.split('@')[0];
+      greeting.textContent = 'Olá, ' + name + '!';
+    }
+
+    // Avatar
+    var avatarImg = document.getElementById('prof-avatar');
+    var avatarPlaceholder = document.getElementById('prof-avatar-placeholder');
+    var avatarRemoveBtn = document.getElementById('prof-avatar-remove');
+    if (prof.avatar_url) {
+      state.avatarUrl = prof.avatar_url;
+      if (avatarImg) {
+        avatarImg.src = prof.avatar_url;
+        avatarImg.style.display = 'block';
+      }
+      if (avatarPlaceholder) avatarPlaceholder.style.display = 'none';
+      if (avatarRemoveBtn) avatarRemoveBtn.hidden = false;
+    } else {
+      state.avatarUrl = null;
+      if (avatarImg) {
+        avatarImg.style.display = 'none';
+        avatarImg.src = '';
+      }
+      if (avatarPlaceholder) avatarPlaceholder.style.display = 'flex';
+      if (avatarRemoveBtn) avatarRemoveBtn.hidden = true;
+    }
+    renderHeaderUser(); // atualiza header e drawer
+
+    // Nickname
+    var fNickname = document.getElementById('prof-nickname');
+    if (fNickname) fNickname.value = prof.nickname || '';
+    state.nickname = prof.nickname || null;
+    renderHeaderUser(); // atualiza header e drawer
+
+    var fName = document.getElementById('prof-name');
+    if (fName) fName.value = prof.full_name || '';
+    var fEmail = document.getElementById('prof-email');
+    if (fEmail) fEmail.value = prof.email || state.user.email || '';
+    var fPhone = document.getElementById('prof-phone');
+    if (fPhone) fPhone.value = prof.phone || '';
+  }
+
+  // -----------------------------------------------------------
+  // 9.0 EDITOR DE RECORTE DA FOTO DE PERFIL (OS Foto Interativa)
+  // -----------------------------------------------------------
+  var AVATAR_EDITOR_MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+  var AVATAR_EDITOR_OUTPUT_SIZE = 512;
+  var AVATAR_EDITOR_MAX_STORED_BYTES = 2 * 1024 * 1024;
+  var AVATAR_EDITOR_MIN_ZOOM = 1;
+  var AVATAR_EDITOR_MAX_ZOOM = 4;
+
+  function isSupportedAvatarImage(file) {
+    if (!file) return false;
+    if (file.type) {
+      return file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/webp';
+    }
+    return /\.(jpe?g|png|webp)$/i.test(file.name || '');
+  }
+
+  function openAvatarCropEditor(file) {
+    if (!file || !isSupportedAvatarImage(file)) {
+      showToast('Selecione uma imagem JPG, PNG ou WebP.', 'error');
+      return;
+    }
+    if (file.size > AVATAR_EDITOR_MAX_SOURCE_BYTES) {
+      showToast('A imagem deve ter no máximo 20 MB.', 'error');
+      return;
+    }
+    if (document.getElementById('ca-avatar-editor-overlay')) return;
+
+    var objectUrl = URL.createObjectURL(file);
+    var overlay = document.createElement('div');
+    overlay.id = 'ca-avatar-editor-overlay';
+    overlay.className = 'ca-avatar-editor-overlay';
+    overlay.innerHTML =
+      '<div class="ca-avatar-editor-card" role="dialog" aria-modal="true" aria-labelledby="ca-avatar-editor-title" aria-describedby="ca-avatar-editor-desc">' +
+        '<button type="button" class="ca-avatar-editor-close" id="ca-avatar-editor-close" aria-label="Fechar editor de foto">&times;</button>' +
+        '<div class="ca-avatar-editor-head">' +
+          '<span class="ca-eyebrow">FOTO DO PERFIL</span>' +
+          '<h3 class="ca-avatar-editor-title" id="ca-avatar-editor-title">Ajuste sua foto</h3>' +
+          '<p class="ca-avatar-editor-desc" id="ca-avatar-editor-desc">Arraste para posicionar, use o zoom e enquadre o rosto dentro do círculo. No celular, use dois dedos para aproximar.</p>' +
+        '</div>' +
+        '<div class="ca-avatar-editor-stage-wrap">' +
+          '<div class="ca-avatar-editor-stage" id="ca-avatar-editor-stage" tabindex="0" role="application" aria-label="Área de recorte circular. Arraste com o mouse ou o dedo e use as setas do teclado para ajustar a posição.">' +
+            '<img class="ca-avatar-editor-img" id="ca-avatar-editor-img" alt="Pré-visualização do recorte da foto" draggable="false">' +
+          '</div>' +
+        '</div>' +
+        '<div class="ca-avatar-editor-zoom-row">' +
+          '<label class="ca-avatar-editor-zoom-label" for="ca-avatar-editor-zoom">Zoom</label>' +
+          '<input type="range" id="ca-avatar-editor-zoom" class="ca-avatar-editor-zoom" min="100" max="400" step="1" value="100" aria-label="Nível de zoom da foto">' +
+          '<output class="ca-avatar-editor-zoom-value" id="ca-avatar-editor-zoom-value" for="ca-avatar-editor-zoom">100%</output>' +
+        '</div>' +
+        '<div class="ca-avatar-editor-actions">' +
+          '<button type="button" class="btn-ca btn-ca-outline" id="ca-avatar-editor-reset">Restaurar</button>' +
+          '<button type="button" class="btn-ca btn-ca-gold" id="ca-avatar-editor-apply">Salvar foto</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    var card = overlay.querySelector('.ca-avatar-editor-card');
+    var stage = overlay.querySelector('#ca-avatar-editor-stage');
+    var imgEl = overlay.querySelector('#ca-avatar-editor-img');
+    var zoomInput = overlay.querySelector('#ca-avatar-editor-zoom');
+    var zoomValue = overlay.querySelector('#ca-avatar-editor-zoom-value');
+    var applyBtn = overlay.querySelector('#ca-avatar-editor-apply');
+    var resetBtn = overlay.querySelector('#ca-avatar-editor-reset');
+    var closeBtn = overlay.querySelector('#ca-avatar-editor-close');
+
+    var previousBodyOverflow = document.body.style.overflow;
+    var previousActiveElement = document.activeElement;
+    document.body.style.overflow = 'hidden';
+
+    var naturalW = 0;
+    var naturalH = 0;
+    var stageSize = 0;
+    var baseScale = 1;
+    var zoom = AVATAR_EDITOR_MIN_ZOOM;
+    var offset = { x: 0, y: 0 };
+    var pointers = new Map();
+    var pinch = { dist: 0, mid: null };
+    var closed = false;
+
+    function closeEditor() {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onDocumentKeyDown);
+      window.removeEventListener('resize', handleResize);
+      try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      document.body.style.overflow = previousBodyOverflow;
+      if (previousActiveElement && typeof previousActiveElement.focus === 'function' && document.contains(previousActiveElement)) {
+        try { previousActiveElement.focus(); } catch (e) {}
+      }
+    }
+
+    function getFocusable() {
+      return Array.prototype.slice
+        .call(overlay.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex="0"]'))
+        .filter(function (el) { return el === stage || el.offsetParent !== null; });
+    }
+
+    function onDocumentKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeEditor();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var focusables = getFocusable();
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !overlay.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !overlay.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    function measure() {
+      var rect = stage.getBoundingClientRect();
+      stageSize = rect.width || 240;
+      if (!naturalW || !naturalH) return;
+      baseScale = Math.max(stageSize / naturalW, stageSize / naturalH);
+    }
+
+    function clampOffset() {
+      var width = naturalW * baseScale * zoom;
+      var height = naturalH * baseScale * zoom;
+      var maxX = Math.max(0, (width - stageSize) / 2);
+      var maxY = Math.max(0, (height - stageSize) / 2);
+      offset.x = Math.min(maxX, Math.max(-maxX, offset.x));
+      offset.y = Math.min(maxY, Math.max(-maxY, offset.y));
+    }
+
+    function render() {
+      if (!naturalW || !naturalH) return;
+      var width = naturalW * baseScale * zoom;
+      var height = naturalH * baseScale * zoom;
+      imgEl.style.width = width + 'px';
+      imgEl.style.height = height + 'px';
+      imgEl.style.left = ((stageSize - width) / 2 + offset.x) + 'px';
+      imgEl.style.top = ((stageSize - height) / 2 + offset.y) + 'px';
+      var percent = Math.round(zoom * 100);
+      zoomInput.value = String(percent);
+      zoomValue.textContent = percent + '%';
+    }
+
+    function applyZoom(nextZoom, anchor) {
+      nextZoom = Math.min(AVATAR_EDITOR_MAX_ZOOM, Math.max(AVATAR_EDITOR_MIN_ZOOM, nextZoom));
+      if (!naturalW || !naturalH) {
+        zoom = nextZoom;
+        return;
+      }
+      var factor = nextZoom / zoom;
+      var ax = anchor ? anchor.x : 0;
+      var ay = anchor ? anchor.y : 0;
+      offset.x = ax - factor * (ax - offset.x);
+      offset.y = ay - factor * (ay - offset.y);
+      zoom = nextZoom;
+      clampOffset();
+      render();
+    }
+
+    function resetFraming() {
+      zoom = AVATAR_EDITOR_MIN_ZOOM;
+      offset.x = 0;
+      offset.y = 0;
+      clampOffset();
+      render();
+    }
+
+    function pointFromEvent(e) {
+      var rect = stage.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left - rect.width / 2,
+        y: e.clientY - rect.top - rect.height / 2
+      };
+    }
+
+    function handleResize() {
+      measure();
+      clampOffset();
+      render();
+    }
+
+    function startPinch() {
+      var points = Array.from(pointers.values());
+      pinch.dist = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+      pinch.mid = {
+        x: (points[0].x + points[1].x) / 2,
+        y: (points[0].y + points[1].y) / 2
+      };
+    }
+
+    function buildCroppedFile(callback) {
+      var scale = baseScale * zoom;
+      var sourceSize = stageSize / scale;
+      var sourceX = -((stageSize - naturalW * scale) / 2 + offset.x) / scale;
+      var sourceY = -((stageSize - naturalH * scale) / 2 + offset.y) / scale;
+      sourceX = Math.min(Math.max(0, sourceX), Math.max(0, naturalW - sourceSize));
+      sourceY = Math.min(Math.max(0, sourceY), Math.max(0, naturalH - sourceSize));
+
+      var canvas = document.createElement('canvas');
+      canvas.width = AVATAR_EDITOR_OUTPUT_SIZE;
+      canvas.height = AVATAR_EDITOR_OUTPUT_SIZE;
+      var ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, AVATAR_EDITOR_OUTPUT_SIZE, AVATAR_EDITOR_OUTPUT_SIZE);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(AVATAR_EDITOR_OUTPUT_SIZE / 2, AVATAR_EDITOR_OUTPUT_SIZE / 2, AVATAR_EDITOR_OUTPUT_SIZE / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(imgEl, sourceX, sourceY, sourceSize, sourceSize, 0, 0, AVATAR_EDITOR_OUTPUT_SIZE, AVATAR_EDITOR_OUTPUT_SIZE);
+      ctx.restore();
+
+      canvas.toBlob(function (blob) {
+        if (!blob) {
+          callback(new Error('Não foi possível gerar a imagem ajustada.'));
+          return;
+        }
+        if (blob.size > AVATAR_EDITOR_MAX_STORED_BYTES) {
+          canvas.toBlob(function (jpegBlob) {
+            if (!jpegBlob) {
+              callback(new Error('Não foi possível gerar a imagem ajustada.'));
+              return;
+            }
+            callback(null, new File([jpegBlob], 'avatar.jpg', { type: 'image/jpeg' }));
+          }, 'image/jpeg', 0.9);
+          return;
+        }
+        callback(null, new File([blob], 'avatar.png', { type: 'image/png' }));
+      }, 'image/png');
+    }
+
+    async function saveCroppedAvatar(croppedFile) {
+      var client = getClient();
+      if (!client || !state.user || !state.user.id) {
+        throw new Error('Sessão expirada. Entre novamente para salvar a foto.');
+      }
+      var nicknameInput = document.getElementById('prof-nickname');
+      var phoneInput = document.getElementById('prof-phone');
+      var typedNickname = nicknameInput ? nicknameInput.value.replace(/\s+/g, ' ').trim() : '';
+      var typedPhone = phoneInput ? phoneInput.value.trim() : '';
+      var storedNickname = (state.profile && state.profile.nickname) || '';
+      var storedPhone = (state.profile && state.profile.phone) || '';
+      var nickname = typedNickname || storedNickname;
+      var phone = typedPhone || storedPhone;
+      if (phone && phone.replace(/\D/g, '').length < 8) {
+        throw new Error('Telefone/WhatsApp inválido. Confira o número antes de salvar a foto.');
+      }
+
+      var filePath = state.user.id + '/avatar';
+      var uploadRes = await client.storage
+        .from('customer-avatars')
+        .upload(filePath, croppedFile, { upsert: true, contentType: croppedFile.type || 'image/png' });
+      if (uploadRes && uploadRes.error) throw uploadRes.error;
+
+      var pubRes = client.storage.from('customer-avatars').getPublicUrl(filePath);
+      var publicUrl = (pubRes && pubRes.data && pubRes.data.publicUrl)
+        ? pubRes.data.publicUrl + (pubRes.data.publicUrl.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now()
+        : null;
+
+      var res = await client.rpc('bdc2027_customer_update_basic_profile', {
+        p_full_name: (state.profile && state.profile.full_name) || null,
+        p_nickname: nickname || '',
+        p_phone: phone || '',
+        p_avatar_path: filePath,
+        p_avatar_url: publicUrl,
+        p_remove_avatar: false
+      });
+      if (res.error) throw res.error;
+
+      state.profile = Object.assign({}, state.profile || {}, {
+        avatar_path: filePath,
+        avatar_url: publicUrl,
+        nickname: nickname || null,
+        phone: phone || null
+      });
+      state.avatarRemoved = false;
+      await loadProfile();
+    }
+
+    applyBtn.addEventListener('click', function () {
+      if (applyBtn.disabled) return;
+      applyBtn.disabled = true;
+      applyBtn.textContent = 'Salvando...';
+      buildCroppedFile(async function (err, croppedFile) {
+        if (err) {
+          showToast(err.message, 'error');
+          applyBtn.disabled = false;
+          applyBtn.textContent = 'Salvar foto';
+          return;
+        }
+        try {
+          await saveCroppedAvatar(croppedFile);
+          closeEditor();
+          showToast('Foto de perfil atualizada!', 'success');
+        } catch (saveErr) {
+          showToast('Erro ao salvar a foto: ' + (saveErr && saveErr.message ? saveErr.message : 'tente novamente'), 'error');
+          applyBtn.disabled = false;
+          applyBtn.textContent = 'Salvar foto';
+        }
+      });
+    });
+
+    resetBtn.addEventListener('click', function () {
+      resetFraming();
+      stage.focus();
+    });
+
+    closeBtn.addEventListener('click', closeEditor);
+
+    overlay.addEventListener('mousedown', function (e) {
+      if (e.target === overlay) closeEditor();
+    });
+
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      stage.focus();
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      stage.classList.add('is-dragging');
+      if (pointers.size === 2) startPinch();
+      e.preventDefault();
+    });
+
+    stage.addEventListener('pointermove', function (e) {
+      var previous = pointers.get(e.pointerId);
+      if (!previous) return;
+      var next = { x: e.clientX, y: e.clientY };
+      pointers.set(e.pointerId, next);
+      if (pointers.size === 1) {
+        offset.x += next.x - previous.x;
+        offset.y += next.y - previous.y;
+        clampOffset();
+        render();
+      } else if (pointers.size === 2) {
+        var points = Array.from(pointers.values());
+        var distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+        var mid = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
+        if (pinch.dist > 0 && distance > 0) {
+          if (pinch.mid) {
+            offset.x += mid.x - pinch.mid.x;
+            offset.y += mid.y - pinch.mid.y;
+          }
+          var rect = stage.getBoundingClientRect();
+          applyZoom(zoom * (distance / pinch.dist), {
+            x: mid.x - rect.left - rect.width / 2,
+            y: mid.y - rect.top - rect.height / 2
+          });
+        }
+        pinch.dist = distance;
+        pinch.mid = mid;
+      }
+      e.preventDefault();
+    });
+
+    function endPointer(e) {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) {
+        pinch.dist = 0;
+        pinch.mid = null;
+      }
+      if (pointers.size === 0) stage.classList.remove('is-dragging');
+    }
+    stage.addEventListener('pointerup', endPointer);
+    stage.addEventListener('pointercancel', endPointer);
+
+    stage.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      applyZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), pointFromEvent(e));
+    }, { passive: false });
+
+    zoomInput.addEventListener('input', function () {
+      applyZoom(Number(zoomInput.value) / 100, { x: 0, y: 0 });
+    });
+
+    stage.addEventListener('keydown', function (e) {
+      var step = e.shiftKey ? 24 : 8;
+      var handled = true;
+      switch (e.key) {
+        case 'ArrowLeft': offset.x -= step; break;
+        case 'ArrowRight': offset.x += step; break;
+        case 'ArrowUp': offset.y -= step; break;
+        case 'ArrowDown': offset.y += step; break;
+        case '+':
+        case '=': applyZoom(zoom + 0.1, { x: 0, y: 0 }); break;
+        case '-':
+        case '_': applyZoom(zoom - 0.1, { x: 0, y: 0 }); break;
+        default: handled = false;
+      }
+      if (handled) {
+        e.preventDefault();
+        clampOffset();
+        render();
+      }
+    });
+
+    document.addEventListener('keydown', onDocumentKeyDown);
+    window.addEventListener('resize', handleResize);
+
+    imgEl.onload = function () {
+      naturalW = imgEl.naturalWidth || 0;
+      naturalH = imgEl.naturalHeight || 0;
+      if (!naturalW || !naturalH) {
+        showToast('Não foi possível ler esta imagem. Tente outro arquivo.', 'error');
+        closeEditor();
+        return;
+      }
+      measure();
+      resetFraming();
+      stage.focus();
+    };
+    imgEl.onerror = function () {
+      showToast('Não foi possível abrir esta imagem. Tente outro arquivo.', 'error');
+      closeEditor();
+    };
+    imgEl.src = objectUrl;
+  }
+
+  function setupProfileForm() {
+    var form = document.getElementById('form-ca-profile');
+    if (!form) return;
+
+    // Photo upload
+    var avatarInput = document.getElementById('prof-avatar-input');
+    var avatarRemoveBtn = document.getElementById('prof-avatar-remove');
+    var avatarImg = document.getElementById('prof-avatar');
+    var avatarPlaceholder = document.getElementById('prof-avatar-placeholder');
+
+    if (avatarInput) {
+      avatarInput.onchange = function (e) {
+        var file = e.target.files && e.target.files[0];
+        // Permite escolher o mesmo arquivo novamente depois de fechar o editor.
+        e.target.value = '';
+        if (!file) return;
+        // Abre o editor circular; o arquivo só é processado após a confirmação.
+        openAvatarCropEditor(file);
+      };
+    }
+
+    if (avatarRemoveBtn) {
+      avatarRemoveBtn.onclick = function () {
+        state.avatarRemoved = true;
+        if (avatarImg) {
+          avatarImg.style.display = 'none';
+          avatarImg.src = '';
+        }
+        if (avatarPlaceholder) avatarPlaceholder.style.display = 'flex';
+        avatarRemoveBtn.hidden = true;
+        if (avatarInput) avatarInput.value = '';
+        state.avatarUrl = null;
+        renderHeaderUser();
+      };
+    }
+
+    form.onsubmit = async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btn-save-profile');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+
+      var phone = document.getElementById('prof-phone').value.trim();
+      var nickname = document.getElementById('prof-nickname').value.trim();
+
+      var client = getClient();
+      try {
+        // Upload da foto se houver nova
+        var avatarPathToSave = (state.profile && state.profile.avatar_path) ? String(state.profile.avatar_path) : null;
+        var avatarUrlToSave = (state.profile && state.profile.avatar_url) ? String(state.profile.avatar_url) : null;
+        var removeAvatar = state.avatarRemoved === true;
+
+        // A foto é recortada e enviada pelo editor (openAvatarCropEditor/saveCroppedAvatar)
+        // antes deste submit; aqui apenas preservamos ou removemos o avatar atual.
+
+        var fullNameInput = document.getElementById('prof-name');
+        var fullNameToSave = fullNameInput ? fullNameInput.value.trim() : '';
+        if (!fullNameToSave && state.profile && state.profile.full_name) fullNameToSave = state.profile.full_name;
+
+        var res = await client.rpc('bdc2027_customer_update_basic_profile', {
+          p_full_name: fullNameToSave || null,
+          p_nickname: nickname,
+          p_phone: phone,
+          p_avatar_path: removeAvatar ? null : avatarPathToSave,
+          p_avatar_url: removeAvatar ? null : avatarUrlToSave,
+          p_remove_avatar: removeAvatar
+        });
+
+        if (res.error) throw res.error;
+        state.avatarRemoved = false;
+
+        showToast('✓ Dados cadastrais atualizados com sucesso!', 'success');
+        await loadProfile();
+      } catch (err) {
+        showToast('Erro ao atualizar perfil: ' + (err.message || 'Tente novamente'), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Salvar Alterações';
+      }
+    };
+
+    var btnPwd = document.getElementById('btn-ca-change-password');
+    if (btnPwd) {
+      btnPwd.onclick = function () {
+        openPasswordUpdateModal();
+      };
+    }
+  }
+
+  function openPasswordUpdateModal() {
+    var existing = document.getElementById('ca-password-modal-overlay');
+    if (existing) existing.remove();
+
+    var userEmail = (state.user && state.user.email) || '';
+    var modal = document.createElement('div');
+    modal.id = 'ca-password-modal-overlay';
+    modal.className = 'ca-modal-overlay';
+    modal.innerHTML =
+      '<div class="ca-modal-card" role="dialog" aria-modal="true" aria-labelledby="ca-pwd-modal-title">' +
+        '<button type="button" class="ca-modal-close" id="btn-close-pwd-modal" aria-label="Fechar modal">✕</button>' +
+        '<span class="ca-eyebrow">SEGURANÇA DA CONTA</span>' +
+        '<h3 id="ca-pwd-modal-title" style="margin:0.25rem 0 0.5rem 0;font-size:1.3rem;font-weight:900;color:#FFF;">Alterar ou Recuperar Senha</h3>' +
+        '<p style="color:var(--muted);font-size:0.85rem;margin:0 0 1.25rem 0;">Defina uma nova senha de acesso imediato ou solicite um link de redefinição por e-mail.</p>' +
+        '<form id="form-ca-update-password">' +
+          '<div class="ca-field" style="margin-bottom:1rem;">' +
+            '<label class="ca-label" for="ca-new-password">Nova Senha (mínimo 6 caracteres)</label>' +
+            '<input type="password" id="ca-new-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password">' +
+          '</div>' +
+          '<div class="ca-field" style="margin-bottom:1.25rem;">' +
+            '<label class="ca-label" for="ca-confirm-password">Confirmar Nova Senha</label>' +
+            '<input type="password" id="ca-confirm-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password">' +
+          '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">' +
+            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" id="btn-ca-send-reset-email">Enviar link por e-mail</button>' +
+            '<button type="submit" class="btn-ca btn-ca-gold btn-ca-sm" id="btn-ca-save-new-password">Salvar Nova Senha</button>' +
+          '</div>' +
+        '</form>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    document.getElementById('btn-close-pwd-modal').onclick = function () { modal.remove(); };
+    modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
+
+    var btnResetEmail = document.getElementById('btn-ca-send-reset-email');
+    if (btnResetEmail) {
+      btnResetEmail.onclick = async function () {
+        if (!userEmail) {
+          showToast('E-mail do titular indisponível.', 'error');
+          return;
+        }
+        btnResetEmail.disabled = true;
+        btnResetEmail.textContent = 'Enviando...';
+        try {
+          var redirectTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, 'minha-conta.html');
+          var res = await getClient().auth.resetPasswordForEmail(userEmail, { redirectTo: redirectTo });
+          if (res.error) throw res.error;
+          showToast('✓ Link de recuperação enviado para ' + userEmail, 'success');
+        } catch (err) {
+          showToast('Erro ao enviar link: ' + (err.message || 'Tente novamente'), 'error');
+        } finally {
+          btnResetEmail.disabled = false;
+          btnResetEmail.textContent = 'Enviar link por e-mail';
+        }
+      };
+    }
+
+    var formPwd = document.getElementById('form-ca-update-password');
+    if (formPwd) {
+      formPwd.onsubmit = async function (e) {
+        e.preventDefault();
+        var p1 = document.getElementById('ca-new-password').value;
+        var p2 = document.getElementById('ca-confirm-password').value;
+        if (p1 !== p2) {
+          showToast('As senhas digitadas não coincidem.', 'error');
+          return;
+        }
+        var btnSave = document.getElementById('btn-ca-save-new-password');
+        btnSave.disabled = true;
+        btnSave.textContent = 'Atualizando...';
+        try {
+          var res = await getClient().auth.updateUser({ password: p1 });
+          if (res.error) throw res.error;
+          showToast('✓ Senha atualizada com sucesso!', 'success');
+          modal.remove();
+        } catch (err) {
+          showToast('Erro ao atualizar senha: ' + (err.message || 'Tente novamente'), 'error');
+        } finally {
+          btnSave.disabled = false;
+          btnSave.textContent = 'Salvar Nova Senha';
+        }
+      };
+    }
+  }
+
+  // -----------------------------------------------------------
+  // 10. GERENCIAMENTO DAS ABAS E NAVEGAÇÃO LATERAL (6 MÓDULOS)
+  // -----------------------------------------------------------
+  function setupTabs() {
+    var buttons = document.querySelectorAll('.ca-tab-btn, .ca-nav-item, .ca-mobile-tab');
+    buttons.forEach(function (btn) {
+      btn.onclick = function () {
+        var targetTab = btn.getAttribute('data-tab');
+        switchTab(targetTab);
+      };
+    });
+  }
+
+  function switchTab(tabId) {
+    if (!tabId) return;
+    state.activeTab = tabId;
+
+    // Sincroniza botões da sidebar, drawer, barra horizontal mobile e abas tradicionais
+    document.querySelectorAll('.ca-tab-btn, .ca-nav-item, .ca-drawer-item, .ca-mobile-tab').forEach(function (b) {
+      var bTab = b.getAttribute('data-tab');
+      var isActive = (bTab === tabId) || 
+                     (tabId === 'lodging' && (bTab === 'reservations' || bTab === 'lodging')) ||
+                     (tabId === 'reservations' && (bTab === 'reservations' || bTab === 'lodging'));
+      b.classList.toggle('is-active', isActive);
+      b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+
+    // Sincroniza painéis
+    document.querySelectorAll('.ca-tab-pane').forEach(function (pane) {
+      var pId = pane.id;
+      var isTarget = (pId === 'tab-pane-' + tabId) ||
+                     (tabId === 'lodging' && (pId === 'tab-pane-lodging' || pId === 'tab-pane-reservations')) ||
+                     (tabId === 'reservations' && (pId === 'tab-pane-reservations' || pId === 'tab-pane-lodging'));
+      pane.classList.toggle('is-active', isTarget);
+    });
+
+    if (tabId === 'messages') {
+      if (state.messages.length) {
+        renderMessages();
+      } else {
+        loadMessages();
+      }
+    }
+    if (tabId === 'registration') {
+      if (state.registrationLoaded) {
+        renderRegistration();
+      } else {
+        loadRegistration();
+      }
+    }
+
+    // Centraliza suavemente a aba ativa na barra horizontal mobile
+    var activeMobileTab = document.querySelector('.ca-mobile-tab.is-active');
+    if (activeMobileTab && typeof activeMobileTab.scrollIntoView === 'function') {
+      try {
+        activeMobileTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      } catch (e) {}
+    }
+
+    // Fecha drawer no mobile após selecionar item
+    if (window.innerWidth < 1024) {
+      closeDrawer();
+    }
+
+    // Rola suavemente até o topo da área de conteúdo se necessário
+    var main = document.getElementById('ca-main-content');
+    if (main && window.innerWidth < 900) {
+      main.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // -----------------------------------------------------------
+  // 10.1. DRAWER MOBILE
+  // -----------------------------------------------------------
+  function openDrawer() {
+    var drawer = document.getElementById('ca-drawer');
+    var toggle = document.getElementById('ca-menu-toggle');
+    if (drawer) {
+      drawer.classList.add('is-open');
+      drawer.setAttribute('aria-hidden', 'false');
+      state.drawerOpen = true;
+    }
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'true');
+    }
+    document.body.style.overflow = 'hidden';
+    var closeBtn = document.getElementById('ca-drawer-close');
+    if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+  }
+
+  function closeDrawer() {
+    var wasOpen = state.drawerOpen;
+    var drawer = document.getElementById('ca-drawer');
+    var toggle = document.getElementById('ca-menu-toggle');
+    if (drawer) {
+      drawer.classList.remove('is-open');
+      drawer.setAttribute('aria-hidden', 'true');
+      state.drawerOpen = false;
+    }
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'false');
+      if (wasOpen && typeof toggle.focus === 'function') toggle.focus();
+    }
+    document.body.style.overflow = '';
+  }
+
+  function setupDrawer() {
+    var toggle = document.getElementById('ca-menu-toggle');
+    var closeBtn = document.getElementById('ca-drawer-close');
+    var backdrop = document.getElementById('ca-drawer-backdrop');
+    var logoutBtn = document.getElementById('ca-drawer-logout');
+    var drawerItems = document.querySelectorAll('.ca-drawer-item[data-drawer-link]');
+
+    if (toggle) {
+      toggle.onclick = function () {
+        if (state.drawerOpen) closeDrawer(); else openDrawer();
+      };
+    }
+    if (closeBtn) {
+      closeBtn.onclick = closeDrawer;
+    }
+    if (backdrop) {
+      backdrop.onclick = closeDrawer;
+    }
+    if (logoutBtn) {
+      logoutBtn.onclick = function () {
+        closeDrawer();
+        doLogout();
+      };
+    }
+    drawerItems.forEach(function (item) {
+      item.onclick = function () {
+        var tab = item.getAttribute('data-tab');
+        if (tab) switchTab(tab);
+      };
+    });
+
+    // Teclado: ESC fecha e Tab mantém o foco dentro do drawer
+    document.addEventListener('keydown', function (e) {
+      if (!state.drawerOpen) return;
+      if (e.key === 'Escape') {
+        closeDrawer();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var panel = document.getElementById('ca-drawer-panel');
+      if (!panel) return;
+      var focusable = panel.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (!focusable.length) return;
+      var first = focusable[0];
+      var last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
+  // -----------------------------------------------------------
+  // 11. EXPOSIÇÃO GLOBAL
+  // -----------------------------------------------------------
+  global.CUSTOMER_AREA = {
+    init: initCustomerArea,
+    openExchangeModal: openExchangeModal,
+    cancelExchange: cancelExchange,
+    switchTab: switchTab,
+    logout: doLogout,
+    loadPaymentPlans: loadPaymentPlans,
+    requestInstallmentPayment: requestInstallmentPayment,
+    loadMessages: loadMessages,
+    markMessageRead: markMessageRead,
+    loadRegistration: loadRegistration,
+    saveRegistration: saveRegistration,
+    renderRegistration: renderRegistration,
+    openDrawer: openDrawer,
+    closeDrawer: closeDrawer,
+    updateDrawerUser: updateDrawerUser
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', function () {
+      initCustomerArea();
+    });
+  }
+
+})(typeof window !== 'undefined' ? window : this);

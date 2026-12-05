@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="theme-color" content="#040915">
+  <meta name="apple-mobile-web-app-status-bar-style" content="#040915">
+  <title>Termos, Regras e Condições | Rota Latina</title>
+  <link rel="icon" type="image/png" href="./img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="apple-touch-icon" type="image/png" href="./img-videos/logos/logo-rota-latina-emblema.png">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    html, body {
+      background-color: #040814 !important;
+      color: #FFFFFF;
+      margin: 0;
+      padding: 0;
+      overflow-x: clip !important;
+      max-width: 100vw !important;
+      position: relative;
+      cursor: auto !important;
+    }
+
+    :root {
+      --bg-deep-night: #040915;
+      --bg-subtle-section: #030712;
+      --gold-accent: #F4C400;
+      --gold-hover: #FFD52E;
+      --rl-blue: #0B1B4F;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    a, button, [role="button"], input, select, textarea {
+      cursor: pointer;
+    }
+
+    /* ================= HERO DA PÁGINA DE TERMOS ================= */
+    .terms-hero {
+      position: relative;
+      width: 100%;
+      min-height: 40vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% -20%, rgba(244, 196, 0, 0.1), transparent 60%), #060D1E;
+      padding: 130px 20px 50px 20px;
+      text-align: center;
+      border-bottom: 1px solid rgba(244, 196, 0, 0.2);
+    }
+
+    .terms-hero-content {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .terms-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(244, 196, 0, 0.1);
+      border: 1px solid rgba(244, 196, 0, 0.4);
+      color: var(--gold-accent);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      border-radius: 40px;
+      margin-bottom: 16px;
+    }
+
+    .terms-hero h1 {
+      font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      color: #FFFFFF;
+    }
+
+    .terms-hero h1 span {
+      background: linear-gradient(100deg, #F4C400, #FFE47A, #F4C400);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .terms-hero p {
+      color: #94A3B8;
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    /* ================= CONTAINER PRINCIPAL (LAYOUT EM DUAS COLUNAS) ================= */
+    .terms-main-container {
+      max-width: 1200px;
+      margin: 50px auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 40px;
+      align-items: start;
+    }
+
+    /* MENU LATERAL STICKY (CATEGORIAS) */
+    .terms-sidebar {
+      position: sticky;
+      top: 96px;
+      background: rgba(11, 27, 79, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .terms-sidebar h3 {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--gold-accent);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .terms-nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .terms-nav-item a {
+      display: block;
+      color: #94A3B8;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .terms-nav-item a:hover,
+    .terms-nav-item a.active {
+      background: rgba(244, 196, 0, 0.12);
+      color: var(--gold-accent);
+      font-weight: 700;
+      transform: translateX(4px);
+    }
+
+    /* CONTEÚDO DOS TERMOS */
+    .terms-content-area {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    .terms-card-section {
+      background: rgba(6, 18, 50, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 22px;
+      padding: 40px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      scroll-margin-top: 100px;
+    }
+
+    .terms-card-section h2 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 14px;
+    }
+
+    .terms-card-section h2 span {
+      color: var(--gold-accent);
+      font-size: 1rem;
+    }
+
+    .terms-card-section p {
+      color: #CBD5E1;
+      font-size: 0.96rem;
+      line-height: 1.75;
+      margin-bottom: 16px;
+    }
+
+    .terms-card-section ul {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .terms-card-section li {
+      color: #CBD5E1;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .terms-card-section li::before {
+      content: "▪";
+      color: var(--gold-accent);
+      font-weight: 900;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .highlight-box {
+      background: rgba(244, 196, 0, 0.06);
+      border-left: 3px solid var(--gold-accent);
+      padding: 18px 22px;
+      border-radius: 0 12px 12px 0;
+      margin: 20px 0;
+    }
+
+    .highlight-box p {
+      margin: 0;
+      color: #F1F5F9;
+      font-weight: 600;
+      line-height: 1.7;
+    }
+
+    /* RESPONSIVO MOBILE */
+    @media (max-width: 900px) {
+      .terms-main-container {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 0 16px;
+        margin: 30px auto;
+      }
+      .terms-sidebar {
+        position: relative;
+        top: 0;
+      }
+      .terms-card-section {
+        padding: 24px 18px;
+      }
+    }
+  </style>
+
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1600968554869501');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+</head>
+<body>
+
+  <!-- HERO -->
+  <section class="terms-hero">
+    <div class="terms-hero-content">
+      <div class="terms-badge">LEGAL &amp; COMPLIANCE • ROTA LATINA</div>
+      <h1>Termos, Regras e Condições <br><span>Bachatas do Caribe 2027</span></h1>
+      <p>Diretrizes oficiais, políticas de cancelamento, normas de segurança e compromissos operacionais para o evento em Araçatiba, Ilha Grande (14 a 16 de maio de 2027).</p>
+    </div>
+  </section>
+
+  <!-- CONTAINER DE NAVEGAÇÃO E CONTEÚDO -->
+  <div class="terms-main-container">
+
+    <!-- MENU LATERAL -->
+    <aside class="terms-sidebar">
+      <h3>Navegação Rápida</h3>
+      <ul class="terms-nav-list">
+        <li class="terms-nav-item"><a href="#identificacao">1. Identificação</a></li>
+        <li class="terms-nav-item"><a href="#escopo">2. Escopo</a></li>
+        <li class="terms-nav-item"><a href="#pagamentos">3. Pagamentos</a></li>
+        <li class="terms-nav-item"><a href="#desistencia">4. Desistência</a></li>
+        <li class="terms-nav-item"><a href="#hospedagem">5. Hospedagem</a></li>
+        <li class="terms-nav-item"><a href="#bagagem">6. Bagagem</a></li>
+        <li class="terms-nav-item"><a href="#climatico">7. Risco Climático</a></li>
+        <li class="terms-nav-item"><a href="#embarque">8. Embarque</a></li>
+        <li class="terms-nav-item"><a href="#quorumnormal">9. Quórum Mínimo</a></li>
+        <li class="terms-nav-item"><a href="#seguranca">10. Segurança</a></li>
+        <li class="terms-nav-item"><a href="#conduta">11. Conduta</a></li>
+        <li class="terms-nav-item"><a href="#disposicoes">12. Disposições</a></li>
+      </ul>
+    </aside>
+
+    <!-- BLOCOS DE CONTEÚDO CATEGORIZADOS -->
+    <main class="terms-content-area">
+
+      <!-- SEÇÃO 1 -->
+      <section id="identificacao" class="terms-card-section">
+        <h2><span>01.</span> Identificação da Organizadora e Canais Oficiais</h2>
+        <p>1.1. O evento Bachatas do Caribe 2027 é organizado e promovido pela Rota Latina, empreendimento registrado como Microempreendedor Individual (MEI), sob o nome empresarial 66.974.092 MAXIMILIANO SALVADOR XIMENES DE FREITAS, inscrito no CNPJ sob nº 66.974.092/0001-19, com atividade principal de organização de feiras, congressos, exposições e festas e atividades secundárias relacionadas a serviços turísticos, conforme cadastro empresarial.</p>
+        <p>1.2. O presente regulamento estabelece as condições gerais de participação, contratação, pagamento, utilização dos serviços e convivência durante o Bachatas do Caribe 2027, complementando as informações específicas apresentadas nas ofertas comerciais e nos respectivos comprovantes de contratação.</p>
+        <p>1.3. São canais oficiais de atendimento e comunicação:</p>
+        <ul>
+          <li><strong>Site:</strong> https://rotalatina.com.br</li>
+          <li><strong>E-mail:</strong> contato@rotalatina.com.br</li>
+          <li><strong>WhatsApp:</strong> Canal de atendimento divulgado nos canais oficiais da Rota Latina.</li>
+        </ul>
+        <p>1.4. A execução dos serviços poderá envolver empresas e profissionais independentes, incluindo transportadoras rodoviárias, operadores de embarcações, pousadas, instrutores e prestadores de atividades recreativas. Cada fornecedor deverá observar as autorizações, licenças e exigências legais aplicáveis à atividade que executar.</p>
+        <p>1.5. A contratação de fornecedores independentes não elimina os direitos legais do consumidor nem afasta as responsabilidades que possam caber à organização ou aos prestadores, conforme a legislação aplicável.</p>
+      </section>
+
+      <!-- SEÇÃO 2 -->
+      <section id="escopo" class="terms-card-section">
+        <h2><span>02.</span> Escopo, Modalidades e Serviços</h2>
+        <p>2.1. O Bachatas do Caribe 2027 será realizado de 14 a 16 de maio de 2027, em Araçatiba, Ilha Grande, Angra dos Reis/RJ, reunindo atividades de dança, convivência, lazer e experiências turísticas.</p>
+        <p>2.2. A organização poderá disponibilizar diferentes modalidades de contratação, incluindo passaportes completos e opções modulares, permitindo que cada participante escolha os serviços de seu interesse.</p>
+        <p>2.3. Os serviços disponíveis poderão envolver, conforme a modalidade escolhida:</p>
+        <ul>
+          <li>Acesso às aulas, oficinas e bailes de bachata;</li>
+          <li>Transporte rodoviário;</li>
+          <li>Travessias marítimas;</li>
+          <li>Hospedagem em pousadas de Araçatiba;</li>
+          <li>Passeio de escuna;</li>
+          <li>Atividades recreativas, incluindo <em>water bike</em>;</li>
+          <li>Outras experiências expressamente anunciadas pela organização.</li>
+        </ul>
+        <p>2.4. A descrição de cada modalidade, seus valores, serviços incluídos, condições específicas e eventuais serviços opcionais será apresentada na respectiva oferta comercial, página de venda ou checkout, antes da conclusão da compra. O participante deverá consultar essas informações e selecionar a modalidade desejada.</p>
+        <p>2.5. O presente regulamento estabelece as regras gerais aplicáveis às contratações, independentemente da modalidade escolhida. A confirmação da compra e o respectivo comprovante identificarão os serviços efetivamente contratados por cada participante.</p>
+        <p>2.6. Não estão incluídos os serviços e despesas que não tenham sido expressamente anunciados como parte da modalidade adquirida (ressalvados os pacotes promocionais que incluam o plano completo de alimentação, quando expressamente especificado), não contemplando por padrão refeições avulsas, bebidas, consumo de frigobar, gastos pessoais, medicamentos, despesas médicas particulares, deslocamentos particulares e atividades opcionais não contratadas.</p>
+      </section>
+
+      <!-- SEÇÃO 3 -->
+      <section id="pagamentos" class="terms-card-section">
+        <h2><span>03.</span> Política de Pagamentos e Inadimplência</h2>
+        <p>3.1. Os pagamentos serão processados pelo meio disponibilizado no checkout, incluindo gateway de pagamento Mercado Pago, conforme as opções efetivamente disponíveis no momento da compra.</p>
+        <p>3.2. As opções de pagamento, quantidade de parcelas, valores, juros, encargos e custo total da operação serão apresentados ao consumidor antes da confirmação da compra. Eventuais encargos de financiamento deverão estar discriminados de forma clara.</p>
+        <p>3.3. O participante compromete-se a observar os vencimentos e as condições do parcelamento escolhido.</p>
+        <div class="highlight-box">
+          <p>3.4. Em caso de atraso superior a 5 (cinco) dias úteis, a organização poderá enviar notificação ao participante, informando o débito pendente e concedendo prazo adicional de 5 (cinco) dias úteis para regularização ou negociação.</p>
+          <p>3.5. Não havendo regularização após a notificação, a organização poderá suspender a disponibilização de serviços ainda não liberados e iniciar procedimento de cancelamento da contratação, mediante comunicação ao participante.</p>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 4 -->
+      <section id="desistencia" class="terms-card-section">
+        <h2><span>04.</span> Política de Desistência, Arrependimento, Reembolso e Transferência</h2>
+        <p>4.1. <strong>Direito de arrependimento:</strong> Nas contratações realizadas fora do estabelecimento comercial, inclusive pela internet, será respeitado o direito de arrependimento previsto no artigo 49 do Código de Defesa do Consumidor, no prazo legal de 7 (sete) dias, contado conforme a legislação aplicável. Exercido o direito dentro do prazo, será providenciada a restituição integral dos valores pagos, sem penalidade, pelo meio de pagamento utilizado, sempre que possível.</p>
+        <p>4.2. A organização disponibilizará seus canais oficiais para recebimento de solicitações de cancelamento e arrependimento, sem impor procedimentos que dificultem o exercício dos direitos do consumidor.</p>
+        <p>4.3. <strong>Desistência voluntária após o prazo legal:</strong> Após o prazo de arrependimento, a solicitação de desistência será analisada considerando:</p>
+        <ul>
+          <li>A antecedência do pedido em relação à data do evento;</li>
+          <li>A natureza dos serviços contratados;</li>
+          <li>Os serviços já prestados ou disponibilizados;</li>
+          <li>Os compromissos financeiros efetivamente assumidos com fornecedores;</li>
+          <li>A possibilidade de cancelamento, substituição ou reaproveitamento das reservas;</li>
+          <li>Os valores que possam ser recuperados junto aos fornecedores;</li>
+          <li>A legislação de proteção ao consumidor.</li>
+        </ul>
+        <p>4.4. Eventuais retenções deverão ser proporcionais, justificadas e compatíveis com os custos efetivamente incorridos ou compromissos não recuperáveis. A organização não adotará percentual fixo como penalidade automática nem retenção integral sem fundamento legal.</p>
+        <div class="highlight-box">
+          <p>4.5. <strong>Transferência do ingresso:</strong> O participante poderá transferir gratuitamente a titularidade do ingresso do evento a terceiro, mediante procedimento oficial que permita atualizar os dados, preservar a autenticidade do ingresso e manter o registro da transferência, observada a legislação vigente.</p>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 5 -->
+      <section id="hospedagem" class="terms-card-section">
+        <h2><span>05.</span> Hospedagem e Peculiaridades da Infraestrutura Insular</h2>
+        <p>5.1. As acomodações serão oferecidas conforme as características, condições, ocupação e período informados na respectiva oferta comercial e confirmação da contratação.</p>
+        <p>5.2. As fotografias e descrições das hospedagens deverão representar as acomodações efetivamente oferecidas, admitidas diferenças razoáveis de decoração, enquadramento fotográfico e disposição de objetos que não alterem as características essenciais anunciadas.</p>
+        <p>5.3. Preferências pessoais de decoração ou estética, quando a acomodação estiver de acordo com a oferta contratada e em condições adequadas de uso, não obrigam, por si só, a organização a realizar troca de quarto ou realocação gratuita.</p>
+        <p>5.4. Problemas objetivos de higiene, segurança, habitabilidade, divergência relevante em relação à oferta ou indisponibilidade da acomodação deverão ser comunicados imediatamente à organização, para que sejam avaliadas e adotadas as providências cabíveis.</p>
+        <div class="highlight-box">
+          <p>5.5. Por se tratar de localidade insular, podem ocorrer interrupções temporárias de energia elétrica, abastecimento de água ou conectividade, inclusive por falhas de concessionárias, condições climáticas ou ocorrências externas. A organização comunicará, quando tiver conhecimento, situações relevantes e buscará orientar os participantes e colaborar com as soluções possíveis, sem que tais fortuitos externos desvinculem a responsabilidade legal de assistência quando cabível.</p>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 6 -->
+      <section id="bagagem" class="terms-card-section">
+        <h2><span>06.</span> Transporte, Embarques, Bagagens e Pertences</h2>
+        <p>6.1. Os deslocamentos rodoviários serão realizados por transportadoras contratadas, observadas as autorizações e exigências regulatórias aplicáveis a cada trecho, incluindo as regras da ANTT para operações interestaduais e as regras estaduais pertinentes para operações intermunicipais.</p>
+        <p>6.2. Os serviços de transporte marítimo serão executados por operadores habilitados, com embarcações e condições operacionais compatíveis com as exigências das autoridades marítimas.</p>
+        <p>6.3. Os locais, horários e orientações de embarque serão informados previamente pelos canais oficiais e no voucher. O participante deverá comparecer com antecedência suficiente para conferência de documentos e organização do embarque.</p>
+        <p>6.4. <strong>Bagagem:</strong> Para os deslocamentos rodoviários, cada participante poderá transportar 1 (uma) mala de mão e 1 (uma) mochila, respeitadas as orientações operacionais e de segurança dos transportadores.</p>
+        <p>6.5. A responsabilidade por extravio, dano ou perda de bagagem será apurada conforme a etapa do transporte, a custódia efetiva dos pertences e a legislação aplicável, não sendo afastada por cláusula genérica deste regulamento.</p>
+      </section>
+
+      <!-- SEÇÃO 7 -->
+      <section id="climatico" class="terms-card-section">
+        <h2><span>07.</span> Condições Climáticas, Força Maior e Contingências</h2>
+        <p>7.1. A realização das travessias e atividades náuticas depende de condições de segurança, meteorologia, navegação e eventuais determinações das autoridades competentes, incluindo a Capitania dos Portos.</p>
+        <p>7.2. Quando as condições climáticas, operacionais ou determinações oficiais impedirem uma atividade, a organização poderá suspender, atrasar, adaptar ou substituir a atividade, priorizando a segurança dos participantes.</p>
+        <div class="highlight-box">
+          <p>7.3. Em caso de cancelamento, adiamento ou alteração relevante do evento, serão informadas as circunstâncias, as consequências para os serviços contratados e as alternativas disponíveis. Os direitos de escolha do consumidor quanto a nova data, crédito ou reembolso serão respeitados nos termos da legislação aplicável.</p>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 8 -->
+      <section id="embarque" class="terms-card-section">
+        <h2><span>08.</span> Documentação, Menores e Acessibilidade</h2>
+        <p>8.1. Para embarques rodoviários e marítimos, o participante deverá apresentar documento de identificação válido, físico ou digital oficial quando aceito pelas regras do operador e das autoridades competentes.</p>
+        <p>8.2. <strong>Idade mínima:</strong> A participação no Bachatas do Caribe 2027 é restrita a pessoas com 18 (dezoito) anos completos até a data do embarque.</p>
+        <p>8.3. <strong>Acessibilidade:</strong> Araçatiba possui características geográficas próprias de uma localidade insular, incluindo trechos de terra, aclives, acessos por embarcação e possíveis limitações de infraestrutura. O participante poderá solicitar informações sobre acessibilidade, acomodação e condições de deslocamento antes de concluir a compra.</p>
+      </section>
+
+      <!-- SEÇÃO 9 -->
+      <section id="quorumnormal" class="terms-card-section">
+        <h2><span>09.</span> Quórum Mínimo e Condições de Realização</h2>
+        <p>9.1. A realização do Bachatas do Caribe 2027 está condicionada ao atingimento do quórum mínimo operacional de <strong>60 (sessenta) participantes</strong> com contratação confirmada e pagamento conforme as condições comerciais, até 30 de março de 2027.</p>
+        <div class="highlight-box">
+          <p>9.2. Caso o quórum mínimo não seja atingido, a organização poderá cancelar o evento, comunicando os participantes pelos canais oficiais e procedendo à restituição integral dos valores pagos, sem retenção de taxas.</p>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 10 -->
+      <section id="seguranca" class="terms-card-section">
+        <h2><span>10.</span> Segurança, Saúde, Atividades Aquáticas e Emergências</h2>
+        <p>10.1. As atividades de dança, passeios de escuna, <em>water bike</em> e demais experiências poderão envolver esforço físico, deslocamentos, exposição ao sol, contato com água e riscos próprios de atividades recreativas.</p>
+        <p>10.2. Antes de participar de cada atividade, o participante deverá observar as orientações de segurança, os requisitos operacionais e as instruções dos profissionais responsáveis.</p>
+        <p>10.3. Em caso de acidente, mal-estar ou emergência, a equipe prestará o auxílio inicial possível dentro de suas atribuições e acionará os serviços públicos de emergência ou os responsáveis pelo atendimento, conforme a gravidade e a localização da ocorrência.</p>
+      </section>
+
+      <!-- SEÇÃO 11 -->
+      <section id="conduta" class="terms-card-section">
+        <h2><span>11.</span> Código de Conduta, Antissédio e Convivência</h2>
+        <p>11.1. O Bachatas do Caribe 2027 busca proporcionar ambiente seguro, respeitoso, inclusivo e acolhedor para participantes, artistas, professores, equipe e fornecedores.</p>
+        <p>11.2. São expressamente proibidas quaisquer condutas de assédio moral ou sexual, importunação, violência física ou verbal, discriminação, porte de substâncias ilícitas ou perturbação grave da ordem pública.</p>
+        <div class="highlight-box">
+          <p>11.3. A organização disponibilizará canal aberto para denúncias e reserva-se o direito de promover o afastamento preventivo ou a retirada do participante infrator do evento, quando necessário à segurança, observando-se os devidos trâmites legais e financeiros aplicáveis.</p>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 12 -->
+      <section id="disposicoes" class="terms-card-section">
+        <h2><span>12.</span> Proteção de Dados, Uso de Imagem, Comunicação e Disposições Finais</h2>
+        <p>12.1. <strong>Proteção de dados:</strong> A organização tratará os dados pessoais necessários à contratação, pagamento, identificação, reservas, hospedagem e comunicação, observando a Lei nº 13.709/2018 (LGPD).</p>
+        <p>12.2. <strong>Registro audiovisual:</strong> Durante o evento, poderão ser realizados registros fotográficos e audiovisuais institucionais. O uso comercial individualizado da imagem de participantes dependerá de autorização específica prévia e destacada.</p>
+        <p>12.3. <strong>Foro de eleição:</strong> Para dirimir eventuais controvérsias decorrentes deste instrumento, fica eleito o foro da comarca de domicílio do consumidor ou o foro competente conforme as regras de proteção aplicáveis.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- RODAPÉ GLOBAL E NAVBAR JÁ INJETADOS AUTOMATICAMENTE PELO nav-global.js -->
+  <script src="nav-global.js?v=4"></script>
+
+  <!-- SCRIPT PARA MARCAR O MENU ATIVO NO SCROLL -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const sections = document.querySelectorAll('.terms-card-section');
+      const navLinks = document.querySelectorAll('.terms-nav-item a');
+
+      window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+          const sectionTop = section.offsetTop;
+          if (window.scrollY >= (sectionTop - 120)) {
+            current = section.getAttribute('id');
+          }
+        });
+
+        navLinks.forEach(link => {
+          link.classList.remove('active');
+          if (link.getAttribute('href'] === `#${current}`) {
+            link.classList.add('active');
+          }
+        });
+      }, { passive: true });
+    });
+  </script>
+</body>
+</html>

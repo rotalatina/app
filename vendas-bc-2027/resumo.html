@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resumo do Pedido e Identificação — Bachatas do Caribe 2027</title>
+  <meta name="description" content="Confira o resumo completo da sua experiência no Bachatas do Caribe 2027 e identifique-se com segurança para concluir sua compra.">
+  <meta name="theme-color" content="#040915">
+  <link rel="icon" type="image/png" href="../img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/checkout-flow.css">
+</head>
+<body data-page="resumo">
+  <div id="flow-page-root">
+  <!-- Stepper & Header Compartilhado -->
+  <div id="flow-header-container"></div>
+
+  <main class="flow-main-container">
+    <section class="flow-package-banner">
+      <div class="container flow-pkg-banner-inner">
+        <div class="flow-pkg-info">
+          <span class="eyebrow" style="color:var(--turq, #3FB8B0);">ETAPA 4 DE 4 • RESUMO E IDENTIFICAÇÃO</span>
+          <h1>Quase lá! Revise seu pedido</h1>
+          <p>Confira todos os detalhes da sua viagem a Araçatiba antes de prosseguir para o pagamento.</p>
+        </div>
+        <div class="flow-pkg-price-badge">
+          <div class="flow-pkg-price-label">Total Consolidado</div>
+          <div class="flow-pkg-price-val" id="banner-total-display">R$ 0</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container" style="max-width:960px;">
+      <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:2rem;" id="review-layout-grid">
+        
+        <!-- Coluna da Esquerda: Detalhamento do Pedido -->
+        <div class="flow-order-breakdown-card" style="background:#071f2b;border:1.5px solid rgba(63,184,176,0.25);border-radius:20px;padding:2rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.08);">
+            <h2 style="font-size:1.3rem;font-weight:800;color:#FFF;margin:0;">Itens Selecionados</h2>
+            <a href="./adicionais.html" style="font-size:0.8rem;color:var(--turq);font-weight:700;text-decoration:none;">Editar Serviços</a>
+          </div>
+
+          <!-- Pacote -->
+          <div style="margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px dashed rgba(255,255,255,0.1);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <span class="flow-mod-tag">Pacote Base</span>
+                <h3 style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.25rem 0;" id="review-pkg-name">—</h3>
+                <p style="font-size:0.82rem;color:var(--muted);margin:0;" id="review-pkg-desc">Entrada em todas as aulas, bailes e oficinas oficiais.</p>
+              </div>
+              <div style="font-size:1.15rem;font-weight:800;color:var(--gold);" id="review-pkg-price">R$ 0</div>
+            </div>
+          </div>
+
+          <!-- Hospedagem -->
+          <div style="margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px dashed rgba(255,255,255,0.1);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <span class="flow-mod-tag">Acomodação</span>
+                <h3 style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.25rem 0;" id="review-lodging-title">Hospedagem por conta própria</h3>
+                <p style="font-size:0.82rem;color:var(--muted);margin:0;" id="review-lodging-desc">Você organizará sua hospedagem de forma independente.</p>
+              </div>
+              <div style="font-size:1.15rem;font-weight:800;color:var(--gold);" id="review-lodging-price">R$ 0</div>
+            </div>
+          </div>
+
+          <!-- Adicionais -->
+          <div style="margin-bottom:1.5rem;">
+            <span class="flow-mod-tag" style="margin-bottom:0.75rem;">Serviços Opcionais</span>
+            <div id="review-addons-list">
+              <p style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0;">Nenhum serviço adicional selecionado.</p>
+            </div>
+          </div>
+
+          <!-- Total Consolidado -->
+          <div style="background:rgba(4,9,21,0.7);border-radius:14px;padding:1.5rem;margin-top:1.5rem;border:1px solid rgba(244,196,0,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:1rem;font-weight:700;color:#FFF;">Total a Pagar</span>
+              <span style="font-size:1.8rem;font-weight:900;color:var(--gold);" id="review-final-total">R$ 0</span>
+            </div>
+            <div style="margin-top:0.5rem;font-size:0.78rem;color:var(--turq);text-align:right;">
+              Parcelamento em até 12x no cartão ou Pix à vista
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna da Direita: Identificação e Conclusão -->
+        <div>
+          <!-- Card de Autenticação -->
+          <div id="auth-state-container">
+            <!-- Renderizado dinamicamente via resumo.js -->
+          </div>
+
+          <!-- Selos de Confiança e Garantia -->
+          <div style="background:rgba(4,9,21,0.5);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:1.25rem;margin-top:1.5rem;">
+            <h4 style="font-size:0.9rem;font-weight:700;color:#FFF;margin:0 0 0.75rem 0;display:flex;align-items:center;gap:0.5rem;">
+              <span>🛡️</span> Compra 100% Segura & Garantida
+            </h4>
+            <ul style="margin:0;padding-left:1.2rem;font-size:0.8rem;color:var(--muted);line-height:1.6;">
+              <li>Vouchers emitidos com QR Code oficial e titularidade nominal.</li>
+              <li>Cancelamento e reembolso conforme política oficial do evento.</li>
+              <li>Transação criptografada de ponta a ponta.</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal de Confirmação Final de Envio -->
+  <div id="payment-redirect-modal" class="flow-modal-backdrop" style="display:none;">
+    <div class="flow-modal-card" style="text-align:center;">
+      <div style="font-size:3rem;margin-bottom:1rem;">🎉</div>
+      <h2 class="flow-modal-title">Reserva Pronta para Pagamento!</h2>
+      <p class="flow-modal-desc" style="margin-bottom:1.5rem;">
+        Seus dados e escolhas de pacote foram vinculados com sucesso.
+        <br><br>
+        O fluxo de checkout e integração de pagamentos segura será acionado na próxima etapa.
+      </p>
+      <div style="background:rgba(4,9,21,0.6);border-radius:10px;padding:1rem;margin-bottom:1.5rem;text-align:left;font-size:0.85rem;">
+        <div><strong>Titular:</strong> <span id="modal-buyer-name">—</span></div>
+        <div><strong>E-mail:</strong> <span id="modal-buyer-email">—</span></div>
+        <div><strong>Total do Pedido:</strong> <span id="modal-buyer-total" style="color:var(--gold);font-weight:800;">R$ 0</span></div>
+      </div>
+      <button type="button" class="btn btn-gold btn-block" id="btn-close-pay-modal">Concluir e Voltar</button>
+    </div>
+  </div>
+  </div>
+
+  <!-- Scripts do Ecossistema -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/catalog.js"></script>
+  <script src="./js/auth-state.js"></script>
+  <script src="./js/resumo.js"></script>
+  <script src="./js/checkout-payment.js"></script>
+  <script src="./js/checkout-audio.js"></script>
+  <script src="./js/soft-nav-engine.js"></script>
+  <script src="./js/nav-fix.js"></script>
+  <script src="../nav-global.js"></script>
+</body>
+</html>
