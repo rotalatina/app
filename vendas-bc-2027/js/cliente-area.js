@@ -488,80 +488,82 @@
     var hero = document.getElementById('ca-hero-section');
     var navTabs = document.getElementById('ca-tabs-bar');
     var mobTabs = document.getElementById('ca-mobile-tabs-bar');
+    var bottomNav = document.getElementById('ca-bottom-nav');
     var notifBell = document.getElementById('ca-notif-bell');
     var sidebar = document.getElementById('ca-sidebar');
     var wrapper = document.querySelector('.ca-dashboard-grid');
     if (hero) hero.style.display = 'none';
     if (navTabs) navTabs.style.display = 'none';
     if (mobTabs) mobTabs.style.display = 'none';
+    if (bottomNav) bottomNav.style.display = 'none';
     if (notifBell) notifBell.hidden = true;
     if (sidebar) sidebar.style.display = 'none';
     if (wrapper) wrapper.style.gridTemplateColumns = '1fr';
 
     if (main) {
       main.innerHTML =
-        '<div class="ca-card" id="ca-auth-panel" style="max-width:500px;margin:2.5rem auto;padding:2.25rem 2rem;">' +
-          '<div style="text-align:center;margin-bottom:1.5rem;">' +
+        '<div class="ca-card ca-auth-panel" id="ca-auth-panel">' +
+          '<div class="ca-auth-head">' +
             '<span class="ca-eyebrow">PORTAL DO COMPRADOR • BACHATAS DO CARIBE 2027</span>' +
-            '<h2 class="ca-card-title" style="margin:0.35rem 0 0.5rem 0;">Acesse sua Conta</h2>' +
-            '<p style="color:var(--muted);font-size:0.88rem;margin:0;line-height:1.5;">' +
+            '<h2 class="ca-card-title ca-auth-title">Acesse sua Conta</h2>' +
+            '<p class="ca-auth-desc">' +
               escapeHtml(customMsg || 'Entre com seu e-mail e senha, crie seu cadastro rápido ou recupere seu acesso para acompanhar compras, hospedagem e vouchers.') +
             '</p>' +
           '</div>' +
 
-          '<div class="flow-auth-tabs" role="tablist" style="margin-bottom:1.25rem;">' +
+          '<div class="flow-auth-tabs" role="tablist">' +
             '<button type="button" class="flow-auth-tab is-active" id="ca-auth-tab-login" role="tab" aria-selected="true">Entrar</button>' +
             '<button type="button" class="flow-auth-tab" id="ca-auth-tab-signup" role="tab" aria-selected="false">Criar Conta</button>' +
             '<button type="button" class="flow-auth-tab" id="ca-auth-tab-recovery" role="tab" aria-selected="false">Recuperar Senha</button>' +
           '</div>' +
 
-          '<div id="ca-auth-alert" class="flow-alert" hidden style="margin-bottom:1rem;"></div>' +
+          '<div id="ca-auth-alert" class="flow-alert ca-auth-alert" hidden></div>' +
 
           '<form id="form-ca-login" class="flow-auth-form">' +
-            '<div class="ca-field" style="margin-bottom:0.9rem;">' +
+            '<div class="ca-field ca-auth-field">' +
               '<label class="ca-label" for="ca-login-email">E-mail</label>' +
               '<input type="email" id="ca-login-email" class="ca-input" placeholder="seu@email.com" required autocomplete="username">' +
             '</div>' +
-            '<div class="ca-field" style="margin-bottom:1.1rem;">' +
+            '<div class="ca-field ca-auth-field ca-auth-field--last">' +
               '<label class="ca-label" for="ca-login-password">Senha</label>' +
               '<input type="password" id="ca-login-password" class="ca-input" placeholder="••••••••" required autocomplete="current-password">' +
             '</div>' +
-            '<button type="submit" class="btn-ca btn-ca-gold" id="btn-ca-login-submit" style="width:100%;">Entrar na Minha Conta</button>' +
-            '<div style="text-align:center;margin-top:0.75rem;">' +
-              '<button type="button" id="btn-ca-forgot-link" style="background:none;border:none;color:var(--turq);font-size:0.82rem;cursor:pointer;text-decoration:underline;">Esqueci minha senha</button>' +
+            '<button type="submit" class="btn-ca btn-ca-gold ca-auth-submit" id="btn-ca-login-submit">Entrar na Minha Conta</button>' +
+            '<div class="ca-auth-forgot">' +
+              '<button type="button" class="ca-auth-forgot-link" id="btn-ca-forgot-link">Esqueci minha senha</button>' +
             '</div>' +
           '</form>' +
 
           '<form id="form-ca-signup" class="flow-auth-form" hidden>' +
-            '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+            '<div class="ca-field ca-auth-field">' +
               '<label class="ca-label" for="ca-signup-name">Nome completo</label>' +
               '<input type="text" id="ca-signup-name" class="ca-input" placeholder="Seu nome" required autocomplete="name">' +
             '</div>' +
-            '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+            '<div class="ca-field ca-auth-field">' +
               '<label class="ca-label" for="ca-signup-email">E-mail</label>' +
               '<input type="email" id="ca-signup-email" class="ca-input" placeholder="seu@email.com" required autocomplete="email">' +
             '</div>' +
-            '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+            '<div class="ca-field ca-auth-field">' +
               '<label class="ca-label" for="ca-signup-phone">WhatsApp / Telefone</label>' +
               '<input type="tel" id="ca-signup-phone" class="ca-input" placeholder="(11) 99999-9999" required autocomplete="tel">' +
             '</div>' +
-            '<div class="ca-field" style="margin-bottom:1.1rem;">' +
+            '<div class="ca-field ca-auth-field ca-auth-field--last">' +
               '<label class="ca-label" for="ca-signup-password">Senha (mínimo 6 caracteres)</label>' +
               '<input type="password" id="ca-signup-password" class="ca-input" placeholder="••••••••" required minlength="6" autocomplete="new-password">' +
             '</div>' +
-            '<button type="submit" class="btn-ca btn-ca-gold" id="btn-ca-signup-submit" style="width:100%;">Criar Conta e Acessar</button>' +
+            '<button type="submit" class="btn-ca btn-ca-gold ca-auth-submit" id="btn-ca-signup-submit">Criar Conta e Acessar</button>' +
           '</form>' +
 
           '<form id="form-ca-recovery" class="flow-auth-form" hidden>' +
-            '<div class="ca-field" style="margin-bottom:1.1rem;">' +
+            '<div class="ca-field ca-auth-field ca-auth-field--last">' +
               '<label class="ca-label" for="ca-recovery-email">E-mail cadastrado</label>' +
               '<input type="email" id="ca-recovery-email" class="ca-input" placeholder="seu@email.com" required autocomplete="email">' +
             '</div>' +
-            '<button type="submit" class="btn-ca btn-ca-turq" id="btn-ca-recovery-submit" style="width:100%;">Enviar Link de Recuperação</button>' +
+            '<button type="submit" class="btn-ca btn-ca-turq ca-auth-submit" id="btn-ca-recovery-submit">Enviar Link de Recuperação</button>' +
           '</form>' +
 
-          '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);text-align:center;">' +
-            '<a href="./index.html" class="ca-nav-link" style="justify-content:center;display:inline-flex;">← Voltar para a vitrine oficial</a>' +
+          '<div class="ca-auth-foot">' +
+            '<a href="./index.html" class="ca-nav-link ca-auth-back-link">← Voltar para a vitrine oficial</a>' +
           '</div>' +
         '</div>';
 
@@ -715,57 +717,59 @@
     var main = document.getElementById('ca-main-content');
     var hero = document.getElementById('ca-hero-section');
     var navTabs = document.getElementById('ca-tabs-bar');
+    var bottomNav = document.getElementById('ca-bottom-nav');
     var sidebar = document.getElementById('ca-sidebar');
     var wrapper = document.querySelector('.ca-dashboard-grid');
     if (hero) hero.style.display = 'none';
     if (navTabs) navTabs.style.display = 'none';
+    if (bottomNav) bottomNav.style.display = 'none';
     if (sidebar) sidebar.style.display = 'none';
     if (wrapper) wrapper.style.gridTemplateColumns = '1fr';
 
     if (!main) return;
     main.innerHTML =
-      '<div class="ca-card" id="ca-create-profile-panel" style="max-width:560px;margin:2.5rem auto;padding:2.25rem 2rem;">' +
-        '<div style="text-align:center;margin-bottom:1.5rem;">' +
+      '<div class="ca-card ca-auth-panel ca-create-profile-panel" id="ca-create-profile-panel">' +
+        '<div class="ca-auth-head">' +
           '<span class="ca-eyebrow">PORTAL DO COMPRADOR • BACHATAS DO CARIBE 2027</span>' +
-          '<h2 class="ca-card-title" style="margin:0.35rem 0 0.5rem 0;">Complete seu Perfil de Comprador</h2>' +
-          '<p style="color:var(--muted);font-size:0.88rem;margin:0;line-height:1.5;">' +
+          '<h2 class="ca-card-title ca-auth-title">Complete seu Perfil de Comprador</h2>' +
+          '<p class="ca-auth-desc">' +
             'Sua identidade já está autenticada (<strong>' + escapeHtml(state.user?.email || '') + '</strong>). ' +
             'Para acessar a área do comprador, precisamos criar seu perfil de cliente. ' +
             'Isso <strong>não altera</strong> suas permissões de administrador, parceiro ou outras funções já existentes.' +
           '</p>' +
         '</div>' +
 
-        '<div id="cp-auth-alert" class="flow-alert" hidden style="margin-bottom:1rem;"></div>' +
+        '<div id="cp-auth-alert" class="flow-alert ca-auth-alert" hidden></div>' +
 
         '<form id="form-create-customer-profile" class="flow-auth-form">' +
-          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+          '<div class="ca-field ca-auth-field">' +
             '<label class="ca-label" for="cp-full-name">Nome completo *</label>' +
             '<input type="text" id="cp-full-name" class="ca-input" placeholder="Seu nome completo" required autocomplete="name">' +
           '</div>' +
-          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+          '<div class="ca-field ca-auth-field">' +
             '<label class="ca-label" for="cp-phone">WhatsApp / Telefone *</label>' +
             '<input type="tel" id="cp-phone" class="ca-input" placeholder="(11) 99999-9999" required autocomplete="tel">' +
           '</div>' +
-          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+          '<div class="ca-field ca-auth-field">' +
             '<label class="ca-label" for="cp-city">Cidade</label>' +
             '<input type="text" id="cp-city" class="ca-input" placeholder="Sua cidade" autocomplete="address-level2">' +
           '</div>' +
-          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+          '<div class="ca-field ca-auth-field">' +
             '<label class="ca-label" for="cp-state">Estado (UF)</label>' +
-            '<input type="text" id="cp-state" class="ca-input" placeholder="RJ" maxlength="2" style="text-transform:uppercase;" autocomplete="address-level1">' +
+            '<input type="text" id="cp-state" class="ca-input ca-input-uppercase" placeholder="RJ" maxlength="2" autocomplete="address-level1">' +
           '</div>' +
-          '<div class="ca-field" style="margin-bottom:0.85rem;">' +
+          '<div class="ca-field ca-auth-field">' +
             '<label class="ca-label" for="cp-emergency-name">Nome do Contato de Emergência</label>' +
             '<input type="text" id="cp-emergency-name" class="ca-input" placeholder="Nome de um familiar ou amigo(a)" autocomplete="name">' +
           '</div>' +
-          '<div class="ca-field" style="margin-bottom:1.1rem;">' +
+          '<div class="ca-field ca-auth-field ca-auth-field--last">' +
             '<label class="ca-label" for="cp-emergency-phone">Telefone de Emergência</label>' +
             '<input type="tel" id="cp-emergency-phone" class="ca-input" placeholder="(11) 98888-7777" autocomplete="tel">' +
           '</div>' +
-          '<button type="submit" class="btn-ca btn-ca-gold" id="btn-cp-submit" style="width:100%;">Criar Perfil de Comprador</button>' +
+          '<button type="submit" class="btn-ca btn-ca-gold ca-auth-submit" id="btn-cp-submit">Criar Perfil de Comprador</button>' +
         '</form>' +
 
-        '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);text-align:center;font-size:0.82rem;color:var(--muted);">' +
+        '<div class="ca-auth-foot ca-create-profile-foot">' +
           '<button type="button" class="btn-ca btn-ca-outline btn-ca-sm" id="btn-cp-logout">Sair da conta</button>' +
           ' <a href="./index.html" class="ca-nav-link">← Voltar à vitrine</a>' +
         '</div>' +
@@ -963,7 +967,7 @@
     var userName = (state.profile && state.profile.full_name) || (state.user ? state.user.email.split('@')[0] : 'Participante');
     
     if (greeting) greeting.textContent = 'Olá, ' + userName + '!';
-    if (overviewGreeting) overviewGreeting.textContent = 'Olá, ' + userName + '! Bem-vindo(a) à sua Área do Cliente.';
+    if (overviewGreeting) overviewGreeting.textContent = 'Visão Geral';
 
     // Atualiza contadores
     var mOrders = document.getElementById('metric-orders-count');
@@ -984,34 +988,37 @@
     if (statusWrap) {
       if (state.reservations.length > 0) {
         var res = state.reservations[0];
-        statusWrap.innerHTML = 
-          '<div style="background:rgba(63,184,176,0.12);border:1px solid var(--border-turq);border-radius:12px;padding:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">' +
-            '<div>' +
-              '<div style="font-size:0.8rem;font-weight:700;color:var(--turq);text-transform:uppercase;">Sua Hospedagem Confirmada</div>' +
-              '<div style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.2rem 0;">' + escapeHtml(res.inn_name || 'Pousada Oficial') + '</div>' +
-              '<div style="font-size:0.85rem;color:var(--muted);">Quarto: ' + escapeHtml(res.unit_label || res.room_name || 'Acomodação Oficial') + ' • Praia de Araçatiba, Ilha Grande</div>' +
+        statusWrap.innerHTML =
+          '<div class="ca-status-card ca-status-card--confirmed">' +
+            '<div class="ca-status-card-body">' +
+              '<div class="ca-status-eyebrow ca-status-eyebrow--turq">Sua Hospedagem Confirmada</div>' +
+              '<div class="ca-status-title">' + escapeHtml(res.inn_name || 'Pousada Oficial') + '</div>' +
+              '<div class="ca-status-desc">Quarto: ' + escapeHtml(res.unit_label || res.room_name || 'Acomodação Oficial') + ' • Praia de Araçatiba, Ilha Grande</div>' +
             '</div>' +
-            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver Detalhes →</button>' +
+            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-status-card-btn" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver Detalhes →</button>' +
           '</div>';
       } else if (state.orders.length > 0) {
-        statusWrap.innerHTML = 
-          '<div style="background:rgba(244,196,0,0.1);border:1px solid var(--border-gold);border-radius:12px;padding:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">' +
-            '<div>' +
-              '<div style="font-size:0.8rem;font-weight:700;color:var(--gold);text-transform:uppercase;">Pedido Registrado</div>' +
-              '<div style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.2rem 0;">Acompanhe o processamento do seu pedido</div>' +
-              '<div style="font-size:0.85rem;color:var(--muted);">Assim que a operadora financeira validar seu pagamento, sua acomodação e voucher serão ativados.</div>' +
+        statusWrap.innerHTML =
+          '<div class="ca-status-card ca-status-card--pending">' +
+            '<div class="ca-status-card-body">' +
+              '<div class="ca-status-eyebrow ca-status-eyebrow--gold">Pedido Registrado</div>' +
+              '<div class="ca-status-title">Acompanhe o processamento do seu pedido</div>' +
+              '<div class="ca-status-desc">Aguardando validação do pagamento.' +
+                '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a validação do pedido">i</summary>' +
+                '<span class="ca-info-tip">Assim que a operadora financeira validar seu pagamento, sua acomodação e voucher serão ativados.</span></details>' +
+              '</div>' +
             '</div>' +
-            '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.CUSTOMER_AREA.switchTab(\'orders\')">Ver Compras →</button>' +
+            '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm ca-status-card-btn" onclick="window.CUSTOMER_AREA.switchTab(\'orders\')">Ver Compras →</button>' +
           '</div>';
       } else {
-        statusWrap.innerHTML = 
-          '<div style="background:rgba(255,255,255,0.04);border:1px solid var(--border-subtle);border-radius:12px;padding:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">' +
-            '<div>' +
-              '<div style="font-size:0.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Nenhum Pacote Ativo</div>' +
-              '<div style="font-size:1.05rem;font-weight:800;color:#FFF;margin:0.2rem 0;">Garanta sua vaga no Bachatas do Caribe 2027</div>' +
-              '<div style="font-size:0.85rem;color:var(--muted);">14 a 16 de Maio de 2027 • Araçatiba, Ilha Grande • 2 diárias oficiais com pensão completa.</div>' +
+        statusWrap.innerHTML =
+          '<div class="ca-status-card ca-status-card--empty">' +
+            '<div class="ca-status-card-body">' +
+              '<div class="ca-status-eyebrow">Nenhum Pacote Ativo</div>' +
+              '<div class="ca-status-title">Garanta sua vaga no Bachatas do Caribe 2027</div>' +
+              '<div class="ca-status-desc">14 a 16 de Maio de 2027 • Araçatiba, Ilha Grande • 2 diárias oficiais com pensão completa.</div>' +
             '</div>' +
-            '<a href="./index.html#formatos" class="btn-ca btn-ca-gold btn-ca-sm">Explorar Pacotes →</a>' +
+            '<a href="./index.html#formatos" class="btn-ca btn-ca-gold btn-ca-sm ca-status-card-btn">Explorar Pacotes →</a>' +
           '</div>';
       }
     }
@@ -1611,19 +1618,20 @@
       '<div class="ca-modal-card" role="dialog" aria-modal="true" aria-labelledby="ca-ex-title">' +
         '<button type="button" class="ca-modal-close" id="btn-close-ex-modal">✕</button>' +
         '<div class="ca-eyebrow">ACOMPANHAMENTO DE HOSPEDAGEM</div>' +
-        '<h2 id="ca-ex-title" class="ca-card-title" style="margin-bottom:0.5rem;">Solicitar Troca de Acomodação</h2>' +
-        '<p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.5rem;line-height:1.5;">' +
-          'A solicitação será enviada para análise da pousada <strong>' + escapeHtml(innName) + '</strong> e da coordenação do festival. ' +
-          'Ela não altera seu quarto imediatamente nem garante a vaga até que seja avaliada e aprovada pela pousada.' +
-        '</p>' +
+        '<h2 id="ca-ex-title" class="ca-card-title ca-modal-title">Solicitar Troca de Acomodação</h2>' +
+        '<div class="ca-modal-desc">' +
+          'A solicitação vai para análise da pousada <strong>' + escapeHtml(innName) + '</strong> e da coordenação do festival.' +
+          '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a troca de acomodação">i</summary>' +
+          '<span class="ca-info-tip">Ela não altera seu quarto imediatamente nem garante a vaga até que seja avaliada e aprovada pela pousada.</span></details>' +
+        '</div>' +
 
         '<form id="form-customer-exchange">' +
-          '<div class="ca-field" style="margin-bottom:1rem;">' +
+          '<div class="ca-field ca-modal-field">' +
             '<label class="ca-label">Unidade Atual</label>' +
             '<input type="text" class="ca-input" value="' + escapeHtml(currentUnitLabel) + '" readonly>' +
           '</div>' +
 
-          '<div class="ca-field" style="margin-bottom:1rem;">' +
+          '<div class="ca-field ca-modal-field">' +
             '<label class="ca-label" for="ex-reason">Motivo da Solicitação *</label>' +
             '<select id="ex-reason" class="ca-select" required>' +
               '<option value="">Selecione o motivo...</option>' +
@@ -1635,16 +1643,18 @@
             '</select>' +
           '</div>' +
 
-          '<div class="ca-field" style="margin-bottom:1.5rem;">' +
+          '<div class="ca-field ca-modal-field ca-modal-field--last">' +
             '<label class="ca-label" for="ex-notes">Observações Complementares (Opcional)</label>' +
             '<textarea id="ex-notes" class="ca-textarea" rows="3" placeholder="Detalhes que ajudem a pousada a compreender sua solicitação..."></textarea>' +
           '</div>' +
 
-          '<div style="background:rgba(244,196,0,0.1);border:1px solid var(--border-gold);border-radius:10px;padding:0.85rem;margin-bottom:1.5rem;font-size:0.78rem;color:#FFF;line-height:1.4;">' +
-            '⚠️ A pousada analisará a viabilidade conforme a capacidade do quarto e a disponibilidade no evento (14/05 a 16/05/2027). Caso aprovada, a atualização refletirá na sua conta.' +
+          '<div class="ca-modal-note">' +
+            'A troca não é imediata nem garantida.' +
+            '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a análise da troca">i</summary>' +
+            '<span class="ca-info-tip">A pousada analisará a viabilidade conforme a capacidade do quarto e a disponibilidade no evento (14/05 a 16/05/2027). Caso aprovada, a atualização refletirá na sua conta.</span></details>' +
           '</div>' +
 
-          '<div style="display:flex;justify-content:flex-end;gap:0.75rem;">' +
+          '<div class="ca-modal-actions">' +
             '<button type="button" class="btn-ca btn-ca-outline" id="btn-cancel-ex-modal">Cancelar</button>' +
             '<button type="submit" class="btn-ca btn-ca-gold" id="btn-submit-ex">Enviar Solicitação</button>' +
           '</div>' +
@@ -2098,6 +2108,12 @@
       mobBadge.textContent = displayCount;
       mobBadge.hidden = count <= 0;
     }
+
+    var bottomBadge = document.getElementById('ca-bottom-badge-messages');
+    if (bottomBadge) {
+      bottomBadge.textContent = displayCount;
+      bottomBadge.hidden = count <= 0;
+    }
   }
 
   function setupNotificationBell() {
@@ -2342,9 +2358,11 @@
     var main = document.getElementById('ca-main-content');
     var hero = document.getElementById('ca-hero-section');
     var sidebar = document.getElementById('ca-sidebar');
+    var bottomNav = document.getElementById('ca-bottom-nav');
     var wrapper = document.querySelector('.ca-dashboard-grid');
     if (hero) hero.style.display = 'none';
     if (sidebar) sidebar.style.display = 'none';
+    if (bottomNav) bottomNav.style.display = 'none';
     if (wrapper) wrapper.style.gridTemplateColumns = '1fr';
     if (!main) return;
     main.innerHTML =
@@ -2568,15 +2586,20 @@
 
   function renderRegistrationBlocked(reason) {
     var title = 'Ficha indisponível no momento';
+    var shortMsg = 'A ficha libera após a compra confirmada.';
     var msg = 'A ficha de inscrição fica disponível apenas para contas com compra concluída e confirmada.';
     if (reason === 'pending_order_only') {
       title = 'Aguardando confirmação da compra';
+      shortMsg = 'Há pedido(s) pendente(s) aguardando confirmação.';
       msg = 'Identificamos pedido(s) pendente(s), mas a ficha só é liberada após a confirmação da compra. Assim que o pagamento for confirmado, você poderá preencher sua ficha aqui.';
     }
     return '<div class="ca-card ca-reg-state-card">' +
       '<span class="ca-eyebrow">ACESSO À FICHA</span>' +
       '<h3 class="ca-reg-state-title">' + escapeHtml(title) + '</h3>' +
-      '<p class="ca-reg-state-text">' + escapeHtml(msg) + '</p>' +
+      '<div class="ca-reg-state-text">' + escapeHtml(shortMsg) +
+        '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a liberação da ficha">i</summary>' +
+        '<span class="ca-info-tip">' + escapeHtml(msg) + '</span></details>' +
+      '</div>' +
       '<div class="ca-reg-state-actions">' +
         '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.switchTab(\'orders\')">Ver Minhas Compras</button>' +
       '</div>' +
@@ -2626,9 +2649,11 @@
     html +=   '<div class="ca-reg-head">';
     html +=     '<div>';
     html +=       '<span class="ca-reg-status-pill ' + status.cls + '">' + escapeHtml(status.label) + '</span>';
-    html +=       '<p class="ca-reg-head-note">' + (isPreview
+    html +=       '<div class="ca-reg-head-note">' + (isPreview
       ? 'Preencha e valide os campos. O botão final apenas confere o preenchimento local e mostra um resumo; nada é enviado ao servidor.'
-      : 'Preencha todos os campos obrigatórios. A autorização de uso de imagem é opcional e não condiciona sua participação.') + '</p>';
+      : 'Preencha todos os campos obrigatórios.' +
+        '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a ficha">i</summary>' +
+        '<span class="ca-info-tip">A autorização de uso de imagem é opcional e não condiciona sua participação.</span></details>') + '</div>';
     html +=     '</div>';
     if (!isPreview && state.registrationOrder && state.registrationOrder.code) {
       html += '<div class="ca-reg-order-ref">Pedido: <strong>' + escapeHtml(state.registrationOrder.code) + '</strong></div>';
@@ -4176,21 +4201,21 @@
     modal.id = 'ca-password-modal-overlay';
     modal.className = 'ca-modal-overlay';
     modal.innerHTML =
-      '<div class="ca-modal-card" role="dialog" aria-modal="true" aria-labelledby="ca-pwd-modal-title">' +
+      '<div class="ca-modal-card ca-modal-card--password" role="dialog" aria-modal="true" aria-labelledby="ca-pwd-modal-title">' +
         '<button type="button" class="ca-modal-close" id="btn-close-pwd-modal" aria-label="Fechar modal">✕</button>' +
         '<span class="ca-eyebrow">SEGURANÇA DA CONTA</span>' +
-        '<h3 id="ca-pwd-modal-title" style="margin:0.25rem 0 0.5rem 0;font-size:1.3rem;font-weight:900;color:#FFF;">Alterar ou Recuperar Senha</h3>' +
-        '<p style="color:var(--muted);font-size:0.85rem;margin:0 0 1.25rem 0;">Defina uma nova senha de acesso imediato ou solicite um link de redefinição por e-mail.</p>' +
+        '<h3 id="ca-pwd-modal-title" class="ca-modal-title">Alterar ou Recuperar Senha</h3>' +
+        '<p class="ca-modal-desc">Defina uma nova senha de acesso imediato ou solicite um link de redefinição por e-mail.</p>' +
         '<form id="form-ca-update-password">' +
-          '<div class="ca-field" style="margin-bottom:1rem;">' +
+          '<div class="ca-field ca-modal-field">' +
             '<label class="ca-label" for="ca-new-password">Nova Senha (mínimo 6 caracteres)</label>' +
             '<input type="password" id="ca-new-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password">' +
           '</div>' +
-          '<div class="ca-field" style="margin-bottom:1.25rem;">' +
+          '<div class="ca-field ca-modal-field ca-modal-field--last">' +
             '<label class="ca-label" for="ca-confirm-password">Confirmar Nova Senha</label>' +
             '<input type="password" id="ca-confirm-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password">' +
           '</div>' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">' +
+          '<div class="ca-modal-actions ca-modal-actions--spread">' +
             '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" id="btn-ca-send-reset-email">Enviar link por e-mail</button>' +
             '<button type="submit" class="btn-ca btn-ca-gold btn-ca-sm" id="btn-ca-save-new-password">Salvar Nova Senha</button>' +
           '</div>' +
@@ -4304,8 +4329,10 @@
       }
     }
 
-    // Centraliza suavemente a aba ativa na barra horizontal mobile
-    var activeMobileTab = document.querySelector('.ca-mobile-tab.is-active');
+    // Centraliza suavemente a aba ativa na barra inferior mobile
+    // (v5: as pílulas estão escondidas no mobile, então prefere o
+    // item da barra inferior; o fallback é a primeira aba ativa.)
+    var activeMobileTab = document.querySelector('#ca-bottom-nav .ca-mobile-tab.is-active') || document.querySelector('.ca-mobile-tab.is-active');
     if (activeMobileTab && typeof activeMobileTab.scrollIntoView === 'function') {
       try {
         activeMobileTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });

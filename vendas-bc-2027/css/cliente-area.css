@@ -1,10 +1,10 @@
 /* ============================================================
    ÁREA DO CLIENTE — Bachatas do Caribe 2027
    ------------------------------------------------------------
-   Identidade Dark Luxury / Noite Caribe:
+   Identidade Dark Luxury / Noite Caribe (guia-identidade-visual.md):
    - Fundo petróleo/noturno (#040915, #071f2b, #0B1B4F)
-   - Acentos: Ouro (#F4C400), Turquesa (#3FB8B0), Muted (#94A3B8)
-   - Tipografia Plus Jakarta Sans
+   - Acentos: Amarelo intenso (#F4C400), Turquesa (#3FB8B0), Areia (#F6F1E6), Muted (#94A3B8)
+   - Tipografia: Bricolage Grotesque 800 (titulos) + Outfit (texto e botoes, incl. 800)
    - Glassmorphism, bordas translúcidas e transições suaves
    ============================================================ */
 
@@ -18,8 +18,13 @@
   --border-turq: rgba(63, 184, 176, 0.35);
   --gold: #F4C400;
   --turq: #3FB8B0;
+  --sand: #F6F1E6;
+  --sand-2: #EAE2D5;
+  --navy-2: #0B1B4F;
   --muted: #94A3B8;
   --white: #FFFFFF;
+  --font-display: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  --font-body: 'Outfit', system-ui, -apple-system, sans-serif;
   --status-pending: #f59e0b;
   --status-approved: #38bdf8;
   --status-confirmed: #10b981;
@@ -30,13 +35,21 @@
 body.customer-area-body {
   background-color: var(--bg-dark);
   color: var(--white);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
   min-height: 100vh;
   margin: 0;
   padding: 0 0 2rem 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+}
+
+/* Titulos e destaques: Bricolage Grotesque 800 (fonte aprovada na landing) */
+h1, h2, h3,
+.ca-hero-title, .ca-card-title, .ca-brand-title, .ca-brand-title-short,
+.ca-metric-val, .ca-avatar-editor-title, .ca-overview-hero .ca-card-title {
+  font-family: var(--font-display);
+  font-weight: 800;
 }
 
 /* Header & Top Bar */
@@ -84,6 +97,26 @@ body.customer-area-body {
   color: var(--gold);
 }
 
+.ca-brand-title-short {
+  display: none;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.ca-brand-title-short strong {
+  color: var(--gold);
+}
+
+@media (max-width: 768px) {
+  .ca-brand-title {
+    display: none;
+  }
+  .ca-brand-title-short {
+    display: inline;
+  }
+}
+
 .ca-nav-actions {
   display: flex;
   align-items: center;
@@ -125,7 +158,7 @@ body.customer-area-body {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid var(--border-gold);
+  border: 2px solid var(--gold);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1011,7 +1044,17 @@ body.customer-area-body {
 }
 
 .ca-nav-item-icon {
-  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.ca-nav-item-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .ca-sidebar-footer {
@@ -1811,7 +1854,7 @@ body.customer-area-body {
   opacity: 0;
   transform: translateY(-6px) scale(0.985);
   transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
 }
 
 .ca-cselect-portal.is-up {
@@ -2574,8 +2617,31 @@ body.customer-area-body {
 }
 
 .ca-drawer-item-icon {
-  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  color: inherit;
+}
+
+.ca-drawer-item-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.ca-drawer-logout-icon,
+.ca-btn-logout-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ca-drawer-logout-icon svg,
+.ca-btn-logout-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .ca-drawer-footer {
@@ -2704,6 +2770,85 @@ body.customer-area-body {
   font-size: 0.75rem;
   color: var(--muted);
   margin: 0.25rem 0 0;
+}
+
+/* Acoes do Perfil: Salvar em destaque, Alterar senha como link, Encerrar como icone */
+.ca-profile-actions {
+  margin-top: 2rem;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ca-profile-link {
+  background: none;
+  border: none;
+  padding: 0.5rem 0.25rem;
+  color: var(--turq);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ca-profile-link:hover {
+  color: #7ee3dc;
+}
+
+.ca-logout-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.ca-logout-icon-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #FFF;
+  border-color: #ef4444;
+}
+
+.ca-logout-icon-btn svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+/* Icone de informacao: detalhes sob demanda, tela clean */
+.ca-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border-turq);
+  background: transparent;
+  color: var(--turq);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+  margin-left: 0.35rem;
+}
+
+.ca-info-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
 /* Responsivo para drawer e perfil */
@@ -3158,9 +3303,9 @@ body.customer-area-body {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(4, 9, 21, 0.24) 0%,
-    rgba(4, 9, 21, 0.14) 45%,
-    rgba(4, 9, 21, 0.34) 100%
+    rgba(4, 9, 21, 0.16) 0%,
+    rgba(4, 9, 21, 0.08) 45%,
+    rgba(4, 9, 21, 0.22) 100%
   );
 }
 
@@ -3169,8 +3314,8 @@ body.customer-area-body {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to bottom, rgba(4, 9, 21, 0.32) 0%, transparent 18%, transparent 56%, rgba(4, 9, 21, 0.72) 84%, #040915 100%),
-    linear-gradient(to right, rgba(4, 9, 21, 0.62) 0%, transparent 14%, transparent 86%, rgba(4, 9, 21, 0.62) 100%);
+    linear-gradient(to bottom, rgba(4, 9, 21, 0.2) 0%, transparent 18%, transparent 62%, rgba(4, 9, 21, 0.45) 84%, #040915 100%),
+    linear-gradient(to right, rgba(4, 9, 21, 0.32) 0%, transparent 14%, transparent 86%, rgba(4, 9, 21, 0.32) 100%);
 }
 
 .ca-hero-edge-fade::after {
@@ -3246,72 +3391,16 @@ body.customer-area-body {
     padding: 0.48rem 0.82rem;
     min-height: 36px;
     border-radius: 999px;
-    overflow: hidden;
-    isolation: isolate;
-    background-image: linear-gradient(125deg, #0b3a66, #1665a8, #38bdf8, #12518a, #08284a);
-    background-size: 280% 280%;
-    background-position: 0% 50%;
-    border: 1px solid rgba(147, 197, 253, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    color: #f1f7ff;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--muted);
     font-family: inherit;
     font-size: 0.76rem;
     font-weight: 600;
     letter-spacing: 0.01em;
-    text-shadow: 0 1px 3px rgba(4, 9, 21, 0.55);
     white-space: nowrap;
     cursor: pointer;
-    animation: ca-blue-flow 9s ease-in-out infinite;
-    transition: border-color 0.25s ease, transform 0.15s ease, filter 0.2s ease;
-  }
-
-  /* Paleta individual em sequência harmônica de azuis + ritmos independentes */
-  .ca-mobile-tab[data-tab="overview"] {
-    background-image: linear-gradient(125deg, #0b4670, #1679b5, #56ccf2, #125d94, #093254);
-    animation-duration: 8.6s;
-    animation-delay: -0.7s;
-  }
-
-  .ca-mobile-tab[data-tab="orders"] {
-    background-image: linear-gradient(130deg, #0a366b, #1a66bf, #4da3ff, #134d96, #08254d);
-    animation-duration: 9.8s;
-    animation-delay: -2.4s;
-  }
-
-  .ca-mobile-tab[data-tab="lodging"] {
-    background-image: linear-gradient(120deg, #084863, #127c9e, #48cae4, #0e607d, #063347);
-    animation-duration: 10.6s;
-    animation-delay: -4.1s;
-  }
-
-  .ca-mobile-tab[data-tab="participants"] {
-    background-image: linear-gradient(135deg, #0d3270, #1f57b8, #5c95f0, #16418f, #09214f);
-    animation-duration: 9.2s;
-    animation-delay: -1.6s;
-  }
-
-  .ca-mobile-tab[data-tab="vouchers"] {
-    background-image: linear-gradient(125deg, #0b4269, #1e7bb3, #67d0f5, #145b87, #082f4d);
-    animation-duration: 11.2s;
-    animation-delay: -5.3s;
-  }
-
-  .ca-mobile-tab[data-tab="messages"] {
-    background-image: linear-gradient(132deg, #0f2c6b, #2352b0, #4f8ef7, #173c8a, #0a1e4d);
-    animation-duration: 8.8s;
-    animation-delay: -3.2s;
-  }
-
-  .ca-mobile-tab[data-tab="registration"] {
-    background-image: linear-gradient(122deg, #083f5e, #15749c, #4bb8d9, #0f5778, #062c42);
-    animation-duration: 10.2s;
-    animation-delay: -6.1s;
-  }
-
-  .ca-mobile-tab[data-tab="profile"] {
-    background-image: linear-gradient(128deg, #092757, #18519c, #3b82f6, #113b78, #071c40);
-    animation-duration: 9.5s;
-    animation-delay: -2.0s;
+    transition: border-color 0.25s ease, transform 0.15s ease, color 0.2s ease, background 0.2s ease;
   }
 
   .ca-mobile-tab:active {
@@ -3319,14 +3408,10 @@ body.customer-area-body {
   }
 
   .ca-mobile-tab.is-active {
-    background-image: linear-gradient(125deg, #0f5299, #1f84e0, #60c7ff, #1b6fc7, #0c3d75);
-    background-size: 280% 280%;
-    border-color: rgba(186, 230, 253, 0.88);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(12, 74, 110, 0.35);
+    background: var(--navy-2);
+    border-color: var(--border-gold);
     color: #ffffff;
     font-weight: 700;
-    text-shadow: 0 1px 4px rgba(4, 9, 21, 0.62);
-    animation-duration: 7.4s;
   }
 
   .ca-mobile-tab.is-active::after {
@@ -3538,25 +3623,9 @@ body.customer-area-body {
   }
 }
 
-@keyframes ca-blue-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ca-notif-badge,
-  .ca-mobile-tab {
+  .ca-notif-badge {
     animation: none;
-  }
-  .ca-mobile-tab {
-    background-position: 50% 50%;
   }
   .ca-hero-video {
     display: none;
@@ -3865,5 +3934,1320 @@ body.customer-area-body {
   .ca-cselect-accordion,
   .ca-datepicker-panel {
     transition: none;
+  }
+}
+
+/* ============================================================
+   REDESIGN V2 — Minha Conta (05/12/2026)
+   Correção da v1: a v1 só trocou ícones e a fonte não trocou
+   porque style.css impõe 'Plus Jakarta Sans' em CADA elemento
+   (`* { font-family: ... }`). Este bloco, carregado por último,
+   restiliza de verdade a página real, com escopo
+   body.customer-area-body — sem tocar em style.css global,
+   sem tocar em nenhum .js, sem remover/renomear nenhum ID.
+   Paleta do guia: marinho #040915, petróleo #071F2B/#0A2636,
+   amarelo intenso #F4C400, turquesa #3FB8B0, areia #F6F1E6.
+   Fontes: Bricolage Grotesque 800 (títulos/destaques),
+   Outfit (texto e botões, 800 nos CTAs).
+   ============================================================ */
+
+/* --- 1. FONTES: vence o `*` do style.css em cada elemento --- */
+body.customer-area-body,
+body.customer-area-body * {
+  font-family: var(--font-body);
+}
+
+body.customer-area-body h1,
+body.customer-area-body h2,
+body.customer-area-body h3,
+body.customer-area-body .ca-hero-title,
+body.customer-area-body .ca-card-title,
+body.customer-area-body .ca-brand-title,
+body.customer-area-body .ca-brand-title-short,
+body.customer-area-body .ca-metric-val,
+body.customer-area-body .ca-empty-title,
+body.customer-area-body .ca-sidebar-name,
+body.customer-area-body .ca-avatar-editor-title,
+body.customer-area-body .ca-overview-hero .ca-card-title,
+body.customer-area-body .ca-reg-card h2,
+body.customer-area-body .ca-reg-card h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* Botões e CTAs continuam Outfit 800, como no guia. */
+body.customer-area-body .btn-ca,
+body.customer-area-body .ca-profile-actions .btn-ca {
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+
+/* --- 2. TOPBAR (desktop): mais presença, marca maior --- */
+body.customer-area-body .ca-topbar {
+  background: linear-gradient(180deg, #071224 0%, #040915 100%);
+  border-bottom: 1px solid rgba(244, 196, 0, 0.28);
+  padding: 0.9rem 1.5rem;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+body.customer-area-body .ca-topbar-inner {
+  max-width: 1240px;
+}
+
+body.customer-area-body .ca-brand-logo {
+  width: 42px;
+  height: 42px;
+}
+
+body.customer-area-body .ca-brand-title {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+body.customer-area-body .ca-nav-link {
+  color: #F6F1E6;
+  font-size: 0.9rem;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+body.customer-area-body .ca-nav-link:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(244, 196, 0, 0.08);
+}
+
+body.customer-area-body .ca-user-pill {
+  background: #0A2636;
+  border: 1px solid rgba(63, 184, 176, 0.45);
+  padding: 0.35rem 0.9rem 0.35rem 0.4rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+body.customer-area-body .ca-btn-logout {
+  color: #F6F1E6;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.5rem;
+}
+
+/* Anel do avatar: estático e discreto (antes pulsava sem parar). */
+body.customer-area-body .ca-user-avatar,
+body.customer-area-body .ca-sidebar-avatar,
+body.customer-area-body .ca-drawer-avatar,
+body.customer-area-body .ca-profile-avatar,
+body.customer-area-body .ca-profile-avatar-placeholder {
+  animation: none;
+  box-shadow: 0 0 0 2px rgba(244, 196, 0, 0.22), 0 0 10px 1px rgba(244, 196, 0, 0.28);
+}
+
+/* --- 3. HERO: maior, mais cinematográfico, texto legível --- */
+body.customer-area-body .ca-hero.ca-hero--video {
+  padding: 4rem 1.5rem 3.5rem;
+}
+
+body.customer-area-body .ca-hero--video .ca-hero-eyebrow {
+  color: var(--gold);
+  font-size: 0.85rem;
+  letter-spacing: 0.22em;
+}
+
+body.customer-area-body .ca-hero--video .ca-hero-title {
+  font-size: clamp(2.1rem, 5vw, 3.1rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.6rem;
+  text-shadow: 0 4px 24px rgba(4, 9, 21, 0.9), 0 2px 6px rgba(4, 9, 21, 0.95);
+}
+
+body.customer-area-body .ca-hero--video .ca-hero-desc {
+  font-size: 1.08rem;
+  color: #F6F1E6;
+}
+
+body.customer-area-body .ca-hero-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(4, 9, 21, 0.28) 0%,
+    rgba(4, 9, 21, 0.12) 45%,
+    rgba(4, 9, 21, 0.38) 100%
+  );
+}
+
+/* --- 4. LAYOUT: sidebar sólida, conteúdo com respiro --- */
+body.customer-area-body .ca-dashboard-wrapper {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  box-sizing: border-box;
+}
+
+body.customer-area-body .ca-dashboard-grid {
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 2rem;
+}
+
+body.customer-area-body .ca-sidebar {
+  background: #071F2B;
+  border: 1px solid rgba(63, 184, 176, 0.28);
+  border-radius: 20px;
+  padding: 1.75rem 1.1rem;
+  top: 108px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+body.customer-area-body .ca-sidebar-avatar {
+  width: 52px;
+  height: 52px;
+  font-size: 1.05rem;
+}
+
+body.customer-area-body .ca-sidebar-name {
+  font-size: 1.02rem;
+}
+
+body.customer-area-body .ca-nav-item {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  font-size: 0.93rem;
+  border-left: 3px solid transparent;
+}
+
+body.customer-area-body .ca-nav-item.is-active {
+  background: #0A2636;
+  border: 1px solid rgba(244, 196, 0, 0.4);
+  border-left: 3px solid var(--gold);
+  color: #FFF;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+body.customer-area-body .ca-nav-item.is-active .ca-nav-item-icon {
+  color: var(--gold);
+}
+
+body.customer-area-body .ca-tab-badge {
+  background: var(--gold);
+  color: #040915;
+  font-weight: 800;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  font-size: 0.72rem;
+}
+
+/* --- 5. CARDS, TÍTULOS E TEXTOS: o visual que faltava na v1 --- */
+body.customer-area-body .ca-card {
+  background: linear-gradient(160deg, #0A2636 0%, #071F2B 100%);
+  border: 1px solid rgba(63, 184, 176, 0.25);
+  border-radius: 24px;
+  padding: 2rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+body.customer-area-body .ca-card-title {
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
+}
+
+body.customer-area-body .ca-eyebrow {
+  color: var(--gold);
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+}
+
+body.customer-area-body .ca-card-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 1.4rem;
+  margin-bottom: 1.4rem;
+}
+
+body.customer-area-body .ca-overview-hero {
+  background: linear-gradient(135deg, #0A2636 0%, #0B1B4F 100%);
+  border: 1px solid rgba(244, 196, 0, 0.35);
+  border-radius: 24px;
+  padding: 2rem;
+}
+
+body.customer-area-body .ca-metric-card {
+  background: #0A2636;
+  border: 1px solid rgba(63, 184, 176, 0.25);
+  border-radius: 20px;
+  padding: 1.5rem;
+}
+
+body.customer-area-body .ca-metric-val {
+  font-size: 2rem;
+  color: var(--gold);
+}
+
+body.customer-area-body .ca-empty-box {
+  background: #071F2B;
+  border: 1px dashed rgba(63, 184, 176, 0.4);
+  border-radius: 24px;
+  padding: 4rem 1.5rem;
+}
+
+body.customer-area-body .ca-empty-title {
+  font-size: 1.4rem;
+}
+
+/* --- 6. FORMULÁRIOS E BOTÕES --- */
+body.customer-area-body .ca-label {
+  color: var(--turq);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+}
+
+body.customer-area-body .ca-input,
+body.customer-area-body .ca-select,
+body.customer-area-body .ca-textarea {
+  background: #04101B;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  font-size: 0.95rem;
+}
+
+body.customer-area-body .ca-input:focus,
+body.customer-area-body .ca-select:focus,
+body.customer-area-body .ca-textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(244, 196, 0, 0.18);
+}
+
+body.customer-area-body .btn-ca {
+  border-radius: 12px;
+  padding: 0.9rem 1.6rem;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+}
+
+body.customer-area-body .btn-ca-gold {
+  background: var(--gold);
+  box-shadow: 0 8px 22px rgba(244, 196, 0, 0.35);
+}
+
+body.customer-area-body .btn-ca-outline {
+  border-color: rgba(63, 184, 176, 0.55);
+  color: #7ee3dc;
+}
+
+/* --- 7. PERFIL: foto clicável, 1 indicativo discreto, sem X vermelho --- */
+body.customer-area-body .ca-profile-avatar-click {
+  display: block;
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+body.customer-area-body .ca-profile-avatar-click:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+body.customer-area-body .ca-profile-avatar-click .ca-profile-avatar,
+body.customer-area-body .ca-profile-avatar-click .ca-profile-avatar-placeholder {
+  width: 96px;
+  height: 96px;
+}
+
+body.customer-area-body .ca-avatar-edit-chip {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #0A2636;
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+body.customer-area-body .ca-avatar-edit-chip svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+/* O botão amarelo de upload e o X vermelho não existem mais no HTML;
+   estas regras garantem que nada parecido volte a aparecer grudado na foto. */
+body.customer-area-body .ca-avatar-upload-btn,
+body.customer-area-body .ca-avatar-remove-btn {
+  display: none;
+}
+
+body.customer-area-body .ca-avatar-remove-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0 0 0.9rem 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  display: inline-block;
+}
+
+body.customer-area-body .ca-avatar-remove-link[hidden] {
+  display: none;
+}
+
+body.customer-area-body .ca-avatar-remove-link:hover {
+  color: #fca5a5;
+}
+
+/* --- 8. ABAS MOBILE: pílulas calmas, ativa com amarelo --- */
+body.customer-area-body .ca-mobile-tab {
+  background: #0A2636;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  color: #F6F1E6;
+  font-weight: 700;
+  padding: 0.6rem 1rem;
+}
+
+body.customer-area-body .ca-mobile-tab.is-active {
+  background: #0B1B4F;
+  border-color: rgba(244, 196, 0, 0.55);
+  color: #FFF;
+}
+
+body.customer-area-body .ca-mobile-tab.is-active::after {
+  background: var(--gold);
+}
+
+/* --- 9. DRAWER --- */
+body.customer-area-body .ca-drawer-panel {
+  background: #071F2B;
+  border-right: 1px solid rgba(63, 184, 176, 0.3);
+}
+
+body.customer-area-body .ca-drawer-item.is-active {
+  background: #0A2636;
+  border: 1px solid rgba(244, 196, 0, 0.4);
+  color: #FFF;
+}
+
+/* ============================================================
+   10. MOBILE — cabeçalho sem sobreposição (bug do print v1)
+   Antes: "BC 2027" quebrava em 2 linhas e o badge do sino
+   cobria o "2027", porque a pílula com nome + "Sair" lotava
+   a barra. Agora: marca em 1 linha, sino compacto, pílula
+   só com o avatar, hambúrguer compacto, nada sobrepõe nada.
+   Largura mínima conferida por soma: 360px comporta
+   logo 30 + "BC 2027" ~72 + sino 34 + avatar 32 +
+   hambúrguer 38 + gaps/padding ~48 = ~254px.
+   ============================================================ */
+@media (max-width: 768px) {
+  body.customer-area-body .ca-topbar {
+    padding: 0.6rem 0.85rem;
+  }
+
+  body.customer-area-body .ca-topbar-inner {
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  body.customer-area-body .ca-brand-wrap {
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  body.customer-area-body .ca-brand-logo {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  body.customer-area-body .ca-brand-title {
+    display: none;
+  }
+
+  body.customer-area-body .ca-brand-title-short {
+    display: inline-block;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 0.98rem;
+    letter-spacing: -0.01em;
+  }
+
+  body.customer-area-body .ca-nav-link {
+    display: none;
+  }
+
+  body.customer-area-body .ca-nav-actions {
+    gap: 0.5rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+
+  /* Sino compacto, badge dentro do botão. */
+  body.customer-area-body .ca-notif-btn {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+
+  body.customer-area-body .ca-notif-badge {
+    top: -4px;
+    right: -4px;
+  }
+
+  /* Pílula só com o avatar no mobile: sem nome, sem "Sair"
+     (sair continua no drawer e no Perfil; o botão segue no
+     DOM e o JS continua ligado a ele). */
+  body.customer-area-body .ca-user-pill {
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    gap: 0;
+    flex-shrink: 0;
+  }
+
+  body.customer-area-body .ca-user-pill > span:not(.ca-user-avatar),
+  body.customer-area-body .ca-user-pill .ca-btn-logout {
+    display: none;
+  }
+
+  body.customer-area-body .ca-user-avatar,
+  body.customer-area-body .ca-user-avatar-img {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    max-width: 32px;
+    max-height: 32px;
+  }
+
+  body.customer-area-body .ca-menu-toggle {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+
+  body.customer-area-body .ca-hero.ca-hero--video {
+    padding: 2.6rem 1rem 2.4rem;
+  }
+
+  body.customer-area-body .ca-dashboard-wrapper {
+    padding: 0 1rem;
+  }
+
+  body.customer-area-body .ca-card {
+    padding: 1.4rem;
+    border-radius: 20px;
+  }
+
+  body.customer-area-body .ca-profile-actions {
+    justify-content: stretch;
+  }
+
+  body.customer-area-body .ca-profile-actions .btn-ca-gold {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 360px) {
+  body.customer-area-body .ca-topbar {
+    padding: 0.55rem 0.7rem;
+  }
+
+  body.customer-area-body .ca-brand-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  body.customer-area-body .ca-brand-title-short {
+    font-size: 0.92rem;
+  }
+
+  body.customer-area-body .ca-notif-btn,
+  body.customer-area-body .ca-menu-toggle {
+    width: 36px;
+    height: 36px;
+  }
+
+  body.customer-area-body .ca-hero--video .ca-hero-title {
+    font-size: 1.7rem;
+  }
+}
+
+/* ============================================================
+   REDESIGN V3 — Minha Conta (05/12/2026)
+   Correções do usuário após a v2:
+   1. Desktop: sem molduras no lado direito do cabeçalho —
+      "Ir para o Site" vira link de texto, sino vira ícone
+      solto, pílula vira só foto (anel amarelo 2px) + nome,
+      "Sair" vira só ícone (o botão #btn-ca-logout gerado
+      pelo JS continua no DOM, com o mesmo handler).
+   2. Mobile: foto sai da topbar e vai para o estilo
+      Substack — avatar circular sobrepondo a base do hero,
+      entre o hero e o conteúdo (reaproveita #ca-sidebar-avatar,
+      que o JS já sincroniza com foto/iniciais; nada de JS).
+   3. Mobile pós-hero: card "Nenhum pacote ativo" com
+      respiro de prévia e botão "Explorar Pacotes →" numa
+      linha só; abas em pílulas mais generosas.
+   4. Selects/sanfona: o painel .ca-cselect-accordion e o
+      .ca-datepicker-panel eram position:relative no fluxo —
+      empurravam a página. Agora são overlay absoluto,
+      ancorados ao campo, com rolagem interna, sem mexer
+      no fluxo. O JS só LEU, não foi editado: ele insere
+      o painel dentro de .ca-cselect (position:relative)
+      ou, no telefone, dentro de .ca-reg-phone-field
+      (que vira position:relative aqui).
+   ============================================================ */
+
+/* --- 1. CABEÇALHO DESKTOP: sem molduras --- */
+body.customer-area-body .ca-nav-link {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0.4rem 0.2rem;
+  border-radius: 0;
+  color: var(--muted);
+}
+body.customer-area-body .ca-nav-link:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--gold);
+}
+body.customer-area-body .ca-notif-btn {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+body.customer-area-body .ca-notif-btn:hover,
+body.customer-area-body .ca-notif-btn:focus-visible {
+  background: transparent;
+  border-color: transparent;
+  color: var(--gold);
+}
+body.customer-area-body .ca-notif-btn.has-unread {
+  border-color: transparent;
+}
+body.customer-area-body .ca-user-pill {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 0.6rem;
+}
+/* "Sair" só ícone: o texto some visualmente, o botão e o
+   title="Sair da conta" continuam (acessibilidade + JS). */
+body.customer-area-body .ca-user-pill .ca-btn-logout {
+  font-size: 0;
+  line-height: 0;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' viewBox='0 0 24 24' fill='none' stroke='%23F6F1E6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpolyline points='16 17 21 12 16 7'/%3E%3Cline x1='21' y1='12' x2='9' y2='12'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 19px 19px;
+  color: transparent;
+}
+body.customer-area-body .ca-user-pill .ca-btn-logout:hover {
+  color: transparent;
+  border-color: rgba(244, 196, 0, 0.55);
+  background-color: rgba(244, 196, 0, 0.08);
+}
+
+/* --- 4. SELECTS / SANFONA: overlay ancorado ao campo --- */
+body.customer-area-body .ca-reg-phone-field {
+  position: relative;
+}
+body.customer-area-body .ca-cselect-accordion {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin-top: 0;
+  z-index: 60;
+  max-height: 300px;
+  display: flex;
+  flex-direction: column;
+}
+/* Telefone: o painel nasce depois da linha DDI/DDD/número,
+   então ancora na largura do campo de país (não na linha
+   inteira) — fica grudado na setinha do DDI. */
+body.customer-area-body .ca-cselect-accordion--phone {
+  left: 0;
+  right: auto;
+  width: min(340px, 100%);
+}
+body.customer-area-body .ca-cselect-accordion .ca-cselect-list {
+  flex: 1;
+  min-height: 0;
+}
+body.customer-area-body .ca-datepicker-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  margin-top: 0;
+  width: min(340px, 100%);
+  z-index: 60;
+}
+
+/* --- 3. MOBILE PÓS-HERO: respiro de prévia, botão numa linha --- */
+@media (max-width: 768px) {
+  body.customer-area-body #ca-overview-status-wrap > div {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    padding: 1.5rem 1.25rem;
+    border-radius: 16px;
+  }
+  body.customer-area-body #ca-overview-status-wrap .btn-ca {
+    white-space: nowrap;
+    align-self: flex-start;
+    max-width: 100%;
+  }
+  body.customer-area-body .ca-overview-hero {
+    padding: 1.6rem 1.25rem;
+    border-radius: 20px;
+  }
+  body.customer-area-body .ca-empty-box {
+    padding: 2.5rem 1.25rem;
+  }
+  body.customer-area-body .ca-mobile-tab {
+    padding: 0.55rem 0.95rem;
+    min-height: 40px;
+    font-size: 0.8rem;
+  }
+  body.customer-area-body .ca-mobile-tabs-bar {
+    padding: 0.7rem 0 0.85rem 0;
+  }
+}
+
+/* --- 2. MOBILE: foto estilo Substack sobrepondo a base do hero --- */
+@media (max-width: 768px) {
+  /* Topbar mobile: só BC 2027 + sino + hambúrguer. A foto
+     sai daqui (o wrap continua no DOM, o JS continua
+     preenchendo e o logout continua ligado a ele). */
+  body.customer-area-body #ca-user-pill-wrap {
+    display: none;
+  }
+  /* Reordena o fluxo sem tocar no HTML: o sidebar (só o
+     bloco do usuário, o resto some) passa para logo abaixo
+     do hero, antes das abas e do conteúdo. */
+  body.customer-area-body {
+    display: flex;
+    flex-direction: column;
+  }
+  body.customer-area-body .ca-topbar { order: 0; }
+  body.customer-area-body .ca-hero { order: 1; }
+  body.customer-area-body .ca-dashboard-wrapper,
+  body.customer-area-body .ca-dashboard-grid {
+    display: contents;
+  }
+  body.customer-area-body .ca-sidebar { order: 2; }
+  body.customer-area-body .ca-mobile-tabs-bar { order: 3; }
+  body.customer-area-body .ca-content-area { order: 4; }
+  /* Hero com fôlego embaixo para o avatar sobrepor. */
+  body.customer-area-body .ca-hero.ca-hero--video {
+    padding-bottom: 3.4rem;
+  }
+  /* Sidebar vira só a faixa do usuário, transparente. */
+  body.customer-area-body .ca-sidebar {
+    display: block;
+    position: relative;
+    z-index: 5;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-radius: 0;
+    padding: 0 1rem;
+    margin-top: -42px;
+    top: auto;
+  }
+  body.customer-area-body .ca-sidebar-nav,
+  body.customer-area-body .ca-sidebar-footer {
+    display: none;
+  }
+  body.customer-area-body .ca-sidebar-user {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0;
+    margin: 0;
+    border-bottom: none;
+  }
+  body.customer-area-body .ca-sidebar-avatar {
+    width: 76px;
+    height: 76px;
+    min-width: 76px;
+    min-height: 76px;
+    font-size: 1.5rem;
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 0 4px #040915, 0 10px 26px rgba(0, 0, 0, 0.55);
+    background: #0A2636;
+  }
+  body.customer-area-body .ca-sidebar-avatar-img {
+    width: 100%;
+    height: 100%;
+  }
+  body.customer-area-body .ca-sidebar-name {
+    font-size: 1.08rem;
+    text-shadow: 0 2px 10px rgba(4, 9, 21, 0.9);
+  }
+  body.customer-area-body .ca-sidebar-role {
+    text-shadow: 0 2px 8px rgba(4, 9, 21, 0.9);
+  }
+  body.customer-area-body .ca-content-area {
+    width: 100%;
+    padding: 0 1rem 2rem;
+    box-sizing: border-box;
+  }
+}
+
+/* ============================================================
+   REDESIGN V4 — Minha Conta (05/12/2026)
+   Fecha o que faltava da prévia aprovada (auditoria
+   ~/workspace/rotalatina/auditoria-previa-vs-real.md):
+   1. Bug v3: rodapé no topo do mobile — faltava `order`
+      no <footer> no flex do body (v3 cobriu topbar/hero/
+      sidebar/abas/conteúdo, mas não o footer, que caía
+      com order:0 logo abaixo do cabeçalho).
+   2. Métricas da Visão Geral: os IDs que o JS já procura
+      (metric-*-count, ca-overview-greeting) agora existem
+      no HTML; aqui vai o visual dos 4 cartões.
+   3. Cards de status da Visão Geral: o JS gerava o card
+      com estilo inline; agora gera classes
+      (.ca-status-card e variantes) — CSS manda.
+   4. Telas de login/cadastro/recuperação, criar perfil e
+      conta bloqueada + 2 modais: estilos inline trocados
+      por classes (.ca-auth-panel, .ca-modal-*) no JS.
+   5. Navegação mobile: ícones SVG nas pílulas + barra
+      inferior fixa (#ca-bottom-nav) com ícone + rótulo
+      por aba, ativa com underline amarelo. A barra é a
+      navegação principal no mobile; as pílulas continuam
+      como complemento logo abaixo do hero.
+   6. Ícones "i" de informação: <details class="ca-info">
+      nos textos longos gerados pelo JS — tela sucinta,
+      detalhe sob demanda, sem JS novo (summary nativo).
+   Paleta e fontes: guia-identidade-visual.md
+   (marinho #040915, petróleo #071F2B, amarelo #F4C400,
+   areia #F6F1E6, turquesa #3FB8B0; Bricolage 800 títulos,
+   Outfit texto/botões). Só visual — nenhum ID, data-tab,
+   RPC, validação ou fluxo foi alterado.
+   ============================================================ */
+
+/* --- 2. VISÃO GERAL: saudação + cartões de métricas --- */
+.ca-overview-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.35rem, 3.4vw, 1.7rem);
+  line-height: 1.2;
+  color: #FFF;
+  margin: 0 0 1rem 0;
+}
+.ca-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+.ca-metric {
+  background: linear-gradient(160deg, #071F2B, #0A2636);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.ca-metric-icon {
+  color: var(--turq);
+  margin-bottom: 0.35rem;
+  line-height: 0;
+}
+.ca-metric-icon svg {
+  display: block;
+}
+.ca-metric-val {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: #FFF;
+}
+.ca-metric-label {
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #F6F1E6;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.ca-metric-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* --- 3. VISÃO GERAL: cards de status (gerados pelo JS) --- */
+/* O .ca-overview-hero vira só um invólucro neutro; o card
+   de status é quem carrega o visual. */
+body.customer-area-body .ca-overview-hero {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: 1.5rem;
+}
+.ca-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-radius: 18px;
+  padding: 1.5rem;
+}
+.ca-status-card--confirmed {
+  background: rgba(63, 184, 176, 0.12);
+  border: 1px solid var(--border-turq);
+}
+.ca-status-card--pending {
+  background: rgba(244, 196, 0, 0.1);
+  border: 1px solid var(--border-gold);
+}
+.ca-status-card--empty {
+  background: linear-gradient(135deg, rgba(7, 31, 43, 0.95), rgba(11, 27, 79, 0.9));
+  border: 1px solid rgba(244, 196, 0, 0.35);
+}
+.ca-status-card-body {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.ca-status-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ca-status-eyebrow--turq {
+  color: var(--turq);
+}
+.ca-status-eyebrow--gold {
+  color: var(--gold);
+}
+.ca-status-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: #FFF;
+  margin: 0.3rem 0 0.25rem;
+}
+.ca-status-desc {
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.ca-status-card-btn {
+  white-space: nowrap;
+  flex: none;
+}
+
+/* --- 6. ÍCONES "i" DE INFORMAÇÃO (details/summary nativo) --- */
+details.ca-info {
+  display: inline;
+}
+details.ca-info > summary.ca-info-btn {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+details.ca-info > summary.ca-info-btn::-webkit-details-marker {
+  display: none;
+}
+details.ca-info > summary.ca-info-btn::marker {
+  content: '';
+}
+details.ca-info[open] > summary.ca-info-btn {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.ca-info-tip {
+  display: block;
+  margin-top: 0.55rem;
+  padding: 0.7rem 0.85rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* --- 4. TELAS DE AUTH / CRIAR PERFIL (geradas pelo JS) --- */
+.ca-auth-panel {
+  max-width: 500px;
+  margin: 2.5rem auto;
+  padding: 2.25rem 2rem;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #071F2B, #0B1B4F);
+  border: 1px solid rgba(63, 184, 176, 0.3);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  box-sizing: border-box;
+}
+.ca-create-profile-panel {
+  max-width: 560px;
+}
+.ca-auth-head {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+.ca-auth-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: #FFF;
+  margin: 0.35rem 0 0.5rem 0;
+}
+.ca-auth-desc {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0;
+  line-height: 1.55;
+}
+/* Abas Entrar / Criar Conta / Recuperar Senha: pílulas com
+   a ativa em amarelo (sobrescreve o estilo de checkout-flow.css). */
+.ca-auth-panel .flow-auth-tabs {
+  margin-bottom: 1.25rem;
+  background: rgba(4, 9, 21, 0.6);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 0.25rem;
+}
+.ca-auth-panel .flow-auth-tab {
+  border-radius: 999px;
+  border-bottom-color: transparent;
+  background: transparent;
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+.ca-auth-panel .flow-auth-tab.is-active {
+  background: var(--gold);
+  color: #040915;
+  border-bottom-color: transparent;
+}
+.ca-auth-alert {
+  margin-bottom: 1rem;
+}
+.ca-auth-field {
+  margin-bottom: 0.9rem;
+}
+.ca-auth-field--last {
+  margin-bottom: 1.1rem;
+}
+.ca-auth-submit {
+  width: 100%;
+}
+.ca-auth-forgot {
+  text-align: center;
+  margin-top: 0.75rem;
+}
+.ca-auth-forgot-link {
+  background: none;
+  border: none;
+  color: var(--turq);
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+.ca-auth-forgot-link:hover {
+  color: var(--gold);
+}
+.ca-auth-foot {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+}
+.ca-auth-back-link {
+  justify-content: center;
+  display: inline-flex;
+}
+.ca-create-profile-foot {
+  font-size: 0.82rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.ca-input-uppercase {
+  text-transform: uppercase;
+}
+
+/* --- 4. CONTA BLOQUEADA (gerada pelo JS) --- */
+body.customer-area-body .ca-account-blocked {
+  max-width: 560px;
+  margin: 2.5rem auto;
+  padding: 2.25rem 2rem;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #071F2B, #0B1B4F);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  box-sizing: border-box;
+}
+body.customer-area-body .ca-account-blocked h2 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+body.customer-area-body .ca-account-blocked-actions {
+  justify-content: center;
+}
+
+/* --- 4. MODAIS (senha e troca de quarto, gerados pelo JS) --- */
+.ca-modal-card {
+  background: linear-gradient(160deg, #071F2B, #0B1B4F);
+}
+.ca-modal-card--password {
+  max-width: 460px;
+}
+.ca-modal-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  color: #FFF;
+  margin: 0.25rem 0 0.5rem 0;
+  padding-right: 2rem;
+}
+.ca-modal-desc {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 1.25rem 0;
+  line-height: 1.55;
+}
+.ca-modal-field {
+  margin-bottom: 1rem;
+}
+.ca-modal-field--last {
+  margin-bottom: 1.5rem;
+}
+.ca-modal-note {
+  background: rgba(244, 196, 0, 0.1);
+  border: 1px solid var(--border-gold);
+  border-radius: 10px;
+  padding: 0.85rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.82rem;
+  color: #FFF;
+  line-height: 1.5;
+}
+.ca-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.ca-modal-actions--spread {
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* --- 5. ÍCONES SVG NAS PÍLULAS MOBILE --- */
+.ca-mobile-tab-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.ca-mobile-tab.is-active .ca-mobile-tab-icon {
+  color: var(--gold);
+}
+
+/* --- 5. BARRA INFERIOR FIXA (mobile) --- */
+#ca-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* 1. BUG V3: o footer é filho direto do body (flex column
+     da v3) e não tinha order — caía no topo do mobile.
+     order 5 o devolve para depois do conteúdo (order 4). */
+  body.customer-area-body > footer {
+    order: 5;
+    /* Compensa a barra fixa para o rodapé não ficar escondido
+       atrás dela (!important vence o padding inline do HTML). */
+    padding-bottom: calc(2rem + 68px) !important;
+  }
+  /* Respiro no fim do conteúdo para a barra fixa não cobrir
+     o último card; toasts sobem junto. */
+  body.customer-area-body .ca-content-area {
+    padding-bottom: calc(2rem + 68px);
+  }
+  body.customer-area-body .ca-toast-container {
+    bottom: calc(1.5rem + 68px);
+  }
+
+  /* 2. Métricas em 2 colunas no mobile. */
+  .ca-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+  .ca-metric {
+    padding: 0.9rem 0.95rem;
+  }
+  .ca-metric-val {
+    font-size: 1.5rem;
+  }
+
+  /* 3. Card de status empilhado no mobile, botão numa linha. */
+  .ca-status-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.5rem 1.25rem;
+    border-radius: 16px;
+  }
+  .ca-status-card-btn {
+    align-self: flex-start;
+  }
+
+  /* 5. Barra inferior fixa: 8 abas, ícone + rótulo, ativa com
+     texto branco + ícone amarelo + underline amarelo. */
+  #ca-bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1500;
+    background: rgba(4, 9, 21, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(244, 196, 0, 0.25);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.45);
+  }
+  /* Neutraliza o visual de pílula do .ca-mobile-tab base. */
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0.55rem 0 0.5rem;
+    min-height: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    font-size: 0.6rem;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--muted);
+    white-space: normal;
+    text-align: center;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab.is-active {
+    background: transparent;
+    border: none;
+    color: #FFF;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab.is-active::after {
+    left: 50%;
+    bottom: 1px;
+    width: 22px;
+    height: 2.5px;
+    background: var(--gold);
+    transform: translateX(-50%);
+  }
+  body.customer-area-body #ca-bottom-nav .ca-bottom-tab-icon {
+    color: var(--muted);
+    flex: none;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab.is-active .ca-bottom-tab-icon {
+    color: var(--gold);
+  }
+  body.customer-area-body #ca-bottom-nav .ca-bottom-tab-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-bottom-tab-badge {
+    position: absolute;
+    top: 2px;
+    right: calc(50% - 21px);
+  }
+}
+
+/* ============================================================
+   REDESIGN V5 — só mobile, só 2 pontos (não mexer no resto)
+   1. Fim da duplicidade do nome: a saudação da Visão Geral
+      agora é só o título da seção (o texto está no JS/HTML).
+   2. Fim da navegação duplicada no mobile: as pílulas somem
+      (≤768px) e fica SÓ a barra inferior fixa, rolável para o
+      lado, com o rótulo inteiro de cada aba.
+   ============================================================ */
+@media (max-width: 768px) {
+  /* 2a. Retira as pílulas do mobile — a barra inferior é a
+     única navegação. !important vence a regra display:block
+     do media query ≤1023px acima. O elemento continua no DOM
+     (o JS o procura por ID nas telas de login), só não aparece. */
+  body.customer-area-body #ca-mobile-tabs-bar {
+    display: none !important;
+  }
+
+  /* 2b. Barra inferior rolável: cada item tem largura mínima
+     para o rótulo caber inteiro — nada espremido, nada cortado. */
+  #ca-bottom-nav {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    justify-content: flex-start;
+  }
+  #ca-bottom-nav::-webkit-scrollbar {
+    display: none;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab {
+    flex: 0 0 auto;
+    min-width: 78px;
+    padding: 0.55rem 0.7rem 0.5rem;
+    font-size: 0.62rem;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-bottom-tab-label {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+    max-width: none;
   }
 }
