@@ -5430,3 +5430,65 @@ body.customer-area-body .ca-account-blocked-actions {
     box-shadow: none;
   }
 }
+
+/* ============================================================
+   REDESIGN V8 — Minha Conta (06/12/2026)
+   Micro-tarefa, só desktop (>=1024px), só CSS.
+   Correção do menu lateral após a v7 (o usuário achou
+   que só tirar a moldura não deixou premium, e o amarelo
+   do item ativo não combinava):
+   1. Item ativo: nada de amarelo. Fundo azul-petróleo
+      sólido (#0A2636), borda fina turquesa e uma barra
+      vertical esmeralda clara (#3FB8B0) à esquerda.
+      Ícone do item ativo também em esmeralda, não dourado.
+   2. Contadores do menu (as bolinhas com números):
+      saem do amarelo e passam para esmeralda claro
+      (#3FB8B0) com número em azul-marinho.
+   3. Divisória: linha vertical fina separando o menu
+      lateral do conteúdo da direita, com respiro.
+   4. Rótulo "MINHA CONTA": ganha uma linha fina abaixo
+      dele, separando o rótulo dos itens.
+   Amarelo continua existindo na página (botões, hero),
+   só sai de dentro do menu lateral. Nenhum ID, data-tab,
+   JS ou funcionalidade foi tocado.
+   ============================================================ */
+@media (min-width: 1024px) {
+  /* Item ativo em azul-petróleo + barra esmeralda. */
+  body.customer-area-body .ca-nav-item.is-active {
+    background: #0A2636;
+    border: 1px solid rgba(63, 184, 176, 0.30);
+    border-left: 3px solid #3FB8B0;
+    box-shadow: none;
+    color: #FFF;
+  }
+  body.customer-area-body .ca-nav-item.is-active .ca-nav-item-icon {
+    color: #3FB8B0;
+  }
+  body.customer-area-body .ca-nav-item:hover {
+    background: rgba(63, 184, 176, 0.07);
+    border-color: transparent;
+    color: #FFF;
+  }
+  body.customer-area-body .ca-nav-item .ca-nav-item-icon {
+    color: rgba(246, 241, 230, 0.55);
+  }
+  /* Contadores do menu em esmeralda claro. */
+  body.customer-area-body .ca-sidebar .ca-tab-badge {
+    background: #3FB8B0;
+    color: #040915;
+  }
+  body.customer-area-body .ca-nav-item.is-active .ca-tab-badge {
+    background: #5ED6C5;
+    color: #040915;
+  }
+  /* Linha vertical fina entre menu e conteúdo. */
+  body.customer-area-body .ca-content-area {
+    border-left: 1px solid rgba(246, 241, 230, 0.10);
+    padding-left: 2rem;
+  }
+  /* Rótulo com linha fina abaixo. */
+  body.customer-area-body .ca-sidebar-nav::before {
+    border-bottom: 1px solid rgba(246, 241, 230, 0.08);
+    margin-bottom: 0.75rem;
+  }
+}
