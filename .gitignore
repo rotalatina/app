@@ -1,0 +1,18 @@
+# Rota Latina — arquivos locais que nunca devem ir para o GitHub
+# (arquivos que ja estao no repositorio continuam la; isto so
+# esconde os arquivos novos/nao rastreados da pasta do projeto)
+node_modules/
+.vscode/
+.idea/
+*.bak
+*.tmp
+*.log
+*.zip
+Thumbs.db
+.DS_Store
+**/*backup*/
+**/*cópia*/
+**/*copia*/
+**/_organizar*/
+**/*-old*/
+**/*_old*/
