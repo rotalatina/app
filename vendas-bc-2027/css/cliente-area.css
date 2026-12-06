@@ -5346,3 +5346,87 @@ body.customer-area-body .ca-account-blocked-actions {
     grid-area: content;
   }
 }
+
+/* ============================================================
+   REDESIGN V7 — Minha Conta (06/12/2026)
+   Micro-tarefa, só desktop (>=1024px), só CSS:
+   1. Cabeçalho: só a foto, sem o nome — o nome já aparece
+      na faixa da foto abaixo do hero (v6), então no topo
+      fica só o avatar. O "Sair" continua só ícone, como
+      aprovado, e segue no DOM com o mesmo handler.
+   2. Botão "Encerrar Sessão" abaixo do menu lateral:
+      some daqui — sair continua no cabeçalho (ícone) e
+      na aba Perfil. O botão segue no DOM, só não aparece.
+   3. Menu lateral premium: some a moldura/cartão com
+      borda turquesa e sombra. Os itens passam a flutuar
+      direto sobre o fundo, com um rótulo pequeno
+      "MINHA CONTA" acima deles e o item ativo marcado
+      por um fundo amarelo bem suave + borda dourada fina.
+      Sem caixa, sem sombra — o premium está no respiro
+      e no detalhe, não na moldura.
+   Nenhum ID, data-tab, JS ou funcionalidade foi tocado.
+   ============================================================ */
+@media (min-width: 1024px) {
+  /* 1. Cabeçalho só com a foto. */
+  body.customer-area-body .ca-user-pill {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    gap: 0;
+  }
+  body.customer-area-body .ca-user-pill > span:not(.ca-user-avatar) {
+    display: none;
+  }
+  body.customer-area-body .ca-user-avatar,
+  body.customer-area-body .ca-user-avatar-img {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+    max-height: 36px;
+    animation: none;
+    box-shadow: none;
+  }
+  /* 2. "Encerrar Sessão" fora do menu lateral. */
+  body.customer-area-body .ca-sidebar-footer {
+    display: none;
+  }
+  body.customer-area-body .ca-dashboard-grid {
+    grid-template-areas:
+      "user user"
+      "nav content";
+  }
+  /* 3. Menu sem moldura: itens soltos sobre o fundo. */
+  body.customer-area-body .ca-sidebar-nav {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: 0.25rem;
+  }
+  body.customer-area-body .ca-sidebar-nav::before {
+    content: "MINHA CONTA";
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: var(--turq);
+    padding: 0 0.9rem 0.75rem;
+  }
+  body.customer-area-body .ca-nav-item {
+    border-radius: 12px;
+    padding: 0.8rem 0.9rem;
+  }
+  body.customer-area-body .ca-nav-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: transparent;
+  }
+  body.customer-area-body .ca-nav-item.is-active {
+    background: rgba(244, 196, 0, 0.09);
+    border: 1px solid rgba(244, 196, 0, 0.35);
+    box-shadow: none;
+  }
+}
