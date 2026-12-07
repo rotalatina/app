@@ -578,18 +578,19 @@ body[data-page="hospedagem"] {
 .flow-inns-grid {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 .flow-inn-card {
   display: grid;
-  grid-template-columns: 280px 1fr 220px;
+  grid-template-columns: 220px 1fr;
   background: #071f2b;
   border: 1px solid rgba(63, 184, 176, 0.25);
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   transition: border-color 0.2s ease;
+  cursor: pointer;
 }
 
 .flow-inn-card:hover {
@@ -600,7 +601,7 @@ body[data-page="hospedagem"] {
   position: relative;
   background: #040915;
   height: 100%;
-  min-height: 200px;
+  min-height: 150px;
 }
 
 .flow-inn-img {
@@ -626,14 +627,15 @@ body[data-page="hospedagem"] {
 }
 
 .flow-inn-body {
-  padding: 1.5rem;
+  padding: 1rem 1.25rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .flow-inn-head h3 {
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   font-weight: 800;
   color: #FFF;
   margin: 0 0 0.25rem 0;
@@ -642,17 +644,73 @@ body[data-page="hospedagem"] {
 .flow-inn-location {
   color: var(--muted, #94A3B8);
   font-size: 0.85rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.4rem;
 }
 
 .flow-inn-desc {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: #CBD5E1;
   line-height: 1.5;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  margin: 0;
+}
+
+/* Rodapé do card compacto: preço à esquerda, botão slim à direita. */
+.flow-inn-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.6rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.flow-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.flow-price-block--none {
+  justify-content: center;
+}
+
+.flow-view-inn-btn {
+  flex: 0 0 auto;
+  padding: 0.45rem 1.1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--gold, #F4C400);
+  background: transparent;
+  border: 1px solid rgba(244, 196, 0, 0.55);
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.flow-view-inn-btn:hover {
+  background: var(--gold, #F4C400);
+  color: #0A2636;
+}
+
+.flow-inn-selected-badge {
+  display: inline-block;
+  vertical-align: middle;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0A2636;
+  background: var(--turq, #3FB8B0);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
 }
 
 .flow-inn-pricing-col {
@@ -674,14 +732,235 @@ body[data-page="hospedagem"] {
 }
 
 .flow-price-val {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 800;
   color: var(--gold, #F4C400);
+}
+
+.flow-price-val small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted, #94A3B8);
 }
 
 .flow-price-info {
   font-size: 0.75rem;
   color: var(--turq, #3FB8B0);
+}
+
+/* --- TELA DA POUSADA (detalhe estilo booking.com) --- */
+.flow-inn-detail {
+  background: #071f2b;
+  border: 1px solid rgba(63, 184, 176, 0.25);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.flow-detail-back {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0.25rem 0;
+  color: var(--turq, #3FB8B0);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.flow-detail-gallery {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #040915;
+}
+
+.flow-detail-main-photo {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  display: block;
+}
+
+.flow-detail-thumbs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+}
+
+.flow-detail-thumb {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #040915;
+}
+
+.flow-detail-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.flow-detail-thumb.is-active {
+  border-color: var(--gold, #F4C400);
+}
+
+.flow-detail-name {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0;
+}
+
+.flow-detail-desc {
+  font-size: 0.95rem;
+  color: #CBD5E1;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.flow-detail-section-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0 0 0.6rem 0;
+}
+
+.flow-amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.flow-amenity-chip {
+  font-size: 0.8rem;
+  color: #E2E8F0;
+  background: rgba(63, 184, 176, 0.12);
+  border: 1px solid rgba(63, 184, 176, 0.3);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+}
+
+.flow-detail-room {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.flow-detail-room:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.flow-detail-room-photo {
+  width: 72px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex: 0 0 auto;
+}
+
+.flow-detail-room-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.flow-detail-room-info strong {
+  font-size: 0.9rem;
+  color: #FFF;
+}
+
+.flow-detail-room-info span {
+  font-size: 0.8rem;
+  color: var(--muted, #94A3B8);
+}
+
+.flow-detail-select {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.flow-detail-price {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.flow-detail-tariff {
+  font-size: 0.78rem;
+  color: var(--muted, #94A3B8);
+  margin-top: 0.3rem;
+}
+
+.flow-room-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.flow-room-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.75rem;
+  align-items: center;
+  text-align: left;
+  background: rgba(4, 9, 21, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+  color: #FFF;
+}
+
+.flow-room-option.is-active {
+  border-color: var(--gold, #F4C400);
+  background: rgba(244, 196, 0, 0.08);
+}
+
+.flow-room-option-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.flow-room-option-price {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--gold, #F4C400);
+}
+
+.flow-room-option-note {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  color: var(--turq, #3FB8B0);
+}
+
+.flow-detail-select-btn {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+}
+
+.flow-detail-unavailable {
+  font-size: 0.85rem;
+  color: #FCA5A5;
 }
 
 /* --- ESTADO VAZIO HONESTO --- */
@@ -1137,7 +1416,16 @@ body[data-page="hospedagem"] {
     grid-template-columns: 1fr;
   }
   .flow-inn-media {
-    height: 190px;
+    height: 140px;
+  }
+  .flow-inn-foot {
+    flex-wrap: wrap;
+  }
+  .flow-detail-main-photo {
+    height: 200px;
+  }
+  .flow-inn-detail {
+    padding: 1rem;
   }
   .flow-inn-pricing-col {
     border-left: none;

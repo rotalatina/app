@@ -42,7 +42,11 @@
     }
 
     if (pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !state.basePrice)) {
-      state = window.BC_SALE_STATE.setPackage(pkgFromUrl);
+      /* setPackage devolve a URL da próxima página, não o estado: relê o
+         estado depois de registrar (a atribuição direta quebrava o init em
+         acesso direto, porque string não tem packageCode). */
+      window.BC_SALE_STATE.setPackage(pkgFromUrl);
+      state = window.BC_SALE_STATE.getState();
     }
 
     if (!state.packageCode) {
@@ -471,9 +475,97 @@
     }
   }
 
+  /* Tela da pousada (07/12/2026): cada pousada tem sua própria tela, estilo
+     booking.com — fotos, descrição e detalhes do cadastro; a seleção acontece
+     lá dentro. Na lista ficam só foto de capa, descrição e (no coletivo) o
+     preço; no privativo não aparece valor na lista, porque o quarto é
+     escolhido na tela da pousada. */
+  var currentDetailInn = null;
+  var currentDetailPrice = 0;
+  var currentDetailGuests = 1;
+  var STORAGE_MEDIA_BASE = 'https://dsiyqphktrpjohzpixyx.supabase.co/storage/v1/object/public/event-media/';
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function resolvePhotoUrl(p) {
+    if (!p) return '';
+    var s = String(p);
+    if (s.indexOf('http') === 0) return s;
+    return STORAGE_MEDIA_BASE + s.replace(/^\/+/, '');
+  }
+
+  function innGalleryPhotos(inn) {
+    var list = [];
+    function push(url) {
+      if (!url) return;
+      if (list.indexOf(url) === -1) list.push(url);
+    }
+    push(inn.cover_photo_url || '');
+    var gallery = Array.isArray(inn.gallery_photos) ? inn.gallery_photos : [];
+    gallery.forEach(function (p) { push(resolvePhotoUrl(p)); });
+    if (!list.length) list.push('../img-videos/fotos-gerais/ilha-grande-mar.jpg');
+    return list;
+  }
+
+  function innAmenities(inn) {
+    var seen = {};
+    var out = [];
+    var rooms = Array.isArray(inn.rooms_configuration) ? inn.rooms_configuration : [];
+    rooms.forEach(function (room) {
+      (Array.isArray(room.amenities) ? room.amenities : []).forEach(function (a) {
+        var key = String(a || '').trim();
+        if (key && !seen[key]) { seen[key] = true; out.push(key); }
+      });
+    });
+    return out;
+  }
+
+  function bedLabel(bed) {
+    if (!bed || typeof bed !== 'object') return '';
+    var type = String(bed.bed_type || '').toLowerCase();
+    var qty = Number(bed.quantity || 1) || 1;
+    var name = type === 'casal' ? 'cama de casal'
+      : type === 'solteiro' ? 'cama de solteiro'
+      : type === 'beliche' ? 'beliche'
+      : (type || 'cama');
+    return qty + ' ' + name + (qty > 1 ? 's' : '');
+  }
+
+  /* Seleção da pousada (antes inline no botão da lista; agora na tela da pousada). */
+  function selectInn(inn, priceNum, guestsCount) {
+    if (!window.BC_SALE_STATE || !inn) return;
+    window.BC_SALE_STATE.setLodging({
+      mode: currentMode,
+      profile: currentMode === 'coletivo' ? currentProfile : null,
+      bookingMode: currentMode === 'coletivo' ? 'shared' : 'private',
+      occupancy: guestsCount,
+      guestsCount: guestsCount,
+      /* Chave canonica da escolha publica; o quarto operacional e
+         derivado no backend, sem UUID inventado no navegador. */
+      innId: inn.id,
+      publicLodgingId: inn.id,
+      innName: inn.name,
+      isBlueSeal: !!inn.is_blue_seal,
+      price: priceNum
+    });
+    if (typeof window.BC_SALE_STATE.saveState === 'function') {
+      window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
+    }
+    if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
+      window.BC_SOFT_NAV.navigate('./adicionais.html');
+    } else {
+      window.location.href = './adicionais.html';
+    }
+  }
+
   function renderInnsList() {
     var containerEl = document.getElementById('inns-container');
     if (!containerEl || loadedInns.length === 0) return;
+    currentDetailInn = null;
 
     if (!currentMode) {
       containerEl.innerHTML = '<div class="flow-empty-box" style="margin:1rem auto;padding:1.75rem 1.25rem;width:100%;">' +
@@ -498,177 +590,213 @@
       return;
     }
 
+    var savedState = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    var selectedInnId = savedState && savedState.lodging
+      ? (savedState.lodging.innId || savedState.lodging.publicLodgingId || null) : null;
+
     containerEl.innerHTML = innsToRender.map(function (inn) {
       var isCollective = (currentMode === 'coletivo');
-      var privateTiers = isCollective ? [] : normalizePrivateTiers(inn.approved_private_tiers);
-      var priceDisplay = '';
-      var priceUnit = '';
-      var priceNum = 0;
-      var isAvailable = true;
-      var tierOptionsHtml = '';
-      var priceInfo = 'Tarifa congelada oficial';
+      var priceBlockHtml = '';
 
       if (isCollective) {
-        priceNum = Number(inn.approved_collective_price || 0);
+        var priceNum = Number(inn.approved_collective_price || 0);
         if (priceNum > 0) {
           var extraCol = extraPriceDisplay(priceNum, 1, ' extra / pessoa');
-          priceDisplay = extraCol.display;
-          priceUnit = extraCol.unit;
-          priceInfo = extraCol.info;
+          priceBlockHtml =
+            '<div class="flow-price-block">' +
+              '<div class="flow-price-subtitle">Tarifa Coletiva</div>' +
+              '<div class="flow-price-val">' + extraCol.display + '<small>' + extraCol.unit + '</small></div>' +
+              '<div class="flow-price-info">' + extraCol.info + '</div>' +
+            '</div>';
         } else {
-          isAvailable = false;
-          priceDisplay = 'Indisponível';
-          priceUnit = '';
-          priceInfo = 'Sem tarifa homologada';
-        }
-      } else {
-        // Ocupação escolhida no card, a partir dos tiers reais da acomodação.
-        if (!privateTiers.length) {
-          isAvailable = false;
-          priceDisplay = 'Indisponível';
-          priceUnit = '';
-          priceInfo = 'Sem tarifa homologada';
-        } else {
-          var chosen = privateTiers[0];
-          priceNum = chosen.price;
-          var extraPriv = extraPriceDisplay(priceNum, chosen.guests, ' extra · total (' + chosen.guests + (chosen.guests === 1 ? ' hóspede' : ' hóspedes') + ')');
-          priceDisplay = extraPriv.display;
-          priceUnit = extraPriv.unit;
-          priceInfo = extraPriv.info;
-          tierOptionsHtml =
-            '<div class="flow-tier-wrap">' +
-              '<div class="flow-tier-label">Ocupação do quarto</div>' +
-              '<div class="flow-tier-options" role="group" aria-label="Ocupação do quarto">' +
-                privateTiers.map(function (t, idx) {
-                  var tierExtra = lodgingExtraFor(t.price, t.guests);
-                  return '<button type="button" class="flow-tier-btn' + (idx === 0 ? ' is-active' : '') + '"' +
-                    ' data-guests="' + t.guests + '" data-price="' + t.price + '"' +
-                    ' aria-pressed="' + (idx === 0 ? 'true' : 'false') + '">' +
-                      '<span>' + t.guests + (t.guests === 1 ? ' hóspede' : ' hóspedes') + '</span>' +
-                      '<span class="flow-tier-price">' + (tierExtra <= 0 ? 'Incluso' : formatMoney(tierExtra)) + '</span>' +
-                    '</button>';
-                }).join('') +
-              '</div>' +
+          priceBlockHtml =
+            '<div class="flow-price-block">' +
+              '<div class="flow-price-subtitle">Tarifa Coletiva</div>' +
+              '<div class="flow-price-val">Indisponível</div>' +
+              '<div class="flow-price-info">Sem tarifa homologada</div>' +
             '</div>';
         }
+      } else {
+        /* Privativo: sem valores na lista — o quarto (e o valor) é escolhido
+           na tela da pousada. */
+        var tiersCount = normalizePrivateTiers(inn.approved_private_tiers).length;
+        priceBlockHtml =
+          '<div class="flow-price-block flow-price-block--none">' +
+            '<div class="flow-price-info">' + (tiersCount ? 'Escolha o quarto na próxima tela para ver o valor' : 'Sem quartos disponíveis') + '</div>' +
+          '</div>';
       }
 
       var photoUrl = inn.cover_photo_url || '../img-videos/fotos-gerais/ilha-grande-mar.jpg';
       var blueSealHtml = inn.is_blue_seal
         ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>'
         : '';
-
-      var actionBtnHtml = isAvailable
-        ? '<button type="button" class="btn btn-gold btn-sm btn-select-inn" data-inn-id="' + inn.id + '" style="margin-top:0.5rem;width:100%;">' +
-            'Selecionar Pousada' +
-          '</button>'
-        : '<button type="button" class="btn btn-outline btn-sm" disabled style="margin-top:0.5rem;width:100%;opacity:0.5;cursor:not-allowed;">' +
-            'Indisponível nesta ocupação' +
-          '</button>';
-
-      var selectedGuestsAttr = (!isCollective && privateTiers.length)
-        ? ' data-selected-guests="' + privateTiers[0].guests + '"'
+      var selectedBadgeHtml = (selectedInnId && String(selectedInnId) === String(inn.id))
+        ? ' <span class="flow-inn-selected-badge">Selecionada</span>'
         : '';
 
-      return '<article class="flow-inn-card" data-inn-id="' + inn.id + '"' + selectedGuestsAttr + '>' +
+      return '<article class="flow-inn-card" data-inn-id="' + inn.id + '" tabindex="0" role="button" aria-label="Ver pousada ' + escHtml(inn.name || 'Pousada') + '">' +
         '<div class="flow-inn-media">' +
-          '<img class="flow-inn-img" src="' + photoUrl + '" alt="' + (inn.name || 'Pousada') + '" loading="lazy">' +
+          '<img class="flow-inn-img" src="' + escHtml(photoUrl) + '" alt="' + escHtml(inn.name || 'Pousada') + '" loading="lazy">' +
           blueSealHtml +
         '</div>' +
         '<div class="flow-inn-body">' +
           '<div class="flow-inn-head">' +
-            '<h3>' + (inn.name || 'Pousada Parceira') + '</h3>' +
-            '<div class="flow-inn-location">📍 ' + (inn.address || 'Enseada de Araçatiba') + ', Ilha Grande • RJ</div>' +
+            '<h3>' + escHtml(inn.name || 'Pousada Parceira') + selectedBadgeHtml + '</h3>' +
+            '<div class="flow-inn-location">📍 ' + escHtml(inn.address || 'Enseada de Araçatiba') + ', Ilha Grande • RJ</div>' +
           '</div>' +
-          '<p class="flow-inn-desc">' + (inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
-        '</div>' +
-        '<div class="flow-inn-pricing-col">' +
-          '<div class="flow-price-subtitle">' + (isCollective ? 'Tarifa Coletiva' : 'Tarifa Privativa') + '</div>' +
-          '<div class="flow-price-val">' + priceDisplay + '<small style="font-size:0.75rem;font-weight:400;color:var(--muted);">' + priceUnit + '</small></div>' +
-          '<div class="flow-price-info">' + priceInfo + '</div>' +
-          tierOptionsHtml +
-          actionBtnHtml +
+          '<p class="flow-inn-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
+          '<div class="flow-inn-foot">' +
+            priceBlockHtml +
+            '<button type="button" class="btn flow-view-inn-btn" data-inn-id="' + inn.id + '">Ver pousada</button>' +
+          '</div>' +
         '</div>' +
       '</article>';
     }).join('');
 
-    // Escolha da ocupação dentro de cada acomodação: preço acompanha o tier real.
-    containerEl.querySelectorAll('.flow-tier-btn').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var card = btn.closest('.flow-inn-card');
-        if (!card) return;
-        card.querySelectorAll('.flow-tier-btn').forEach(function (b) {
-          b.classList.remove('is-active');
-          b.setAttribute('aria-pressed', 'false');
-        });
-        btn.classList.add('is-active');
-        btn.setAttribute('aria-pressed', 'true');
-        var guests = parseInt(btn.getAttribute('data-guests'), 10);
-        var price = Number(btn.getAttribute('data-price'));
-        card.setAttribute('data-selected-guests', String(guests));
-        var valEl = card.querySelector('.flow-price-val');
-        if (valEl) {
-          var extraSel = extraPriceDisplay(price, guests, ' extra · total (' + guests + (guests === 1 ? ' hóspede' : ' hóspedes') + ')');
-          valEl.innerHTML = extraSel.display +
-            '<small style="font-size:0.75rem;font-weight:400;color:var(--muted);">' +
-            extraSel.unit + '</small>';
-          var infoSel = card.querySelector('.flow-price-info');
-          if (infoSel) infoSel.textContent = extraSel.info;
+    // O card inteiro abre a tela da pousada (fotos, detalhes e escolha).
+    containerEl.querySelectorAll('.flow-inn-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        openInnDetail(card.getAttribute('data-inn-id'));
+      });
+      card.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openInnDetail(card.getAttribute('data-inn-id'));
         }
       });
     });
+  }
 
-    // Adiciona evento de seleção para cada botão ativo
-    containerEl.querySelectorAll('.btn-select-inn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var innId = btn.getAttribute('data-inn-id');
-        var selectedInn = innsToRender.find(function (i) { return String(i.id) === String(innId); });
-        if (!selectedInn) return;
+  function openInnDetail(innId) {
+    var containerEl = document.getElementById('inns-container');
+    if (!containerEl) return;
+    var inn = loadedInns.find(function (i) { return String(i.id) === String(innId); });
+    if (!inn) return;
+    currentDetailInn = inn;
+    var isCollective = (currentMode === 'coletivo');
+    var photos = innGalleryPhotos(inn);
+    var amenities = innAmenities(inn);
+    var rooms = Array.isArray(inn.rooms_configuration) ? inn.rooms_configuration : [];
 
-        var priceNum = 0;
-        var guestsCount = 1;
-        if (currentMode === 'coletivo') {
-          priceNum = Number(selectedInn.approved_collective_price || 0);
-          if (priceNum <= 0) return;
-        } else {
-          var card = btn.closest('.flow-inn-card');
-          guestsCount = parseInt(card ? card.getAttribute('data-selected-guests') : '0', 10);
-          var tiers = normalizePrivateTiers(selectedInn.approved_private_tiers);
-          var tier = tiers.find(function (t) { return t.guests === guestsCount; });
-          if (!tier) tier = tiers[0];
-          if (!tier) return;
-          guestsCount = tier.guests;
-          priceNum = tier.price;
-        }
+    var thumbsHtml = photos.map(function (url, idx) {
+      return '<button type="button" class="flow-detail-thumb' + (idx === 0 ? ' is-active' : '') + '" data-photo="' + escHtml(url) + '" aria-label="Ver foto ' + (idx + 1) + '">' +
+        '<img src="' + escHtml(url) + '" alt="" loading="lazy"></button>';
+    }).join('');
 
-        if (window.BC_SALE_STATE) {
-          window.BC_SALE_STATE.setLodging({
-            mode: currentMode,
-            profile: currentMode === 'coletivo' ? currentProfile : null,
-            bookingMode: currentMode === 'coletivo' ? 'shared' : 'private',
-            occupancy: guestsCount,
-            guestsCount: guestsCount,
-            /* Chave canonica da escolha publica; o quarto operacional e
-               derivado no backend, sem UUID inventado no navegador. */
-            innId: selectedInn.id,
-            publicLodgingId: selectedInn.id,
-            innName: selectedInn.name,
-            isBlueSeal: !!selectedInn.is_blue_seal,
-            price: priceNum
-          });
-        }
+    var amenitiesHtml = amenities.length
+      ? '<div class="flow-detail-section"><h3 class="flow-detail-section-title">O que a pousada oferece</h3>' +
+        '<div class="flow-amenities">' + amenities.map(function (a) { return '<span class="flow-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</div></div>'
+      : '';
 
-        if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function') {
-          window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
-        }
-        if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
-          window.BC_SOFT_NAV.navigate('./adicionais.html');
-        } else {
-          window.location.href = './adicionais.html';
-        }
+    var roomsHtml = '';
+    if (rooms.length) {
+      roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
+        rooms.map(function (room) {
+          var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
+          var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
+          var meta = [];
+          if (beds) meta.push(beds);
+          meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
+          if (room.units_count) meta.push(room.units_count + (Number(room.units_count) === 1 ? ' unidade' : ' unidades'));
+          return '<div class="flow-detail-room">' +
+            '<img class="flow-detail-room-photo" src="' + escHtml(roomPhoto) + '" alt="" loading="lazy">' +
+            '<div class="flow-detail-room-info"><strong>' + escHtml(room.name || 'Quarto') + '</strong>' +
+            '<span>' + escHtml(meta.join(' · ')) + '</span></div></div>';
+        }).join('') + '</div>';
+    }
+
+    var selectHtml = '';
+    if (isCollective) {
+      var colPrice = Number(inn.approved_collective_price || 0);
+      var colExtra = extraPriceDisplay(colPrice, 1, ' extra / pessoa');
+      var profileLabel = currentProfile === 'feminino' ? 'Feminino' : currentProfile === 'masculino' ? 'Masculino' : 'Misto';
+      currentDetailPrice = colPrice;
+      currentDetailGuests = 1;
+      selectHtml =
+        '<div class="flow-detail-select">' +
+          '<div class="flow-detail-price">' +
+            '<div class="flow-price-subtitle">Tarifa Coletiva</div>' +
+            '<div class="flow-price-val">' + colExtra.display + '<small>' + colExtra.unit + '</small></div>' +
+            '<div class="flow-price-info">' + colExtra.info + '</div>' +
+            '<div class="flow-detail-tariff">Tarifa da pousada: ' + formatMoney(colPrice) + ' por pessoa · Quarto compartilhado · Perfil ' + profileLabel + '</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-gold flow-detail-select-btn" id="btn-detail-select"' + (colPrice > 0 ? '' : ' disabled') + '>Selecionar Pousada</button>' +
+          (colPrice > 0 ? '' : '<div class="flow-detail-unavailable">Sem tarifa homologada para esta ocupação.</div>') +
+        '</div>';
+    } else {
+      var tiers = normalizePrivateTiers(inn.approved_private_tiers);
+      var optionsHtml = tiers.map(function (t, idx) {
+        var extra = lodgingExtraFor(t.price, t.guests);
+        var note = extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total';
+        return '<button type="button" class="flow-room-option' + (idx === 0 ? ' is-active' : '') + '" data-guests="' + t.guests + '" data-price="' + t.price + '" aria-pressed="' + (idx === 0 ? 'true' : 'false') + '">' +
+          '<span class="flow-room-option-name">Quarto inteiro · ' + t.guests + (t.guests === 1 ? ' hóspede' : ' hóspedes') + '</span>' +
+          '<span class="flow-room-option-price">' + formatMoney(t.price) + '</span>' +
+          '<span class="flow-room-option-note">' + note + '</span>' +
+        '</button>';
+      }).join('');
+      if (tiers.length) { currentDetailPrice = tiers[0].price; currentDetailGuests = tiers[0].guests; }
+      else { currentDetailPrice = 0; currentDetailGuests = 1; }
+      selectHtml =
+        '<div class="flow-detail-select">' +
+          '<h3 class="flow-detail-section-title">Escolha seu quarto</h3>' +
+          (tiers.length ? '<div class="flow-room-options" role="group" aria-label="Quartos disponíveis">' + optionsHtml + '</div>'
+            : '<div class="flow-detail-unavailable">Sem quartos disponíveis para esta ocupação.</div>') +
+          '<button type="button" class="btn btn-gold flow-detail-select-btn" id="btn-detail-select"' + (tiers.length ? '' : ' disabled') + '>Selecionar Pousada</button>' +
+        '</div>';
+    }
+
+    containerEl.innerHTML =
+      '<div class="flow-inn-detail">' +
+        '<button type="button" class="flow-detail-back" id="btn-detail-back">← Voltar para as pousadas</button>' +
+        '<div class="flow-detail-gallery">' +
+          '<img class="flow-detail-main-photo" id="detail-main-photo" src="' + escHtml(photos[0]) + '" alt="' + escHtml(inn.name || 'Pousada') + '">' +
+          (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
+        '</div>' +
+        (photos.length > 1 ? '<div class="flow-detail-thumbs">' + thumbsHtml + '</div>' : '') +
+        '<h2 class="flow-detail-name">' + escHtml(inn.name || 'Pousada Parceira') + '</h2>' +
+        '<div class="flow-inn-location">📍 ' + escHtml(inn.address || 'Enseada de Araçatiba') + ', ' + escHtml(inn.city || 'Angra dos Reis') + ' • ' + escHtml(inn.state || 'RJ') + '</div>' +
+        '<p class="flow-detail-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
+        amenitiesHtml +
+        roomsHtml +
+        selectHtml +
+      '</div>';
+
+    var backBtn = document.getElementById('btn-detail-back');
+    if (backBtn) backBtn.addEventListener('click', function () { closeInnDetail(); });
+    containerEl.querySelectorAll('.flow-detail-thumb').forEach(function (th) {
+      th.addEventListener('click', function () {
+        containerEl.querySelectorAll('.flow-detail-thumb').forEach(function (t) { t.classList.remove('is-active'); });
+        th.classList.add('is-active');
+        var main = document.getElementById('detail-main-photo');
+        if (main) main.src = th.getAttribute('data-photo');
       });
     });
+    containerEl.querySelectorAll('.flow-room-option').forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        containerEl.querySelectorAll('.flow-room-option').forEach(function (o) { o.classList.remove('is-active'); o.setAttribute('aria-pressed', 'false'); });
+        opt.classList.add('is-active');
+        opt.setAttribute('aria-pressed', 'true');
+        currentDetailGuests = parseInt(opt.getAttribute('data-guests'), 10) || 1;
+        currentDetailPrice = Number(opt.getAttribute('data-price')) || 0;
+      });
+    });
+    var selectBtn = document.getElementById('btn-detail-select');
+    if (selectBtn) selectBtn.addEventListener('click', function () {
+      if (!currentDetailInn) return;
+      selectInn(currentDetailInn, currentDetailPrice, currentDetailGuests);
+    });
+
+    if (typeof scrollToInnsBoundary === 'function') {
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(scrollToInnsBoundary); });
+    }
+  }
+
+  function closeInnDetail() {
+    currentDetailInn = null;
+    renderInnsList();
+    if (typeof scrollToInnsBoundary === 'function') {
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(scrollToInnsBoundary); });
+    }
   }
 
   function updateSummaryBar() {
