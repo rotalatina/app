@@ -5627,3 +5627,31 @@ body.customer-area-body .ca-profile-avatar-info {
 body.customer-area-body .ca-profile-avatar-info .ca-hint {
   margin-bottom: 0;
 }
+
+/* ============================================================
+   REDESIGN V13 — Minha Conta (07/12/2026)
+   Micro-tarefa, só CSS.
+   1. Na aba Perfil no mobile, as duas frases do topo
+      estavam desalinhadas: "CADASTRO DO COMPRADOR" à
+      esquerda e "Foto opcional — toque na foto para
+      trocar." centralizada junto com a foto. As duas
+      passam a ser centralizadas no mobile — são as
+      únicas que ficam no centro; os campos e rótulos
+      continuam à esquerda (v11).
+   2. Botão "Remover foto" sai: ao trocar a foto, a
+      antiga já é substituída, então o botão é redundante.
+      Ele segue no DOM (o JS continua podendo mostrá-lo),
+      só não aparece mais.
+   Nenhum ID, data-tab, JS ou funcionalidade foi tocado.
+   ============================================================ */
+body.customer-area-body .ca-avatar-remove-link {
+  display: none !important;
+}
+@media (max-width: 768px) {
+  body.customer-area-body #form-ca-profile .ca-card-header {
+    text-align: center;
+  }
+  body.customer-area-body .ca-profile-avatar-info .ca-hint {
+    text-align: center;
+  }
+}
