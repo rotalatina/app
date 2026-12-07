@@ -128,6 +128,17 @@
     return '<span class="partner-status-badge partner-status-badge--active">Ativa</span>';
   }
 
+  // Nome em duas partes para a coluna fixa no mobile: "nome + 1o sobrenome"
+  // na primeira linha e o restante na segunda (ex.: "Maximiliano Salvador" /
+  // "Ximenes De Freitas"). No desktop as partes ficam inline, sem quebra.
+  function splitNameForMobile(name) {
+    var parts = String(name || '—').split(/\s+/).filter(function (w) { return w; });
+    if (!parts.length) return escapeHtml('—');
+    if (parts.length <= 2) return escapeHtml(parts.join(' '));
+    return '<span class="customer-name-first">' + escapeHtml(parts.slice(0, 2).join(' ')) + '</span> ' +
+      '<span class="customer-name-rest">' + escapeHtml(parts.slice(2).join(' ')) + '</span>';
+  }
+
   function emailStatusLabel(item) {
     var status = item && item.email_delivery_status;
     if (status === 'sent') return { cls: 'is-sent', label: 'E-mail enviado' };
@@ -175,7 +186,7 @@
     tbody.innerHTML = state.items.map(function (item) {
       var phone = item.whatsapp || item.phone || '—';
       return '<tr data-customer-id="' + escapeHtml(item.user_id) + '">' +
-        '<td><strong>' + escapeHtml(item.full_name || '—') + '</strong>' +
+        '<td><strong class="customer-name">' + splitNameForMobile(item.full_name) + '</strong>' +
           (item.orders_count ? '<span class="customer-row-meta">' + Number(item.orders_count) + ' compra(s)</span>' : '') +
         '</td>' +
         '<td>' + escapeHtml(item.email || '—') + '</td>' +
@@ -676,7 +687,7 @@
         ? '<span class="customer-row-meta">Comprador: ' + escapeHtml(item.buyer_name) + '</span>'
         : '';
       return '<tr data-form-id="' + escapeHtml(item.id) + '" class="' + (isDel ? 'customer-row-deleted' : '') + '">' +
-        '<td><strong>' + escapeHtml(item.full_name || '—') + '</strong>' +
+        '<td><strong class="customer-name">' + splitNameForMobile(item.full_name) + '</strong>' +
           '<span class="customer-row-meta">' + escapeHtml(item.account_email || '—') + '</span>' +
           buyerNote +
         '</td>' +

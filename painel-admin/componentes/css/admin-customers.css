@@ -631,3 +631,65 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ============================================================
+   ADMIN V2 — Listas com coluna fixa no mobile (07/12/2026)
+   Sub-abas Contas e Formularios, SOMENTE mobile (<=720px).
+   - A tabela ganha largura minima para rolar para o lado e a
+     primeira coluna (Cliente / Participante) fica fixa
+     (position: sticky) enquanto as demais rolam por baixo.
+   - O nome quebra depois do 1o sobrenome: o JS divide o nome
+     em duas partes e no mobile a segunda parte desce para a
+     linha de baixo, para o nome nao sumir atras da rolagem.
+   - Fonte pequena no mobile: nome 0.82rem, meta 0.7rem.
+   - border-collapse: separate no mobile para o sticky nao
+     vazar o fundo das celulas que rolam por baixo.
+   Nenhum ID, campo, logica ou RPC tocado.
+   ============================================================ */
+@media (max-width: 720px) {
+  #subtab-customers-accounts .partners-table,
+  #subtab-customers-form .partners-table {
+    min-width: 680px;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  #subtab-customers-accounts .partners-table th:first-child,
+  #subtab-customers-accounts .partners-table td:first-child,
+  #subtab-customers-form .partners-table th:first-child,
+  #subtab-customers-form .partners-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--bg-card, #111A2E);
+    box-shadow: 1px 0 0 var(--border-subtle, rgba(255, 255, 255, 0.08));
+  }
+  #subtab-customers-accounts .partners-table th:first-child,
+  #subtab-customers-form .partners-table th:first-child {
+    z-index: 3;
+  }
+  #subtab-customers-accounts .partners-table td:first-child,
+  #subtab-customers-form .partners-table td:first-child {
+    width: 132px;
+    min-width: 132px;
+    max-width: 132px;
+  }
+  #subtab-customers-accounts .partners-table td:first-child .customer-name,
+  #subtab-customers-form .partners-table td:first-child .customer-name {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  #subtab-customers-accounts .partners-table td:first-child .customer-name-rest,
+  #subtab-customers-form .partners-table td:first-child .customer-name-rest {
+    display: block;
+  }
+  #subtab-customers-accounts .partners-table td:first-child .customer-row-meta,
+  #subtab-customers-form .partners-table td:first-child .customer-row-meta {
+    font-size: 0.7rem;
+    overflow-wrap: anywhere;
+  }
+  #subtab-customers-accounts .partners-table td:nth-child(5),
+  #subtab-customers-form .partners-table td:nth-child(4) {
+    white-space: nowrap;
+  }
+}
