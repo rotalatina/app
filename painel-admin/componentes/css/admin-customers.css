@@ -693,3 +693,30 @@
     white-space: nowrap;
   }
 }
+
+/* ============================================================
+   ADMIN V3 — Contas: 3 metricas lado a lado no mobile
+   (07/12/2026). A frase explicativa abaixo de "Contas de
+   Clientes" foi removida do HTML. No mobile as 3 caixas
+   (Contas ativas / Excluidas logicamente / Total no filtro)
+   ficam em uma so linha, com fonte bem menor para caber.
+   So visual: nenhum ID, logica ou RPC tocado.
+   ============================================================ */
+@media (max-width: 720px) {
+  #subtab-customers-accounts .customer-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  #subtab-customers-accounts .customer-metric {
+    padding: 0.6rem 0.5rem;
+    gap: 0.15rem;
+  }
+  #subtab-customers-accounts .customer-metric-label {
+    font-size: 0.58rem;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+  }
+  #subtab-customers-accounts .customer-metric-value {
+    font-size: 1.15rem;
+  }
+}
