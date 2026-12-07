@@ -730,20 +730,6 @@ window.Home = (function () {
       '<div class="sec-transition-blur sec-transition-blur--top" aria-hidden="true"></div>' +
       '<div class="container">' +
       cabecalho('ATO III · ESCOLHA SUA EXPERIÊNCIA', 'Quatro maneiras de viver o Bachatas do Caribe.', leadFormatos) +
-      /* Quantidade de ingressos (07/12/2026, multi-ingressos): nasce aqui,
-         no index, onde se escolhe o pacote — a calculadora já nasce com a
-         soma dos pacotes e o total dos créditos (R$ 350 x ingressos). */
-      '<div id="pkg-ticket-count" style="max-width:560px;margin:0 auto 2rem auto;background:#071f2b;border:1.5px solid rgba(63,184,176,0.25);border-radius:20px;padding:1.25rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">' +
-        '<div>' +
-          '<div style="font-size:1.05rem;font-weight:800;color:#FFF;">Quantos ingressos?</div>' +
-          '<div id="pkg-ticket-count-hint" style="font-size:0.82rem;color:var(--muted,#94A3B8);margin-top:0.2rem;">Você tem R$ 350 de crédito de hospedagem por ingresso.</div>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;gap:0.6rem;flex-shrink:0;">' +
-          '<button type="button" id="pkg-ticket-minus" aria-label="Menos um ingresso" style="width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:rgba(4,9,21,0.6);color:#FFF;font-size:1.3rem;font-weight:800;cursor:pointer;">−</button>' +
-          '<span id="pkg-ticket-count-val" style="min-width:86px;text-align:center;font-size:1.1rem;font-weight:800;color:var(--gold,#F4C400);">1 ingresso</span>' +
-          '<button type="button" id="pkg-ticket-plus" aria-label="Mais um ingresso" style="width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:rgba(4,9,21,0.6);color:#FFF;font-size:1.3rem;font-weight:800;cursor:pointer;">+</button>' +
-        '</div>' +
-      '</div>' +
       '<div class="pkg-stack" data-pkg-stack>' + cards + '</div>' +
       '</div>' +
       '<div class="sec-transition-blur sec-transition-blur--bottom" aria-hidden="true"></div>' +
@@ -1677,6 +1663,129 @@ function shell(d) {
     onModeChange();
   }
 
+  /* ---------------------------------------------------------
+     MODAL DE QUANTIDADE DE INGRESSOS (07/12/2026, multi-ingressos)
+     A pessoa escolhe o pacote e, antes de ir para a hospedagem ou os
+     adicionais, escolhe quantos ingressos quer num modal no centro da
+     tela. Sem falar de crédito: só a quantidade e o botão Avançar.
+     O pacote selecionado decide o destino; a quantidade já vai gravada
+     no estado da compra (sem botão de salvar, cada toque já grava).
+     --------------------------------------------------------- */
+  var ticketModalEl = null;
+  var ticketModalDest = null;
+  var ticketModalEscHandler = null;
+  var ticketModalMax = 10;
+
+  function ensureTicketModalStyle() {
+    if (document.getElementById('ticket-modal-style')) return;
+    var st = document.createElement('style');
+    st.id = 'ticket-modal-style';
+    st.textContent =
+      '.tkt-overlay{position:fixed;inset:0;background:rgba(2,8,15,0.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem;animation:tktFade .18s ease-out;}' +
+      '@keyframes tktFade{from{opacity:0}to{opacity:1}}' +
+      '.tkt-card{position:relative;width:100%;max-width:420px;background:linear-gradient(180deg,#0A2636,#071f2b);border:1px solid rgba(63,184,176,0.28);border-radius:24px;padding:2rem 1.75rem 1.6rem;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.55);animation:tktPop .22s ease-out;}' +
+      '@keyframes tktPop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}' +
+      '.tkt-close{position:absolute;top:0.9rem;right:0.9rem;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#FFF;font-size:1.05rem;line-height:1;cursor:pointer;}' +
+      '.tkt-icon{width:64px;height:64px;margin:0 auto 1rem auto;border-radius:50%;background:rgba(244,196,0,0.14);border:1px solid rgba(244,196,0,0.35);display:flex;align-items:center;justify-content:center;}' +
+      '.tkt-title{font-size:1.45rem;font-weight:800;color:#FFF;margin:0 0 0.3rem 0;}' +
+      '.tkt-pkg{font-size:0.92rem;color:var(--muted,#94A3B8);margin:0 0 1.4rem 0;}' +
+      '.tkt-stepper{display:flex;align-items:center;justify-content:center;gap:0.9rem;margin-bottom:1.5rem;}' +
+      '.tkt-step{width:48px;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,0.2);background:rgba(4,9,21,0.6);color:#FFF;font-size:1.5rem;font-weight:800;cursor:pointer;}' +
+      '.tkt-step:disabled{opacity:0.35;cursor:default;}' +
+      '.tkt-count{min-width:110px;text-align:center;font-size:1.35rem;font-weight:800;color:var(--gold,#F4C400);}' +
+      '.tkt-advance{width:100%;border:0;border-radius:14px;background:var(--gold,#F4C400);color:#0A2636;font-size:1.05rem;font-weight:800;padding:0.95rem 1rem;cursor:pointer;}' +
+      '.tkt-note{font-size:0.8rem;color:var(--muted,#94A3B8);margin:0.8rem 0 0 0;}';
+    document.head.appendChild(st);
+  }
+
+  function currentTicketCount() {
+    try {
+      var st = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+      return window.BC_SALE_STATE && window.BC_SALE_STATE.ticketCount ? window.BC_SALE_STATE.ticketCount(st) : 1;
+    } catch (e) { return 1; }
+  }
+
+  function paintTicketModal() {
+    if (!ticketModalEl) return;
+    var n = currentTicketCount();
+    var val = ticketModalEl.querySelector('#tkt-count-val');
+    var minus = ticketModalEl.querySelector('#tkt-minus');
+    var plus = ticketModalEl.querySelector('#tkt-plus');
+    var adv = ticketModalEl.querySelector('#tkt-advance');
+    if (val) val.textContent = n + (n === 1 ? ' ingresso' : ' ingressos');
+    if (minus) minus.disabled = n <= 1;
+    if (plus) plus.disabled = n >= ticketModalMax;
+    if (adv) adv.textContent = 'Avançar com ' + n + (n === 1 ? ' ingresso' : ' ingressos') + ' →';
+  }
+
+  function setTicketCount(next) {
+    var n = Math.max(1, Math.min(ticketModalMax, next));
+    if (window.BC_SALE_STATE) window.BC_SALE_STATE.saveState({ ticketCount: n });
+    paintTicketModal();
+  }
+
+  function closeTicketModal() {
+    if (ticketModalEl && ticketModalEl.parentNode) ticketModalEl.parentNode.removeChild(ticketModalEl);
+    ticketModalEl = null;
+    ticketModalDest = null;
+    if (ticketModalEscHandler) {
+      document.removeEventListener('keydown', ticketModalEscHandler);
+      ticketModalEscHandler = null;
+    }
+  }
+
+  function openTicketModal(codigo, destUrl) {
+    if (!window.BC_SALE_STATE) { window.location.href = destUrl; return; }
+    closeTicketModal();
+    ensureTicketModalStyle();
+    ticketModalDest = destUrl;
+    var nome = codigo, preco = '';
+    try {
+      var f = window.Catalog && window.Catalog.formato ? window.Catalog.formato(codigo) : null;
+      if (f) {
+        nome = f.nome || codigo;
+        preco = window.Catalog.preco ? window.Catalog.preco(f) : '';
+      }
+    } catch (e) {}
+    var overlay = document.createElement('div');
+    overlay.className = 'tkt-overlay';
+    overlay.id = 'tkt-overlay';
+    overlay.innerHTML =
+      '<div class="tkt-card" role="dialog" aria-modal="true" aria-label="Quantos ingressos?">' +
+        '<button type="button" class="tkt-close" id="tkt-close" aria-label="Fechar">✕</button>' +
+        '<div class="tkt-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F4C400" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg></div>' +
+        '<h2 class="tkt-title">Quantos ingressos?</h2>' +
+        '<p class="tkt-pkg">' + esc(nome) + (preco ? ' · ' + esc(preco) + ' por pessoa' : '') + '</p>' +
+        '<div class="tkt-stepper">' +
+          '<button type="button" class="tkt-step" id="tkt-minus" aria-label="Menos um ingresso">−</button>' +
+          '<span class="tkt-count" id="tkt-count-val">1 ingresso</span>' +
+          '<button type="button" class="tkt-step" id="tkt-plus" aria-label="Mais um ingresso">+</button>' +
+        '</div>' +
+        '<button type="button" class="tkt-advance" id="tkt-advance">Avançar com 1 ingresso →</button>' +
+        '<p class="tkt-note">O total com os ingressos aparece na próxima tela.</p>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    ticketModalEl = overlay;
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeTicketModal(); });
+    var closeBtn = overlay.querySelector('#tkt-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeTicketModal);
+    var minusBtn = overlay.querySelector('#tkt-minus');
+    var plusBtn = overlay.querySelector('#tkt-plus');
+    if (minusBtn) minusBtn.addEventListener('click', function () { setTicketCount(currentTicketCount() - 1); });
+    if (plusBtn) plusBtn.addEventListener('click', function () { setTicketCount(currentTicketCount() + 1); });
+    var advBtn = overlay.querySelector('#tkt-advance');
+    if (advBtn) advBtn.addEventListener('click', function () {
+      var dest = ticketModalDest;
+      closeTicketModal();
+      if (!dest) return;
+      if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') window.BC_SOFT_NAV.navigate(dest);
+      else window.location.href = dest;
+    });
+    ticketModalEscHandler = function (e) { if (e && e.key === 'Escape') closeTicketModal(); };
+    document.addEventListener('keydown', ticketModalEscHandler);
+    paintTicketModal();
+  }
+
 function init(root, dados) {
     if (window.Reveal && window.Reveal.init) window.Reveal.init(root);
     if (window.BC_CHECKOUT_AUDIO && typeof window.BC_CHECKOUT_AUDIO.mount === 'function') {
@@ -1687,49 +1796,25 @@ function init(root, dados) {
     initAberturaVideo(root);
     initComoFunciona(root);
 
-    /* --- Seletor de quantidade de ingressos (07/12/2026, multi-ingressos) ---
-       Nasce no index, junto com a escolha do pacote. Sem botão de salvar:
-       cada toque já grava no estado da compra e o próximo passo
-       (hospedagem) já calcula com a soma dos pacotes e os créditos. */
-    (function initTicketCount() {
-      var box = root.querySelector('#pkg-ticket-count');
-      if (!box || !window.BC_SALE_STATE) return;
-      var MAX_TICKETS = 10;
-      function paint() {
-        var st = window.BC_SALE_STATE.getState();
-        var n = window.BC_SALE_STATE.ticketCount ? window.BC_SALE_STATE.ticketCount(st) : 1;
-        var val = document.getElementById('pkg-ticket-count-val');
-        var hint = document.getElementById('pkg-ticket-count-hint');
-        var minus = document.getElementById('pkg-ticket-minus');
-        var plus = document.getElementById('pkg-ticket-plus');
-        if (val) val.textContent = n + (n === 1 ? ' ingresso' : ' ingressos');
-        if (hint) {
-          hint.textContent = n === 1
-            ? 'Você tem R$ 350 de crédito de hospedagem por ingresso.'
-            : 'Você tem R$ ' + (350 * n).toLocaleString('pt-BR') + ' de crédito de hospedagem (R$ 350 × ' + n + ' ingressos).';
-        }
-        if (minus) minus.disabled = n <= 1;
-        if (plus) plus.disabled = n >= MAX_TICKETS;
-      }
-      function setCount(next) {
-        var n = Math.max(1, Math.min(MAX_TICKETS, next));
-        window.BC_SALE_STATE.saveState({ ticketCount: n });
-        paint();
-      }
-      var minusBtn = document.getElementById('pkg-ticket-minus');
-      var plusBtn = document.getElementById('pkg-ticket-plus');
-      if (minusBtn) minusBtn.addEventListener('click', function () {
-        var st = window.BC_SALE_STATE.getState();
-        var n = window.BC_SALE_STATE.ticketCount ? window.BC_SALE_STATE.ticketCount(st) : 1;
-        setCount(n - 1);
+    /* --- Modal de quantidade de ingressos (07/12/2026, multi-ingressos) ---
+       Clicar num pacote abre o modal no centro da tela; só depois de
+       escolher a quantidade a pessoa avança para a hospedagem ou os
+       adicionais. Links com ?pacote= são as escolhas de pacote (cards,
+       comparativo e abas do mobile); âncoras (#formatos) e links externos
+       não passam por aqui. */
+    if (!window.__bcTicketModalBound) {
+      window.__bcTicketModalBound = true;
+      document.addEventListener('click', function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        var a = e.target && e.target.closest ? e.target.closest('a[href*="?pacote="]') : null;
+        if (!a) return;
+        var href = a.getAttribute('href') || '';
+        var m = href.match(/[?&]pacote=([^&#]+)/);
+        if (!m) return;
+        e.preventDefault();
+        openTicketModal(decodeURIComponent(m[1]), href);
       });
-      if (plusBtn) plusBtn.addEventListener('click', function () {
-        var st = window.BC_SALE_STATE.getState();
-        var n = window.BC_SALE_STATE.ticketCount ? window.BC_SALE_STATE.ticketCount(st) : 1;
-        setCount(n + 1);
-      });
-      paint();
-    })();
+    }
 
     /* --- Pré-carregamento antecipado das fotos do Mosaico (Mobile e Desktop) --- */
     try {
