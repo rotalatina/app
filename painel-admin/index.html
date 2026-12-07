@@ -696,7 +696,6 @@
                     <div class="form-group"><label class="form-label" for="cfr-status">Status da ficha</label><select id="cfr-status" class="form-input"><option value="submitted">Enviada</option><option value="reviewed">Revisada</option></select></div>
                   </div>
                   <div class="form-group"><label class="form-label" for="cfr-admin-reason">Motivo da alteração administrativa *</label><input type="text" id="cfr-admin-reason" class="form-input" placeholder="Obrigatório para preservar histórico" required></div>
-                  <p class="customer-field-hint">Os campos de aceite dos termos (aceito, versão, data) são preservados do registro original e não são alterados por esta edição administrativa.</p>
                   <div class="partners-detail-actions" id="customer-form-save-actions" hidden>
                     <button type="submit" id="btn-customer-form-save" class="btn btn--primary">Salvar alterações da ficha</button>
                   </div>
@@ -708,7 +707,7 @@
                   <header class="customer-msg-panel-head">
                     <span class="gp-eyebrow">COMUNICAÇÃO OFICIAL (OS 84761)</span>
                     <h4>Enviar mensagem ao participante</h4>
-                    <p id="customer-form-msg-recipient">A mensagem aparece na aba Mensagens da Minha Conta do participante.</p>
+                    <p id="customer-form-msg-recipient"></p>
                   </header>
                   <form id="form-customer-form-message" class="customer-msg-form">
                     <div class="form-group">
@@ -730,7 +729,6 @@
                   <header class="customer-msg-panel-head">
                     <span class="gp-eyebrow">HISTÓRICO</span>
                     <h4>Auditoria da Ficha</h4>
-                    <p>Alterações, exclusões e recuperações ficam registradas com motivo e responsável.</p>
                   </header>
                   <div id="customer-form-audit-list" class="customer-msg-list"></div>
                 </div>

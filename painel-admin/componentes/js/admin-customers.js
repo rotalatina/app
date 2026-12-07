@@ -1030,7 +1030,7 @@
       updateFormMsgCounter();
       var note = data.email_sent
         ? 'Mensagem registrada na Minha Conta e e-mail enviado.'
-        : 'Mensagem registrada na Minha Conta do participante (envio de e-mail indisponível sem provedor configurado).';
+        : 'Mensagem registrada na Minha Conta.';
       renderFormMsgFeedback(note, false);
       await loadFormMessages(state.selectedForm.user_id);
     } catch (err) {
