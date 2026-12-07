@@ -987,9 +987,10 @@
     var record = readHold();
     if (record && record.orderId) {
       HOLD.orderId = record.orderId;
-      /* Ao retornar ao checkout, sincroniza com o servidor e mostra o
-         cronômetro real, sem depender de timer do navegador. */
-      refreshHold(false);
+      /* Ao voltar ao resumo, sincroniza em silêncio: o resumo aparece
+         primeiro e o modal de pagamento só abre no clique em Prosseguir.
+         Antes, o refresh abria o modal na hora e o resumo nem aparecia. */
+      refreshHold(true).catch(function () {});
     }
     if (ENABLED) checkReturnStatus();
   }

@@ -527,6 +527,39 @@
   var lightboxIndex = 0;
   var STORAGE_MEDIA_BASE = 'https://dsiyqphktrpjohzpixyx.supabase.co/storage/v1/object/public/event-media/';
 
+  /* Disponibilidade dos quartos (07/12/2026): um quarto privativo pode já
+     estar vendido (pedido confirmado) ou em reserva (outro cliente com o
+     bloqueio de 10 min ativo no checkout). A RPC devolve uma linha por
+     unidade física; o quarto vale pelo conjunto das unidades dele. Sem dado
+     de disponibilidade, o quarto segue como disponível — a venda não trava
+     por falha de consulta; a checagem final acontece no Prosseguir. */
+  var availabilityByRoom = {};
+  var detailOpenToken = 0;
+  async function loadInnAvailability(inn) {
+    availabilityByRoom = {};
+    if (!inn || !inn.id) return;
+    try {
+      var client = window.BC_SALE_STATE ? window.BC_SALE_STATE.getAuthClient() : null;
+      if (!client || typeof client.rpc !== 'function') return;
+      var res = await client.rpc('bdc2027_lodging_availability_by_registration', { p_registration_id: inn.id });
+      if (res.error || !Array.isArray(res.data)) return;
+      res.data.forEach(function (row) {
+        if (!row || !row.room_id) return;
+        var key = String(row.room_id);
+        var cur = availabilityByRoom[key] || { available: false, onHold: false, seen: false };
+        cur.seen = true;
+        if (row.private_available === true) cur.available = true;
+        if (Number(row.active_holds || 0) > 0) cur.onHold = true;
+        availabilityByRoom[key] = cur;
+      });
+    } catch (e) {}
+  }
+  function roomAvailability(room) {
+    if (!room || !room.catalog_room_id) return null;
+    var cur = availabilityByRoom[String(room.catalog_room_id)];
+    return cur && cur.seen ? cur : null;
+  }
+
   function escHtml(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -709,22 +742,28 @@
     // O card inteiro abre a tela da pousada (fotos, detalhes e escolha).
     containerEl.querySelectorAll('.flow-inn-card').forEach(function (card) {
       card.addEventListener('click', function () {
-        openInnDetail(card.getAttribute('data-inn-id'));
+        return openInnDetail(card.getAttribute('data-inn-id'));
       });
       card.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          openInnDetail(card.getAttribute('data-inn-id'));
+          return openInnDetail(card.getAttribute('data-inn-id'));
         }
       });
     });
   }
 
-  function openInnDetail(innId) {
+  async function openInnDetail(innId) {
     var containerEl = document.getElementById('inns-container');
     if (!containerEl) return;
     var inn = loadedInns.find(function (i) { return String(i.id) === String(innId); });
     if (!inn) return;
+    /* A disponibilidade é consultada antes de montar a tela, para o quarto
+       vendido ou em reserva já nascer cinza e sem botão. Se outra pousada
+       for aberta antes da resposta, esta abertura é descartada. */
+    var myToken = ++detailOpenToken;
+    await loadInnAvailability(inn);
+    if (myToken !== detailOpenToken) return;
     currentDetailInn = inn;
     currentDetailRoom = null;
     var isCollective = (currentMode === 'coletivo');
@@ -808,12 +847,18 @@
         var cap = Number(room.commercial_capacity || 0) || 0;
         var price = cap > 0 && tierByGuests[cap] != null ? Number(tierByGuests[cap]) : null;
         currentDetailRooms[roomIdx].price = price;
+        /* Quarto vendido ou em reserva (outro cliente com o bloqueio ativo):
+           nasce cinza, sem botão, e o toque não seleciona. */
+        var avail = roomAvailability(room);
+        var roomTaken = !!(avail && !avail.available);
+        var roomStatus = roomTaken ? (avail.onHold ? 'Em reserva' : 'Reservado') : null;
+        currentDetailRooms[roomIdx].unavailable = roomTaken;
         var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
         var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
         var meta = [];
         if (beds) meta.push(beds);
         meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
-        var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId));
+        var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId)) && !roomTaken;
         var fitsGroup = cap >= ticketCount();
         if (price != null) {
           pricedRooms.push({ capacity: cap, price: price });
@@ -821,11 +866,13 @@
         }
         /* Extra do quarto com o crédito de 350 x ingressos da compra. */
         var extra = price != null ? lodgingExtraFor(price, ticketCount()) : 0;
-        var note = price == null
+        var note = roomTaken
+          ? (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra' : 'Quarto já vendido')
+          : price == null
           ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
           : (!fitsGroup ? 'Não comporta ' + ticketCount() + (ticketCount() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
           : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total'));
-        return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + '"' +
+        return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + (roomTaken ? ' is-unavailable' : '') + '"' +
           ' data-room-index="' + roomIdx + '"' +
           ' aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
           '<span class="flow-room-option-photo-wrap" data-room-index="' + roomIdx + '" title="Toque para ver as fotos do quarto">' +
@@ -838,9 +885,11 @@
           '</span>' +
           '<span class="flow-room-option-price">' + (price != null ? formatMoney(price) : '—') + '</span>' +
           '<span class="flow-room-option-note">' + note + '</span>' +
-          (price == null || !fitsGroup
+          (roomTaken
+            ? '<span class="flow-room-option-status">' + roomStatus + '</span>'
+            : (price == null || !fitsGroup
             ? ''
-            : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + roomIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>') +
+            : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + roomIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>')) +
         '</article>';
       }).join('');
       if (!currentDetailRoom) {
@@ -938,6 +987,7 @@
   function selectDetailRoom(idx) {
     var entry = currentDetailRooms[idx];
     if (!entry || entry.price == null || !currentDetailInn) return;
+    if (entry.unavailable) return;
     if (Number(entry.capacity || 0) > 0 && Number(entry.capacity) < ticketCount()) return;
     var prevTotal = 0;
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {

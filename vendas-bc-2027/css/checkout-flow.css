@@ -966,6 +966,29 @@ body[data-page="hospedagem"] {
   background: rgba(244, 196, 0, 0.08);
 }
 
+/* Quarto vendido ou em reserva (07/12/2026): cinza, sem clique, com selo. */
+.flow-room-option.is-unavailable {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.flow-room-option.is-unavailable .flow-room-option-photo {
+  filter: grayscale(1);
+}
+
+.flow-room-option-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted, #94A3B8);
+  white-space: nowrap;
+}
+
 .flow-room-option-name {
   font-size: 0.9rem;
   font-weight: 700;
