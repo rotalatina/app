@@ -560,6 +560,59 @@
     return cur && cur.seen ? cur : null;
   }
 
+  /* Trava de seleção (07/12/2026): ao escolher o quarto privativo, o site
+     trava a unidade por 10 minutos no servidor, para outro cliente ver o
+     quarto como "Em reserva". O dono é o token desta sessão do navegador. */
+  function getSessionToken() {
+    try {
+      var token = sessionStorage.getItem('bdc2027_session_token');
+      if (!token) {
+        token = (window.crypto && window.crypto.randomUUID)
+          ? window.crypto.randomUUID()
+          : ('sess-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+        sessionStorage.setItem('bdc2027_session_token', token);
+      }
+      return token;
+    } catch (e) { return null; }
+  }
+  function myRoomLock(room) {
+    var roomId = room && (room.catalog_room_id || room.id);
+    if (!roomId) return null;
+    try {
+      var raw = sessionStorage.getItem('bdc2027_room_selection_lock');
+      var lock = raw ? JSON.parse(raw) : null;
+      if (!lock || String(lock.roomId) !== String(roomId)) return null;
+      if (lock.expiresAt && new Date(lock.expiresAt).getTime() < Date.now()) return null;
+      return lock;
+    } catch (e) { return null; }
+  }
+  function showDetailLockNote(text) {
+    var note = document.getElementById('detail-lock-note');
+    if (!note) return;
+    note.textContent = text;
+    note.hidden = false;
+  }
+  async function lockSelectedRoom(entry) {
+    var client = window.BC_SALE_STATE.getAuthClient();
+    if (!client || typeof client.rpc !== 'function') return;
+    var roomId = entry.catalogRoomId || entry.roomId || (entry.room && (entry.room.catalog_room_id || entry.room.id));
+    if (!roomId) return;
+    try {
+      var result = await client.rpc('bdc2027_lock_room_selection', { p_room_id: roomId, p_session_token: getSessionToken() });
+      if (result && result.error) return; // fail-open: a checagem final no Prosseguir continua valendo
+      var data = result && result.data;
+      if (data && data.locked) {
+        try { sessionStorage.setItem('bdc2027_room_selection_lock', JSON.stringify({ lockId: data.lock_id, roomId: roomId, unitId: data.unit_id, expiresAt: data.expires_at })); } catch (e) {}
+        return;
+      }
+      // Outro cliente levou o quarto entre a consulta e o clique: desfaz a
+      // seleção e mostra o quarto como indisponível.
+      if (window.BC_SALE_STATE.removeLodging) window.BC_SALE_STATE.removeLodging();
+      if (currentDetailInn) await openInnDetail(currentDetailInn.id);
+      showDetailLockNote('Este quarto acabou de ser reservado por outro cliente. Escolha outro quarto.');
+    } catch (e) { /* fail-open */ }
+  }
+
   function escHtml(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -850,7 +903,8 @@
         /* Quarto vendido ou em reserva (outro cliente com o bloqueio ativo):
            nasce cinza, sem botão, e o toque não seleciona. */
         var avail = roomAvailability(room);
-        var roomTaken = !!(avail && !avail.available);
+        var isMyLock = !!myRoomLock(room);
+        var roomTaken = !isMyLock && !!(avail && !avail.available);
         var roomStatus = roomTaken ? (avail.onHold ? 'Em reserva' : 'Reservado') : null;
         currentDetailRooms[roomIdx].unavailable = roomTaken;
         var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
@@ -900,6 +954,7 @@
         '<div class="flow-detail-select">' +
           '<h3 class="flow-detail-section-title">Escolha seu quarto</h3>' +
           '<div class="flow-detail-hint">O valor é o da tabela para as vagas do quarto. Ao selecionar, o acréscimo aparece no resumo lá embaixo.</div>' +
+          '<div class="flow-detail-lock-note" id="detail-lock-note" hidden></div>' +
           (rooms.length ? '<div class="flow-room-options" role="group" aria-label="Quartos disponíveis">' + optionsHtml + '</div>'
             : '<div class="flow-detail-unavailable">Sem quartos disponíveis para esta ocupação.</div>') +
           '<button type="button" class="btn btn-gold flow-detail-advance-btn" id="btn-detail-advance"' + (currentDetailRoom ? '' : ' hidden') + '>Avançar</button>' +
@@ -1025,6 +1080,9 @@
          adicionais) está atendido — limpa a intenção, senão o Avançar dos
          adicionais manda de volta para a hospedagem em vez do resumo. */
       try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
+      /* Trocar de quarto libera a trava anterior; o quarto novo é travado por 10 minutos. */
+      if (window.BC_SALE_STATE.releaseRoomSelectionLock) window.BC_SALE_STATE.releaseRoomSelectionLock();
+      lockSelectedRoom(entry);
     }
     updateSummaryBar();
     var newTotal = prevTotal;

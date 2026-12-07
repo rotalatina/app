@@ -989,6 +989,17 @@ body[data-page="hospedagem"] {
   white-space: nowrap;
 }
 
+.flow-detail-lock-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fdf3d7;
+  border: 1px solid #e8c96a;
+  color: #5c4a12;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .flow-room-option-name {
   font-size: 0.9rem;
   font-weight: 700;

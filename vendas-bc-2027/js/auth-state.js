@@ -135,6 +135,7 @@
   }
 
   function clearState() {
+    releaseRoomSelectionLock();
     try {
       sessionStorage.removeItem(STORAGE_KEY);
     } catch (e) {}
@@ -260,7 +261,29 @@
     });
   }
 
+  /* Trava de seleção de quarto (07/12/2026): o quarto escolhido na hospedagem
+     fica travado por 10 minutos no servidor. A trava é liberada quando a
+     hospedagem sai da venda (remover, pular, voltar ao início) ou quando o
+     cliente troca de quarto. A expiração de 10 minutos cobre o abandono. */
+  var ROOM_LOCK_KEY = 'bdc2027_room_selection_lock';
+  var SESSION_TOKEN_KEY = 'bdc2027_session_token';
+  function releaseRoomSelectionLock() {
+    var lock = null;
+    try {
+      var raw = sessionStorage.getItem(ROOM_LOCK_KEY);
+      lock = raw ? JSON.parse(raw) : null;
+      sessionStorage.removeItem(ROOM_LOCK_KEY);
+    } catch (e) {}
+    if (!lock || !lock.lockId) return;
+    var client = getAuthClient();
+    if (!client || typeof client.rpc !== 'function') return;
+    var token = null;
+    try { token = sessionStorage.getItem(SESSION_TOKEN_KEY); } catch (e) {}
+    client.rpc('bdc2027_release_room_selection', { p_lock_id: lock.lockId, p_session_token: token }).catch(function () {});
+  }
+
   function removeLodging() {
+    releaseRoomSelectionLock();
     return saveState({
       lodging: null
     });
@@ -997,6 +1020,7 @@
     setPackage: setPackage,
     setLodging: setLodging,
     removeLodging: removeLodging,
+    releaseRoomSelectionLock: releaseRoomSelectionLock,
     toggleAddon: toggleAddon,
     adjustAddonQuantity: adjustAddonQuantity,
     changeAddonUnits: changeAddonUnits,

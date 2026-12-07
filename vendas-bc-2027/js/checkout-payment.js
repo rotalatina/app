@@ -921,7 +921,9 @@
       assertReady(payload, user);
 
       var orderRecord = await ensureOrder(payload, user);
-      var view = await callRpc(HOLD_FUNCTIONS.start, { p_order_id: orderRecord.orderId });
+      var sessionToken = null;
+      try { sessionToken = sessionStorage.getItem('bdc2027_session_token'); } catch (e) {}
+      var view = await callRpc(HOLD_FUNCTIONS.start, { p_order_id: orderRecord.orderId, p_session_token: sessionToken });
       if (!view) throw new Error('O backend não retornou o estado da reserva.');
 
       var normalized = Object.assign({}, view, {
@@ -932,6 +934,9 @@
       });
       renderHold(normalized);
       if (view.available === false) return false;
+
+      /* O bloqueio real adotou a trava de seleção: ela não vale mais. */
+      try { sessionStorage.removeItem('bdc2027_room_selection_lock'); } catch (e) {}
 
       if (ENABLED) {
         await startCheckout(button, orderRecord);
