@@ -546,11 +546,20 @@
       res.data.forEach(function (row) {
         if (!row || !row.room_id) return;
         var key = String(row.room_id);
-        var cur = availabilityByRoom[key] || { available: false, onHold: false, seen: false };
+        var cur = availabilityByRoom[key] || { available: false, onHold: false, seen: false, units: 0, blockedUnits: 0, blockReason: null };
         cur.seen = true;
+        cur.units += 1;
         if (row.private_available === true) cur.available = true;
         if (Number(row.active_holds || 0) > 0) cur.onHold = true;
+        if (row.blocked === true) {
+          cur.blockedUnits += 1;
+          if (!cur.blockReason && row.block_reason) cur.blockReason = row.block_reason;
+        }
         availabilityByRoom[key] = cur;
+      });
+      Object.keys(availabilityByRoom).forEach(function (key) {
+        var cur = availabilityByRoom[key];
+        cur.blocked = cur.seen && cur.units > 0 && cur.blockedUnits >= cur.units;
       });
     } catch (e) {}
   }
@@ -905,7 +914,8 @@
         var avail = roomAvailability(room);
         var isMyLock = !!myRoomLock(room);
         var roomTaken = !isMyLock && !!(avail && !avail.available);
-        var roomStatus = roomTaken ? (avail.onHold ? 'Em reserva' : 'Reservado') : null;
+        var roomBlocked = !!(avail && avail.blocked);
+        var roomStatus = roomTaken ? (roomBlocked ? 'Bloqueado' : (avail.onHold ? 'Em reserva' : 'Reservado')) : null;
         currentDetailRooms[roomIdx].unavailable = roomTaken;
         var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
         var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
@@ -921,7 +931,9 @@
         /* Extra do quarto com o crédito de 350 x ingressos da compra. */
         var extra = price != null ? lodgingExtraFor(price, ticketCount()) : 0;
         var note = roomTaken
-          ? (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra' : 'Quarto já vendido')
+          ? (roomBlocked
+            ? ('Bloqueado' + (avail.blockReason ? ' — ' + escHtml(avail.blockReason) : ''))
+            : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra' : 'Quarto já vendido'))
           : price == null
           ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
           : (!fitsGroup ? 'Não comporta ' + ticketCount() + (ticketCount() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
