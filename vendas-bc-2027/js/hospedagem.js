@@ -58,6 +58,17 @@
       return;
     }
 
+    /* Quarto privativo salvo que não comporta a quantidade de ingressos
+       (ex.: voltou ao index e aumentou os ingressos): limpa a hospedagem
+       para o cliente escolher um quarto que caiba o grupo. */
+    if (state.lodging && state.lodging.mode === 'privativo' &&
+        Number(state.lodging.guestsCount || 0) > 0 &&
+        Number(state.lodging.guestsCount) < ticketCount() &&
+        window.BC_SALE_STATE.removeLodging) {
+      window.BC_SALE_STATE.removeLodging();
+      state = window.BC_SALE_STATE.getState();
+    }
+
     // 3. Atualiza Banner do Pacote e Resumo Inferior
     updatePackageBanner(state);
     updateSummaryBar();
@@ -101,16 +112,42 @@
   /* Regra de hospedagem (07/12/2026): o pacote já cobre R$ 350 por pessoa
      (Experience/Confort no preço base; Essencial/Monte no adicional de
      R$ 500). O card mostra só o extra acima disso; tarifa coberta aparece
-     como "Incluso no pacote". No privativo o preço do tier é o total do
-     quarto, então o crédito é 350 x hóspedes. */
+     como "Incluso no pacote". A quantidade de ingressos nasce no index
+     (onde se escolhe o pacote): no privativo o preço do tier é o total do
+     quarto e o crédito é 350 x ingressos; no coletivo a tarifa é por pessoa
+     e o extra total é N x o extra de uma vaga. */
+  function ticketCount() {
+    try {
+      if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function') {
+        return window.BC_SALE_STATE.ticketCount();
+      }
+    } catch (e) {}
+    return 1;
+  }
+
   function lodgingExtraFor(listedPrice, persons) {
     var listed = Number(listedPrice || 0);
     if (!Number.isFinite(listed) || listed <= 0) return 0;
     return Math.max(0, listed - 350 * Math.max(1, Number(persons || 1) || 1));
   }
 
+  /* Extra total da hospedagem para a quantidade de ingressos da compra. */
+  function lodgingExtraTotal(listedPrice, mode) {
+    var n = ticketCount();
+    if (mode === 'privativo') return lodgingExtraFor(listedPrice, n);
+    return n * lodgingExtraFor(listedPrice, 1);
+  }
+
   function extraPriceDisplay(listedPrice, persons, unitSuffix) {
     var extra = lodgingExtraFor(listedPrice, persons);
+    if (extra <= 0) {
+      return { display: 'Incluso no pacote', unit: '', info: 'Tarifa coberta pelo seu pacote', extra: 0 };
+    }
+    return { display: formatMoney(extra), unit: unitSuffix, info: 'Diferença acima da tarifa do pacote', extra: extra };
+  }
+
+  function extraPriceDisplayFor(listedPrice, mode, unitSuffix) {
+    var extra = lodgingExtraTotal(listedPrice, mode);
     if (extra <= 0) {
       return { display: 'Incluso no pacote', unit: '', info: 'Tarifa coberta pelo seu pacote', extra: 0 };
     }
@@ -613,7 +650,7 @@
       if (isCollective) {
         var priceNum = Number(inn.approved_collective_price || 0);
         if (priceNum > 0) {
-          var extraCol = extraPriceDisplay(priceNum, 1, ' extra / pessoa');
+          var extraCol = extraPriceDisplayFor(priceNum, 'coletivo', ticketCount() > 1 ? ' extra no total' : ' extra / pessoa');
           priceBlockHtml =
             '<div class="flow-price-block">' +
               '<div class="flow-price-subtitle">Tarifa Coletiva</div>' +
@@ -729,7 +766,7 @@
     var selectHtml = '';
     if (isCollective) {
       var colPrice = Number(inn.approved_collective_price || 0);
-      var colExtra = extraPriceDisplay(colPrice, 1, ' extra / pessoa');
+      var colExtra = extraPriceDisplayFor(colPrice, 'coletivo', ticketCount() > 1 ? ' extra no total' : ' extra / pessoa');
       var profileLabel = currentProfile === 'feminino' ? 'Feminino' : currentProfile === 'masculino' ? 'Masculino' : 'Misto';
       currentDetailPrice = colPrice;
       currentDetailGuests = 1;
@@ -747,11 +784,13 @@
     } else {
       /* O cliente escolhe o quarto pelo nome: o preço é o da tabela para a
          quantidade de vagas daquele quarto (não importa se ele vai sozinho —
-         paga o valor da tabela da capacidade do quarto). O crédito é só o
-         dele (R$ 350): quarto de R$ 700 soma R$ 350 no total. Cada quarto
-         tem o botão "Selecionar quarto"; ao tocar, o acréscimo aparece no
-         resumo lá embaixo e o botão Avançar pulsa para continuar. Não há
-         botão "Selecionar Pousada" no privativo: o que vale é o quarto. */
+         paga o valor da tabela da capacidade do quarto). O crédito é de
+         R$ 350 por ingresso da compra: quarto de R$ 700 com 2 ingressos
+         não soma nada no total. Cada quarto tem o botão "Selecionar quarto";
+         ao tocar, o acréscimo aparece no resumo lá embaixo e o botão Avançar
+         pulsa para continuar. Não há botão "Selecionar Pousada" no privativo:
+         o que vale é o quarto. Quarto com menos vagas que os ingressos não
+         pode ser escolhido: não comporta o grupo. */
       var tiers = normalizePrivateTiers(inn.approved_private_tiers);
       var tierByGuests = {};
       tiers.forEach(function (t) { tierByGuests[t.guests] = t.price; });
@@ -771,15 +810,17 @@
         if (beds) meta.push(beds);
         meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
         var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId));
+        var fitsGroup = cap >= ticketCount();
         if (price != null) {
           pricedRooms.push({ capacity: cap, price: price });
           if (isSelected) { currentDetailRoom = currentDetailRooms[roomIdx]; currentDetailPrice = price; currentDetailGuests = cap; }
         }
-        /* Crédito único de R$ 350 (o comprador): quarto R$ 700 → +R$ 350. */
-        var extra = price != null ? lodgingExtraFor(price, 1) : 0;
+        /* Extra do quarto com o crédito de 350 x ingressos da compra. */
+        var extra = price != null ? lodgingExtraFor(price, ticketCount()) : 0;
         var note = price == null
           ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
-          : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total');
+          : (!fitsGroup ? 'Não comporta ' + ticketCount() + (ticketCount() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
+          : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total'));
         return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + '"' +
           ' data-room-index="' + roomIdx + '"' +
           ' aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
@@ -793,7 +834,7 @@
           '</span>' +
           '<span class="flow-room-option-price">' + (price != null ? formatMoney(price) : '—') + '</span>' +
           '<span class="flow-room-option-note">' + note + '</span>' +
-          (price == null
+          (price == null || !fitsGroup
             ? ''
             : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + roomIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>') +
         '</article>';
@@ -886,11 +927,14 @@
 
   /* Escolha do quarto privativo: marca o card, salva a hospedagem com o
      quarto (id do catálogo + nome) e mostra no resumo lá embaixo quanto o
-     total subiu — o acréscimo é o valor da tabela menos os R$ 350 do
-     comprador. Depois de escolher, o botão Avançar aparece pulsando. */
+     total subiu — o acréscimo é o valor da tabela menos R$ 350 por ingresso
+     da compra. Quarto com menos vagas que os ingressos não pode ser
+     escolhido (o botão nem aparece, mas o toque no card também é barrado).
+     Depois de escolher, o botão Avançar aparece pulsando. */
   function selectDetailRoom(idx) {
     var entry = currentDetailRooms[idx];
     if (!entry || entry.price == null || !currentDetailInn) return;
+    if (Number(entry.capacity || 0) > 0 && Number(entry.capacity) < ticketCount()) return;
     var prevTotal = 0;
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }

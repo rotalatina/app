@@ -29,8 +29,8 @@
     // 2. Renderiza detalhamento completo do pedido
     renderOrderBreakdown(state);
 
-    // 2b. Quantidade de ingressos e ficha dos demais participantes
-    renderTicketCount(state);
+    // 2b. Ficha dos demais participantes (a quantidade de ingressos nasce
+    // no index, onde se escolhe o pacote — aqui ela só aparece no resumo)
     renderParticipants(state);
 
     // 3. Verifica autenticação do comprador e renderiza o card correspondente
@@ -129,72 +129,8 @@
     }
   }
 
-  /* Quantidade máxima de ingressos por compra: no privativo, a capacidade
-     do quarto escolhido; no coletivo ou sem hospedagem, 10 por compra. */
-  function maxTickets(state) {
-    var lod = state && state.lodging;
-    if (lod && lod.innId && lod.mode === 'privativo') {
-      var cap = Number(lod.guestsCount || lod.occupancy || 0);
-      if (Number.isFinite(cap) && cap >= 1) return Math.floor(cap);
-    }
-    return 10;
-  }
-
   function freshState() {
     return window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
-  }
-
-  function rerenderAll() {
-    var st = freshState();
-    renderOrderBreakdown(st);
-    renderTicketCount(st);
-    renderParticipants(st);
-  }
-
-  /* Seletor de quantidade de ingressos (página final, antes de pagar).
-     Sem botão de salvar: a quantidade fica no estado da compra e só vai
-     para o pedido quando o pagamento for confirmado. */
-  function renderTicketCount(state) {
-    var box = document.getElementById('ticket-count-box');
-    if (!box || !window.BC_SALE_STATE) return;
-    var n = window.BC_SALE_STATE.ticketCount(state);
-    var max = maxTickets(state);
-    if (n > max) n = max;
-    var lod = state.lodging || {};
-    var hint = '';
-    if (lod.innId && lod.mode === 'privativo') {
-      hint = 'O quarto comporta até ' + max + (max === 1 ? ' pessoa.' : ' pessoas.') + ' O crédito de hospedagem é R$ 350 por ingresso.';
-    } else if (lod.innId) {
-      hint = 'Cada ingresso é uma vaga no quarto coletivo, com os seus R$ 350 de crédito.';
-    } else {
-      hint = 'Cada ingresso inclui a entrada no evento; a hospedagem é por conta própria.';
-    }
-    box.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">' +
-        '<div>' +
-          '<span class="flow-mod-tag">Ingressos</span>' +
-          '<h3 style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.25rem 0;">Quantos ingressos?</h3>' +
-          '<p style="font-size:0.82rem;color:var(--muted);margin:0;">' + hint + '</p>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;gap:0.6rem;flex-shrink:0;">' +
-          '<button type="button" id="ticket-minus" aria-label="Menos um ingresso" style="width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:rgba(4,9,21,0.6);color:#FFF;font-size:1.3rem;font-weight:800;cursor:pointer;"' + (n <= 1 ? ' disabled' : '') + '>−</button>' +
-          '<span id="ticket-count-val" style="min-width:86px;text-align:center;font-size:1.15rem;font-weight:800;color:var(--gold);">' + n + (n === 1 ? ' ingresso' : ' ingressos') + '</span>' +
-          '<button type="button" id="ticket-plus" aria-label="Mais um ingresso" style="width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:rgba(4,9,21,0.6);color:#FFF;font-size:1.3rem;font-weight:800;cursor:pointer;"' + (n >= max ? ' disabled' : '') + '>+</button>' +
-        '</div>' +
-      '</div>';
-
-    var minus = document.getElementById('ticket-minus');
-    var plus = document.getElementById('ticket-plus');
-    function setCount(next) {
-      var st = freshState();
-      var capped = Math.max(1, Math.min(maxTickets(st), next));
-      var parts = Array.isArray(st.participants) ? st.participants.slice(0, Math.max(0, capped - 1)) : [];
-      while (parts.length < Math.max(0, capped - 1)) parts.push({ full_name: '', email: '', phone: '' });
-      window.BC_SALE_STATE.saveState({ ticketCount: capped, participants: parts });
-      rerenderAll();
-    }
-    if (minus) minus.addEventListener('click', function () { setCount(n - 1); });
-    if (plus) plus.addEventListener('click', function () { setCount(n + 1); });
   }
 
   /* Ficha simples dos demais participantes (nome, celular e e-mail).

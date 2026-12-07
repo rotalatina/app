@@ -730,6 +730,20 @@ window.Home = (function () {
       '<div class="sec-transition-blur sec-transition-blur--top" aria-hidden="true"></div>' +
       '<div class="container">' +
       cabecalho('ATO III · ESCOLHA SUA EXPERIÊNCIA', 'Quatro maneiras de viver o Bachatas do Caribe.', leadFormatos) +
+      /* Quantidade de ingressos (07/12/2026, multi-ingressos): nasce aqui,
+         no index, onde se escolhe o pacote — a calculadora já nasce com a
+         soma dos pacotes e o total dos créditos (R$ 350 x ingressos). */
+      '<div id="pkg-ticket-count" style="max-width:560px;margin:0 auto 2rem auto;background:#071f2b;border:1.5px solid rgba(63,184,176,0.25);border-radius:20px;padding:1.25rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">' +
+        '<div>' +
+          '<div style="font-size:1.05rem;font-weight:800;color:#FFF;">Quantos ingressos?</div>' +
+          '<div id="pkg-ticket-count-hint" style="font-size:0.82rem;color:var(--muted,#94A3B8);margin-top:0.2rem;">Você tem R$ 350 de crédito de hospedagem por ingresso.</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:0.6rem;flex-shrink:0;">' +
+          '<button type="button" id="pkg-ticket-minus" aria-label="Menos um ingresso" style="width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:rgba(4,9,21,0.6);color:#FFF;font-size:1.3rem;font-weight:800;cursor:pointer;">−</button>' +
+          '<span id="pkg-ticket-count-val" style="min-width:86px;text-align:center;font-size:1.1rem;font-weight:800;color:var(--gold,#F4C400);">1 ingresso</span>' +
+          '<button type="button" id="pkg-ticket-plus" aria-label="Mais um ingresso" style="width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:rgba(4,9,21,0.6);color:#FFF;font-size:1.3rem;font-weight:800;cursor:pointer;">+</button>' +
+        '</div>' +
+      '</div>' +
       '<div class="pkg-stack" data-pkg-stack>' + cards + '</div>' +
       '</div>' +
       '<div class="sec-transition-blur sec-transition-blur--bottom" aria-hidden="true"></div>' +
@@ -1672,6 +1686,50 @@ function init(root, dados) {
     }
     initAberturaVideo(root);
     initComoFunciona(root);
+
+    /* --- Seletor de quantidade de ingressos (07/12/2026, multi-ingressos) ---
+       Nasce no index, junto com a escolha do pacote. Sem botão de salvar:
+       cada toque já grava no estado da compra e o próximo passo
+       (hospedagem) já calcula com a soma dos pacotes e os créditos. */
+    (function initTicketCount() {
+      var box = root.querySelector('#pkg-ticket-count');
+      if (!box || !window.BC_SALE_STATE) return;
+      var MAX_TICKETS = 10;
+      function paint() {
+        var st = window.BC_SALE_STATE.getState();
+        var n = window.BC_SALE_STATE.ticketCount ? window.BC_SALE_STATE.ticketCount(st) : 1;
+        var val = document.getElementById('pkg-ticket-count-val');
+        var hint = document.getElementById('pkg-ticket-count-hint');
+        var minus = document.getElementById('pkg-ticket-minus');
+        var plus = document.getElementById('pkg-ticket-plus');
+        if (val) val.textContent = n + (n === 1 ? ' ingresso' : ' ingressos');
+        if (hint) {
+          hint.textContent = n === 1
+            ? 'Você tem R$ 350 de crédito de hospedagem por ingresso.'
+            : 'Você tem R$ ' + (350 * n).toLocaleString('pt-BR') + ' de crédito de hospedagem (R$ 350 × ' + n + ' ingressos).';
+        }
+        if (minus) minus.disabled = n <= 1;
+        if (plus) plus.disabled = n >= MAX_TICKETS;
+      }
+      function setCount(next) {
+        var n = Math.max(1, Math.min(MAX_TICKETS, next));
+        window.BC_SALE_STATE.saveState({ ticketCount: n });
+        paint();
+      }
+      var minusBtn = document.getElementById('pkg-ticket-minus');
+      var plusBtn = document.getElementById('pkg-ticket-plus');
+      if (minusBtn) minusBtn.addEventListener('click', function () {
+        var st = window.BC_SALE_STATE.getState();
+        var n = window.BC_SALE_STATE.ticketCount ? window.BC_SALE_STATE.ticketCount(st) : 1;
+        setCount(n - 1);
+      });
+      if (plusBtn) plusBtn.addEventListener('click', function () {
+        var st = window.BC_SALE_STATE.getState();
+        var n = window.BC_SALE_STATE.ticketCount ? window.BC_SALE_STATE.ticketCount(st) : 1;
+        setCount(n + 1);
+      });
+      paint();
+    })();
 
     /* --- Pré-carregamento antecipado das fotos do Mosaico (Mobile e Desktop) --- */
     try {
