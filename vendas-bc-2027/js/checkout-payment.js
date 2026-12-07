@@ -103,8 +103,11 @@
       var occupancy = Math.max(1, Number(lod.occupancy != null ? lod.occupancy : lod.guestsCount) || 1);
       /* O identificador canônico da escolha é public_lodging.id (= inscrição
          aprovada), gravado por hospedagem.js em innId/publicLodgingId.
-         room_id é entidade operacional: o backend resolve a partir da tarifa
-         aprovada. Nenhum UUID de quarto é inventado ou reaproveitado aqui. */
+         No privativo, room_id é o quarto escolhido pelo nome (id do catálogo):
+         sem ele o backend recusa o pedido quando dois quartos servem para a
+         mesma ocupação. expected_sale_total confere o valor da tela com a
+         tarifa homologada — se divergir, o pedido é recusado em vez de
+         cobrar um valor diferente do que o cliente viu. */
       lodging = {
         inn_id: String(lod.publicLodgingId || lod.innId),
         booking_mode: lod.bookingMode || (lod.mode === 'privativo' ? 'private' : 'shared'),
@@ -113,6 +116,10 @@
         sharing_mode: profileToSharing(lod.profile),
         preferences: pref
       };
+      if (lod.roomId) {
+        lodging.room_id = String(lod.roomId);
+        if (Number(lod.price) > 0) lodging.expected_sale_total = Number(lod.price);
+      }
     }
 
     return {

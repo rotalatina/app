@@ -483,6 +483,11 @@
   var currentDetailInn = null;
   var currentDetailPrice = 0;
   var currentDetailGuests = 1;
+  var currentDetailRoom = null;
+  var currentDetailRooms = [];
+  var lightboxEl = null;
+  var lightboxPhotos = [];
+  var lightboxIndex = 0;
   var STORAGE_MEDIA_BASE = 'https://dsiyqphktrpjohzpixyx.supabase.co/storage/v1/object/public/event-media/';
 
   function escHtml(s) {
@@ -535,10 +540,12 @@
     return qty + ' ' + name + (qty > 1 ? 's' : '');
   }
 
-  /* Seleção da pousada (antes inline no botão da lista; agora na tela da pousada). */
-  function selectInn(inn, priceNum, guestsCount) {
+  /* Seleção da pousada (antes inline no botão da lista; agora na tela da pousada).
+     No privativo, room carrega o quarto escolhido pelo nome (id do catálogo +
+     nome); o pedido precisa do room_id para registrar qual quarto foi vendido. */
+  function selectInn(inn, priceNum, guestsCount, room) {
     if (!window.BC_SALE_STATE || !inn) return;
-    window.BC_SALE_STATE.setLodging({
+    var lodging = {
       mode: currentMode,
       profile: currentMode === 'coletivo' ? currentProfile : null,
       bookingMode: currentMode === 'coletivo' ? 'shared' : 'private',
@@ -551,7 +558,12 @@
       innName: inn.name,
       isBlueSeal: !!inn.is_blue_seal,
       price: priceNum
-    });
+    };
+    if (room) {
+      if (room.catalogRoomId) lodging.roomId = room.catalogRoomId;
+      if (room.name) lodging.roomName = room.name;
+    }
+    window.BC_SALE_STATE.setLodging(lodging);
     if (typeof window.BC_SALE_STATE.saveState === 'function') {
       window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
     }
@@ -673,10 +685,16 @@
     var inn = loadedInns.find(function (i) { return String(i.id) === String(innId); });
     if (!inn) return;
     currentDetailInn = inn;
+    currentDetailRoom = null;
     var isCollective = (currentMode === 'coletivo');
     var photos = innGalleryPhotos(inn);
     var amenities = innAmenities(inn);
     var rooms = Array.isArray(inn.rooms_configuration) ? inn.rooms_configuration : [];
+    /* Quartos da tela, com preço (privativo) e id do catálogo — usados pela
+       seleção, pelo resumo e pela lupa de fotos. */
+    currentDetailRooms = rooms.map(function (room) {
+      return { room: room, name: room.name || 'Quarto', capacity: Number(room.commercial_capacity || 0) || 0, price: null, catalogRoomId: room.catalog_room_id || null };
+    });
 
     var thumbsHtml = photos.map(function (url, idx) {
       return '<button type="button" class="flow-detail-thumb' + (idx === 0 ? ' is-active' : '') + '" data-photo="' + escHtml(url) + '" aria-label="Ver foto ' + (idx + 1) + '">' +
@@ -691,7 +709,7 @@
     var roomsHtml = '';
     if (rooms.length) {
       roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
-        rooms.map(function (room) {
+        rooms.map(function (room, roomIdx) {
           var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
           var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
           var meta = [];
@@ -699,7 +717,10 @@
           meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
           if (room.units_count) meta.push(room.units_count + (Number(room.units_count) === 1 ? ' unidade' : ' unidades'));
           return '<div class="flow-detail-room">' +
-            '<img class="flow-detail-room-photo" src="' + escHtml(roomPhoto) + '" alt="" loading="lazy">' +
+            '<span class="flow-room-photo-zoom" data-room-index="' + roomIdx + '" title="Toque para ver as fotos do quarto">' +
+              '<img class="flow-detail-room-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(room.name || 'Quarto') + '" loading="lazy">' +
+              '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
+            '</span>' +
             '<div class="flow-detail-room-info"><strong>' + escHtml(room.name || 'Quarto') + '</strong>' +
             '<span>' + escHtml(meta.join(' · ')) + '</span></div></div>';
         }).join('') + '</div>';
@@ -726,47 +747,68 @@
     } else {
       /* O cliente escolhe o quarto pelo nome: o preço é o da tabela para a
          quantidade de vagas daquele quarto (não importa se ele vai sozinho —
-         paga o valor da tabela da capacidade do quarto). */
+         paga o valor da tabela da capacidade do quarto). O crédito é só o
+         dele (R$ 350): quarto de R$ 700 soma R$ 350 no total. Cada quarto
+         tem o botão "Selecionar quarto"; ao tocar, o acréscimo aparece no
+         resumo lá embaixo e o botão Avançar pulsa para continuar. Não há
+         botão "Selecionar Pousada" no privativo: o que vale é o quarto. */
       var tiers = normalizePrivateTiers(inn.approved_private_tiers);
       var tierByGuests = {};
       tiers.forEach(function (t) { tierByGuests[t.guests] = t.price; });
+      var savedRoomId = null;
+      try {
+        var savedState = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+        if (savedState && savedState.lodging && savedState.lodging.innId === inn.id) savedRoomId = savedState.lodging.roomId || null;
+      } catch (e) { savedRoomId = null; }
       var pricedRooms = [];
-      var optionsHtml = rooms.map(function (room) {
+      var optionsHtml = rooms.map(function (room, roomIdx) {
         var cap = Number(room.commercial_capacity || 0) || 0;
         var price = cap > 0 && tierByGuests[cap] != null ? Number(tierByGuests[cap]) : null;
+        currentDetailRooms[roomIdx].price = price;
         var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
         var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
         var meta = [];
         if (beds) meta.push(beds);
         meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
-        var isFirstPriced = false;
-        if (price != null) { pricedRooms.push({ capacity: cap, price: price }); isFirstPriced = pricedRooms.length === 1; }
-        var extra = price != null ? lodgingExtraFor(price, cap) : 0;
+        var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId));
+        if (price != null) {
+          pricedRooms.push({ capacity: cap, price: price });
+          if (isSelected) { currentDetailRoom = currentDetailRooms[roomIdx]; currentDetailPrice = price; currentDetailGuests = cap; }
+        }
+        /* Crédito único de R$ 350 (o comprador): quarto R$ 700 → +R$ 350. */
+        var extra = price != null ? lodgingExtraFor(price, 1) : 0;
         var note = price == null
           ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
           : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total');
-        return '<button type="button" class="flow-room-option' + (isFirstPriced ? ' is-active' : '') + '"' +
-          ' data-guests="' + cap + '" data-price="' + (price != null ? price : 0) + '"' +
-          ' aria-pressed="' + (isFirstPriced ? 'true' : 'false') + '"' +
-          (price == null ? ' disabled' : '') + '>' +
-          '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="" loading="lazy">' +
+        return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + '"' +
+          ' data-room-index="' + roomIdx + '"' +
+          ' aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
+          '<span class="flow-room-option-photo-wrap" data-room-index="' + roomIdx + '" title="Toque para ver as fotos do quarto">' +
+            '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(room.name || 'Quarto') + '" loading="lazy">' +
+            '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
+          '</span>' +
           '<span class="flow-room-option-main">' +
             '<span class="flow-room-option-name">' + escHtml(room.name || 'Quarto') + ' · ' + cap + ' vagas</span>' +
             '<span class="flow-room-option-meta">' + escHtml(meta.join(' · ')) + '</span>' +
           '</span>' +
           '<span class="flow-room-option-price">' + (price != null ? formatMoney(price) : '—') + '</span>' +
           '<span class="flow-room-option-note">' + note + '</span>' +
-        '</button>';
+          (price == null
+            ? ''
+            : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + roomIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>') +
+        '</article>';
       }).join('');
-      if (pricedRooms.length) { currentDetailPrice = pricedRooms[0].price; currentDetailGuests = pricedRooms[0].capacity; }
-      else { currentDetailPrice = 0; currentDetailGuests = 1; }
+      if (!currentDetailRoom) {
+        if (pricedRooms.length) { currentDetailPrice = pricedRooms[0].price; currentDetailGuests = pricedRooms[0].capacity; }
+        else { currentDetailPrice = 0; currentDetailGuests = 1; }
+      }
       selectHtml =
         '<div class="flow-detail-select">' +
           '<h3 class="flow-detail-section-title">Escolha seu quarto</h3>' +
-          '<div class="flow-detail-hint">O valor é o da tabela para a quantidade de vagas do quarto.</div>' +
+          '<div class="flow-detail-hint">O valor é o da tabela para as vagas do quarto. Ao selecionar, o acréscimo aparece no resumo lá embaixo.</div>' +
           (rooms.length ? '<div class="flow-room-options" role="group" aria-label="Quartos disponíveis">' + optionsHtml + '</div>'
             : '<div class="flow-detail-unavailable">Sem quartos disponíveis para esta ocupação.</div>') +
-          '<button type="button" class="btn btn-gold flow-detail-select-btn" id="btn-detail-select"' + (pricedRooms.length ? '' : ' disabled') + '>Selecionar Pousada</button>' +
+          '<button type="button" class="btn btn-gold flow-detail-advance-btn" id="btn-detail-advance"' + (currentDetailRoom ? '' : ' hidden') + '>Avançar</button>' +
         '</div>';
     }
 
@@ -798,15 +840,31 @@
         if (main) main.src = th.getAttribute('data-photo');
       });
     });
-    containerEl.querySelectorAll('.flow-room-option').forEach(function (opt) {
-      opt.addEventListener('click', function () {
-        containerEl.querySelectorAll('.flow-room-option').forEach(function (o) { o.classList.remove('is-active'); o.setAttribute('aria-pressed', 'false'); });
-        opt.classList.add('is-active');
-        opt.setAttribute('aria-pressed', 'true');
-        currentDetailGuests = parseInt(opt.getAttribute('data-guests'), 10) || 1;
-        currentDetailPrice = Number(opt.getAttribute('data-price')) || 0;
+    /* Foto do quarto (opção e lista do coletivo): abre a lupa com as fotos. */
+    var zoomTargets = [];
+    containerEl.querySelectorAll('.flow-room-option-photo-wrap').forEach(function (z) { zoomTargets.push(z); });
+    containerEl.querySelectorAll('.flow-room-photo-zoom').forEach(function (z) { zoomTargets.push(z); });
+    zoomTargets.forEach(function (zoom) {
+      zoom.addEventListener('click', function (ev) {
+        if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+        openRoomLightbox(Number(zoom.getAttribute('data-room-index')) || 0);
       });
     });
+    /* Toque no card ou no botão "Selecionar quarto": marca o quarto, salva
+       na venda e mostra o acréscimo no resumo lá embaixo. */
+    containerEl.querySelectorAll('.flow-room-option').forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        selectDetailRoom(Number(opt.getAttribute('data-room-index')) || 0);
+      });
+    });
+    containerEl.querySelectorAll('.flow-room-select-btn').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+        selectDetailRoom(Number(btn.getAttribute('data-room-index')) || 0);
+      });
+    });
+    var advanceBtn = document.getElementById('btn-detail-advance');
+    if (advanceBtn) advanceBtn.addEventListener('click', function () { advanceFromDetail(); });
     var selectBtn = document.getElementById('btn-detail-select');
     if (selectBtn) selectBtn.addEventListener('click', function () {
       if (!currentDetailInn) return;
@@ -826,6 +884,175 @@
     }
   }
 
+  /* Escolha do quarto privativo: marca o card, salva a hospedagem com o
+     quarto (id do catálogo + nome) e mostra no resumo lá embaixo quanto o
+     total subiu — o acréscimo é o valor da tabela menos os R$ 350 do
+     comprador. Depois de escolher, o botão Avançar aparece pulsando. */
+  function selectDetailRoom(idx) {
+    var entry = currentDetailRooms[idx];
+    if (!entry || entry.price == null || !currentDetailInn) return;
+    var prevTotal = 0;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
+      try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }
+    }
+    currentDetailRoom = entry;
+    currentDetailPrice = entry.price;
+    currentDetailGuests = entry.capacity;
+    var containerEl = document.getElementById('inns-container');
+    if (containerEl) {
+      containerEl.querySelectorAll('.flow-room-option').forEach(function (opt, i) {
+        var on = (i === idx);
+        opt.classList.toggle('is-active', on);
+        opt.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var btn = (typeof opt.querySelector === 'function') ? opt.querySelector('.flow-room-select-btn') : null;
+        if (btn) btn.textContent = on ? '✓ Selecionado' : 'Selecionar quarto';
+      });
+    }
+    if (window.BC_SALE_STATE) {
+      window.BC_SALE_STATE.setLodging({
+        mode: 'privativo',
+        profile: null,
+        bookingMode: 'private',
+        occupancy: entry.capacity,
+        guestsCount: entry.capacity,
+        innId: currentDetailInn.id,
+        publicLodgingId: currentDetailInn.id,
+        innName: currentDetailInn.name,
+        isBlueSeal: !!currentDetailInn.is_blue_seal,
+        price: entry.price,
+        roomId: entry.catalogRoomId || null,
+        roomName: entry.name
+      });
+    }
+    updateSummaryBar();
+    var newTotal = prevTotal;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
+      try { newTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) {}
+    }
+    animateSummaryBump(newTotal - prevTotal);
+    var advBtn = document.getElementById('btn-detail-advance');
+    if (advBtn) { advBtn.hidden = false; advBtn.classList.add('is-pulsing'); }
+  }
+
+  /* Depois do quarto escolhido, o Avançar leva para os adicionais. */
+  function advanceFromDetail() {
+    if (!currentDetailInn || !currentDetailRoom) return;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function') {
+      window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
+    }
+    if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
+      window.BC_SOFT_NAV.navigate('./adicionais.html');
+    } else {
+      window.location.href = './adicionais.html';
+    }
+  }
+
+  /* Animação do resumo lá embaixo: o total pulsa e um selo "+ R$ X" sobe e
+     some, mostrando quanto a escolha somou ao total. */
+  function animateSummaryBump(delta) {
+    if (!delta || !isFinite(delta)) return;
+    var totalValEl = document.getElementById('summary-total-val');
+    var wrapEl = document.getElementById('summary-total-wrap');
+    if (totalValEl && totalValEl.classList) {
+      totalValEl.classList.remove('is-bump');
+      void totalValEl.offsetWidth;
+      totalValEl.classList.add('is-bump');
+      window.setTimeout(function () { totalValEl.classList.remove('is-bump'); }, 1600);
+    }
+    if (!wrapEl || typeof document.createElement !== 'function') return;
+    var chip = document.createElement('span');
+    chip.className = 'flow-summary-bump' + (delta < 0 ? ' is-negative' : '');
+    chip.textContent = (delta > 0 ? '+ ' : '− ') + formatMoney(Math.abs(delta));
+    if (typeof wrapEl.appendChild === 'function') wrapEl.appendChild(chip);
+    window.setTimeout(function () {
+      if (chip.parentNode && typeof chip.parentNode.removeChild === 'function') chip.parentNode.removeChild(chip);
+    }, 1800);
+  }
+
+  /* Lupa das fotos do quarto: o cadastro pode ter várias fotos por quarto;
+     abre em tela cheia (mobile e desktop), com setas, miniaturas e contador. */
+  function openRoomLightbox(idx) {
+    var entry = currentDetailRooms[idx];
+    if (!entry) return;
+    closeRoomLightbox();
+    var room = entry.room || {};
+    var photos = (Array.isArray(room.photos) ? room.photos : []).map(resolvePhotoUrl).filter(Boolean);
+    if (!photos.length && currentDetailInn) photos = innGalleryPhotos(currentDetailInn);
+    if (!photos.length) return;
+    lightboxPhotos = photos;
+    lightboxIndex = 0;
+    var el = document.createElement('div');
+    el.className = 'flow-lightbox';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Fotos do quarto ' + (room.name || ''));
+    el.innerHTML =
+      '<div class="flow-lightbox-backdrop" data-lightbox-close></div>' +
+      '<div class="flow-lightbox-card">' +
+        '<button type="button" class="flow-lightbox-close" data-lightbox-close aria-label="Fechar">✕</button>' +
+        '<img class="flow-lightbox-img" src="' + escHtml(photos[0]) + '" alt="Foto do quarto ' + escHtml(room.name || 'Quarto') + '">' +
+        '<div class="flow-lightbox-caption">' +
+          '<strong>' + escHtml(room.name || 'Quarto') + '</strong>' +
+          (currentDetailInn ? '<span> · ' + escHtml(currentDetailInn.name || '') + '</span>' : '') +
+          '<span class="flow-lightbox-counter">1 / ' + photos.length + '</span>' +
+        '</div>' +
+        (photos.length > 1
+          ? '<button type="button" class="flow-lightbox-nav flow-lightbox-prev" data-lightbox-nav="-1" aria-label="Foto anterior">‹</button>' +
+            '<button type="button" class="flow-lightbox-nav flow-lightbox-next" data-lightbox-nav="1" aria-label="Próxima foto">›</button>' +
+            '<div class="flow-lightbox-thumbs">' + photos.map(function (url, i) {
+              return '<button type="button" class="flow-lightbox-thumb' + (i === 0 ? ' is-active' : '') + '" data-lightbox-thumb="' + i + '" aria-label="Ver foto ' + (i + 1) + '"><img src="' + escHtml(url) + '" alt="" loading="lazy"></button>';
+            }).join('') + '</div>'
+          : '') +
+      '</div>';
+    if (document.body && typeof document.body.appendChild === 'function') document.body.appendChild(el);
+    lightboxEl = el;
+    var closeEls = (typeof el.querySelectorAll === 'function') ? el.querySelectorAll('[data-lightbox-close]') : [];
+    closeEls.forEach(function (c) { c.addEventListener('click', function () { closeRoomLightbox(); }); });
+    var navEls = (typeof el.querySelectorAll === 'function') ? el.querySelectorAll('[data-lightbox-nav]') : [];
+    navEls.forEach(function (n) {
+      n.addEventListener('click', function (ev) {
+        if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+        updateLightboxPhoto(lightboxIndex + (Number(n.getAttribute('data-lightbox-nav')) || 0));
+      });
+    });
+    var thumbEls = (typeof el.querySelectorAll === 'function') ? el.querySelectorAll('[data-lightbox-thumb]') : [];
+    thumbEls.forEach(function (t) {
+      t.addEventListener('click', function () { updateLightboxPhoto(Number(t.getAttribute('data-lightbox-thumb')) || 0); });
+    });
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('keydown', onLightboxKeydown);
+    }
+  }
+
+  function onLightboxKeydown(ev) {
+    if (!lightboxEl) return;
+    if (ev && ev.key === 'Escape') closeRoomLightbox();
+    if (ev && ev.key === 'ArrowLeft') updateLightboxPhoto(lightboxIndex - 1);
+    if (ev && ev.key === 'ArrowRight') updateLightboxPhoto(lightboxIndex + 1);
+  }
+
+  function updateLightboxPhoto(idx) {
+    if (!lightboxEl || !lightboxPhotos.length) return;
+    lightboxIndex = (idx + lightboxPhotos.length) % lightboxPhotos.length;
+    var img = (typeof lightboxEl.querySelector === 'function') ? lightboxEl.querySelector('.flow-lightbox-img') : null;
+    if (img) img.src = lightboxPhotos[lightboxIndex];
+    var counter = (typeof lightboxEl.querySelector === 'function') ? lightboxEl.querySelector('.flow-lightbox-counter') : null;
+    if (counter) counter.textContent = (lightboxIndex + 1) + ' / ' + lightboxPhotos.length;
+    var thumbs = (typeof lightboxEl.querySelectorAll === 'function') ? lightboxEl.querySelectorAll('.flow-lightbox-thumb') : [];
+    thumbs.forEach(function (t, i) { t.classList.toggle('is-active', i === lightboxIndex); });
+  }
+
+  function closeRoomLightbox() {
+    if (lightboxEl && lightboxEl.parentNode && typeof lightboxEl.parentNode.removeChild === 'function') {
+      lightboxEl.parentNode.removeChild(lightboxEl);
+    }
+    lightboxEl = null;
+    lightboxPhotos = [];
+    lightboxIndex = 0;
+    if (typeof document.removeEventListener === 'function') {
+      document.removeEventListener('keydown', onLightboxKeydown);
+    }
+  }
+
   function updateSummaryBar() {
     var state = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
     var pkgNameEl = document.getElementById('summary-pkg-name');
@@ -837,7 +1064,9 @@
 
     if (lodgingStatusEl) {
       if (state.lodging && state.lodging.innName) {
-        lodgingStatusEl.textContent = state.lodging.innName + ' (' + (state.lodging.mode === 'privativo' ? 'Privativo' : 'Coletivo') + ')';
+        var lodLabel = state.lodging.innName;
+        if (state.lodging.roomName) lodLabel += ' — ' + state.lodging.roomName;
+        lodgingStatusEl.textContent = lodLabel + ' (' + (state.lodging.mode === 'privativo' ? 'Privativo' : 'Coletivo') + ')';
         lodgingStatusEl.style.color = 'var(--gold, #F4C400)';
       } else {
         lodgingStatusEl.innerHTML = '<span class="flow-desktop-text">Nenhuma (Por conta própria)</span><span class="flow-mobile-text">Nenhum</span>';

@@ -66,7 +66,7 @@
         ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
       if (lodgingDescEl) {
         if (state.lodging.mode === 'privativo') {
-          lodgingDescEl.textContent = 'Quarto Privativo Inteiro (' + (state.lodging.guestsCount || 1) + ' hóspedes).';
+          lodgingDescEl.textContent = 'Quarto Privativo Inteiro' + (state.lodging.roomName ? ' — ' + state.lodging.roomName : '') + ' (' + (state.lodging.guestsCount || 1) + ' vagas).';
         } else {
           lodgingDescEl.textContent = 'Quarto Coletivo Compartilhado (Perfil ' + (state.lodging.profile || 'misto') + ').';
         }

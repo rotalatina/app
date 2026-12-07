@@ -143,11 +143,16 @@
      O pacote Experience/Confort já embute R$ 350 por pessoa de
      hospedagem no preço base; o adicional "Hospedagem" (R$ 500)
      dos pacotes Essencial/Monte cobre os mesmos R$ 350. Por isso
-     só a diferença acima de R$ 350 por pessoa entra no total:
-     pousada de R$ 350 não soma nada; de R$ 550 soma R$ 200.
-     No privativo o preço do tier é o total do quarto, então o
-     crédito é 350 x hóspedes. O preço CHEIO da pousada fica
-     guardado em lodging.price apenas para exibir e conferir.
+     só a diferença acima de R$ 350 entra no total.
+     O crédito é do COMPRADOR (1 pessoa por pedido): o pacote
+     embute R$ 350 de hospedagem para quem compra. No privativo o
+     quarto é precificado pela capacidade (vagas), mas o crédito
+     não multiplica pelas vagas — mesmo sozinho num quarto de 4
+     vagas, o cliente paga o valor da tabela menos os seus
+     R$ 350. Ex.: quarto R$ 700 → acréscimo R$ 350. No coletivo
+     a tarifa é por pessoa e o comprador ocupa 1 vaga: mesmo
+     cálculo. O preço CHEIO da pousada fica guardado em
+     lodging.price apenas para exibir e conferir.
      --------------------------------------------------------- */
   var LODGING_CREDIT_PER_PERSON = 350;
   var LODGING_ADDON_CODE = 'hospedagem';
@@ -160,7 +165,6 @@
   function lodgingCoveredPersons(state) {
     var lod = state && state.lodging;
     if (!lod || !lod.innId) return 0;
-    if (lod.mode === 'privativo') return Math.max(1, Number(lod.guestsCount || lod.occupancy || 1) || 1);
     return 1;
   }
 
