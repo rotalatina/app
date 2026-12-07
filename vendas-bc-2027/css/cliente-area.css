@@ -5655,3 +5655,24 @@ body.customer-area-body .ca-avatar-remove-link {
     text-align: center;
   }
 }
+
+/* ============================================================
+   REDESIGN V14 — Minha Conta (07/12/2026)
+   Micro-tarefa, só mobile (<=768px), só CSS. Correção da
+   v13: eu tinha centralizado "CADASTRO DO COMPRADOR" com
+   `text-align: center`, mas o `.ca-card-header` é
+   `display: flex` com `justify-content: space-between`,
+   e text-align não centraliza filho de flex. Agora o
+   cabeçalho do Perfil centraliza de verdade, com
+   `justify-content: center`. A frase "Foto opcional..."
+   já estava centralizada na v13 e não muda.
+   ============================================================ */
+@media (max-width: 768px) {
+  body.customer-area-body #form-ca-profile .ca-card-header {
+    justify-content: center;
+    text-align: center;
+  }
+  body.customer-area-body #form-ca-profile .ca-card-header > div {
+    text-align: center;
+  }
+}
