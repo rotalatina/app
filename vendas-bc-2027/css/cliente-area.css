@@ -5528,3 +5528,36 @@ body.customer-area-body .ca-account-blocked-actions {
   max-height: calc(100vh - 2.5rem);
   overflow-y: auto;
 }
+
+/* ============================================================
+   REDESIGN V10 — Minha Conta (07/12/2026)
+   Micro-tarefa, só mobile (<=768px), só CSS. Bug na aba
+   Ficha, nos campos Telefone/WhatsApp e Telefone de
+   emergência: o painel de países/DDI aparecia lá embaixo,
+   solto do campo. Causa: o painel é inserido pelo JS
+   depois da linha DDI/DDD/número, dentro de
+   `.ca-reg-phone-field`, e a regra da v3 o deixava
+   `position: absolute; top: calc(100% + 6px)` — mas 100%
+   é a altura do campo INTEIRO (rótulo + linha + texto
+   de ajuda), então o painel nascia abaixo de tudo, longe
+   da setinha. O campo Tipo de documento funciona porque
+   o painel dele nasce dentro do `.ca-cselect`, que tem
+   a altura só do botão. Correção: no mobile o painel
+   de telefone volta a ser sanfona no fluxo — abre ali
+   mesmo, logo abaixo da linha do telefone, com a largura
+   do campo de país (340px), empurrando o texto de ajuda
+   para baixo. Desktop não muda. Nenhum ID, data-tab, JS
+   ou funcionalidade foi tocado.
+   ============================================================ */
+@media (max-width: 768px) {
+  body.customer-area-body .ca-cselect-accordion--phone {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: min(340px, 100%);
+    margin-top: 0.45rem;
+    max-height: 300px;
+    z-index: 60;
+  }
+}
