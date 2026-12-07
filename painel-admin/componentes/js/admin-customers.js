@@ -299,9 +299,6 @@
           '</div>' +
         '</header>' +
         '<p class="customer-msg-body">' + escapeHtml(msg.body).replace(/\n/g, '<br>') + '</p>' +
-        (msg.email_delivery_status !== 'sent' ?
-          '<p class="customer-msg-hint">Mensagem visível em Minha Conta. E-mail não confirmado' +
-          (msg.email_error ? ': ' + escapeHtml(msg.email_error) : '.') + '</p>' : '') +
       '</article>';
     }).join('');
   }
