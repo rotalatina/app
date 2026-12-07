@@ -1801,7 +1801,12 @@ function init(root, dados) {
        escolher a quantidade a pessoa avança para a hospedagem ou os
        adicionais. Links com ?pacote= são as escolhas de pacote (cards,
        comparativo e abas do mobile); âncoras (#formatos) e links externos
-       não passam por aqui. */
+       não passam por aqui. O ouvinte é na fase de CAPTURA e para a
+       propagação: o soft-nav também escuta o clique no document e, se ele
+       rodar primeiro, navega na hora (e no arquivo local, onde o fetch do
+       soft-nav falha, ele recarrega a página) e o modal morre antes de
+       aparecer. Aqui o clique do pacote nunca chega ao soft-nav; quem
+       navega é o botão Avançar do modal, depois que o modal fecha. */
     if (!window.__bcTicketModalBound) {
       window.__bcTicketModalBound = true;
       document.addEventListener('click', function (e) {
@@ -1812,8 +1817,9 @@ function init(root, dados) {
         var m = href.match(/[?&]pacote=([^&#]+)/);
         if (!m) return;
         e.preventDefault();
+        if (typeof e.stopPropagation === 'function') e.stopPropagation();
         openTicketModal(decodeURIComponent(m[1]), href);
-      });
+      }, true);
     }
 
     /* --- Pré-carregamento antecipado das fotos do Mosaico (Mobile e Desktop) --- */
