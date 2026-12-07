@@ -5492,3 +5492,39 @@ body.customer-area-body .ca-account-blocked-actions {
     margin-bottom: 0.75rem;
   }
 }
+
+/* ============================================================
+   REDESIGN V9 — Minha Conta (07/12/2026)
+   Micro-tarefa, só CSS. Bug encontrado na aba Perfil:
+   o modal "Alterar ou Recuperar Senha" é criado pelo JS
+   com a classe `ca-modal-overlay`, mas essa classe NÃO
+   EXISTIA no CSS — só existia `ca-modal-backdrop`
+   (usada pelo modal de troca de quarto, que funciona).
+   Sem regra, o modal caía como um bloco normal no fim
+   da página, lá embaixo. Agora `ca-modal-overlay` tem
+   o mesmo comportamento de overlay: fixo, cobrindo a
+   tela inteira, fundo escuro com blur, card centralizado
+   no meio da tela. Clicar fora ou no ✕ continua fechando
+   (o JS já faz isso). Nenhum ID, data-tab, JS ou
+   funcionalidade foi tocado.
+   ============================================================ */
+.ca-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 9, 21, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+  box-sizing: border-box;
+  animation: fadeIn 0.2s ease;
+}
+.ca-modal-overlay .ca-modal-card {
+  margin: auto;
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+}
