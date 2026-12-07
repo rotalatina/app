@@ -5561,3 +5561,48 @@ body.customer-area-body .ca-account-blocked-actions {
     z-index: 60;
   }
 }
+
+/* ============================================================
+   REDESIGN V11 — Minha Conta (07/12/2026)
+   Micro-tarefa, só mobile (<=768px), só CSS.
+   1. Telefone (v10 não pegou no teste do usuário — muito
+      provavelmente cache do navegador no celular, mas a
+      regra agora vem com !important para garantir que
+      vença a regra absolute da v3): painel de países/DDI
+      é sanfona no fluxo, logo abaixo da linha do telefone.
+   2. Rótulos "Apelido" e "Nome completo" centralizados:
+      no mobile o `.ca-profile-header` vira coluna com
+      `text-align: center` para centralizar a foto — e
+      esse center herdava para os campos dentro de
+      `.ca-profile-avatar-info`, deixando os rótulos no
+      meio. A foto e o texto de ajuda continuam
+      centralizados, mas os campos e os rótulos voltam
+      para a esquerda. O mesmo alinhamento à esquerda é
+      garantido nos rótulos da Ficha.
+   Nenhum ID, data-tab, JS ou funcionalidade foi tocado.
+   ============================================================ */
+@media (max-width: 768px) {
+  body.customer-area-body .ca-cselect-accordion--phone {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    width: min(340px, 100%) !important;
+    margin-top: 0.45rem !important;
+    max-height: 300px;
+    z-index: 60;
+  }
+  /* Foto centralizada, campos à esquerda. */
+  body.customer-area-body .ca-profile-avatar-info {
+    text-align: left;
+  }
+  body.customer-area-body .ca-profile-avatar-info .ca-field,
+  body.customer-area-body .ca-profile-avatar-info .ca-label {
+    text-align: left;
+  }
+  /* Rótulos da Ficha sempre à esquerda no mobile. */
+  body.customer-area-body #form-ca-registration .ca-label,
+  body.customer-area-body .ca-reg-card .ca-label {
+    text-align: left;
+  }
+}
