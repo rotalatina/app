@@ -1116,6 +1116,7 @@
       previous_editions: (($('cfr-previous') || {}).value || '').trim(),
       referred: referred,
       referred_by_name: referred ? referredBy : null,
+      has_purchased_ticket: (($('cfr-has-ticket') || {}).value || 'false') === 'true',
       image_authorization: (($('cfr-image-auth') || {}).value || 'false') === 'true',
       status: (($('cfr-status') || {}).value || 'submitted')
     };
