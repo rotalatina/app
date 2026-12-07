@@ -143,7 +143,12 @@
 
     // Configura URL de retorno contextual
     var backUrl = './index.html#formatos';
-    if (state.packageCode === 'experience' || state.packageCode === 'confort') {
+    /* Essencial/Monte com pousada escolhida veio da hospedagem: Voltar volta
+       para lá; sem pousada, veio da inicial. (07/12/2026) */
+    var pkgIncludes = window.BC_SALE_STATE.packageIncludesLodging
+      ? window.BC_SALE_STATE.packageIncludesLodging(state.packageCode)
+      : (state.packageCode === 'experience' || state.packageCode === 'confort');
+    if (state.packageCode && (pkgIncludes || (state.lodging && state.lodging.innId))) {
       backUrl = './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode);
     }
 

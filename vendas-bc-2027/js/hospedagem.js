@@ -27,11 +27,21 @@
     }
 
     // 2. Sincroniza pacote com a URL ou estado
-    var params = new URLSearchParams(window.location.search);
-    var pkgFromUrl = params.get('pacote');
     var state = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    var params = new URLSearchParams(window.location.search);
+    /* Sem ?pacote= na URL (ex.: Voltar dos adicionais), usa o pacote já
+       escolhido; só vai para a inicial se não houver pacote nenhum. */
+    var pkgFromUrl = params.get('pacote') || (state.packageCode || null);
 
-    if (pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl)) {
+    /* O catálogo remoto precisa estar carregado antes de registrar o pacote:
+       sem ele o preço base volta 0 (ex.: aba atualizada ou link direto).
+       Mesmo padrão já usado em adicionais.js. */
+    if (pkgFromUrl && window.Catalog && typeof window.Catalog.carregar === 'function' &&
+        typeof window.Catalog.formato === 'function' && !window.Catalog.formato(pkgFromUrl)) {
+      try { await window.Catalog.carregar(); } catch (e) {}
+    }
+
+    if (pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !state.basePrice)) {
       state = window.BC_SALE_STATE.setPackage(pkgFromUrl);
     }
 

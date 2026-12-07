@@ -951,6 +951,14 @@ function shell(d) {
     if (!root || root.__rendered) return;
     root.__rendered = true;
 
+    /* Voltar para a tela inicial zera a venda (07/12/2026): escolher o pacote
+       recomeça do zero; sem isso a hospedagem e os adicionais da compra
+       anterior continuavam somando no total. */
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.clearState === 'function') {
+      window.BC_SALE_STATE.clearState();
+    }
+    try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
+
     if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
       history.scrollRestoration = 'manual';
     }

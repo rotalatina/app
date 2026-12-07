@@ -893,7 +893,7 @@
         '<div class="container flow-header-inner">' +
           '<div class="flow-header-top">' +
             '<div class="flow-header-left">' +
-              (backUrl ? '<a href="' + backUrl + '" class="flow-back-btn" aria-label="Voltar"><span class="flow-back-arrow">←</span><span class="flow-back-text"> Voltar</span></a>' : '') +
+              (backUrl ? '<a href="' + backUrl + '" class="flow-back-btn flow-back-history" aria-label="Voltar"><span class="flow-back-arrow">←</span><span class="flow-back-text"> Voltar</span></a>' : '') +
             '</div>' +
             '<nav class="flow-stepper-wrap" aria-label="Etapas do checkout">' +
               stepperHtml +
@@ -907,6 +907,18 @@
 
     if (global.BC_CHECKOUT_AUDIO && typeof global.BC_CHECKOUT_AUDIO.pauseCheckout === 'function') {
       global.BC_CHECKOUT_AUDIO.pauseCheckout(true);
+    }
+
+    /* Voltar = uma página antes no histórico (07/12/2026). Sem histórico
+       (ex.: link direto), o link segue o destino fixo. */
+    var backBtn = c.querySelector('.flow-back-history');
+    if (backBtn) {
+      backBtn.addEventListener('click', function (e) {
+        if (window.history && window.history.length > 1) {
+          e.preventDefault();
+          window.history.back();
+        }
+      });
     }
 
     // Atualiza badge discreto apenas quando o usuário já estiver autenticado
