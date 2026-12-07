@@ -724,24 +724,49 @@
           (colPrice > 0 ? '' : '<div class="flow-detail-unavailable">Sem tarifa homologada para esta ocupação.</div>') +
         '</div>';
     } else {
+      /* O cliente escolhe o quarto pelo nome: o preço é o da tabela para a
+         quantidade de vagas daquele quarto (não importa se ele vai sozinho —
+         paga o valor da tabela da capacidade do quarto). */
       var tiers = normalizePrivateTiers(inn.approved_private_tiers);
-      var optionsHtml = tiers.map(function (t, idx) {
-        var extra = lodgingExtraFor(t.price, t.guests);
-        var note = extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total';
-        return '<button type="button" class="flow-room-option' + (idx === 0 ? ' is-active' : '') + '" data-guests="' + t.guests + '" data-price="' + t.price + '" aria-pressed="' + (idx === 0 ? 'true' : 'false') + '">' +
-          '<span class="flow-room-option-name">Quarto inteiro · ' + t.guests + (t.guests === 1 ? ' hóspede' : ' hóspedes') + '</span>' +
-          '<span class="flow-room-option-price">' + formatMoney(t.price) + '</span>' +
+      var tierByGuests = {};
+      tiers.forEach(function (t) { tierByGuests[t.guests] = t.price; });
+      var pricedRooms = [];
+      var optionsHtml = rooms.map(function (room) {
+        var cap = Number(room.commercial_capacity || 0) || 0;
+        var price = cap > 0 && tierByGuests[cap] != null ? Number(tierByGuests[cap]) : null;
+        var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
+        var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
+        var meta = [];
+        if (beds) meta.push(beds);
+        meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
+        var isFirstPriced = false;
+        if (price != null) { pricedRooms.push({ capacity: cap, price: price }); isFirstPriced = pricedRooms.length === 1; }
+        var extra = price != null ? lodgingExtraFor(price, cap) : 0;
+        var note = price == null
+          ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
+          : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total');
+        return '<button type="button" class="flow-room-option' + (isFirstPriced ? ' is-active' : '') + '"' +
+          ' data-guests="' + cap + '" data-price="' + (price != null ? price : 0) + '"' +
+          ' aria-pressed="' + (isFirstPriced ? 'true' : 'false') + '"' +
+          (price == null ? ' disabled' : '') + '>' +
+          '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="" loading="lazy">' +
+          '<span class="flow-room-option-main">' +
+            '<span class="flow-room-option-name">' + escHtml(room.name || 'Quarto') + ' · ' + cap + ' vagas</span>' +
+            '<span class="flow-room-option-meta">' + escHtml(meta.join(' · ')) + '</span>' +
+          '</span>' +
+          '<span class="flow-room-option-price">' + (price != null ? formatMoney(price) : '—') + '</span>' +
           '<span class="flow-room-option-note">' + note + '</span>' +
         '</button>';
       }).join('');
-      if (tiers.length) { currentDetailPrice = tiers[0].price; currentDetailGuests = tiers[0].guests; }
+      if (pricedRooms.length) { currentDetailPrice = pricedRooms[0].price; currentDetailGuests = pricedRooms[0].capacity; }
       else { currentDetailPrice = 0; currentDetailGuests = 1; }
       selectHtml =
         '<div class="flow-detail-select">' +
           '<h3 class="flow-detail-section-title">Escolha seu quarto</h3>' +
-          (tiers.length ? '<div class="flow-room-options" role="group" aria-label="Quartos disponíveis">' + optionsHtml + '</div>'
+          '<div class="flow-detail-hint">O valor é o da tabela para a quantidade de vagas do quarto.</div>' +
+          (rooms.length ? '<div class="flow-room-options" role="group" aria-label="Quartos disponíveis">' + optionsHtml + '</div>'
             : '<div class="flow-detail-unavailable">Sem quartos disponíveis para esta ocupação.</div>') +
-          '<button type="button" class="btn btn-gold flow-detail-select-btn" id="btn-detail-select"' + (tiers.length ? '' : ' disabled') + '>Selecionar Pousada</button>' +
+          '<button type="button" class="btn btn-gold flow-detail-select-btn" id="btn-detail-select"' + (pricedRooms.length ? '' : ' disabled') + '>Selecionar Pousada</button>' +
         '</div>';
     }
 
@@ -757,7 +782,9 @@
         '<div class="flow-inn-location">📍 ' + escHtml(inn.address || 'Enseada de Araçatiba') + ', ' + escHtml(inn.city || 'Angra dos Reis') + ' • ' + escHtml(inn.state || 'RJ') + '</div>' +
         '<p class="flow-detail-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
         amenitiesHtml +
-        roomsHtml +
+        /* No privativo as opções de quarto já mostram os quartos; a lista
+           informativa só aparece no coletivo. */
+        (isCollective ? roomsHtml : '') +
         selectHtml +
       '</div>';
 

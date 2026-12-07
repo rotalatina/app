@@ -918,7 +918,7 @@ body[data-page="hospedagem"] {
 
 .flow-room-option {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 64px 1fr auto;
   gap: 0.1rem 0.75rem;
   align-items: center;
   text-align: left;
@@ -928,6 +928,37 @@ body[data-page="hospedagem"] {
   padding: 0.7rem 0.9rem;
   cursor: pointer;
   color: #FFF;
+}
+
+.flow-room-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.flow-room-option-photo {
+  grid-row: 1 / 3;
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.flow-room-option-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.flow-room-option-meta {
+  font-size: 0.78rem;
+  color: var(--muted, #94A3B8);
+}
+
+.flow-detail-hint {
+  font-size: 0.82rem;
+  color: var(--muted, #94A3B8);
+  margin-top: -0.4rem;
 }
 
 .flow-room-option.is-active {
