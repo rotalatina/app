@@ -900,6 +900,7 @@
         '<div><span class="customer-summary-label">Comprador</span>' + buyerHtml + '</div>' +
         '<div><span class="customer-summary-label">Enviada em</span><strong>' + formatDateTime(form.submitted_at) + '</strong></div>' +
         '<div><span class="customer-summary-label">Atualizada em</span><strong>' + formatDateTime(form.updated_at) + '</strong></div>' +
+        '<div><span class="customer-summary-label">Já comprou o ingresso</span><strong>' + (form.has_purchased_ticket === true ? 'Sim' : (form.has_purchased_ticket === false ? 'Não' : '—')) + '</strong></div>' +
         '<div><span class="customer-summary-label">Aceite de termos</span><strong>' + (form.terms_accepted ? 'Sim' : 'Não') + '</strong><span class="customer-row-meta">' + escapeHtml(form.terms_version || '') + (form.terms_accepted_at ? ' • ' + formatDateTime(form.terms_accepted_at) : '') + '</span></div>' +
       '</div>';
 
@@ -937,6 +938,7 @@
     setValue('cfr-dance-level', form.dance_level);
     setValue('cfr-previous', form.previous_editions || 'primeira_edicao');
     setValue('cfr-referred', form.referred ? 'true' : 'false');
+    setValue('cfr-has-ticket', form.has_purchased_ticket ? 'true' : 'false');
     setValue('cfr-referred-by', form.referred_by_name);
     setValue('cfr-image-auth', form.image_authorization ? 'true' : 'false');
     setValue('cfr-status', form.status || 'submitted');

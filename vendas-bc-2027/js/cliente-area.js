@@ -2453,6 +2453,7 @@
           line('Nível de dança', payload.dance_level) +
           line('Participações anteriores', payload.previous_editions) +
           line('Indicação', payload.referred ? ('Sim — ' + (payload.referred_by_name || '')) : 'Não') +
+          line('Já comprou o ingresso', payload.has_purchased_ticket ? 'Sim' : 'Não') +
           line('Termos aceitos', payload.terms_accepted ? ('Sim (' + payload.terms_version + ')') : 'Não') +
           line('Uso de imagem', payload.image_authorization ? 'Autorizado' : 'Não autorizado') +
         '</div>' +
@@ -2731,6 +2732,10 @@
                     '<label class="ca-reg-radio' + (form.referred === false ? ' is-checked' : '') + '"><input type="radio" name="reg-referred" value="no"' + (form.referred === false ? ' checked' : '') + '> Não</label>' +
                   '</div></div>';
     html +=         '<div class="ca-field ca-field--full" id="reg-referred-by-wrap"' + (form.referred === true ? '' : ' hidden') + '><label class="ca-label" for="reg-referred-by-name">Nome de quem indicou *</label><input type="text" id="reg-referred-by-name" class="ca-input" value="' + escapeHtml(form.referred_by_name || '') + '" placeholder="Informe o nome de quem indicou"></div>';
+    html +=         '<div class="ca-field ca-field--full"><span class="ca-label">Você já comprou o seu ingresso? *</span><div class="ca-reg-radio-row">' +
+                    '<label class="ca-reg-radio' + (form.has_purchased_ticket === true ? ' is-checked' : '') + '"><input type="radio" name="reg-has-ticket" value="yes"' + (form.has_purchased_ticket === true ? ' checked' : '') + '> Sim</label>' +
+                    '<label class="ca-reg-radio' + (form.has_purchased_ticket === false ? ' is-checked' : '') + '"><input type="radio" name="reg-has-ticket" value="no"' + (form.has_purchased_ticket === false ? ' checked' : '') + '> Não</label>' +
+                  '</div></div>';
     html +=       '</div>';
     html +=     '</div>';
 
@@ -3440,6 +3445,14 @@
         if (!show && byName) byName.value = '';
       });
     });
+    form.querySelectorAll('input[name="reg-has-ticket"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        form.querySelectorAll('input[name="reg-has-ticket"]').forEach(function (r) {
+          var lbl = r.closest('label');
+          if (lbl) lbl.classList.toggle('is-checked', !!r.checked);
+        });
+      });
+    });
     form.addEventListener('submit', saveRegistration);
   }
 
@@ -3465,6 +3478,7 @@
     var danceLevel = (document.getElementById('reg-dance-level') || {}).value || '';
     var previousEditions = (document.getElementById('reg-previous-editions') || {}).value || '';
     var referredEl = document.querySelector('input[name="reg-referred"]:checked');
+    var hasTicketEl = document.querySelector('input[name="reg-has-ticket"]:checked');
     var referredByName = (document.getElementById('reg-referred-by-name') || {}).value || '';
     var termsAccepted = !!(document.getElementById('reg-terms-accepted') && document.getElementById('reg-terms-accepted').checked);
     var imageAuthorization = !!(document.getElementById('reg-image-authorization') && document.getElementById('reg-image-authorization').checked);
@@ -3494,6 +3508,8 @@
     if (!danceLevel.trim()) errors.push('Selecione o nível de dança.');
     if (!previousEditions) errors.push('Selecione as participações anteriores.');
     if (!referredEl) errors.push('Informe se você recebeu indicação.');
+    if (!hasTicketEl) errors.push('Informe se você já comprou o seu ingresso.');
+    var hasTicket = hasTicketEl ? hasTicketEl.value === 'yes' : false;
     var referred = referredEl ? referredEl.value === 'yes' : false;
     if (referred && !referredByName.trim()) errors.push('Informe o nome de quem indicou.');
     if (!termsAccepted) errors.push('É necessário aceitar os termos do evento.');
@@ -3522,6 +3538,7 @@
         previous_editions: previousEditions,
         referred: referred,
         referred_by_name: referred ? referredByName.trim() : null,
+        has_purchased_ticket: hasTicket,
         terms_accepted: true,
         terms_version: REGISTRATION_TERMS_VERSION,
         image_authorization: !!imageAuthorization
