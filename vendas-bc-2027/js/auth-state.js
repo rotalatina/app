@@ -138,10 +138,48 @@
     } catch (e) {}
   }
 
+  /* ---------------------------------------------------------
+     REGRA DE HOSPEDAGEM — 07/12/2026
+     O pacote Experience/Confort já embute R$ 350 por pessoa de
+     hospedagem no preço base; o adicional "Hospedagem" (R$ 500)
+     dos pacotes Essencial/Monte cobre os mesmos R$ 350. Por isso
+     só a diferença acima de R$ 350 por pessoa entra no total:
+     pousada de R$ 350 não soma nada; de R$ 550 soma R$ 200.
+     No privativo o preço do tier é o total do quarto, então o
+     crédito é 350 x hóspedes. O preço CHEIO da pousada fica
+     guardado em lodging.price apenas para exibir e conferir.
+     --------------------------------------------------------- */
+  var LODGING_CREDIT_PER_PERSON = 350;
+  var LODGING_ADDON_CODE = 'hospedagem';
+  var PACKAGES_WITH_LODGING = { experience: true, confort: true };
+
+  function packageIncludesLodging(code) {
+    return !!PACKAGES_WITH_LODGING[String(code || '').toLowerCase()];
+  }
+
+  function lodgingCoveredPersons(state) {
+    var lod = state && state.lodging;
+    if (!lod || !lod.innId) return 0;
+    if (lod.mode === 'privativo') return Math.max(1, Number(lod.guestsCount || lod.occupancy || 1) || 1);
+    return 1;
+  }
+
+  /* Valor extra da hospedagem que entra no total: diferença acima do
+     crédito de R$ 350 por pessoa; zero quando a tarifa está coberta. */
+  function lodgingExtraCharge(state) {
+    var st = state || getState();
+    var lod = st.lodging;
+    if (!lod || !lod.innId) return 0;
+    var listed = Number(lod.price || 0);
+    if (!Number.isFinite(listed) || listed <= 0) return 0;
+    var credit = LODGING_CREDIT_PER_PERSON * lodgingCoveredPersons(st);
+    return Math.max(0, listed - credit);
+  }
+
   function calculateTotal(state) {
     var st = state || getState();
     var base = Number(st.basePrice || 0);
-    var lodgingCost = (st.lodging && st.lodging.price) ? Number(st.lodging.price) : 0;
+    var lodgingCost = lodgingExtraCharge(st);
     var addonsCost = (Array.isArray(st.addons) ? st.addons : []).reduce(function (sum, item) {
       if (isForbiddenAddon(item)) return sum;
       var unit = Number(item.unitPrice != null ? item.unitPrice : item.price);
@@ -165,6 +203,17 @@
     var formato = catalog && typeof catalog.formato === 'function' ? catalog.formato(code) : null;
     var name = formato ? formato.nome : (code ? code.toUpperCase() : 'Pacote');
     var price = formato ? Number(formato.preco || 0) : 0;
+
+    /* O preço do pacote é a base do fluxo e nunca pode sumir: se o catálogo
+       remoto ainda não carregou nesta página (ex.: aba atualizada ou link
+       direto), formato vem nulo e o preço seria zerado no Voltar. Nesse caso
+       preserva o preço já salvo do mesmo pacote. */
+    var currentPkg = getState();
+    if ((!formato || !Number.isFinite(price) || price <= 0) &&
+        currentPkg.packageCode === code && Number(currentPkg.basePrice) > 0) {
+      price = Number(currentPkg.basePrice);
+      if (!formato && currentPkg.packageName) name = currentPkg.packageName;
+    }
 
     var isExpOrConfort = (code === 'experience' || code === 'confort');
     var nextStep = isExpOrConfort ? 'hospedagem' : 'adicionais';
@@ -250,6 +299,9 @@
 
     var next = [];
     current.addons.forEach(function (saved) {
+      /* Pacote com hospedagem inclusa não compra o adicional Hospedagem:
+         a pousada já está coberta pelo pacote (crédito de R$ 350). */
+      if (packageIncludesLodging(current.packageCode) && canonicalKey(saved) === LODGING_ADDON_CODE) return;
       var official = (saved.id && byId[String(saved.id)]) || byKey[canonicalKey(saved)];
       if (!official) return;
       next.push(normalizeAddonRecord(saved, official));
@@ -275,6 +327,17 @@
     }
 
     return saveState({ addons: list });
+  }
+
+  /* Remove todas as unidades de um adicional pelo código (ex.: tirar o
+     adicional Hospedagem quando o cliente desiste da pousada). */
+  function removeAddonByCode(code) {
+    var current = getState();
+    var list = Array.isArray(current.addons) ? current.addons.slice() : [];
+    var target = lookupKey(code);
+    var next = list.filter(function (item) { return canonicalKey(item) !== target; });
+    if (next.length === list.length) return current;
+    return saveState({ addons: next });
   }
 
   // Unidade extra de item incluso: soma uma unidade por clique e so remove por acao explicita.
@@ -880,7 +943,10 @@
         var match = href.match(/pacote=([^&#]+)/);
         if (match && match[1]) {
           var code = decodeURIComponent(match[1]);
-          setPackage(code);
+          /* Voltar/avançar não recalcula o pacote: só registra quando o
+             pacote muda; o preço base já salvo é a fonte da verdade. */
+          var cur = getState();
+          if (!cur.packageCode || cur.packageCode !== code) setPackage(code);
         }
       }
     });
@@ -893,6 +959,9 @@
     clearState: clearState,
     sanitizeAddonState: sanitizeAddonState,
     calculateTotal: calculateTotal,
+    lodgingExtra: lodgingExtraCharge,
+    packageIncludesLodging: packageIncludesLodging,
+    removeAddonByCode: removeAddonByCode,
     setPackage: setPackage,
     setLodging: setLodging,
     removeLodging: removeLodging,

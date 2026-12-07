@@ -84,6 +84,25 @@
     return 'R$ ' + Number(value).toLocaleString('pt-BR');
   }
 
+  /* Regra de hospedagem (07/12/2026): o pacote já cobre R$ 350 por pessoa
+     (Experience/Confort no preço base; Essencial/Monte no adicional de
+     R$ 500). O card mostra só o extra acima disso; tarifa coberta aparece
+     como "Incluso no pacote". No privativo o preço do tier é o total do
+     quarto, então o crédito é 350 x hóspedes. */
+  function lodgingExtraFor(listedPrice, persons) {
+    var listed = Number(listedPrice || 0);
+    if (!Number.isFinite(listed) || listed <= 0) return 0;
+    return Math.max(0, listed - 350 * Math.max(1, Number(persons || 1) || 1));
+  }
+
+  function extraPriceDisplay(listedPrice, persons, unitSuffix) {
+    var extra = lodgingExtraFor(listedPrice, persons);
+    if (extra <= 0) {
+      return { display: 'Incluso no pacote', unit: '', info: 'Tarifa coberta pelo seu pacote', extra: 0 };
+    }
+    return { display: formatMoney(extra), unit: unitSuffix, info: 'Diferença acima da tarifa do pacote', extra: extra };
+  }
+
   /* Le somente os tiers cadastrados. Nenhum preço ou capacidade é inferido. */
   function normalizePrivateTiers(raw) {
     var found = [];
@@ -361,6 +380,12 @@
     function advanceWithoutLodging() {
       if (window.BC_SALE_STATE) {
         window.BC_SALE_STATE.removeLodging();
+        /* Sem pousada, o adicional Hospedagem (R$ 500) também sai: o cliente
+           não paga por uma hospedagem que não escolheu. */
+        if (typeof window.BC_SALE_STATE.removeAddonByCode === 'function') {
+          window.BC_SALE_STATE.removeAddonByCode('hospedagem');
+        }
+        try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
         if (typeof window.BC_SALE_STATE.saveState === 'function') {
           window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
         }
@@ -471,16 +496,20 @@
       var priceNum = 0;
       var isAvailable = true;
       var tierOptionsHtml = '';
+      var priceInfo = 'Tarifa congelada oficial';
 
       if (isCollective) {
         priceNum = Number(inn.approved_collective_price || 0);
         if (priceNum > 0) {
-          priceDisplay = formatMoney(priceNum);
-          priceUnit = '/ pessoa';
+          var extraCol = extraPriceDisplay(priceNum, 1, ' extra / pessoa');
+          priceDisplay = extraCol.display;
+          priceUnit = extraCol.unit;
+          priceInfo = extraCol.info;
         } else {
           isAvailable = false;
           priceDisplay = 'Indisponível';
           priceUnit = '';
+          priceInfo = 'Sem tarifa homologada';
         }
       } else {
         // Ocupação escolhida no card, a partir dos tiers reais da acomodação.
@@ -488,21 +517,25 @@
           isAvailable = false;
           priceDisplay = 'Indisponível';
           priceUnit = '';
+          priceInfo = 'Sem tarifa homologada';
         } else {
           var chosen = privateTiers[0];
           priceNum = chosen.price;
-          priceDisplay = formatMoney(priceNum);
-          priceUnit = ' total (' + chosen.guests + (chosen.guests === 1 ? ' hóspede' : ' hóspedes') + ')';
+          var extraPriv = extraPriceDisplay(priceNum, chosen.guests, ' extra · total (' + chosen.guests + (chosen.guests === 1 ? ' hóspede' : ' hóspedes') + ')');
+          priceDisplay = extraPriv.display;
+          priceUnit = extraPriv.unit;
+          priceInfo = extraPriv.info;
           tierOptionsHtml =
             '<div class="flow-tier-wrap">' +
               '<div class="flow-tier-label">Ocupação do quarto</div>' +
               '<div class="flow-tier-options" role="group" aria-label="Ocupação do quarto">' +
                 privateTiers.map(function (t, idx) {
+                  var tierExtra = lodgingExtraFor(t.price, t.guests);
                   return '<button type="button" class="flow-tier-btn' + (idx === 0 ? ' is-active' : '') + '"' +
                     ' data-guests="' + t.guests + '" data-price="' + t.price + '"' +
                     ' aria-pressed="' + (idx === 0 ? 'true' : 'false') + '">' +
                       '<span>' + t.guests + (t.guests === 1 ? ' hóspede' : ' hóspedes') + '</span>' +
-                      '<span class="flow-tier-price">' + formatMoney(t.price) + '</span>' +
+                      '<span class="flow-tier-price">' + (tierExtra <= 0 ? 'Incluso' : formatMoney(tierExtra)) + '</span>' +
                     '</button>';
                 }).join('') +
               '</div>' +
@@ -542,7 +575,7 @@
         '<div class="flow-inn-pricing-col">' +
           '<div class="flow-price-subtitle">' + (isCollective ? 'Tarifa Coletiva' : 'Tarifa Privativa') + '</div>' +
           '<div class="flow-price-val">' + priceDisplay + '<small style="font-size:0.75rem;font-weight:400;color:var(--muted);">' + priceUnit + '</small></div>' +
-          '<div class="flow-price-info">' + (isAvailable ? 'Tarifa congelada oficial' : 'Sem tarifa homologada') + '</div>' +
+          '<div class="flow-price-info">' + priceInfo + '</div>' +
           tierOptionsHtml +
           actionBtnHtml +
         '</div>' +
@@ -566,9 +599,12 @@
         card.setAttribute('data-selected-guests', String(guests));
         var valEl = card.querySelector('.flow-price-val');
         if (valEl) {
-          valEl.innerHTML = formatMoney(price) +
+          var extraSel = extraPriceDisplay(price, guests, ' extra · total (' + guests + (guests === 1 ? ' hóspede' : ' hóspedes') + ')');
+          valEl.innerHTML = extraSel.display +
             '<small style="font-size:0.75rem;font-weight:400;color:var(--muted);">' +
-            ' total (' + guests + (guests === 1 ? ' hóspede' : ' hóspedes') + ')</small>';
+            extraSel.unit + '</small>';
+          var infoSel = card.querySelector('.flow-price-info');
+          if (infoSel) infoSel.textContent = extraSel.info;
         }
       });
     });

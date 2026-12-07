@@ -269,7 +269,12 @@
     // Se for um link de seleção de pacote (ex: hospedagem.html?pacote=experience), registra o pacote no BC_SALE_STATE antes do swap
     var pkgMatch = rawHref.match(/pacote=([^&#]+)/);
     if (pkgMatch && pkgMatch[1] && global.BC_SALE_STATE && typeof global.BC_SALE_STATE.setPackage === 'function') {
-      global.BC_SALE_STATE.setPackage(decodeURIComponent(pkgMatch[1]));
+      /* Voltar/avançar não recalcula o pacote: só registra quando o pacote
+         muda; o preço base já salvo é a fonte da verdade. */
+      var curState = (typeof global.BC_SALE_STATE.getState === 'function') ? global.BC_SALE_STATE.getState() : {};
+      if (!curState.packageCode || curState.packageCode !== decodeURIComponent(pkgMatch[1])) {
+        global.BC_SALE_STATE.setPackage(decodeURIComponent(pkgMatch[1]));
+      }
     }
 
     var info = resolvePageInfo(link.href);

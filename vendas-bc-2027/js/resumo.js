@@ -61,15 +61,19 @@
       if (lodgingTitleEl) {
         lodgingTitleEl.textContent = state.lodging.innName + (state.lodging.isBlueSeal ? ' 🛡️' : '');
       }
+      /* Extra da hospedagem acima do crédito de R$ 350 por pessoa; zero quando a tarifa está coberta. */
+      var lodgingExtra = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingExtra === 'function')
+        ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
       if (lodgingDescEl) {
         if (state.lodging.mode === 'privativo') {
           lodgingDescEl.textContent = 'Quarto Privativo Inteiro (' + (state.lodging.guestsCount || 1) + ' hóspedes).';
         } else {
           lodgingDescEl.textContent = 'Quarto Coletivo Compartilhado (Perfil ' + (state.lodging.profile || 'misto') + ').';
         }
+        if (lodgingExtra <= 0) lodgingDescEl.textContent += ' Sem acréscimo.';
       }
       if (lodgingPriceEl) {
-        lodgingPriceEl.textContent = 'R$ ' + Number(state.lodging.price || 0).toLocaleString('pt-BR');
+        lodgingPriceEl.textContent = 'R$ ' + Number(lodgingExtra || 0).toLocaleString('pt-BR');
       }
     } else {
       if (lodgingTitleEl) lodgingTitleEl.textContent = 'Hospedagem por conta própria';

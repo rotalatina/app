@@ -337,7 +337,10 @@
     if (lodgingNameEl) {
       if (state.lodging && state.lodging.innName) {
         var modText = state.lodging.mode === 'privativo' ? 'Quarto Privativo' : 'Quarto Coletivo';
-        var priceText = state.lodging.price ? ' (+R$ ' + Number(state.lodging.price).toLocaleString('pt-BR') + ')' : '';
+        /* Mostra só o extra acima do crédito de R$ 350; tarifa coberta não soma nada. */
+        var lodgingExtra = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingExtra === 'function')
+          ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
+        var priceText = lodgingExtra > 0 ? ' (+R$ ' + Number(lodgingExtra).toLocaleString('pt-BR') + ')' : ' (sem acréscimo)';
         lodgingNameEl.textContent = state.lodging.innName + ' • ' + modText + priceText;
         lodgingNameEl.style.color = 'var(--gold, #F4C400)';
         if (wrapLodgingInvite) wrapLodgingInvite.style.display = 'none';
@@ -415,6 +418,34 @@
       var preco = Number(item.price);
       var compravel = item.price_pending !== true && item.price !== null && item.price !== undefined &&
         Number.isFinite(preco) && preco > 0;
+
+      /* Adicional Hospedagem (R$ 500) — 07/12/2026: não é um item avulso
+         comum; é a porta de entrada para escolher a pousada. */
+      if (slugify(item.code || '') === 'hospedagem') {
+        var pkgIncludesLodging = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.packageIncludesLodging === 'function'
+          ? window.BC_SALE_STATE.packageIncludesLodging(state.packageCode) : false;
+        if (pkgIncludesLodging) {
+          return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
+            renderAddonMediaHtml(item) +
+            '<span class="addon-included-badge">Incluso no pacote</span>' +
+            '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
+            descricaoHtml +
+            '<p class="addon-included-note">Sua hospedagem já está coberta pelo pacote. Escolha a pousada na etapa de hospedagem.</p>' +
+            '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>' +
+          '</article>';
+        }
+        if (currentQty > 0) {
+          return '<article class="flow-addon-card has-extra" id="card-addon-' + safeCode + '">' +
+            renderAddonMediaHtml(item) +
+            '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
+            '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
+            descricaoHtml +
+            '<p class="addon-inclusion-note">Adicional ativo — escolha sua pousada.</p>' +
+            '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>' +
+          '</article>';
+        }
+        /* qty 0: cai no card normal abaixo; Adicionar leva para a hospedagem. */
+      }
       var cardClass = 'flow-addon-card' + (currentQty > 0 ? ' has-extra' : '');
       var inclusionHtml = isIncludedInPkg
         ? '<p class="addon-inclusion-note">Já incluso no pacote<br>Comprar extra?</p>'
@@ -445,6 +476,18 @@
       '</article>';
     }).join('');
 
+    container.querySelectorAll('.btn-goto-lodging').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var target = './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode || '');
+        if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
+          window.BC_SOFT_NAV.navigate(target);
+        } else {
+          window.location.href = target;
+        }
+      });
+    });
+
     container.querySelectorAll('.btn-add-addon, .addon-qty-btn').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -458,6 +501,31 @@
         if (!addon || isIncludedItem(addon) || addon.price_pending === true ||
             addon.price === null || addon.price === undefined || !Number.isFinite(Number(addon.price)) ||
             !window.BC_SALE_STATE || !window.BC_SALE_STATE.changeAddonUnits) return;
+
+        /* Adicional Hospedagem (Essencial/Monte): selecionar leva direto para
+           a escolha da pousada; tirar zera a hospedagem junto. */
+        if (slugify(addon.code || '') === 'hospedagem' && !isAddonIncludedInPackage(addon, findSelectedPackage(state.packageCode))) {
+          var deltaHosp = btn.getAttribute('data-addon-action') === 'dec' ? -1 : 1;
+          window.BC_SALE_STATE.changeAddonUnits(buildPayload(addon, false), deltaHosp);
+          var qtyAfter = window.BC_SALE_STATE.getAddonQuantity(addon.code);
+          if (qtyAfter > 0) {
+            try { sessionStorage.setItem('bc_add_lodging_intent', '1'); } catch (e) {}
+            var targetHosp = './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode || '');
+            if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
+              window.BC_SOFT_NAV.navigate(targetHosp);
+            } else {
+              window.location.href = targetHosp;
+            }
+            return;
+          }
+          try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
+          if (window.BC_SALE_STATE.removeLodging) window.BC_SALE_STATE.removeLodging();
+          var updatedStateHosp = window.BC_SALE_STATE.getState();
+          renderAddonsGrid(updatedStateHosp);
+          updateTopSummary(updatedStateHosp);
+          updateBottomSummary();
+          return;
+        }
 
         var delta = btn.getAttribute('data-addon-action') === 'dec' ? -1 : 1;
         var included = isAddonIncludedInPackage(addon, findSelectedPackage(state.packageCode));
