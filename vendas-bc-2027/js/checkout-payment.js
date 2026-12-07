@@ -92,6 +92,24 @@
       addons.push({ code: code, quantity: Number.isFinite(qty) ? qty : 1 });
     });
 
+    /* Quantidade de ingressos (escolhida no resumo) e ficha simples dos
+       demais participantes. Só nome, celular e e-mail cruzam a fronteira;
+       nenhum preço do navegador é enviado — o backend recalcula tudo. */
+    var ticketCount = 1;
+    if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.ticketCount === 'function') {
+      ticketCount = global.BC_SALE_STATE.ticketCount(st);
+    }
+    var otherParticipants = [];
+    (Array.isArray(st.participants) ? st.participants : []).forEach(function (p) {
+      var name = String((p && p.full_name) || '').trim();
+      if (!name) return;
+      otherParticipants.push({
+        full_name: name,
+        email: String((p && p.email) || '').trim(),
+        phone: String((p && p.phone) || '').trim()
+      });
+    });
+
     var lodging = null;
     if (st.lodging && st.lodging.innId) {
       var lod = st.lodging;
@@ -101,6 +119,13 @@
         desired_sharing_mode: profileToSharing(lod.profile)
       }] : [];
       var occupancy = Math.max(1, Number(lod.occupancy != null ? lod.occupancy : lod.guestsCount) || 1);
+      /* No coletivo, uma vaga por ingresso: a ocupação e as vagas do pedido
+         são a quantidade de ingressos. No privativo, o quarto é inteiro e
+         a ocupação continua sendo a capacidade do quarto. */
+      var bookingMode = lod.bookingMode || (lod.mode === 'privativo' ? 'private' : 'shared');
+      if (bookingMode === 'shared') {
+        occupancy = ticketCount;
+      }
       /* O identificador canônico da escolha é public_lodging.id (= inscrição
          aprovada), gravado por hospedagem.js em innId/publicLodgingId.
          No privativo, room_id é o quarto escolhido pelo nome (id do catálogo):
@@ -110,9 +135,9 @@
          cobrar um valor diferente do que o cliente viu. */
       lodging = {
         inn_id: String(lod.publicLodgingId || lod.innId),
-        booking_mode: lod.bookingMode || (lod.mode === 'privativo' ? 'private' : 'shared'),
+        booking_mode: bookingMode,
         occupancy: occupancy,
-        seats: Math.max(1, Number(lod.guestsCount || occupancy) || 1),
+        seats: bookingMode === 'shared' ? occupancy : Math.max(1, Number(lod.guestsCount || occupancy) || 1),
         sharing_mode: profileToSharing(lod.profile),
         preferences: pref
       };
@@ -124,7 +149,8 @@
 
     return {
       package_code: st.packageCode || null,
-      participant_count: 1,
+      participant_count: ticketCount,
+      participants: otherParticipants,
       buyer_is_passenger: true,
       buyer: buyer,
       addons: addons,

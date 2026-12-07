@@ -56,6 +56,8 @@
       packageName: null,
       basePrice: 0,
       step: 'pacote',
+      ticketCount: 1, // ingressos no pedido (escolhido no resumo, antes de pagar)
+      participants: [], // demais participantes: { full_name, email, phone } (sem o comprador)
       lodging: null, // { mode, profile, innId, innName, roomId, roomName, guestsCount, price }
       addons: [],    // unidades extras: { id, code, key, name, label, category, unitPrice, price, quantity, lineTotal, isExtra }
       customer: null,
@@ -144,15 +146,15 @@
      hospedagem no preço base; o adicional "Hospedagem" (R$ 500)
      dos pacotes Essencial/Monte cobre os mesmos R$ 350. Por isso
      só a diferença acima de R$ 350 entra no total.
-     O crédito é do COMPRADOR (1 pessoa por pedido): o pacote
-     embute R$ 350 de hospedagem para quem compra. No privativo o
-     quarto é precificado pela capacidade (vagas), mas o crédito
-     não multiplica pelas vagas — mesmo sozinho num quarto de 4
-     vagas, o cliente paga o valor da tabela menos os seus
-     R$ 350. Ex.: quarto R$ 700 → acréscimo R$ 350. No coletivo
-     a tarifa é por pessoa e o comprador ocupa 1 vaga: mesmo
-     cálculo. O preço CHEIO da pousada fica guardado em
-     lodging.price apenas para exibir e conferir.
+     O crédito é de R$ 350 POR PARTICIPANTE do pedido (1 ingresso
+     = 1 crédito). No privativo o quarto é precificado pela
+     capacidade (vagas), mas o crédito multiplica pelos
+     participantes — não pelas vagas: 3 ingressos num quarto de
+     R$ 1.400 dão R$ 350 x 3 = R$ 1.050 de crédito (extra R$ 350).
+     No coletivo a tarifa é por pessoa e o comprador ocupa 1 vaga
+     por ingresso: mesmo cálculo por pessoa. O preço CHEIO da
+     pousada fica guardado em lodging.price apenas para exibir e
+     conferir.
      --------------------------------------------------------- */
   var LODGING_CREDIT_PER_PERSON = 350;
   var LODGING_ADDON_CODE = 'hospedagem';
@@ -162,27 +164,40 @@
     return !!PACKAGES_WITH_LODGING[String(code || '').toLowerCase()];
   }
 
+  /* Quantos ingressos o pedido tem (escolhido no resumo). */
+  function ticketCount(state) {
+    var st = state || getState();
+    var n = Number(st.ticketCount);
+    if (!Number.isFinite(n) || n < 1) return 1;
+    return Math.floor(n);
+  }
+
   function lodgingCoveredPersons(state) {
     var lod = state && state.lodging;
     if (!lod || !lod.innId) return 0;
-    return 1;
+    return ticketCount(state);
   }
 
   /* Valor extra da hospedagem que entra no total: diferença acima do
-     crédito de R$ 350 por pessoa; zero quando a tarifa está coberta. */
+     crédito de R$ 350 por participante; zero quando está coberta.
+     Privativo: um preço só (o quarto) menos 350 x ingressos.
+     Coletivo: uma vaga por ingresso, cada uma menos os seus R$ 350. */
   function lodgingExtraCharge(state) {
     var st = state || getState();
     var lod = st.lodging;
     if (!lod || !lod.innId) return 0;
     var listed = Number(lod.price || 0);
     if (!Number.isFinite(listed) || listed <= 0) return 0;
-    var credit = LODGING_CREDIT_PER_PERSON * lodgingCoveredPersons(st);
-    return Math.max(0, listed - credit);
+    var n = ticketCount(st);
+    if (lod.mode === 'privativo') {
+      return Math.max(0, listed - LODGING_CREDIT_PER_PERSON * n);
+    }
+    return n * Math.max(0, listed - LODGING_CREDIT_PER_PERSON);
   }
 
   function calculateTotal(state) {
     var st = state || getState();
-    var base = Number(st.basePrice || 0);
+    var base = Number(st.basePrice || 0) * ticketCount(st);
     var lodgingCost = lodgingExtraCharge(st);
     var addonsCost = (Array.isArray(st.addons) ? st.addons : []).reduce(function (sum, item) {
       if (isForbiddenAddon(item)) return sum;
@@ -976,6 +991,7 @@
     sanitizeAddonState: sanitizeAddonState,
     calculateTotal: calculateTotal,
     lodgingExtra: lodgingExtraCharge,
+    ticketCount: ticketCount,
     packageIncludesLodging: packageIncludesLodging,
     removeAddonByCode: removeAddonByCode,
     setPackage: setPackage,
