@@ -519,3 +519,115 @@
     justify-content: center;
   }
 }
+
+/* ============================================================
+   ADMIN V1 — Ficha de inscricao mais limpa (07/12/2026)
+   Sub-aba Formularios, mobile e desktop. So visual: nenhum
+   ID, campo, logica ou RPC tocado.
+   - Resumo vira um cartao com fundo e borda; no mobile vira
+     uma lista limpa (rotulo a esquerda, valor a direita)
+     em vez da grade 2 colunas espremida.
+   - Topo do detalhe no mobile empilha limpo: Voltar vira
+     link de texto, selo "Ficha de inscricao" nao quebra no
+     meio, titulo menor.
+   - Botoes de acao no mobile: Editar em largura total e os
+     demais em 2 colunas iguais.
+   - Itens de mensagem/auditoria ganham cartao proprio e o
+     cabecalho (assunto + data) separa os dois — antes o
+     assunto e a data saiam grudados ("Envio teste07/12").
+   - Subtitulos das secoes ganham linha divisoria.
+   ============================================================ */
+#customer-form-detail-summary {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+}
+.customer-summary-grid strong {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.partners-detail-badge {
+  white-space: nowrap;
+}
+#customer-form-detail-view .partners-detail-subheading {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+.customer-msg-item {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
+  border-radius: 10px;
+  padding: 0.85rem;
+}
+.customer-msg-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+.customer-msg-item-head strong {
+  font-size: 0.88rem;
+  color: var(--text-primary, #F8FAFC);
+}
+.customer-msg-item-head span {
+  font-size: 0.72rem;
+  color: var(--text-secondary, #94A3B8);
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  #customer-form-detail-view.partners-detail-view {
+    padding: 1rem;
+  }
+  .partners-detail-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+  #btn-back-customer-form-list {
+    background: transparent;
+    border-color: transparent;
+    padding: 0.25rem 0;
+    box-shadow: none;
+  }
+  .partners-detail-heading {
+    font-size: 1.15rem;
+  }
+  .customer-summary-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .customer-summary-grid > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .customer-summary-grid > div:last-child {
+    border-bottom: none;
+  }
+  .customer-summary-label {
+    margin-bottom: 0;
+    flex: none;
+  }
+  .customer-summary-grid strong,
+  .customer-summary-grid .customer-row-meta {
+    text-align: right;
+  }
+  .customer-form-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .customer-form-toolbar .btn {
+    flex: none;
+    width: 100%;
+  }
+  #btn-customer-form-edit {
+    grid-column: 1 / -1;
+  }
+}

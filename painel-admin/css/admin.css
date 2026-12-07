@@ -1715,3 +1715,40 @@ input:checked + .slider:before {
     padding: 0.4rem 0.5rem !important;
   }
 }
+
+/* ============================================================
+   ADMIN V1 — Limpeza do painel (07/12/2026)
+   Sub-aba Formularios (ficha) + cabecalho geral, mobile e
+   desktop. So visual: nenhum ID, logica ou RPC tocado.
+   - Mobile: titulo do cabecalho menor, subtitulo some, o
+     cabecalho pode quebrar em duas linhas limpas em vez de
+     espremer sino + selo Supabase ao lado do titulo.
+   - Sub-abas (Contas / Formulario / Ingresso / Hospedagens)
+     rolam na horizontal no mobile em vez de quebrar em
+     duas fileiras apertadas.
+   ============================================================ */
+@media (max-width: 720px) {
+  .admin-header {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .header-left h1 {
+    font-size: 1.05rem;
+  }
+  .header-left p {
+    display: none;
+  }
+  .admin-header .status-pill {
+    font-size: 0.72rem;
+    padding: 0.3rem 0.6rem;
+  }
+  .partners-subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .partners-subtabs .partners-subtab-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
