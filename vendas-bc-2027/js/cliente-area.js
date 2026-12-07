@@ -2248,10 +2248,8 @@
     var cards = items.map(function (msg) {
       var isUnread = !msg.read_at;
       var sender = msg.sender_label || 'Equipe Rota Latina';
-      var initials = sender.split(/\s+/).filter(function (w) { return w; }).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'RL';
       return '<article class="ca-msg-card' + (isUnread ? ' is-unread' : '') + '" data-message-id="' + escapeHtml(msg.id) + '">' +
         '<header class="ca-msg-card-head">' +
-          '<span class="ca-msg-avatar" aria-hidden="true">' + escapeHtml(initials) + '</span>' +
           '<div class="ca-msg-head-text">' +
             '<span class="ca-msg-sender">' + escapeHtml(sender) + '</span>' +
             '<time class="ca-msg-date" datetime="' + escapeHtml(msg.created_at || '') + '">' + formatDateTimeBR(msg.created_at) + '</time>' +
