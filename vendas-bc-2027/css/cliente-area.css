@@ -5606,3 +5606,24 @@ body.customer-area-body .ca-account-blocked-actions {
     text-align: left;
   }
 }
+
+/* ============================================================
+   REDESIGN V12 — Minha Conta (07/12/2026)
+   Micro-tarefa, só CSS. Na aba Perfil no mobile, o rótulo
+   "Nome completo" estava espremido entre a caixa do
+   Apelido e a caixa dele, sem respiro: os campos dentro
+   de `.ca-profile-avatar-info` não tinham espaçamento
+   vertical entre si. Agora essa área vira uma coluna com
+   1rem de respiro entre os itens (foto/ajuda, Apelido,
+   Nome completo). Desktop herda o mesmo respiro, sem
+   mudar o layout. Nenhum ID, data-tab, JS ou
+   funcionalidade foi tocado.
+   ============================================================ */
+body.customer-area-body .ca-profile-avatar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+body.customer-area-body .ca-profile-avatar-info .ca-hint {
+  margin-bottom: 0;
+}
