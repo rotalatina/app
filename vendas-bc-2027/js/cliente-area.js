@@ -2227,13 +2227,6 @@
     }
   }
 
-  function emailDeliveryLabel(status) {
-    if (status === 'sent') return { cls: 'is-sent', label: 'E-mail enviado' };
-    if (status === 'pending') return { cls: 'is-pending', label: 'E-mail pendente' };
-    if (status === 'failed') return { cls: 'is-failed', label: 'E-mail não enviado' };
-    return { cls: 'is-unavailable', label: 'Registrada aqui • e-mail não enviado' };
-  }
-
   function renderMessages() {
     var container = document.getElementById('ca-messages-container');
     if (!container) return;
@@ -2246,7 +2239,7 @@
     if (!items.length) {
       container.innerHTML =
         '<div class="ca-card ca-msg-empty">' +
-          '<div class="ca-msg-empty-icon">✉️</div>' +
+          '<div class="ca-msg-empty-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 7l9 6 9-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
           '<h3>Nenhuma mensagem</h3>' +
         '</div>';
       return;
@@ -2254,16 +2247,17 @@
 
     var cards = items.map(function (msg) {
       var isUnread = !msg.read_at;
-      var delivery = emailDeliveryLabel(msg.email_delivery_status);
+      var sender = msg.sender_label || 'Equipe Rota Latina';
+      var initials = sender.split(/\s+/).filter(function (w) { return w; }).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'RL';
       return '<article class="ca-msg-card' + (isUnread ? ' is-unread' : '') + '" data-message-id="' + escapeHtml(msg.id) + '">' +
         '<header class="ca-msg-card-head">' +
-          '<div>' +
-            '<span class="ca-msg-sender">' + escapeHtml(msg.sender_label || 'Equipe Rota Latina') + '</span>' +
+          '<span class="ca-msg-avatar" aria-hidden="true">' + escapeHtml(initials) + '</span>' +
+          '<div class="ca-msg-head-text">' +
+            '<span class="ca-msg-sender">' + escapeHtml(sender) + '</span>' +
             '<time class="ca-msg-date" datetime="' + escapeHtml(msg.created_at || '') + '">' + formatDateTimeBR(msg.created_at) + '</time>' +
           '</div>' +
           '<div class="ca-msg-badges">' +
-            (isUnread ? '<span class="ca-msg-pill is-unread">Não lida</span>' : '<span class="ca-msg-pill is-read">Lida</span>') +
-            '<span class="ca-msg-pill ' + delivery.cls + '">' + delivery.label + '</span>' +
+            (isUnread ? '<span class="ca-msg-pill is-unread"><i class="ca-msg-dot" aria-hidden="true"></i>Não lida</span>' : '<span class="ca-msg-pill is-read">Lida</span>') +
           '</div>' +
         '</header>' +
         (msg.subject ? '<h3 class="ca-msg-subject">' + escapeHtml(msg.subject) + '</h3>' : '') +
@@ -2320,7 +2314,7 @@
       if (container) {
         container.innerHTML =
           '<div class="ca-card ca-msg-empty">' +
-            '<div class="ca-msg-empty-icon">⚠️</div>' +
+            '<div class="ca-msg-empty-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 8v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/></svg></div>' +
             '<h3>Não foi possível carregar as mensagens</h3>' +
             '<p>' + escapeHtml((err && err.message) || 'Tente novamente em instantes.') + '</p>' +
           '</div>';
