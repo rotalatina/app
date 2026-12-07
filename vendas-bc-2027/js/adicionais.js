@@ -185,7 +185,10 @@
         if (isOptionalLodging && !hasLodging && !lodgingDone) {
           goToHospedagem = true;
         }
-        if (wantsAddLodging) {
+        /* A intenção de ir para a hospedagem só vale quando ainda não há
+           pousada escolhida: se a pousada já foi escolhida (a intenção
+           ficou para trás), o Avançar segue para o resumo. */
+        if (wantsAddLodging && !hasLodging) {
           goToHospedagem = true;
           try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
         }

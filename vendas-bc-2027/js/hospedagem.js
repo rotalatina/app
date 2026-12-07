@@ -601,6 +601,10 @@
       if (room.name) lodging.roomName = room.name;
     }
     window.BC_SALE_STATE.setLodging(lodging);
+    /* Pousada escolhida: o pedido de ir para a hospedagem (vindo dos
+       adicionais) está atendido — limpa a intenção, senão o Avançar dos
+       adicionais manda de volta para a hospedagem em vez do resumo. */
+    try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
     if (typeof window.BC_SALE_STATE.saveState === 'function') {
       window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
     }
@@ -967,6 +971,10 @@
         roomId: entry.catalogRoomId || null,
         roomName: entry.name
       });
+      /* Quarto escolhido: o pedido de ir para a hospedagem (vindo dos
+         adicionais) está atendido — limpa a intenção, senão o Avançar dos
+         adicionais manda de volta para a hospedagem em vez do resumo. */
+      try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
     }
     updateSummaryBar();
     var newTotal = prevTotal;

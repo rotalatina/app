@@ -154,7 +154,7 @@
         '<input type="text" data-part-field="full_name" data-part-idx="' + i + '" value="' + escapeHtml(p.full_name || '') + '" placeholder="Nome completo" autocomplete="off" style="' + inputStyle + '"></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">' +
         '<div><label style="' + labelStyle + '">Celular</label>' +
-        '<input type="tel" data-part-field="phone" data-part-idx="' + i + '" value="' + escapeHtml(p.phone || '') + '" placeholder="(00) 00000-0000" autocomplete="off" style="' + inputStyle + '"></div>' +
+        '<input type="tel" inputmode="numeric" maxlength="11" data-part-field="phone" data-part-idx="' + i + '" value="' + escapeHtml(p.phone || '') + '" placeholder="(00) 00000-0000" autocomplete="off" style="' + inputStyle + '"></div>' +
         '<div><label style="' + labelStyle + '">E-mail</label>' +
         '<input type="email" data-part-field="email" data-part-idx="' + i + '" value="' + escapeHtml(p.email || '') + '" placeholder="email@exemplo.com" autocomplete="off" style="' + inputStyle + '"></div>' +
         '</div>' +
@@ -165,7 +165,9 @@
 
     /* Um único ouvinte no container (delegação): cada tecla digitada já
        fica no estado da compra, sem botão de salvar. Anexado uma só vez —
-       o render roda de novo a cada mudança de quantidade. */
+       o render roda de novo a cada mudança de quantidade. O celular só
+       aceita dígitos, no máximo 11 (DDD + 9 dígitos do WhatsApp): letra
+       não entra e número comprido é cortado na hora de digitar. */
     if (!box.__participantsListener) {
       box.__participantsListener = true;
       box.addEventListener('input', function (ev) {
@@ -174,10 +176,15 @@
         var field = input.getAttribute('data-part-field');
         var idx = Number(input.getAttribute('data-part-idx'));
         if (!field || !Number.isFinite(idx)) return;
+        var value = input.value;
+        if (field === 'phone') {
+          value = String(value || '').replace(/\D/g, '').slice(0, 11);
+          if (input.value !== value) input.value = value;
+        }
         var st = freshState();
         var arr = Array.isArray(st.participants) ? st.participants.slice() : [];
         while (arr.length <= idx) arr.push({ full_name: '', email: '', phone: '' });
-        arr[idx][field] = input.value;
+        arr[idx][field] = value;
         window.BC_SALE_STATE.saveState({ participants: arr });
       });
     }
@@ -218,7 +225,8 @@
       arr[i] = entry;
       var problems = [];
       if (!entry.full_name) problems.push('informe o nome completo');
-      var digits = String(entry.phone || '').replace(/\D/g, '');
+      var digits = String(entry.phone || '').replace(/\D/g, '').slice(0, 11);
+      entry.phone = digits;
       if (digits.length < 8) problems.push('informe um celular válido');
       if (!isValidEmail(entry.email)) problems.push('informe um e-mail válido');
       if (errEl) {

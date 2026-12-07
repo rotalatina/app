@@ -443,6 +443,40 @@
   function openModal() {
     var modal = doc.getElementById('payment-redirect-modal');
     if (modal) modal.style.display = 'flex';
+    /* Preenche o resumo do comprador no modal (nome, e-mail e total): o
+       clique no Prosseguir é interceptado aqui em fase de captura, então o
+       preenchimento do resumo.js nunca roda — sem isso o modal fica com
+       "—" e "R$ 0" mesmo com a venda certa no estado. */
+    try {
+      var st = global.BC_SALE_STATE ? global.BC_SALE_STATE.getState() : {};
+      fillBuyerSummary(st, null);
+      if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.getCurrentUser === 'function') {
+        global.BC_SALE_STATE.getCurrentUser().then(function (u) {
+          try { fillBuyerSummary(global.BC_SALE_STATE.getState(), u); } catch (e) {}
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  /* Preenche Titular / E-mail / Total do Pedido no modal de pagamento.
+     Com user null, só o total é preenchido (o nome/e-mail chegam depois,
+     quando a sessão resolve); nunca apaga um valor já preenchido. */
+  function fillBuyerSummary(state, user) {
+    var st = state || {};
+    var meta = (user && user.user_metadata) || {};
+    var name = String(meta.full_name || '').trim() ||
+      (user && user.email ? String(user.email).split('@')[0] : '');
+    var email = user && user.email ? String(user.email).trim() : '';
+    var nameSpan = doc.getElementById('modal-buyer-name');
+    var emailSpan = doc.getElementById('modal-buyer-email');
+    var totalSpan = doc.getElementById('modal-buyer-total');
+    if (nameSpan && name) nameSpan.textContent = name;
+    if (emailSpan && email) emailSpan.textContent = email;
+    if (totalSpan && global.BC_SALE_STATE && typeof global.BC_SALE_STATE.calculateTotal === 'function') {
+      try {
+        totalSpan.textContent = 'R$ ' + global.BC_SALE_STATE.calculateTotal(st).toLocaleString('pt-BR');
+      } catch (e) {}
+    }
   }
 
   /* ------------------------------------------------------------------
@@ -882,6 +916,7 @@
       var user = global.BC_SALE_STATE && typeof global.BC_SALE_STATE.getCurrentUser === 'function'
         ? await global.BC_SALE_STATE.getCurrentUser()
         : null;
+      fillBuyerSummary(state, user);
       var payload = buildOrderPayload(state, user);
       assertReady(payload, user);
 
