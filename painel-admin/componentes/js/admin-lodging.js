@@ -13,6 +13,7 @@
     selectedGuestIds: [],
     allocations: [],
     auditLogs: [],
+    unpaidPendingCount: 0,
     activeFilterMode: 'all',
     isLoading: false
   };
@@ -124,6 +125,7 @@
       state.guests = [];
       state.allocations = [];
       state.auditLogs = [];
+      state.unpaidPendingCount = 0;
       renderGuestsList();
       renderAllocationsTable();
       renderAuditLogs();
@@ -158,17 +160,21 @@
       // 2. Alocações ativas reais persistidas no Supabase
       var resActive = await client
         .from('app_bdc2027_lodging_reservations')
-        .select('id, inn_id, room_id, unit_id, booking_mode, seats, guests, unit_label, updated_at')
+        .select('id, order_id, inn_id, room_id, unit_id, booking_mode, seats, guests, unit_label, updated_at')
         .eq('unit_assignment_pending', false)
         .not('unit_id', 'is', null);
 
       if (!resActive.error && Array.isArray(resActive.data) && resActive.data.length > 0) {
         state.allocations = resActive.data.map(function (r) {
           var guestInfo = (Array.isArray(r.guests) && r.guests[0]) || {};
-          var inn = state.inns.find(function (i) { return String(i.id) === String(r.inn_id); });
+          // A reserva guarda o ID da pousada no catálogo (app_bdc2027_inns);
+          // o cadastro tem esse ID em inn_id. Comparar só com o ID do
+          // cadastro (i.id) nunca achava a pousada e mostrava só "Pousada".
+          var inn = state.inns.find(function (i) { return String(i.inn_id) === String(r.inn_id) || String(i.id) === String(r.inn_id); });
           return {
             id: r.id,
             reservationId: r.id,
+            orderId: r.order_id,
             guestId: r.id,
             guestName: guestInfo.name || guestInfo.full_name || 'Hóspede Alocado',
             guestEmail: guestInfo.email || '—',
@@ -182,6 +188,43 @@
         });
       } else {
         state.allocations = [];
+      }
+
+      // Furo 1: só pedidos pagos viram hóspedes ou alocações. A reserva é
+      // criada no Prosseguir, antes do pagamento; sem checar o pedido, a
+      // central mostrava como hóspede quem nunca pagou (ex.: testes com o
+      // gateway desligado) e permitia alocar quarto para ele.
+      var allOrderIds = [];
+      state.guests.forEach(function (g) { if (g.orderId && allOrderIds.indexOf(g.orderId) === -1) allOrderIds.push(g.orderId); });
+      state.allocations.forEach(function (a) { if (a.orderId && allOrderIds.indexOf(a.orderId) === -1) allOrderIds.push(a.orderId); });
+      var orderStatusById = null;
+      if (allOrderIds.length) {
+        var resOrders = await client.from('app_bdc2027_orders').select('id, status').in('id', allOrderIds);
+        if (!resOrders.error && Array.isArray(resOrders.data)) {
+          orderStatusById = {};
+          resOrders.data.forEach(function (o) { orderStatusById[o.id] = o.status; });
+        }
+      }
+      if (orderStatusById) {
+        var isPaidOrder = function (st) { return st === 'confirmed' || st === 'partially_paid'; };
+        var unpaidCount = 0;
+        state.guests = state.guests.filter(function (g) {
+          var st = orderStatusById[g.orderId];
+          if (st && !isPaidOrder(st)) { unpaidCount++; return false; }
+          g.orderStatus = st || null;
+          return true;
+        });
+        state.unpaidPendingCount = unpaidCount;
+        state.allocations = state.allocations.filter(function (a) {
+          var st = orderStatusById[a.orderId];
+          if (st && !isPaidOrder(st)) return false;
+          a.orderStatus = st || null;
+          return true;
+        });
+      } else {
+        // Se a consulta de pedidos falhar, não esconde ninguém: mantém o
+        // comportamento antigo em vez de deixar a central vazia por erro.
+        state.unpaidPendingCount = 0;
       }
 
       // 3. Histórico append-only de auditoria real
@@ -214,6 +257,7 @@
       state.guests = [];
       state.allocations = [];
       state.auditLogs = [];
+      state.unpaidPendingCount = 0;
     }
 
     renderGuestsList();
@@ -427,10 +471,13 @@
   }
 
   // Atualiza as unidades compatíveis na interface de alocação (Etapa 6)
-  function updateCompatibleUnitsSelect() {
+  // Furo 2 + furo 3: as unidades agora vêm da disponibilidade do catálogo
+  // (mesma RPC do site do cliente), com o ID real da unidade, vagas livres
+  // e o bloqueio do dono. O cadastro só é usado como reserva, e só entram
+  // unidades com código do catálogo — sem ele a gravação falharia.
+  async function updateCompatibleUnitsSelect() {
     var innId = (document.getElementById('alloc-inn-select') || {}).value;
     var unitSelect = document.getElementById('alloc-unit-select');
-    var mode = state.activeFilterMode;
     if (!unitSelect) return;
 
     if (!innId) {
@@ -442,6 +489,36 @@
     var inn = state.inns.find(function (i) { return String(i.id) === String(innId); });
     if (!inn) return;
 
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    if (client) {
+      try {
+        var resAvail = await client.rpc('bdc2027_lodging_availability_by_registration', { p_registration_id: innId });
+        if (!resAvail.error && Array.isArray(resAvail.data) && resAvail.data.length > 0) {
+          unitSelect.disabled = false;
+          unitSelect.innerHTML = '<option value="">-- Selecione a unidade física --</option>' +
+            resAvail.data.map(function (row) {
+              var blocked = !!row.blocked;
+              var seatsFree = row.seats_available || 0;
+              // Usável se tem vaga coletiva ou está livre para privativo.
+              var isFull = !blocked && seatsFree <= 0 && !row.private_available;
+              var disabled = blocked || isFull;
+              var label = (row.room_name || 'Quarto') + ' — ' + (row.unit_label || 'Unidade');
+              var statusLabel = blocked
+                ? ' (Bloqueado — ' + (row.block_reason || 'bloqueio do dono') + ')'
+                : (isFull ? ' (LOTADO)' : (seatsFree > 0 ? ' (' + seatsFree + ' vagas livres)' : ' (privativo livre)'));
+              return '<option value="' + row.unit_id + '" data-name="' + (row.unit_label || row.room_name || 'Quarto') + '" ' + (disabled ? 'disabled' : '') + '>' +
+                label + statusLabel +
+              '</option>';
+            }).join('');
+          return;
+        }
+      } catch (err) {
+        console.warn('Disponibilidade do catálogo indisponível, usando cadastro:', err);
+      }
+    }
+
+    // Reserva: cadastro. Não conhece bloqueios do dono nem reservas ativas do
+    // site — por isso só é usada quando a RPC não responde.
     var op = inn.operational_details || {};
     if (typeof op === 'string') {
       try { op = JSON.parse(op); } catch (e) { op = {}; }
@@ -453,12 +530,14 @@
     rooms.forEach(function (r) {
       var rUnits = Array.isArray(r.physical_units) ? r.physical_units : [];
       rUnits.forEach(function (u, uIdx) {
-        var allocs = state.allocations.filter(function (a) { return String(a.unitId) === String(u.canonical_unit_id || u.unit_id || ('unit_' + (uIdx + 1))); });
+        var canonicalId = u.canonical_unit_id;
+        if (!canonicalId) return;
+        var allocs = state.allocations.filter(function (a) { return String(a.unitId) === String(canonicalId); });
         var cap = r.commercial_capacity || 2;
         var vagasLivres = cap - allocs.length;
 
         compatibleUnits.push({
-          unitId: u.canonical_unit_id || u.unit_id || ('unit_' + (uIdx + 1)),
+          unitId: canonicalId,
           name: u.name || (r.name + ' - Quarto ' + (uIdx + 1)),
           capacity: cap,
           vagasLivres: vagasLivres,
@@ -503,12 +582,23 @@
 
     var inn = state.inns.find(function (i) { return String(i.id) === String(innId); });
     var innName = inn ? (inn.display_name || inn.name) : 'Pousada';
+    // Furo 2: a reserva guarda o ID da pousada no catálogo (app_bdc2027_inns),
+    // não o ID do cadastro. O select carrega o ID do cadastro; resolve aqui.
+    var catalogInnId = (inn && inn.inn_id) || innId;
+    // A unidade também precisa ser o ID do catálogo (UUID). IDs locais do
+    // cadastro (ex.: "unit_1_p1") seriam recusados pelo banco.
+    var uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRe.test(unitId)) {
+      if (typeof global.showToast === 'function') global.showToast('Esta unidade não tem código do catálogo — não é possível alocar.', 'error');
+      return;
+    }
 
     var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
     var user = (global.AdminAuth && typeof global.AdminAuth.getUser === 'function') ? global.AdminAuth.getUser() : null;
     var adminEmail = (user && user.email) || 'rotalatina86@gmail.com';
 
     if (client) {
+      var persistError = null;
       try {
         for (var i = 0; i < state.selectedGuestIds.length; i++) {
           var guestId = state.selectedGuestIds[i];
@@ -516,10 +606,10 @@
           var reservationId = guest ? (guest.reservationId || guest.id) : guestId;
 
           // Atualização oficial na tabela app_bdc2027_lodging_reservations (dispara triggers bdc2027_unit_capacity e bdc2027_reservation_history_log)
-          await client
+          var upd = await client
             .from('app_bdc2027_lodging_reservations')
             .update({
-              inn_id: innId,
+              inn_id: catalogInnId,
               unit_id: unitId,
               unit_label: unitName,
               booking_mode: bookingMode,
@@ -527,9 +617,17 @@
               notes: 'Alocado via Central Admin por ' + adminEmail
             })
             .eq('id', reservationId);
+          if (upd.error) { persistError = upd.error; break; }
         }
       } catch (err) {
+        persistError = err;
         console.warn('Erro ao persistir alocação no Supabase:', err);
+      }
+      // Antes o toast de sucesso aparecia mesmo quando a gravação falhava.
+      if (persistError) {
+        if (typeof global.showToast === 'function') global.showToast('Não foi possível salvar a alocação. Tente novamente.', 'error');
+        await loadAllocationDataFromSupabase();
+        return;
       }
       await loadAllocationDataFromSupabase();
     }
@@ -545,11 +643,33 @@
     updateCompatibleUnitsSelect();
   }
 
+  // Mostra quantas reservas estão aguardando pagamento: elas não entram na
+  // lista de hóspedes até o pedido ser confirmado (furo 1).
+  function renderUnpaidNote() {
+    var listEl = document.getElementById('alloc-guests-list');
+    if (!listEl) return;
+    var noteEl = document.getElementById('alloc-unpaid-note');
+    if (!state.unpaidPendingCount) {
+      if (noteEl) noteEl.remove();
+      return;
+    }
+    if (!noteEl) {
+      noteEl = document.createElement('p');
+      noteEl.id = 'alloc-unpaid-note';
+      noteEl.className = 'gp-muted';
+      noteEl.style.cssText = 'margin:0.25rem 0 0;font-size:0.8rem;';
+      listEl.parentNode.insertBefore(noteEl, listEl.nextSibling);
+    }
+    noteEl.textContent = 'Aguardando pagamento: ' + state.unpaidPendingCount + ' reserva(s) — entram na lista quando o pedido for confirmado.';
+  }
+
   // Renderiza a lista de hóspedes para seleção
   function renderGuestsList() {
     var listEl = document.getElementById('alloc-guests-list');
     var emptyEl = document.getElementById('alloc-guests-empty');
     if (!listEl || !emptyEl) return;
+
+    renderUnpaidNote();
 
     var q = ((document.getElementById('alloc-guest-search') || {}).value || '').trim().toLowerCase();
     var filtered = state.guests.filter(function (g) {
