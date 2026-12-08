@@ -1407,12 +1407,19 @@ function shell(d) {
       else coverEl.setAttribute('hidden', '');
     }
 
-    /* Mede o dock de radio em runtime; nunca chuta a altura do rodape. */
+    /* Mede o dock de radio em runtime; nunca chuta a altura do rodape.
+       Com o dock escondido (fluxo no mobile, incluindo a home), a folga
+       é 0 — sem valor, o CSS usaria o fallback de 66px e a abertura
+       ficaria com um vão reservado para um dock que não existe. */
     function measureRadioClearance() {
       var dock = document.getElementById('mobileRadioDock');
-      if (!dock || !section) return;
+      if (!section) return;
+      if (!dock) { section.style.setProperty('--abertura-radio-clearance', '0px'); return; }
       var cs = window.getComputedStyle ? window.getComputedStyle(dock) : null;
-      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) {
+        section.style.setProperty('--abertura-radio-clearance', '0px');
+        return;
+      }
       var rect = dock.getBoundingClientRect();
       if (!rect.height || !window.innerHeight) return;
       var clearance = Math.max(0, Math.round(window.innerHeight - rect.top));

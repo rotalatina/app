@@ -552,6 +552,11 @@
       .tuner-stations-list { grid-template-columns: 1fr !important; }
       .footer-main-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
       .site-global-footer { padding: 45px 0 85px 0 !important; }
+      /* Home no fluxo (08/12/2026): com o dock escondido no mobile, o
+         rodapé da escolha de pacote não reserva os 85px do dock — volta
+         ao padding inferior base (30px). Só na home: nas demais páginas
+         do fluxo a barra fixa de resumo ocupa o rodapé. */
+      body[data-page="home"] .site-global-footer { padding: 45px 0 30px 0 !important; }
     }
   `;
 
@@ -769,9 +774,9 @@
   function isCheckoutFlowPage() {
     try {
       const page = document.body && document.body.getAttribute('data-page');
-      if (page === 'hospedagem' || page === 'adicionais' || page === 'resumo' || page === 'pousada') return true;
+      if (page === 'hospedagem' || page === 'adicionais' || page === 'resumo' || page === 'pousada' || page === 'home') return true;
       const path = (window.location && window.location.pathname) || '';
-      return /\/(hospedagem|adicionais|resumo|pousada)(\.html)?$/i.test(path);
+      return /\/(hospedagem|adicionais|resumo|pousada|home)(\.html)?$/i.test(path);
     } catch (e) {
       return false;
     }
