@@ -2676,6 +2676,28 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
   gap: 1rem;
   margin-top: 0;
 }
+/* Lateral: descrição + comodidades compactas, antes do card de tarifa.
+   Fonte pequena no desktop E no mobile — nunca menor que isso: no mobile
+   a lateral empilha abaixo do mosaico e o texto segue legível. */
+.flow-inn-side-desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #CBD5E1;
+  margin: 0;
+}
+.flow-inn-side-amenities-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0 0 0.45rem 0;
+}
+.flow-inn-page-wrap .flow-detail-side .flow-inn-side-amenities-list {
+  gap: 0.3rem;
+}
+.flow-inn-side-amenity-chip {
+  font-size: 11px;
+  padding: 0.2rem 0.55rem;
+}
 .flow-inn-side-card {
   background: rgba(4, 9, 21, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.12);

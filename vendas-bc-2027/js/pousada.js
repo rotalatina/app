@@ -584,9 +584,13 @@
         '<img src="' + escHtml(url) + '" alt="" loading="lazy"></button>';
     }).join('');
 
-    var amenitiesHtml = amenities.length
-      ? '<div class="flow-detail-section"><h3 class="flow-detail-section-title">O que a pousada oferece</h3>' +
-        '<div class="flow-amenities">' + amenities.map(function (a) { return '<span class="flow-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</div></div>'
+    /* Descrição + comodidades moram NA LATERAL (compactas, antes do card
+       de tarifa): abaixo do mosaico ficam só os quartos em grade. */
+    var sideDescHtml = '<p class="flow-inn-side-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>';
+
+    var sideAmenitiesHtml = amenities.length
+      ? '<div class="flow-inn-side-amenities"><h3 class="flow-inn-side-amenities-title">O que a pousada oferece</h3>' +
+        '<div class="flow-amenities flow-inn-side-amenities-list">' + amenities.map(function (a) { return '<span class="flow-amenity-chip flow-inn-side-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</div></div>'
       : '';
 
     var roomsHtml = '';
@@ -781,8 +785,9 @@
           '<div class="flow-inn-location">' + PIN_SVG + '<span>' + escHtml(inn.address || 'Enseada de Araçatiba') + ', ' + escHtml(inn.city || 'Angra dos Reis') + ' • ' + escHtml(inn.state || 'RJ') + '</span>' +
           ' <a class="flow-inn-map-link" href="#inn-map-card">visualizar mapa</a></div>' +
         '</div>' +
-        /* Herói: mosaico + lateral (tarifa/seleção e mapa) lado a lado no
-           desktop; no mobile a lateral empilha abaixo do mosaico. */
+        /* Herói: mosaico + lateral lado a lado no desktop; no mobile a
+           lateral empilha abaixo do mosaico, na mesma ordem. Na lateral:
+           descrição, comodidades, tarifa/seleção e mapa. */
         '<div class="flow-inn-hero">' +
           '<div class="flow-inn-hero-media">' +
             '<div class="flow-detail-gallery">' +
@@ -792,17 +797,17 @@
             (photos.length > 1 ? '<div class="flow-detail-thumbs">' + thumbsHtml + '</div>' : '') +
             mosaicHtml +
           '</div>' +
-          '<aside class="flow-detail-side" aria-label="Tarifa e localização">' +
+          '<aside class="flow-detail-side" aria-label="Sobre a pousada, tarifa e localização">' +
+            sideDescHtml +
+            sideAmenitiesHtml +
             '<div class="flow-inn-side-card flow-inn-rate-card">' + selectHtml + '</div>' +
             '<div class="flow-inn-side-card flow-inn-map-card" id="inn-map-card">' + mapCardHtml + '</div>' +
           '</aside>' +
         '</div>' +
-        /* Abaixo do mosaico: descrição, comodidades e quartos em grade
-           (nos dois modos — no privativo a grade é informativa; a seleção
-           do quarto acontece na lateral). */
+        /* Abaixo do mosaico: só os quartos em grade (nos dois modos — no
+           privativo a grade é informativa; a seleção do quarto acontece
+           na lateral). Descrição e comodidades estão na lateral. */
         '<div class="flow-detail-main">' +
-          '<p class="flow-detail-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
-          amenitiesHtml +
           roomsHtml +
         '</div>' +
       '</div>';
