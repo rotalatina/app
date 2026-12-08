@@ -1126,15 +1126,29 @@
 
         var addCount = parseInt(unitsSelect.value, 10) || 1;
         var newUnitIds = [];
+        // Nome sugerido (08/12/2026): mesmo padrão do admin — a unidade nunca
+        // nasce com nome vazio, para duas unidades não colidirem no rótulo.
+        var parentName = '';
+        try { parentName = ((parentCard.querySelector('.gp-room-name-input') || {}).value || '').trim(); } catch (_) {}
+        if (!parentName) parentName = (data.name || '').trim() || 'Acomodação';
+        var usedUnitNames = {};
+        usedUnitNames[parentName.toLowerCase()] = true;
+        children.forEach(function (c) { if (c.name) usedUnitNames[String(c.name).trim().toLowerCase()] = true; });
         for (var i = 1; i <= addCount; i++) {
           var newNum = children.length + 2;
+          var suggestedName = parentName + ' - Quarto ' + newNum;
+          while (usedUnitNames[suggestedName.toLowerCase()]) {
+            newNum += 1;
+            suggestedName = parentName + ' - Quarto ' + newNum;
+          }
+          usedUnitNames[suggestedName.toLowerCase()] = true;
           var newId = 'unit_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7) + '_' + newNum;
           newUnitIds.push(newId);
           children.push({
             unit_id: newId,
             unit_index: newNum,
             unit_code: String(newNum),
-            name: '',
+            name: suggestedName,
             is_parent: false,
             status: 'available',
             photos: []
@@ -2123,6 +2137,7 @@
           setVal('est-social-instagram', found.instagram || (op.social_links && op.social_links.instagram));
           setVal('est-social-website', found.website || (op.social_links && op.social_links.website));
           setVal('est-social-facebook', found.facebook || (op.social_links && op.social_links.facebook));
+          setVal('est-social-tiktok', found.tiktok || (op.social_links && op.social_links.tiktok));
           setVal('est-address-street', found.address);
           setVal('est-address-city', found.city);
           setVal('est-address-state', found.state);
@@ -2666,6 +2681,26 @@
                 addValidationError(inp, roomLabel + ' (unidade)', 'Informe o nome de cada quarto antes de enviar.');
               }
             });
+
+            // Rótulos de unidade duplicados no mesmo quarto (08/12/2026): recusar
+            // antes de enviar, com o nome duplicado na mensagem. O pai conta:
+            // o nome da unidade-pai é o próprio nome do quarto (rNameVal).
+            var seenUnitNames = {};
+            var dupUnitName = null;
+            var dupUnitInput = null;
+            var allUnitNames = [rNameVal].concat(Array.prototype.slice.call(rEl.querySelectorAll('.gp-unit-name-input')).map(function (inp) { return String(inp.value || '').trim(); }));
+            var allUnitInputs = [rNameInp].concat(Array.prototype.slice.call(rEl.querySelectorAll('.gp-unit-name-input')));
+            allUnitNames.forEach(function (nm, idx) {
+              if (!nm || dupUnitName) return;
+              var key = nm.toLowerCase();
+              if (seenUnitNames[key]) { dupUnitName = nm; dupUnitInput = allUnitInputs[idx]; }
+              else seenUnitNames[key] = true;
+            });
+            if (dupUnitName) {
+              var dupMsg = 'O quarto "' + rNameVal + '" tem duas unidades com o nome "' + dupUnitName + '". Renomeie uma delas.';
+              markRoomCardError(rEl, dupMsg);
+              addValidationError(dupUnitInput || rEl, roomLabel, dupMsg);
+            }
           });
         }
       } else {

@@ -368,10 +368,10 @@
           if (!cur.blockReason && row.block_reason) cur.blockReason = row.block_reason;
         }
         availabilityByRoom[key] = cur;
-        /* Estado por unidade: a chave é o unit_id da RPC — a view NÃO traz
-           o id da unidade (physical_units só tem nome e fotos), então o
-           casamento view <-> RPC é pelo rótulo normalizado (fallback
-           posicional, ver unitIdForEntry). */
+        /* Estado por unidade: a chave é o unit_id da RPC. A view traz o
+           canonical_unit_id em physical_units (ver unitIdForEntry); o
+           casamento por rótulo normalizado (fallback posicional) só vale
+           para cadastros antigos sem canonical_unit_id. */
         if (row.unit_id) {
           availabilityByUnit[String(row.unit_id)] = {
             available: row.private_available === true,
@@ -431,10 +431,13 @@
     return cur && cur.seen ? cur : null;
   }
   /* unit_id da unidade da view, casado com a linha da RPC: primeiro pelo
-     rótulo normalizado ("Mar alto  2" = "Mar alto 2"); sem casamento por
-     rótulo, pela posição — a n-ésima unidade do tipo na view é a n-ésima
-     linha da RPC daquele tipo (a RPC ordena por sort_order, rótulo). */
+     canonical_unit_id que o snapshot já traz; sem ele (cadastros antigos),
+     pelo rótulo normalizado ("Mar alto  2" = "Mar alto 2"); sem casamento
+     por rótulo, pela posição — a n-ésima unidade do tipo na view é a
+     n-ésima linha da RPC daquele tipo (a RPC ordena por sort_order,
+     rótulo). */
   function unitIdForEntry(room, unit, unitIndex) {
+    if (unit && unit.canonical_unit_id) return String(unit.canonical_unit_id);
     if (!room || !room.catalog_room_id) return null;
     var roomKey = String(room.catalog_room_id);
     var labelKey = roomKey + '|' + normalizeUnitLabel(unit ? (unit.name || unit.label || '') : '');
