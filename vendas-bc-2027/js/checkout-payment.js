@@ -24,8 +24,9 @@
   };
 
   /* OS 84707: contrato publicado pelo backend. O bloqueio é criado apenas no
-     clique final; consulta ao voltar usa a mesma ordem. Nenhum unit_id é
-     enviado pelo navegador — a atribuição da unidade é do backend/Admin. */
+     clique final; consulta ao voltar usa a mesma ordem. O unit_id da unidade
+     escolhida na pousada vai junto (08/12/2026): sem ele, a atribuição da
+     unidade continua sendo do backend/Admin. */
   var HOLD_FUNCTIONS = {
     start: 'bdc2027_start_lodging_hold',
     get: 'bdc2027_get_lodging_hold'
@@ -160,6 +161,12 @@
       if (lod.roomId) {
         lodging.room_id = String(lod.roomId);
         if (Number(lod.price) > 0) lodging.expected_sale_total = Number(lod.price);
+      }
+      /* Unidade física escolhida na pousada (08/12/2026): o backend valida
+         que pertence ao quarto; sem unit_id o pedido continua funcionando
+         (atribuição posterior pelo Admin). */
+      if (lod.unitId) {
+        lodging.unit_id = String(lod.unitId);
       }
     }
 
@@ -320,6 +327,9 @@
       }
       if (payload.lodging.room_id && !UUID_RE.test(payload.lodging.room_id)) {
         throw new Error('O quarto informado para a hospedagem não é válido.');
+      }
+      if (payload.lodging.unit_id && !UUID_RE.test(payload.lodging.unit_id)) {
+        throw new Error('A unidade informada para a hospedagem não é válida.');
       }
       if (payload.lodging.booking_mode !== 'shared' && payload.lodging.booking_mode !== 'private') {
         throw new Error('A modalidade da hospedagem não é válida.');
@@ -941,7 +951,19 @@
       var orderRecord = await ensureOrder(payload, user);
       var sessionToken = null;
       try { sessionToken = sessionStorage.getItem('bdc2027_session_token'); } catch (e) {}
-      var view = await callRpc(HOLD_FUNCTIONS.start, { p_order_id: orderRecord.orderId, p_session_token: sessionToken });
+      /* A unidade escolhida na pousada vai para o bloqueio (08/12/2026):
+         a trava de seleção é daquela unidade, e o hold adota a mesma.
+         Sem unit_id (cadastro antigo, ou coletivo), o backend atribui. */
+      var holdArgs = { p_order_id: orderRecord.orderId, p_session_token: sessionToken };
+      var holdUnitId = (state.lodging && state.lodging.unitId) || null;
+      if (!holdUnitId) {
+        try {
+          var lockRec = JSON.parse(sessionStorage.getItem('bdc2027_room_selection_lock') || 'null');
+          if (lockRec && lockRec.unitId) holdUnitId = lockRec.unitId;
+        } catch (e) {}
+      }
+      if (holdUnitId) holdArgs.p_unit_id = String(holdUnitId);
+      var view = await callRpc(HOLD_FUNCTIONS.start, holdArgs);
       if (!view) throw new Error('O backend não retornou o estado da reserva.');
 
       var normalized = Object.assign({}, view, {

@@ -2768,6 +2768,38 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
   font-size: 11px;
   padding: 0.2rem 0.55rem;
 }
+/* Lateral: contatos comerciais (08/12/2026) — bloco compacto entre
+   "O que a pousada oferece" e o card do mapa. Fonte pequena como o resto
+   da lateral; uma linha por contato, com o nome da rede + o identificador.
+   Só aparece quando há ao menos um contato preenchido. */
+.flow-inn-side-contacts-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0 0 0.45rem 0;
+}
+.flow-inn-side-contacts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.flow-inn-side-contact-row {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.flow-inn-side-contact {
+  color: #CBD5E1;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.flow-inn-side-contact {
+  color: #FFF;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+a.flow-inn-side-contact:hover {
+  color: var(--gold, #F4C400);
+}
 .flow-inn-side-card {
   background: rgba(4, 9, 21, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.12);

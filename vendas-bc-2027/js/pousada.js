@@ -273,7 +273,7 @@
      google_maps_url e google_maps_link NÃO existem nela — incluí-las no
      select dá erro 400 e derruba o carregamento. O mapa usa só maps_url;
      innMapsUrl() mantém as leituras de fallback (undefined, inofensivas). */
-  var INN_COLUMNS = 'id, name, description, address, city, state, cover_photo_url, gallery_photos, rooms_configuration, approved_collective_price, approved_private_tiers, allows_collective, allows_private, maps_url, is_blue_seal';
+  var INN_COLUMNS = 'id, name, description, address, city, state, cover_photo_url, gallery_photos, rooms_configuration, approved_collective_price, approved_private_tiers, allows_collective, allows_private, maps_url, is_blue_seal, whatsapp, contact_email, instagram, social_links';
   async function loadAndRenderInn() {
     var loadingEl = document.getElementById('inn-page-loading');
     try {
@@ -282,6 +282,8 @@
 
       /* Nova abertura: a disponibilidade em cache é da pousada anterior. */
       availabilityByRoom = {};
+      availabilityByUnit = {};
+      availabilityByUnitLabel = {};
       availabilityInnId = null;
       availabilityLoaded = false;
       availabilityLoading = false;
@@ -317,21 +319,36 @@
     }
   }
 
-  /* Disponibilidade dos quartos (07/12/2026): um quarto privativo pode já
-     estar vendido (pedido confirmado) ou em reserva (outro cliente com o
-     bloqueio de 10 min ativo no checkout). A RPC devolve uma linha por
-     unidade física; o quarto vale pelo conjunto das unidades dele. Sem dado
-     de disponibilidade, o quarto segue como disponível — a venda não trava
-     por falha de consulta; a checagem final acontece no Prosseguir. */
+  /* Disponibilidade dos quartos (07/12/2026, por UNIDADE 08/12/2026): um
+     quarto privativo pode já estar vendido (pedido confirmado) ou em
+     reserva (outro cliente com o bloqueio de 10 min ativo no checkout).
+     A RPC devolve uma linha por unidade física — e a grade também é por
+     unidade — então o estado é por unidade, não por tipo: cada unidade
+     tem o próprio selo (Reservado / Em reserva / Bloqueado). Sem dado de
+     disponibilidade, a unidade segue como disponível — a venda não trava
+     por falha de consulta; a checagem final acontece no Prosseguir.
+     availabilityByRoom fica só como fallback agregado para quartos sem
+     physical_units (cadastros antigos): 1 card por tipo, com o estado do
+     conjunto das unidades dele. */
   var availabilityByRoom = {};
+  var availabilityByUnit = {};
+  var availabilityByUnitLabel = {};
   /* Disponibilidade em cache por abertura da pousada (08/12/2026,
      desempenho): uma RPC por abertura basta — as re-renderizações usam o
      cache e nunca disparam nova RPC. */
   var availabilityInnId = null;
   var availabilityLoaded = false;
   var availabilityLoading = false;
+  /* Rótulo da unidade normalizado para exibição e para casar a unidade da
+     view com a linha da RPC: o cadastro guarda "Mar alto  2" (dois
+     espaços), que na tela vira "Mar alto 2". */
+  function normalizeUnitLabel(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  }
   async function loadInnAvailability(inn) {
     availabilityByRoom = {};
+    availabilityByUnit = {};
+    availabilityByUnitLabel = {};
     if (!inn || !inn.id) return;
     try {
       var client = window.BC_SALE_STATE ? window.BC_SALE_STATE.getAuthClient() : null;
@@ -351,6 +368,23 @@
           if (!cur.blockReason && row.block_reason) cur.blockReason = row.block_reason;
         }
         availabilityByRoom[key] = cur;
+        /* Estado por unidade: a chave é o unit_id da RPC — a view NÃO traz
+           o id da unidade (physical_units só tem nome e fotos), então o
+           casamento view <-> RPC é pelo rótulo normalizado (fallback
+           posicional, ver unitIdForEntry). */
+        if (row.unit_id) {
+          availabilityByUnit[String(row.unit_id)] = {
+            available: row.private_available === true,
+            onHold: Number(row.active_holds || 0) > 0,
+            blocked: row.blocked === true,
+            blockReason: row.block_reason || null,
+            roomId: key,
+            unitLabel: normalizeUnitLabel(row.unit_label || ''),
+            seen: true
+          };
+          var labelKey = key + '|' + normalizeUnitLabel(row.unit_label || '');
+          if (!availabilityByUnitLabel[labelKey]) availabilityByUnitLabel[labelKey] = String(row.unit_id);
+        }
       });
       Object.keys(availabilityByRoom).forEach(function (key) {
         var cur = availabilityByRoom[key];
@@ -382,10 +416,92 @@
       else done();
     } catch (e) { done(); }
   }
-  function roomAvailability(room) {
-    if (!room || !room.catalog_room_id) return null;
-    var cur = availabilityByRoom[String(room.catalog_room_id)];
+  /* Disponibilidade de UMA entrada da grade (uma unidade física, ou o
+     quarto inteiro no fallback sem physical_units). Com unit_id, o estado
+     é o da linha da RPC daquela unidade; sem unit_id (disponibilidade
+     ainda não voltou, ou cadastro antigo), vale o agregado do tipo. */
+  function unitAvailability(entry) {
+    if (!entry) return null;
+    if (entry.unitId) {
+      var byUnit = availabilityByUnit[String(entry.unitId)];
+      return byUnit && byUnit.seen ? byUnit : null;
+    }
+    if (!entry.catalogRoomId) return null;
+    var cur = availabilityByRoom[String(entry.catalogRoomId)];
     return cur && cur.seen ? cur : null;
+  }
+  /* unit_id da unidade da view, casado com a linha da RPC: primeiro pelo
+     rótulo normalizado ("Mar alto  2" = "Mar alto 2"); sem casamento por
+     rótulo, pela posição — a n-ésima unidade do tipo na view é a n-ésima
+     linha da RPC daquele tipo (a RPC ordena por sort_order, rótulo). */
+  function unitIdForEntry(room, unit, unitIndex) {
+    if (!room || !room.catalog_room_id) return null;
+    var roomKey = String(room.catalog_room_id);
+    var labelKey = roomKey + '|' + normalizeUnitLabel(unit ? (unit.name || unit.label || '') : '');
+    if (availabilityByUnitLabel[labelKey]) return availabilityByUnitLabel[labelKey];
+    if (unitIndex == null) return null;
+    var rows = [];
+    Object.keys(availabilityByUnit).forEach(function (uid) {
+      var st = availabilityByUnit[uid];
+      if (st && String(st.roomId) === roomKey) rows.push(uid);
+    });
+    /* Ordem estável do casamento posicional: a ordem de inserção das
+       linhas da RPC (sort_order) é a ordem em que foram guardadas. */
+    return rows[unitIndex] || null;
+  }
+
+  /* Entradas da grade (08/12/2026, unidades iguais): 1 entrada por
+     UNIDADE FÍSICA, não por tipo de quarto. O quarto "Mar alto" tem 2
+     unidades reais ("Mar alto" e "Mar alto  2") e a grade mostra 2 cards
+     — antes, rooms_configuration (1 elemento por tipo) rendia 1 card e a
+     segunda unidade sumia. Sem physical_units (cadastros antigos), o
+     fallback é 1 entrada por tipo, como antes. A tarifa continua por
+     quarto/capacidade: o preço não muda por unidade. */
+  function buildDetailRoomEntries(rooms) {
+    var entries = [];
+    (Array.isArray(rooms) ? rooms : []).forEach(function (room) {
+      var units = Array.isArray(room.physical_units) ? room.physical_units : [];
+      var cap = Number(room.commercial_capacity || 0) || 0;
+      if (!units.length) {
+        entries.push({ room: room, name: room.name || 'Quarto', capacity: cap, price: null, catalogRoomId: room.catalog_room_id || null, unitId: null, unitLabel: null, unitName: null, unitPhotos: null, unitIndex: null });
+        return;
+      }
+      units.forEach(function (unit, unitIdx) {
+        var label = normalizeUnitLabel((unit && (unit.name || unit.label)) || room.name || 'Quarto');
+        entries.push({
+          room: room, name: room.name || 'Quarto', capacity: cap, price: null, catalogRoomId: room.catalog_room_id || null,
+          unitId: unitIdForEntry(room, unit, unitIdx),
+          unitLabel: label, unitName: (unit && (unit.name || unit.label)) || null,
+          unitPhotos: (unit && Array.isArray(unit.photos)) ? unit.photos : null,
+          unitIndex: unitIdx
+        });
+      });
+    });
+    return entries;
+  }
+  /* Nome que o card mostra: o rótulo da unidade ("Mar alto 2") quando há
+     unidade, senão o nome do tipo ("Maresias"). */
+  function displayRoomName(entry) {
+    if (!entry) return 'Quarto';
+    return entry.unitLabel || entry.name || 'Quarto';
+  }
+  /* Chave da entrada para comparar seleção/trava: o unit_id quando há,
+     senão tipo + rótulo da unidade. Nunca por identidade de objeto. */
+  function entryKey(entry) {
+    if (!entry) return null;
+    if (entry.unitId) return 'unit:' + String(entry.unitId);
+    return 'room:' + String(entry.catalogRoomId || entry.roomId || '') + '|unit:' + normalizeUnitLabel(entry.unitLabel || '');
+  }
+  function savedLodgingKey() {
+    try {
+      var saved = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+      var lod = saved && saved.lodging;
+      if (!lod || !currentDetailInn) return null;
+      if (String(lod.innId || lod.publicLodgingId || '') !== String(currentDetailInn.id)) return null;
+      if (lod.unitId) return 'unit:' + String(lod.unitId);
+      if (!lod.roomId) return null;
+      return 'room:' + String(lod.roomId) + '|unit:' + normalizeUnitLabel(lod.unitLabel || '');
+    } catch (e) { return null; }
   }
 
   /* Trava de seleção (07/12/2026): ao escolher o quarto privativo, o site
@@ -403,14 +519,22 @@
       return token;
     } catch (e) { return null; }
   }
-  function myRoomLock(room) {
-    var roomId = room && (room.catalog_room_id || room.id);
-    if (!roomId) return null;
+  function myRoomLock(entry) {
+    if (!entry) return null;
     try {
       var raw = sessionStorage.getItem('bdc2027_room_selection_lock');
       var lock = raw ? JSON.parse(raw) : null;
-      if (!lock || String(lock.roomId) !== String(roomId)) return null;
+      if (!lock) return null;
       if (lock.expiresAt && new Date(lock.expiresAt).getTime() < Date.now()) return null;
+      /* Com unit_id, a trava é daquela unidade; sem unit_id (cadastro
+         antigo), vale o tipo do quarto. */
+      if (lock.unitId) {
+        if (entry.unitId) return String(lock.unitId) === String(entry.unitId) ? lock : null;
+        var roomId = entry.catalogRoomId || entry.roomId;
+        return (roomId && lock.roomId && String(lock.roomId) === String(roomId)) ? lock : null;
+      }
+      var roomId2 = entry.catalogRoomId || entry.roomId;
+      if (!roomId2 || String(lock.roomId) !== String(roomId2)) return null;
       return lock;
     } catch (e) { return null; }
   }
@@ -426,21 +550,52 @@
     var roomId = entry.catalogRoomId || entry.roomId || (entry.room && (entry.room.catalog_room_id || entry.room.id));
     if (!roomId) return;
     try {
-      var result = await client.rpc('bdc2027_lock_room_selection', { p_room_id: roomId, p_session_token: getSessionToken() });
+      /* Trava a unidade escolhida (p_unit_id, 08/12/2026): sem ele o
+         servidor escolheria sozinho uma unidade livre e o navegador não
+         saberia qual é. Sem unit_id (disponibilidade ainda não voltou),
+         o servidor escolhe — e a resposta traz a unidade travada, que é
+         gravada na venda abaixo. */
+      var lockArgs = { p_room_id: roomId, p_session_token: getSessionToken() };
+      if (entry.unitId) lockArgs.p_unit_id = entry.unitId;
+      var result = await client.rpc('bdc2027_lock_room_selection', lockArgs);
       if (result && result.error) return; // fail-open: a checagem final no Prosseguir continua valendo
       var data = result && result.data;
       if (data && data.locked) {
         /* A seleção pode ter mudado enquanto a RPC voava (toggle rápido:
            o cliente desligou o quarto antes da resposta): só grava a
-           trava se o quarto ainda for o escolhido — senão a trava
+           trava se a unidade ainda for a escolhida — senão a trava
            órfã ficaria no sessionStorage sem quarto selecionado. */
         var stillSelected = false;
         try {
           var cur = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
-          stillSelected = !!(cur && cur.lodging && cur.lodging.roomId && String(cur.lodging.roomId) === String(roomId));
+          stillSelected = !!(cur && cur.lodging && entryKey(entry) &&
+            (entryKey(entry) === (cur.lodging.unitId ? 'unit:' + String(cur.lodging.unitId) : 'room:' + String(cur.lodging.roomId || '') + '|unit:' + normalizeUnitLabel(cur.lodging.unitLabel || ''))));
         } catch (e) { stillSelected = false; }
         if (stillSelected) {
           try { sessionStorage.setItem('bdc2027_room_selection_lock', JSON.stringify({ lockId: data.lock_id, roomId: roomId, unitId: data.unit_id, expiresAt: data.expires_at })); } catch (e) {}
+          /* O servidor travou uma unidade e o navegador ainda não a
+             conhecia (trava sem p_unit_id, com a disponibilidade ainda
+             por voltar): grava a unidade travada na venda, para o pedido
+             e o bloqueio final levarem a mesma unidade que o cliente
+             escolheu. Só vale para o card POR UNIDADE (entry.unitLabel):
+             no card por tipo (cadastro antigo, sem physical_units) o
+             cliente não escolheu unidade nenhuma — a unidade travada
+             fica só na trava, e o pedido segue sem unit_id (atribuição
+             posterior pelo Admin). */
+          if (entry.unitLabel && data.unit_id && (!entry.unitId || String(entry.unitId) !== String(data.unit_id))) {
+            entry.unitId = data.unit_id;
+            entry.unitLabel = normalizeUnitLabel(data.unit_label || entry.unitLabel || entry.name || '');
+            try {
+              var lod = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+              if (lod && lod.lodging && window.BC_SALE_STATE.setLodging) {
+                var merged = {};
+                Object.keys(lod.lodging).forEach(function (k) { merged[k] = lod.lodging[k]; });
+                merged.unitId = data.unit_id;
+                merged.unitLabel = entry.unitLabel;
+                window.BC_SALE_STATE.setLodging(merged);
+              }
+            } catch (e) {}
+          }
         }
         return;
       }
@@ -605,6 +760,95 @@
       });
     });
     return out;
+  }
+
+  /* Contatos comerciais (08/12/2026): a view pública expõe whatsapp,
+     contact_email, instagram e social_links (facebook/tiktok/website).
+     O banco guarda texto cru — a exibição normaliza, sem inventar nada:
+     - link de site/rede mostra o NOME ("WhatsApp", "Instagram · @handle";
+       site mostra o domínio, ex. "pousadaacquabella.com.br"), clicável;
+     - WhatsApp: só dígitos, DDI 55 se faltar, link wa.me, rótulo
+       "WhatsApp";
+     - handle de rede: "Rede · @handle", clicável para o perfil;
+     - telefone e e-mail: links tel:/mailto: com o valor;
+     - links externos abrem em nova aba;
+     - handle inválido (ex. "rota do sol", com espaços — dado de teste):
+       tira o @ e os espaços das pontas; se o resultado ainda tiver espaço
+       ou outro caractere inválido, mostra o texto como está, SEM link —
+       nunca inventa um link para um perfil que pode não ser o da pousada.
+     Só campos realmente preenchidos aparecem. Google Maps NÃO entra aqui
+     (já tem o card "Onde fica"). */
+  function cleanHandle(raw) {
+    var s = String(raw == null ? '' : raw).trim().replace(/^@+/, '').trim();
+    if (!s || /\s/.test(s)) return null;
+    if (!/^[A-Za-z0-9._]+$/.test(s)) return null;
+    return s;
+  }
+  function whatsappDigits(raw) {
+    var d = String(raw == null ? '' : raw).replace(/\D/g, '');
+    if (!d) return null;
+    if (d.length >= 12 && d.indexOf('55') === 0) return d;
+    if (d.length === 10 || d.length === 11) return '55' + d;
+    return null;
+  }
+  function siteDomain(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return null;
+    var href = s;
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(href)) href = 'https://' + href;
+    var u;
+    try { u = new URL(href); } catch (e) { return null; }
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    var host = (u.hostname || '').toLowerCase().replace(/^www\./, '');
+    return host || null;
+  }
+  function contactRow(innerHtml) {
+    return '<div class="flow-inn-side-contact-row">' + innerHtml + '</div>';
+  }
+  function externalLink(href, text) {
+    return '<a class="flow-inn-side-contact" href="' + escHtml(href) + '" target="_blank" rel="noopener">' + escHtml(text) + '</a>';
+  }
+  function innContactsHtml(inn) {
+    if (!inn) return '';
+    var rows = [];
+    var social = (inn.social_links && typeof inn.social_links === 'object') ? inn.social_links : {};
+    var wa = whatsappDigits(inn.whatsapp);
+    if (String(inn.whatsapp || '').trim()) {
+      rows.push(contactRow(wa ? externalLink('https://wa.me/' + wa, 'WhatsApp') : '<span class="flow-inn-side-contact">' + escHtml(String(inn.whatsapp).trim()) + '</span>'));
+    }
+    var email = String(inn.contact_email || '').trim();
+    if (email) {
+      rows.push(contactRow(/^\S+@\S+\.\S+$/.test(email)
+        ? '<a class="flow-inn-side-contact" href="mailto:' + escHtml(email) + '">' + escHtml(email) + '</a>'
+        : '<span class="flow-inn-side-contact">' + escHtml(email) + '</span>'));
+    }
+    var networks = [
+      { key: 'instagram', label: 'Instagram', base: 'https://www.instagram.com/' },
+      { key: 'facebook', label: 'Facebook', base: 'https://www.facebook.com/' },
+      { key: 'tiktok', label: 'TikTok', base: 'https://www.tiktok.com/@' }
+    ];
+    networks.forEach(function (net) {
+      var raw = net.key === 'instagram' ? inn.instagram : social[net.key];
+      var value = String(raw == null ? '' : raw).trim();
+      if (!value) return;
+      var handle = cleanHandle(value);
+      if (handle) {
+        rows.push(contactRow(externalLink(net.base + handle, net.label + ' · @' + handle)));
+      } else {
+        /* Handle inválido: mostra o texto como está, sem link. */
+        rows.push(contactRow('<span class="flow-inn-side-contact">' + escHtml(net.label + ' · ' + value) + '</span>'));
+      }
+    });
+    var website = String(social.website || '').trim();
+    if (website) {
+      var domain = siteDomain(website);
+      var href = website;
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(href)) href = 'https://' + href;
+      rows.push(contactRow(domain ? externalLink(href, domain) : '<span class="flow-inn-side-contact">' + escHtml(website) + '</span>'));
+    }
+    if (!rows.length) return '';
+    return '<div class="flow-inn-side-contacts"><h3 class="flow-inn-side-contacts-title">Contatos</h3>' +
+      '<div class="flow-inn-side-contacts-list">' + rows.join('') + '</div></div>';
   }
 
   function bedLabel(bed) {
@@ -799,25 +1043,33 @@
     var photos = innGalleryPhotos(inn);
     var amenities = innAmenities(inn);
     var rooms = Array.isArray(inn.rooms_configuration) ? inn.rooms_configuration : [];
-    /* Quartos da tela, com preço (privativo) e id do catálogo — usados pela
-       seleção, pelo resumo e pela lupa de fotos. */
-    currentDetailRooms = rooms.map(function (room) {
-      return { room: room, name: room.name || 'Quarto', capacity: Number(room.commercial_capacity || 0) || 0, price: null, catalogRoomId: room.catalog_room_id || null };
-    });
+    /* Entradas da tela, com preço (privativo) e id do catálogo — usadas pela
+       seleção, pelo resumo e pela lupa de fotos. Uma entrada por UNIDADE
+       FÍSICA (ver buildDetailRoomEntries): quartos com N unidades rendem
+       N cards; sem physical_units, 1 card por tipo, como antes. */
+    currentDetailRooms = buildDetailRoomEntries(rooms);
 
     var thumbsHtml = photos.map(function (url, idx) {
       return '<button type="button" class="flow-detail-thumb' + (idx === 0 ? ' is-active' : '') + '" data-photo="' + escHtml(url) + '" aria-label="Ver foto ' + (idx + 1) + '">' +
         '<img src="' + escHtml(url) + '" alt="" loading="lazy"></button>';
     }).join('');
 
-    /* Descrição + comodidades moram NA LATERAL (compactas, antes do card
-       do mapa): abaixo do mosaico ficam só os quartos em grade. */
+    /* Descrição + comodidades + contatos moram NA LATERAL (compactos,
+       antes do card do mapa): abaixo do mosaico ficam só os quartos em
+       grade. Ordem da lateral: Descrição → Comodidades → Contatos →
+       Maps → Selecionar. */
     var sideDescHtml = '<p class="flow-inn-side-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>';
 
     var sideAmenitiesHtml = amenities.length
       ? '<div class="flow-inn-side-amenities"><h3 class="flow-inn-side-amenities-title">O que a pousada oferece</h3>' +
         '<div class="flow-amenities flow-inn-side-amenities-list">' + amenities.map(function (a) { return '<span class="flow-amenity-chip flow-inn-side-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</div></div>'
       : '';
+
+    /* Contatos comerciais na lateral, logo abaixo de "O que a pousada
+       oferece" e antes do card do mapa (nova ordem da lateral: Descrição
+       → Comodidades → Contatos → Maps → Selecionar). Só aparece quando
+       há ao menos um contato preenchido. */
+    var sideContactsHtml = innContactsHtml(inn);
 
     /* Quartos do privativo (08/12/2026): a grade ABAIXO do mosaico É a
        seleção — cada card carrega todos os detalhes do quarto como foi
@@ -838,36 +1090,42 @@
       var tiers = normalizePrivateTiers(inn.approved_private_tiers);
       var tierByGuests = {};
       tiers.forEach(function (t) { tierByGuests[t.guests] = t.price; });
-      var savedRoomId = null;
-      try {
-        var savedState = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
-        if (savedState && savedState.lodging && savedState.lodging.innId === inn.id) savedRoomId = savedState.lodging.roomId || null;
-      } catch (e) { savedRoomId = null; }
+      /* Quarto já escolhido (no estado): vale a chave da unidade, não o
+         tipo — duas unidades do mesmo tipo são escolhas diferentes. */
+      var savedKey = savedLodgingKey();
       var pricedRooms = [];
-      privOptionsHtml = rooms.map(function (room, roomIdx) {
-        var cap = Number(room.commercial_capacity || 0) || 0;
+      privOptionsHtml = currentDetailRooms.map(function (entry, entryIdx) {
+        var room = entry.room;
+        var cap = entry.capacity;
         var price = cap > 0 && tierByGuests[cap] != null ? Number(tierByGuests[cap]) : null;
-        currentDetailRooms[roomIdx].price = price;
-        /* Quarto vendido ou em reserva (outro cliente com o bloqueio ativo):
-           nasce cinza, sem botão, e o toque não seleciona. */
-        var avail = roomAvailability(room);
-        var isMyLock = !!myRoomLock(room);
+        entry.price = price;
+        /* Unidade vendida ou em reserva (outro cliente com o bloqueio ativo):
+           nasce cinza, sem botão, e o toque não seleciona. O selo é POR
+           UNIDADE: uma unidade reservada não bloqueia a outra do mesmo
+           tipo. */
+        var avail = unitAvailability(entry);
+        var isMyLock = !!myRoomLock(entry);
         /* Quarto já escolhido (no estado): vale a escolha, não a
            disponibilidade — a disponibilidade pode contar a MINHA
            própria trava de 10 min como reserva de outro cliente, e o
            quarto escolhido não pode nascer como "Em reserva" nem perder
            a seleção no re-render. A checagem final continua no Prosseguir. */
-        var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId));
+        var isSelected = !!(savedKey && savedKey === entryKey(entry));
         var roomTaken = !isSelected && !isMyLock && !!(avail && !avail.available);
         var roomBlocked = !!(avail && avail.blocked);
         var roomStatus = roomTaken ? (roomBlocked ? 'Bloqueado' : (avail.onHold ? 'Em reserva' : 'Reservado')) : null;
-        currentDetailRooms[roomIdx].unavailable = roomTaken;
-        var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
+        entry.unavailable = roomTaken;
+        /* Foto da UNIDADE (cada unidade tem as próprias fotos no cadastro);
+           sem foto da unidade, vale a foto do tipo; sem ela, a da pousada. */
+        var roomPhoto = (entry.unitPhotos && entry.unitPhotos.length) ? resolvePhotoUrl(entry.unitPhotos[0])
+          : (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
         var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
         var meta = [];
         if (beds) meta.push(beds);
         meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
-        if (room.units_count) meta.push(room.units_count + (Number(room.units_count) === 1 ? ' unidade' : ' unidades'));
+        /* "N unidades" só no card por tipo (cadastro antigo, sem
+           physical_units): o card por unidade JÁ É uma unidade. */
+        if (!entry.unitLabel && room.units_count) meta.push(room.units_count + (Number(room.units_count) === 1 ? ' unidade' : ' unidades'));
         /* Comodidades do quarto como foram cadastradas (não as da pousada). */
         var roomAmenities = (Array.isArray(room.amenities) ? room.amenities : []).map(function (a) { return String(a || '').trim(); }).filter(Boolean);
         var roomAmenitiesHtml = roomAmenities.length
@@ -876,7 +1134,7 @@
         var fitsGroup = cap >= lodgingPeople();
         if (price != null) {
           pricedRooms.push({ capacity: cap, price: price });
-          if (isSelected) { currentDetailRoom = currentDetailRooms[roomIdx]; currentDetailPrice = price; currentDetailGuests = cap; }
+          if (isSelected) { currentDetailRoom = entry; currentDetailPrice = price; currentDetailGuests = cap; }
         }
         /* Extra do quarto com o crédito de 350 x pessoas com crédito. */
         var extra = price != null ? lodgingExtraFor(price, lodgingCreditPersons()) : 0;
@@ -889,14 +1147,15 @@
           : (!fitsGroup ? 'Não comporta ' + lodgingPeople() + (lodgingPeople() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
           : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total'));
         return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + (roomTaken ? ' is-unavailable' : '') + '"' +
-          ' data-room-index="' + roomIdx + '"' +
+          ' data-room-index="' + entryIdx + '"' +
+          ' data-unit-id="' + escHtml(entry.unitId || '') + '"' +
           ' aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
-          '<span class="flow-room-option-photo-wrap" data-room-index="' + roomIdx + '" title="Toque para ver as fotos do quarto">' +
-            '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(room.name || 'Quarto') + '" loading="lazy">' +
+          '<span class="flow-room-option-photo-wrap" data-room-index="' + entryIdx + '" title="Toque para ver as fotos do quarto">' +
+            '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(displayRoomName(entry)) + '" loading="lazy">' +
             '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
           '</span>' +
           '<span class="flow-room-option-main">' +
-            '<span class="flow-room-option-name">' + escHtml(room.name || 'Quarto') + ' · ' + cap + ' vagas</span>' +
+            '<span class="flow-room-option-name">' + escHtml(displayRoomName(entry)) + ' · ' + cap + ' vagas</span>' +
             '<span class="flow-room-option-meta">' + escHtml(meta.join(' · ')) + '</span>' +
           '</span>' +
           roomAmenitiesHtml +
@@ -906,7 +1165,7 @@
             ? '<span class="flow-room-option-status">' + roomStatus + '</span>'
             : (price == null || !fitsGroup
             ? ''
-            : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + roomIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>')) +
+            : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + entryIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>')) +
         '</article>';
       }).join('');
       if (!currentDetailRoom) {
@@ -925,19 +1184,25 @@
       } else {
       roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
         '<div class="flow-detail-rooms-grid">' +
-        rooms.map(function (room, roomIdx) {
-          var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
+        currentDetailRooms.map(function (entry, entryIdx) {
+          var room = entry.room;
+          /* Foto da UNIDADE (cada unidade tem as próprias fotos no cadastro);
+             sem foto da unidade, vale a foto do tipo; sem ela, a da pousada. */
+          var roomPhoto = (entry.unitPhotos && entry.unitPhotos.length) ? resolvePhotoUrl(entry.unitPhotos[0])
+            : (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
           var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
           var meta = [];
           if (beds) meta.push(beds);
           meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
-          if (room.units_count) meta.push(room.units_count + (Number(room.units_count) === 1 ? ' unidade' : ' unidades'));
-          return '<div class="flow-detail-room">' +
-            '<span class="flow-room-photo-zoom" data-room-index="' + roomIdx + '" title="Toque para ver as fotos do quarto">' +
-              '<img class="flow-detail-room-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(room.name || 'Quarto') + '" loading="lazy">' +
+          /* "N unidades" só no card por tipo (cadastro antigo, sem
+             physical_units): o card por unidade JÁ É uma unidade. */
+          if (!entry.unitLabel && room.units_count) meta.push(room.units_count + (Number(room.units_count) === 1 ? ' unidade' : ' unidades'));
+          return '<div class="flow-detail-room" data-unit-id="' + escHtml(entry.unitId || '') + '">' +
+            '<span class="flow-room-photo-zoom" data-room-index="' + entryIdx + '" title="Toque para ver as fotos do quarto">' +
+              '<img class="flow-detail-room-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(displayRoomName(entry)) + '" loading="lazy">' +
               '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
             '</span>' +
-            '<div class="flow-detail-room-info"><strong>' + escHtml(room.name || 'Quarto') + '</strong>' +
+            '<div class="flow-detail-room-info"><strong>' + escHtml(displayRoomName(entry)) + '</strong>' +
             '<span>' + escHtml(meta.join(' · ')) + '</span></div></div>';
         }).join('') + '</div></div>';
       }
@@ -983,7 +1248,7 @@
       if (currentDetailRoom) {
         var sideExtra = extraPriceDisplayFor(currentDetailRoom.price, 'privativo', ' no total');
         sideVal = sideExtra.display + (sideExtra.unit ? '<small>' + sideExtra.unit + '</small>' : '');
-        sideInfo = escHtml(currentDetailRoom.name || 'Quarto') + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
+        sideInfo = escHtml(displayRoomName(currentDetailRoom)) + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
       }
       selectHtml =
         '<div class="flow-detail-select">' +
@@ -1059,7 +1324,7 @@
         '</div>' +
         /* Herói: mosaico + lateral lado a lado no desktop; no mobile a
            lateral empilha abaixo do mosaico, na mesma ordem. Na lateral:
-           descrição, comodidades, mapa e tarifa POR ÚLTIMO. */
+           descrição, comodidades, contatos, mapa e tarifa POR ÚLTIMO. */
         '<div class="flow-inn-hero">' +
           '<div class="flow-inn-hero-media">' +
             '<div class="flow-detail-gallery">' +
@@ -1072,6 +1337,7 @@
           '<aside class="flow-detail-side" aria-label="Sobre a pousada, localização e tarifa">' +
             sideDescHtml +
             sideAmenitiesHtml +
+            sideContactsHtml +
             '<div class="flow-inn-side-card flow-inn-map-card" id="inn-map-card">' + mapCardHtml + '</div>' +
             '<div class="flow-inn-side-card flow-inn-rate-card">' + selectHtml + '</div>' +
           '</aside>' +
@@ -1157,20 +1423,20 @@
      lateral, que liga/desliga pelo estado salvo. Resumo e total são
      atualizados por quem chama. */
   function paintDetailSelection() {
-    var selectedRoomId = (currentDetailRoom && (currentDetailRoom.catalogRoomId || currentDetailRoom.roomId)) || null;
+    var selectedKey = entryKey(currentDetailRoom) || savedLodgingKey();
     var containerEl = document.getElementById('inn-page-container');
     if (containerEl && typeof containerEl.querySelectorAll === 'function') {
       containerEl.querySelectorAll('.flow-room-option').forEach(function (opt) {
         var idx = Number(opt.getAttribute('data-room-index')) || 0;
         var entry = currentDetailRooms[idx];
-        var on = !!(entry && selectedRoomId && entry.catalogRoomId && String(entry.catalogRoomId) === String(selectedRoomId));
+        var on = !!(entry && selectedKey && entryKey(entry) === selectedKey);
         if (opt.classList && typeof opt.classList.toggle === 'function') opt.classList.toggle('is-active', on);
         if (typeof opt.setAttribute === 'function') opt.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       containerEl.querySelectorAll('.flow-room-select-btn').forEach(function (btn) {
         var idx = Number(btn.getAttribute('data-room-index')) || 0;
         var entry = currentDetailRooms[idx];
-        var on = !!(entry && selectedRoomId && entry.catalogRoomId && String(entry.catalogRoomId) === String(selectedRoomId));
+        var on = !!(entry && selectedKey && entryKey(entry) === selectedKey);
         btn.textContent = on ? '✓ Selecionado' : 'Selecionar quarto';
       });
     }
@@ -1187,21 +1453,19 @@
     }
   }
 
-  /* Quarto já escolhido? Compara por id do catálogo + pousada — nunca por
-     identidade de objeto: o re-render da disponibilidade reconstrói
-     currentDetailRooms e o objeto antigo deixa de ser o mesmo. */
+  /* Quarto já escolhido? Compara pela chave da unidade (unit_id, ou tipo +
+     rótulo da unidade) + pousada — nunca por identidade de objeto: o
+     re-render da disponibilidade reconstrói currentDetailRooms e o objeto
+     antigo deixa de ser o mesmo. Duas unidades do mesmo tipo são escolhas
+     diferentes: a chave carrega a unidade. */
   function isDetailRoomSelected(entry) {
     if (!entry || !currentDetailInn) return false;
-    var entryId = entry.catalogRoomId || entry.roomId || null;
-    if (!entryId) return false;
-    var memId = currentDetailRoom && (currentDetailRoom.catalogRoomId || currentDetailRoom.roomId);
-    if (memId && String(memId) === String(entryId)) return true;
-    try {
-      var saved = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
-      return !!(saved && saved.lodging && saved.lodging.roomId &&
-        String(saved.lodging.roomId) === String(entryId) &&
-        String(saved.lodging.innId || saved.lodging.publicLodgingId || '') === String(currentDetailInn.id));
-    } catch (e) { return false; }
+    var key = entryKey(entry);
+    if (!key) return false;
+    var memKey = entryKey(currentDetailRoom);
+    if (memKey && memKey === key) return true;
+    var savedKey = savedLodgingKey();
+    return !!(savedKey && savedKey === key);
   }
 
   /* Escolha do quarto privativo — liga/desliga (08/12/2026): tocar no
@@ -1252,7 +1516,13 @@
         isBlueSeal: !!currentDetailInn.is_blue_seal,
         price: entry.price,
         roomId: entry.catalogRoomId || null,
-        roomName: entry.name
+        roomName: entry.name,
+        /* Unidade física escolhida: o pedido leva o unit_id (o backend
+           valida que pertence ao quarto) e o bloqueio final trava a mesma
+           unidade; sem unit_id o pedido continua funcionando (atribuição
+           posterior pelo Admin). */
+        unitId: entry.unitId || null,
+        unitLabel: entry.unitLabel || null
       });
       /* Quarto escolhido: o pedido de ir para a hospedagem (vindo dos
          adicionais) está atendido — limpa a intenção, senão o Avançar dos
@@ -1284,7 +1554,7 @@
     }
     var extra = extraPriceDisplayFor(currentDetailRoom.price, 'privativo', ' no total');
     if (valEl) valEl.textContent = extra.display + (extra.unit || '');
-    if (infoEl) infoEl.textContent = (currentDetailRoom.name || 'Quarto') + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
+    if (infoEl) infoEl.textContent = displayRoomName(currentDetailRoom) + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
   }
 
   /* Animação do resumo lá embaixo: o total pulsa e um selo "+ R$ X" sobe e
@@ -1315,10 +1585,12 @@
     var entry = currentDetailRooms[idx];
     if (!entry) return;
     var room = entry.room || {};
-    var photos = (Array.isArray(room.photos) ? room.photos : []).map(resolvePhotoUrl).filter(Boolean);
+    /* Fotos da UNIDADE primeiro (cada unidade tem as próprias fotos);
+       sem foto da unidade, as do tipo; sem elas, as da pousada. */
+    var photos = ((entry.unitPhotos && entry.unitPhotos.length ? entry.unitPhotos : (Array.isArray(room.photos) ? room.photos : [])).map(resolvePhotoUrl).filter(Boolean));
     if (!photos.length && currentDetailInn) photos = innGalleryPhotos(currentDetailInn);
     if (!photos.length) return;
-    openGalleryLightbox(photos, room.name || 'Quarto', currentDetailInn ? currentDetailInn.name : '', 0);
+    openGalleryLightbox(photos, displayRoomName(entry), currentDetailInn ? currentDetailInn.name : '', 0);
   }
 
   /* Galeria da pousada (mosaico, desktop): todas as fotos cadastradas
@@ -1420,7 +1692,13 @@
     if (lodgingStatusEl) {
       if (state.lodging && state.lodging.innName) {
         var lodLabel = state.lodging.innName;
-        if (state.lodging.roomName) lodLabel += ' — ' + state.lodging.roomName;
+        if (state.lodging.roomName) {
+          lodLabel += ' — ' + state.lodging.roomName;
+          /* Unidade diferente do nome do tipo: mostra qual unidade é
+             ("Maresia — Mar alto 2"); unidade com o mesmo nome do tipo
+             não repete. */
+          if (state.lodging.unitLabel && state.lodging.unitLabel !== state.lodging.roomName) lodLabel += ' · ' + state.lodging.unitLabel;
+        }
         lodgingStatusEl.textContent = lodLabel + ' (' + (state.lodging.mode === 'privativo' ? 'Privativo' : 'Coletivo') + ')';
         lodgingStatusEl.style.color = 'var(--gold, #F4C400)';
       } else {
