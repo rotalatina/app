@@ -116,7 +116,12 @@
       var lod = st.lodging;
       var pref = lod.profile ? [{
         participant_index: 1,
-        share_preference: profileToSharing(lod.profile),
+        /* share_preference e desired_sharing_mode têm domínios diferentes
+           no banco: o primeiro aceita só 'sharing'|'private'|'couple'|
+           'friends_family'|'any'; o segundo, 'female'|'male'|'mixed'.
+           No coletivo o cliente compartilha o quarto, então o primeiro
+           é sempre 'sharing' e o segundo leva o perfil escolhido. */
+        share_preference: 'sharing',
         desired_sharing_mode: profileToSharing(lod.profile)
       }] : [];
       var occupancy = Math.max(1, Number(lod.occupancy != null ? lod.occupancy : lod.guestsCount) || 1);
