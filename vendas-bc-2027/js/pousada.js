@@ -432,20 +432,92 @@
   /* Link do Google Maps: coluna `maps_url` da tabela
      app_bdc2027_owner_registrations, exposta pela view pública
      app_bdc2027_public_lodging (migration-2026-12-08-public-lodging-maps-url).
-     Sem link, o card do mapa mostra o placeholder honesto — nunca um mapa
-     falso. */
+     O valor guardado nem sempre é um link de mapa: a Rota do Sol guardou
+     uma URL de BUSCA do Google (google.com/search), que o Google recusa
+     emoldurar (X-Frame-Options) — e nem um link google.com/maps/place/...
+     pode ir direto no iframe, porque a página do Maps também recusa
+     framing. Por isso o link é validado antes de embutir e o iframe usa
+     sempre o embed sem chave `maps.google.com/maps?q=<consulta>&output=embed`.
+     Sem link válido, o card do mapa mostra o placeholder honesto — nunca
+     um iframe quebrado e nunca um mapa falso. */
   function innMapsUrl(inn) {
     if (!inn) return '';
     return inn.google_maps_url || inn.maps_url || inn.google_maps_link || '';
   }
-  function mapsEmbedUrl(link) {
-    var s = String(link || '');
-    if (!s) return '';
-    if (s.indexOf('output=embed') !== -1) return s;
-    if (/google\.[a-z.]+\/maps/i.test(s) || /maps\.google/i.test(s) || /goo\.gl\/maps/i.test(s) || /maps\.app\.goo\.gl/i.test(s)) {
-      return s + (s.indexOf('?') !== -1 ? '&output=embed' : '?output=embed');
+  /* Só é link válido o que for link real do Google Maps: host
+     google.com/maps, maps.google.com, maps.app.goo.gl ou goo.gl/maps.
+     URL de busca (google.com/search), vazio ou qualquer outro valor NÃO
+     é link. */
+  function isValidMapsLink(link) {
+    var s = String(link || '').trim();
+    if (!s) return false;
+    var u;
+    try { u = new URL(s); } catch (e) { return false; }
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    var host = u.hostname.toLowerCase();
+    if (host === 'maps.google.com') return true;
+    if (host === 'maps.app.goo.gl') return true;
+    if (host === 'goo.gl') return u.pathname.indexOf('/maps') === 0;
+    if (host === 'google.com' || host.slice(-11) === '.google.com') {
+      return u.pathname.indexOf('/maps') === 0;
     }
-    return s;
+    return false;
+  }
+  /* Consulta do embed, a partir do link válido + do cadastro. As
+     COORDENADAS são a consulta mais precisa e vêm primeiro: @lat,lng no
+     caminho, ?ll=lat,lng, ou 3d<lat>/4d<lng> no bloco /data= (formato do
+     link de compartilhamento do Maps, ex.: .../place/Villa+Ar%C3%A1.../
+     @-23.1527395,-44.3237099,17z/data=!3m1!...!3d-23.1527395!4d-44.3237099...).
+     Sem coordenadas: /maps/place/<Nome>/... → o nome do lugar, decodificado
+     (Villa+Ar%C3%A1 → "Villa Ará"); /maps/search/<consulta> → a consulta;
+     maps.google.com/maps?q=... → o parâmetro q; link curto
+     (maps.app.goo.gl / goo.gl/maps, que não dá para resolver no navegador
+     por CORS) ou nada extraível → nome + endereço da pousada do cadastro. */
+  function mapsFallbackQuery(inn) {
+    var parts = [];
+    if (inn) {
+      if (inn.name) parts.push(String(inn.name));
+      if (inn.address) parts.push(String(inn.address));
+      if (inn.city) parts.push(String(inn.city));
+      if (inn.state) parts.push(String(inn.state));
+    }
+    return parts.join(', ');
+  }
+  function decodeMapsSegment(seg) {
+    try { return decodeURIComponent(String(seg).replace(/\+/g, ' ')); }
+    catch (e) { return String(seg).replace(/\+/g, ' '); }
+  }
+  function mapsQueryFromLink(link, inn) {
+    var s = String(link || '').trim();
+    var u;
+    try { u = new URL(s); } catch (e) { return ''; }
+    var host = u.hostname.toLowerCase();
+    if (host === 'maps.app.goo.gl' || host === 'goo.gl') return mapsFallbackQuery(inn);
+    /* Coordenadas primeiro (mais preciso que o nome): @lat,lng no caminho. */
+    var atMatch = u.pathname.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    if (atMatch) return atMatch[1] + ',' + atMatch[2];
+    var ll = null;
+    try { ll = u.searchParams.get('ll'); } catch (e) { ll = null; }
+    if (ll) return ll;
+    /* Bloco /data= do link de compartilhamento: 3d<lat> e 4d<lng>. */
+    var d3 = u.pathname.match(/3d(-?\d+(?:\.\d+)?)/);
+    var d4 = u.pathname.match(/4d(-?\d+(?:\.\d+)?)/);
+    if (d3 && d4) return d3[1] + ',' + d4[1];
+    /* Sem coordenadas: o nome do lugar, decodificado. */
+    var placeMatch = u.pathname.match(/\/maps\/place\/([^\/]+)/);
+    if (placeMatch && placeMatch[1]) return decodeMapsSegment(placeMatch[1]);
+    var searchMatch = u.pathname.match(/\/maps\/search\/([^\/]+)/);
+    if (searchMatch && searchMatch[1]) return decodeMapsSegment(searchMatch[1]);
+    var q = null;
+    try { q = u.searchParams.get('q'); } catch (e) { q = null; }
+    if (q) return q;
+    return mapsFallbackQuery(inn);
+  }
+  function mapsEmbedUrl(link, inn) {
+    if (!isValidMapsLink(link)) return '';
+    var query = mapsQueryFromLink(link, inn);
+    if (!query) return '';
+    return 'https://maps.google.com/maps?q=' + encodeURIComponent(query) + '&output=embed';
   }
 
   function innAmenities(inn) {
@@ -585,7 +657,7 @@
     }).join('');
 
     /* Descrição + comodidades moram NA LATERAL (compactas, antes do card
-       de tarifa): abaixo do mosaico ficam só os quartos em grade. */
+       do mapa): abaixo do mosaico ficam só os quartos em grade. */
     var sideDescHtml = '<p class="flow-inn-side-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>';
 
     var sideAmenitiesHtml = amenities.length
@@ -729,16 +801,18 @@
 
     /* Mosaico (desktop, formato exato do Booking): 1 foto GRANDE à esquerda
        (altura de 2 linhas) + 2 fotos médias empilhadas à direita + faixa de
-       5 miniaturas embaixo. Os 8 visíveis saem da GALERIA completa (pousada
-       + quartos, sem duplicar) — não só das fotos da pousada — e o "+N fotos"
-       na última miniatura conta o que falta da galeria. Com menos de 8 fotos
+       3 a 4 miniaturas embaixo — 6 a 7 visíveis no total, de tamanhos
+       variados. Os visíveis saem da GALERIA completa (pousada + quartos,
+       sem duplicar) — não só das fotos da pousada — e o "+N fotos" na
+       última miniatura conta o que falta da galeria. Com menos de 7 fotos
        o mosaico se adapta (mostra o que existe, sem buracos nem placeholders):
-       1 foto = só a grande; 2 = lado a lado; 3 = grande + 2 médias, sem faixa.
+       1 foto = só a grande; 2 = lado a lado; 3 = grande + 2 médias, sem faixa;
+       4–5 = topo 3 + faixa de 1–2; 6–7 = topo 3 + faixa de 3–4.
        No mobile o mosaico fica escondido e vale a galeria antiga (foto única
        + miniaturas), que continua renderizada logo acima. Clicar em qualquer
        foto abre a galeria da pousada (todas as fotos, no formato real). */
     var allPhotos = innAllPhotos(inn);
-    var mosaicVisible = Math.min(allPhotos.length, 8);
+    var mosaicVisible = Math.min(allPhotos.length, 7);
     var mosaicRemaining = allPhotos.length - mosaicVisible;
     var mosaicTopCount = Math.min(3, mosaicVisible);
     var mosaicStripCount = Math.max(0, mosaicVisible - 3);
@@ -761,15 +835,17 @@
       (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
     '</div>';
 
-    /* Mapa (lateral, SEMPRE visível): com maps_url no cadastro, o iframe do
-       mapa real; sem link, um estado honesto de placeholder — pin + texto,
-       sem mapa falso e sem inventar localização. O "visualizar mapa" do topo
-       aponta (âncora) para este card. */
-    var mapsUrl = innMapsUrl(inn);
+    /* Mapa (lateral, SEMPRE visível): com link válido no cadastro, o iframe
+       do embed sem chave (maps.google.com/maps?q=<consulta>&output=embed);
+       com URL de busca, link curto sem consulta extraível ou sem link, um
+       estado honesto de placeholder — pin + texto, sem mapa falso, sem
+       iframe quebrado e sem inventar localização. O "visualizar mapa" do
+       topo aponta (âncora) para este card. */
+    var embedUrl = mapsEmbedUrl(innMapsUrl(inn), inn);
     var mapCardHtml =
       '<h3 class="flow-detail-section-title">Onde fica</h3>' +
-      (mapsUrl
-        ? '<iframe class="flow-inn-map-frame" src="' + escHtml(mapsEmbedUrl(mapsUrl)) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>'
+      (embedUrl
+        ? '<iframe class="flow-inn-map-frame" src="' + escHtml(embedUrl) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>'
         : '<div class="flow-inn-map-empty">' +
             '<span class="flow-inn-map-empty-title">' + PIN_SVG + '<strong>Localização no mapa em breve</strong></span>' +
             '<span>O mapa desta pousada ainda não foi cadastrado. Assim que o endereço for confirmado, ele aparece aqui.</span>' +
@@ -787,7 +863,7 @@
         '</div>' +
         /* Herói: mosaico + lateral lado a lado no desktop; no mobile a
            lateral empilha abaixo do mosaico, na mesma ordem. Na lateral:
-           descrição, comodidades, tarifa/seleção e mapa. */
+           descrição, comodidades, mapa e tarifa/seleção POR ÚLTIMO. */
         '<div class="flow-inn-hero">' +
           '<div class="flow-inn-hero-media">' +
             '<div class="flow-detail-gallery">' +
@@ -797,11 +873,11 @@
             (photos.length > 1 ? '<div class="flow-detail-thumbs">' + thumbsHtml + '</div>' : '') +
             mosaicHtml +
           '</div>' +
-          '<aside class="flow-detail-side" aria-label="Sobre a pousada, tarifa e localização">' +
+          '<aside class="flow-detail-side" aria-label="Sobre a pousada, localização e tarifa">' +
             sideDescHtml +
             sideAmenitiesHtml +
-            '<div class="flow-inn-side-card flow-inn-rate-card">' + selectHtml + '</div>' +
             '<div class="flow-inn-side-card flow-inn-map-card" id="inn-map-card">' + mapCardHtml + '</div>' +
+            '<div class="flow-inn-side-card flow-inn-rate-card">' + selectHtml + '</div>' +
           '</aside>' +
         '</div>' +
         /* Abaixo do mosaico: só os quartos em grade (nos dois modos — no

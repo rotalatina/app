@@ -2415,10 +2415,11 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
 
   /* Mosaico estilo Booking (08/12/2026, formato exato do print): foto
      GRANDE à esquerda (altura de 2 linhas) + 2 médias empilhadas à direita,
-     e embaixo uma faixa de 5 miniaturas. Tiles de proporção fixa com
+     e embaixo uma faixa de 3 a 4 miniaturas — 6 a 7 visíveis no total, de
+     tamanhos variados. Tiles de proporção fixa com
      object-fit: cover (nunca distorce). O "+N fotos" fica na última
      miniatura visível e conta o que falta da galeria completa.
-     --count-N (no .flow-mosaic) = nº de fotos visíveis (1 a 8);
+     --count-N (no .flow-mosaic) = nº de fotos visíveis (1 a 7);
      --count-N (no .flow-mosaic-top) = nº de fotos do topo (1 a 3). */
   .flow-mosaic {
     position: relative;
@@ -2669,14 +2670,15 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
 .flow-inn-page-wrap .flow-detail-main-photo {
   cursor: zoom-in;
 }
-/* Lateral: dois cards empilhados (tarifa/seleção e mapa). */
+/* Lateral: dois cards empilhados (mapa e tarifa/seleção, nesta ordem —
+   a tarifa/seleção fica POR ÚLTIMO). */
 .flow-inn-page-wrap .flow-detail-side {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   margin-top: 0;
 }
-/* Lateral: descrição + comodidades compactas, antes do card de tarifa.
+/* Lateral: descrição + comodidades compactas, antes do card do mapa.
    Fonte pequena no desktop E no mobile — nunca menor que isso: no mobile
    a lateral empilha abaixo do mosaico e o texto segue legível. */
 .flow-inn-side-desc {
