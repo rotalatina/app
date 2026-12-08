@@ -2593,3 +2593,33 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
     display: none;
   }
 }
+
+/* --- PÁGINA DEDICADA DA POUSADA (pousada.html, 08/12/2026) --- */
+/* Mesmo detalhe da lista, em largura total. Só regras novas, escopadas
+   pelo wrapper da página; nenhuma regra existente foi tocada. */
+/* Fontes do fluxo (a página é data-page="pousada", fora do escopo
+   body[data-page="hospedagem"] do resumo premium): Outfit no texto,
+   Bricolage Grotesque nos títulos. */
+.flow-inn-page-wrap * {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+.flow-inn-page-wrap h1, .flow-inn-page-wrap h2, .flow-inn-page-wrap h3, .flow-inn-page-wrap h4 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+}
+.flow-inn-page-section {
+  margin-bottom: 4rem;
+}
+.flow-inn-page-loading {
+  text-align: center;
+  padding: 3rem 0;
+}
+@media (min-width: 861px) {
+  /* Página cheia: detalhe com mais respiro e quartos um pouco maiores. */
+  .flow-inn-page-wrap .flow-inn-detail {
+    padding: 1.5rem 1.75rem;
+  }
+  .flow-inn-page-wrap .flow-detail-rooms-grid,
+  .flow-inn-page-wrap .flow-room-options {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}
