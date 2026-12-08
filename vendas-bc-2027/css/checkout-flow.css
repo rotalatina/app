@@ -2231,3 +2231,48 @@ body[data-page="hospedagem"] {
 @media (prefers-reduced-motion: reduce) {
   .checkout-hold-bar { transition: none; }
 }
+
+/* --- REMOVER HOSPEDAGEM (08/12/2026): desclicar da pousada/quarto --- */
+.flow-remove-lodging-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #CBD5E1;
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-top: 0.2rem;
+  align-self: flex-start;
+}
+.flow-remove-lodging-btn:hover { border-color: var(--gold, #F4C400); color: var(--gold, #F4C400); }
+.flow-remove-inn-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #CBD5E1;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.flow-remove-inn-btn:hover { border-color: var(--gold, #F4C400); color: var(--gold, #F4C400); }
+.flow-detail-remove-btn {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #CBD5E1;
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+.flow-detail-remove-btn:hover { border-color: var(--gold, #F4C400); color: var(--gold, #F4C400); }

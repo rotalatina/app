@@ -483,6 +483,10 @@
     if (skipTop) skipTop.addEventListener('click', advanceWithoutLodging);
     if (continueEmpty) continueEmpty.addEventListener('click', advanceWithoutLodging);
 
+    /* Desclicar a hospedagem escolhida (botão da barra de resumo). */
+    var removeLodgingBtn = document.getElementById('btn-remove-lodging');
+    if (removeLodgingBtn) removeLodgingBtn.addEventListener('click', function () { deselectLodging(); });
+
     if (bottomAdvance) {
       bottomAdvance.addEventListener('click', function () {
         if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function') {
@@ -744,6 +748,41 @@
     }
   }
 
+  /* Remover a hospedagem escolhida (08/12/2026): o cliente pode desclicar
+     da pousada ou do quarto sem trocar por outra opção. removeLodging()
+     já libera a trava de seleção do quarto; no Essencial/Monte o adicional
+     Hospedagem também sai, como ao pular a etapa. O total é recalculado
+     na hora — se o item removido não mudava o preço (extra zero), o total
+     não muda e nenhum selo aparece. */
+  function deselectLodging() {
+    var prevTotal = 0;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
+      try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }
+    }
+    if (window.BC_SALE_STATE) {
+      if (window.BC_SALE_STATE.removeLodging) window.BC_SALE_STATE.removeLodging();
+      if (typeof window.BC_SALE_STATE.removeAddonByCode === 'function') {
+        window.BC_SALE_STATE.removeAddonByCode('hospedagem');
+      }
+    }
+    try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
+    currentDetailRoom = null;
+    updateSummaryBar();
+    var newTotal = prevTotal;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
+      try { newTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) {}
+    }
+    animateSummaryBump(newTotal - prevTotal);
+    /* Sem seleção, volta a lista (ou recarrega a tela da pousada sem o
+       quarto/pousada marcados). */
+    if (currentDetailInn) {
+      var innId = currentDetailInn.id;
+      openInnDetail(innId);
+    } else {
+      renderInnsList();
+    }
+  }
+
   function renderInnsList() {
     var containerEl = document.getElementById('inns-container');
     if (!containerEl || loadedInns.length === 0) return;
@@ -829,6 +868,9 @@
       var selectedBadgeHtml = (selectedInnId && String(selectedInnId) === String(inn.id))
         ? ' <span class="flow-inn-selected-badge">Selecionada</span>'
         : '';
+      var removeBtnHtml = (selectedInnId && String(selectedInnId) === String(inn.id))
+        ? '<button type="button" class="btn flow-remove-inn-btn" data-inn-id="' + inn.id + '">Remover</button>'
+        : '';
 
       return '<article class="flow-inn-card" data-inn-id="' + inn.id + '" tabindex="0" role="button" aria-label="Ver pousada ' + escHtml(inn.name || 'Pousada') + '">' +
         '<div class="flow-inn-media">' +
@@ -844,6 +886,7 @@
           '<div class="flow-inn-foot">' +
             priceBlockHtml +
             '<button type="button" class="btn flow-view-inn-btn" data-inn-id="' + inn.id + '">Ver pousada</button>' +
+            removeBtnHtml +
           '</div>' +
         '</div>' +
       '</article>';
@@ -855,10 +898,20 @@
         return openInnDetail(card.getAttribute('data-inn-id'));
       });
       card.addEventListener('keydown', function (e) {
+        /* Enter/Espaço no botão Remover desclica; não abre a tela. */
+        if (e.target && e.target.classList && typeof e.target.classList.contains === 'function' && e.target.classList.contains('flow-remove-inn-btn')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           return openInnDetail(card.getAttribute('data-inn-id'));
         }
+      });
+    });
+
+    // Desclicar a pousada escolhida direto no card (não abre a tela).
+    containerEl.querySelectorAll('.flow-remove-inn-btn').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+        deselectLodging();
       });
     });
   }
@@ -925,6 +978,12 @@
       var profileLabel = currentProfile === 'feminino' ? 'Feminino' : currentProfile === 'masculino' ? 'Masculino' : 'Misto';
       currentDetailPrice = colPrice;
       currentDetailGuests = 1;
+      /* Esta pousada já é a escolhida? Então oferece desclicar aqui mesmo. */
+      var isSavedInn = false;
+      try {
+        var savedStateCol = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+        if (savedStateCol && savedStateCol.lodging && String(savedStateCol.lodging.innId || savedStateCol.lodging.publicLodgingId || '') === String(inn.id)) isSavedInn = true;
+      } catch (e) {}
       selectHtml =
         '<div class="flow-detail-select">' +
           '<div class="flow-detail-price">' +
@@ -935,6 +994,7 @@
           '</div>' +
           '<button type="button" class="btn btn-gold flow-detail-select-btn" id="btn-detail-select"' + (colPrice > 0 ? '' : ' disabled') + '>Selecionar Pousada</button>' +
           (colPrice > 0 ? '' : '<div class="flow-detail-unavailable">Sem tarifa homologada para esta ocupação.</div>') +
+          (isSavedInn ? '<button type="button" class="btn flow-detail-remove-btn" id="btn-detail-remove">Remover hospedagem</button>' : '') +
         '</div>';
     } else {
       /* O cliente escolhe o quarto pelo nome: o preço é o da tabela para a
@@ -1020,6 +1080,7 @@
           (rooms.length ? '<div class="flow-room-options" role="group" aria-label="Quartos disponíveis">' + optionsHtml + '</div>'
             : '<div class="flow-detail-unavailable">Sem quartos disponíveis para esta ocupação.</div>') +
           '<button type="button" class="btn btn-gold flow-detail-advance-btn" id="btn-detail-advance"' + (currentDetailRoom ? '' : ' hidden') + '>Avançar</button>' +
+          (currentDetailRoom ? '<button type="button" class="btn flow-detail-remove-btn" id="btn-detail-remove">Remover hospedagem</button>' : '') +
         '</div>';
     }
 
@@ -1081,6 +1142,8 @@
       if (!currentDetailInn) return;
       selectInn(currentDetailInn, currentDetailPrice, currentDetailGuests);
     });
+    var removeBtn = document.getElementById('btn-detail-remove');
+    if (removeBtn) removeBtn.addEventListener('click', function () { deselectLodging(); });
 
     if (typeof scrollToInnsBoundary === 'function') {
       window.requestAnimationFrame(function () { window.requestAnimationFrame(scrollToInnsBoundary); });
@@ -1295,6 +1358,10 @@
         lodgingStatusEl.style.color = 'var(--turq, #3FB8B0)';
       }
     }
+
+    /* O botão de remover só existe quando há hospedagem escolhida. */
+    var removeLodgingBtn = document.getElementById('btn-remove-lodging');
+    if (removeLodgingBtn) removeLodgingBtn.hidden = !(state.lodging && state.lodging.innName);
 
     if (addonsCountEl) {
       var count = (Array.isArray(state.addons) ? state.addons : []).reduce(function (sum, item) {
