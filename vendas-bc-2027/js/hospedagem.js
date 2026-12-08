@@ -706,12 +706,11 @@
     return list;
   }
 
-  /* Link do Google Maps: NÃO EXISTE no cadastro público hoje (nem na view
-     app_bdc2027_public_lodging, nem no OpenAPI, nem em
-     operational_details). O bloco do mapa só aparece quando o cadastro
-     passar a expor o link — campo esperado: google_maps_url (vindo de
-     operational_details.google_maps_url + campo no portal do parceiro).
-     Sem link: nenhum mapa, nenhum iframe, nada no lugar dele. */
+  /* Link do Google Maps: coluna `maps_url` da tabela
+     app_bdc2027_owner_registrations, exposta pela view pública
+     app_bdc2027_public_lodging (migration-2026-12-08-public-lodging-maps-url).
+     O bloco do mapa só aparece quando o cadastro traz o link — sem link,
+     nenhum mapa, nenhum iframe, nada no lugar dele. */
   function innMapsUrl(inn) {
     if (!inn) return '';
     return inn.google_maps_url || inn.maps_url || inn.google_maps_link || '';
