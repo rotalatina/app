@@ -8,7 +8,7 @@
   'use strict';
 
   var currentMode = null; // null | 'coletivo' | 'privativo'
-  var currentProfile = 'feminino'; // 'feminino' | 'masculino' | 'misto'
+  var currentProfile = null; // null até o cliente clicar num perfil (trava do coletivo, 08/12/2026): 'feminino' | 'masculino' | 'misto'
   var loadedInns = [];
   var lodgingReady = false;
   var pendingScrollAfterLoad = false;
@@ -386,6 +386,11 @@
       }
     }
 
+    function resetProfileChoice() {
+      currentProfile = null;
+      document.querySelectorAll('.flow-profile-pill').forEach(function (b) { b.classList.remove('is-active'); });
+    }
+
     // Restaura modalidade somente se já existir escolha salva no carrinho
     var initialState = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
     if (initialState && initialState.lodging && initialState.lodging.mode) {
@@ -400,11 +405,15 @@
 
     if (cardCollective && cardPrivate) {
       cardCollective.addEventListener('click', function () {
+        /* Ao entrar no coletivo vindo de outro modo (ou do zero), o perfil
+           volta a ser escolha obrigatória: a escolha anterior não vale. */
+        if (currentMode !== 'coletivo') resetProfileChoice();
         applyModeSelection('coletivo', true, false, true, false);
       });
       cardCollective.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
+          if (currentMode !== 'coletivo') resetProfileChoice();
           applyModeSelection('coletivo', true, false, true, false);
         }
       });
@@ -700,6 +709,8 @@
      nome); o pedido precisa do room_id para registrar qual quarto foi vendido. */
   function selectInn(inn, priceNum, guestsCount, room) {
     if (!window.BC_SALE_STATE || !inn) return;
+    /* Trava do perfil coletivo: sem perfil escolhido não há seleção. */
+    if (currentMode === 'coletivo' && !currentProfile) return;
     var lodging = {
       mode: currentMode,
       profile: currentMode === 'coletivo' ? currentProfile : null,
@@ -743,6 +754,20 @@
         '<div class="flow-empty-icon">🏝️</div>' +
         '<h3 class="flow-empty-title">Escolha sua modalidade acima</h3>' +
         '<p class="flow-empty-desc">Selecione entre <strong>Privativo</strong> ou <strong>Compartilhado</strong> para visualizar as opções disponíveis em Araçatiba.</p>' +
+      '</div>';
+      return;
+    }
+
+    /* Trava do perfil coletivo (08/12/2026): no modo coletivo as pousadas
+       só aparecem depois de o cliente clicar num perfil (Feminino,
+       Masculino ou Misto). Sem perfil não há o que registrar no pedido, e
+       o cliente podia pular a escolha sem perceber. No privativo não há
+       perfil e nada muda. */
+    if (currentMode === 'coletivo' && !currentProfile) {
+      containerEl.innerHTML = '<div class="flow-empty-box" style="margin:1rem auto;padding:1.75rem 1.25rem;width:100%;">' +
+        '<div class="flow-empty-icon">👥</div>' +
+        '<h3 class="flow-empty-title">Escolha o perfil do quarto compartilhado</h3>' +
+        '<p class="flow-empty-desc">Antes de ver as pousadas, escolha acima se o quarto compartilhado é <strong>Feminino</strong>, <strong>Masculino</strong> ou <strong>Misto</strong>. Assim a sua vaga fica no quarto certo e o pedido registra o perfil escolhido.</p>' +
       '</div>';
       return;
     }
@@ -841,6 +866,8 @@
   async function openInnDetail(innId) {
     var containerEl = document.getElementById('inns-container');
     if (!containerEl) return;
+    /* Trava do perfil coletivo: sem perfil escolhido a tela não abre. */
+    if (currentMode === 'coletivo' && !currentProfile) return;
     var inn = loadedInns.find(function (i) { return String(i.id) === String(innId); });
     if (!inn) return;
     /* A disponibilidade é consultada antes de montar a tela, para o quarto
