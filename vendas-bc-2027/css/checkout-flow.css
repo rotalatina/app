@@ -904,12 +904,6 @@ body[data-page="hospedagem"] {
   gap: 0.1rem;
 }
 
-.flow-detail-tariff {
-  font-size: 0.78rem;
-  color: var(--muted, #94A3B8);
-  margin-top: 0.3rem;
-}
-
 .flow-room-options {
   display: flex;
   flex-direction: column;
@@ -953,12 +947,6 @@ body[data-page="hospedagem"] {
 .flow-room-option-meta {
   font-size: 0.78rem;
   color: var(--muted, #94A3B8);
-}
-
-.flow-detail-hint {
-  font-size: 0.82rem;
-  color: var(--muted, #94A3B8);
-  margin-top: -0.4rem;
 }
 
 .flow-room-option.is-active {
@@ -2535,6 +2523,9 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 1rem;
+    /* Cards com a mesma altura na linha (08/12/2026): o botão de cada
+       card nasce alinhado no rodapé (margin-top: auto no botão). */
+    align-items: stretch;
   }
   .flow-detail-room {
     flex-direction: column;
@@ -2563,6 +2554,9 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 1rem;
+    /* Cards com a mesma altura na linha (08/12/2026): o botão de cada
+       card nasce alinhado no rodapé (margin-top: auto no botão). */
+    align-items: stretch;
   }
   .flow-room-option {
     display: flex;
@@ -2595,11 +2589,16 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
   }
   .flow-room-option-status {
     align-self: flex-start;
-    margin: 0.6rem 0.9rem 0.9rem;
+    /* Empurrado para o rodapé do card (08/12/2026): ocupa o lugar do
+       botão nos quartos indisponíveis, na mesma altura dos botões. */
+    margin: auto 0.9rem 0.9rem;
   }
   .flow-room-select-btn {
     width: auto;
-    margin: 0.6rem 0.9rem 0.9rem;
+    /* Empurrado para o rodapé do card (08/12/2026): todos os botões
+       "Selecionar quarto" nascem na mesma altura, qualquer que seja o
+       conteúdo do card — o espaço variável fica acima do botão. */
+    margin: auto 0.9rem 0.9rem;
   }
 
   /* Mapa embaixo, largura total, mais panorâmico no desktop. */
@@ -2644,6 +2643,9 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
     /* Grade de quartos da pousada: 3 cards por linha no desktop (08/12/2026:
        a grade é a seleção no privativo, com todos os detalhes do quarto). */
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Cards com a mesma altura na linha: o botão de cada card nasce
+       alinhado no rodapé (margin-top: auto no botão). */
+    align-items: stretch;
   }
 }
 

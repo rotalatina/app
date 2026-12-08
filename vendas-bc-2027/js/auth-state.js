@@ -305,12 +305,15 @@
       lock = raw ? JSON.parse(raw) : null;
       sessionStorage.removeItem(ROOM_LOCK_KEY);
     } catch (e) {}
-    if (!lock || !lock.lockId) return;
+    if (!lock || !lock.lockId) return null;
     var client = getAuthClient();
-    if (!client || typeof client.rpc !== 'function') return;
+    if (!client || typeof client.rpc !== 'function') return null;
     var token = null;
     try { token = sessionStorage.getItem(SESSION_TOKEN_KEY); } catch (e) {}
-    client.rpc('bdc2027_release_room_selection', { p_lock_id: lock.lockId, p_session_token: token }).catch(function () {});
+    /* Devolve a promessa da liberação (08/12/2026): quem troca de quarto
+       espera ela resolver antes de travar o quarto novo, para as duas
+       RPCs não voarem juntas. Sem trava, devolve null. */
+    return client.rpc('bdc2027_release_room_selection', { p_lock_id: lock.lockId, p_session_token: token }).catch(function () {});
   }
 
   function removeLodging() {

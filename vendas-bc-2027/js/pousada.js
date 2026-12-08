@@ -618,6 +618,49 @@
     return qty + ' ' + name + (qty > 1 ? 's' : '');
   }
 
+  /* Troca de seleção (08/12/2026): antes de ligar o novo item, o anterior
+     é desligado — a trava de 10 min do quarto antigo é liberada e a
+     hospedagem antiga sai do estado. NÃO é o desclicar completo
+     (deselectLodging): trocar de quarto/pousada não é pular a etapa, e o
+     adicional Hospedagem do Essencial/Monte continua valendo para o novo
+     item. Devolve a promessa da liberação da trava (quando há trava),
+     para o quarto novo só ser travado depois que a trava antiga foi
+     liberada no servidor. */
+  function releasePreviousSelection() {
+    var releasePromise = null;
+    if (window.BC_SALE_STATE) {
+      if (typeof window.BC_SALE_STATE.releaseRoomSelectionLock === 'function') {
+        try { releasePromise = window.BC_SALE_STATE.releaseRoomSelectionLock() || null; } catch (e) { releasePromise = null; }
+      }
+      if (typeof window.BC_SALE_STATE.removeLodging === 'function') {
+        try { window.BC_SALE_STATE.removeLodging(); } catch (e) {}
+      }
+    }
+    currentDetailRoom = null;
+    return releasePromise;
+  }
+
+  /* Há uma hospedagem escolhida (em memória ou salva no estado)? */
+  function hasPreviousLodging() {
+    if (currentDetailRoom) return true;
+    try {
+      var saved = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+      return !!(saved && saved.lodging);
+    } catch (e) { return false; }
+  }
+
+  /* Trava o quarto novo só depois que a trava antiga foi liberada (quando
+     houve troca): as duas RPCs não podem voar juntas, senão o servidor
+     pode recusar a trava nova com a antiga ainda ativa. Sem troca, trava
+     direto, como antes. */
+  function lockNewRoomAfterRelease(entry, releasePromise) {
+    if (releasePromise && typeof releasePromise.then === 'function') {
+      releasePromise.then(function () { lockSelectedRoom(entry); }, function () { lockSelectedRoom(entry); });
+    } else {
+      lockSelectedRoom(entry);
+    }
+  }
+
   /* Seleção da pousada (coletivo) — LIGA/DESLIGA (08/12/2026), igual ao
      botão "Selecionar quarto" do privativo. Apertar LIGA o botão ("✓
      Selecionada", amarelo), registra a pousada no resumo e no total e FICA
@@ -644,6 +687,11 @@
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }
     }
+    /* Troca de pousada: outra pousada já estava escolhida? Desliga a
+       anterior primeiro (libera a trava, se havia quarto privativo) e só
+       depois liga a nova — sem o desclicar completo, que tiraria o
+       adicional Hospedagem no Essencial/Monte. */
+    if (hasPreviousLodging()) releasePreviousSelection();
     var lodging = {
       mode: currentMode,
       profile: currentMode === 'coletivo' ? currentProfile : null,
@@ -1162,7 +1210,9 @@
      lá embaixo quanto o total subiu — o acréscimo é o valor da tabela
      menos R$ 350 por ingresso da compra. Tocar DE NOVO no mesmo quarto
      desliga: o botão volta a transparente, o quarto sai do resumo e do
-     total e a trava de 10 min é liberada. Quarto com menos vagas que os
+     total e a trava de 10 min é liberada. Tocar em OUTRO quarto TROCA:
+     o anterior é desligado primeiro (trava liberada) e o novo é ligado,
+     com resumo e total atualizados — sem precisar desligar antes. Quarto com menos vagas que os
      ingressos não pode ser escolhido (o botão nem aparece, mas o toque
      no card também é barrado). Depois de escolher, o Avançar da barra
      fixa do rodapé leva para os adicionais. */
@@ -1178,6 +1228,13 @@
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }
     }
+    /* Troca de quarto: outro quarto já estava escolhido? Desliga o anterior
+       primeiro (libera a trava dele) e só depois liga o novo — sem o
+       desclicar completo, que tiraria o adicional Hospedagem no
+       Essencial/Monte. O quarto novo só é travado depois que a trava
+       antiga foi liberada no servidor. */
+    var releasePromise = null;
+    if (hasPreviousLodging()) releasePromise = releasePreviousSelection();
     currentDetailRoom = entry;
     currentDetailPrice = entry.price;
     currentDetailGuests = entry.capacity;
@@ -1201,9 +1258,7 @@
          adicionais) está atendido — limpa a intenção, senão o Avançar dos
          adicionais manda de volta para a hospedagem em vez do resumo. */
       try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
-      /* Trocar de quarto libera a trava anterior; o quarto novo é travado por 10 minutos. */
-      if (window.BC_SALE_STATE.releaseRoomSelectionLock) window.BC_SALE_STATE.releaseRoomSelectionLock();
-      lockSelectedRoom(entry);
+      lockNewRoomAfterRelease(entry, releasePromise);
     }
     updateSummaryBar();
     refreshSideTariff();
