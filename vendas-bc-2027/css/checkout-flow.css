@@ -2304,6 +2304,10 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
 }
 .review-detail-line strong { color: #FFF; font-weight: 700; text-align: right; }
 .review-detail-line .review-credit { color: var(--turq, #3FB8B0); }
+.review-pkg-lines { margin-top: 0.6rem; border-top: 1px dashed rgba(255, 255, 255, 0.1); padding-top: 0.6rem; }
+.review-pkg-line { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.82rem; color: #FFF; line-height: 1.5; padding: 0.15rem 0; }
+.review-pkg-check { color: var(--turq, #3FB8B0); font-weight: 800; }
+.review-pkg-tag { margin-left: auto; font-size: 0.68rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .review-subtotals {
   margin: 1.25rem 0 0;
   border-top: 1px dashed rgba(255, 255, 255, 0.1);

@@ -86,9 +86,36 @@
     return { method: method, installments: inst, explicit: explicit, label: label };
   }
 
+  /* Serviços inclusos no pacote, um por linha, a partir da mesma fonte
+     dos cartões do index (BC_CATALOG.formatos[].inclusoesFinais, com
+     fallback para os ITENS marcados com o código do pacote). Só nomes:
+     nenhum preço aqui — o valor do pacote é o subtotal. O crédito de
+     hospedagem NUNCA aparece nessas linhas (decisão do Max, 08/12/2026). */
+  function packageFormato(code) {
+    var cat = (typeof window !== 'undefined' && window.BC_CATALOG) || {};
+    var formatos = Array.isArray(cat.formatos) ? cat.formatos : [];
+    for (var i = 0; i < formatos.length; i++) {
+      if (String(formatos[i].codigo || '') === String(code || '')) return formatos[i];
+    }
+    return null;
+  }
+  function packageIncludedLines(code) {
+    var fmt = packageFormato(code);
+    if (fmt && Array.isArray(fmt.inclusoesFinais) && fmt.inclusoesFinais.length) {
+      return fmt.inclusoesFinais.map(function (s) { return String(s || '').replace(/\.\s*$/, ''); }).filter(Boolean);
+    }
+    var cat = (typeof window !== 'undefined' && window.BC_CATALOG) || {};
+    var itens = Array.isArray(cat.itens) ? cat.itens : [];
+    return itens.filter(function (it) {
+      return Array.isArray(it.incluso) && it.incluso.indexOf(String(code || '')) >= 0;
+    }).map(function (it) { return String(it.rotulo || it.curto || ''); }).filter(Boolean);
+  }
+
   function renderOrderBreakdown(state) {
     var pkgNameEl = document.getElementById('review-pkg-name');
     var pkgPriceEl = document.getElementById('review-pkg-price');
+    var pkgDescEl = document.getElementById('review-pkg-desc');
+    var pkgLinesEl = document.getElementById('review-pkg-lines');
     var lodgingTitleEl = document.getElementById('review-lodging-title');
     var lodgingDescEl = document.getElementById('review-lodging-desc');
     var lodgingLinesEl = document.getElementById('review-lodging-lines');
@@ -109,9 +136,19 @@
     if (pkgNameEl) pkgNameEl.textContent = 'Pacote ' + (state.packageName || state.packageCode) + (ticketCount > 1 ? ' × ' + ticketCount + ' ingressos' : '');
     if (pkgPriceEl) pkgPriceEl.textContent = formatBRL(pkgSubtotal);
     if (subPkgEl) subPkgEl.textContent = formatBRL(pkgSubtotal);
+    // Pacote: tudo que vem incluso, um serviço por linha.
+    var fmt = packageFormato(state.packageCode);
+    if (pkgDescEl && fmt && fmt.tagline) pkgDescEl.textContent = fmt.tagline;
+    if (pkgLinesEl) {
+      var included = packageIncludedLines(state.packageCode);
+      pkgLinesEl.innerHTML = included.map(function (s) {
+        return '<div class="review-pkg-line"><span class="review-pkg-check">✓</span><span>' + escapeHtml(s) + '</span><span class="review-pkg-tag">Incluso</span></div>';
+      }).join('');
+    }
 
-    // Hospedagem: tarifa cheia, crédito de R$ 350 e extra — nunca somar
-    // os dois; o que entra no total é só o extra (lodgingExtra).
+    // Hospedagem: tarifa e extra, um item por linha — o crédito de R$ 350
+    // NUNCA aparece para o cliente (decisão do Max, 08/12/2026): só a
+    // tarifa e o extra entram no resumo; o crédito vive só no cálculo.
     var lodgingExtra = 0;
     if (state.lodging && state.lodging.innName) {
       if (lodgingTitleEl) {
@@ -119,23 +156,18 @@
       }
       lodgingExtra = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingExtra === 'function')
         ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
-      var creditPersons = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCreditPersons === 'function')
-        ? window.BC_SALE_STATE.lodgingCreditPersons(state) : ticketCount;
       var coveredPersons = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCoveredPersons === 'function')
         ? window.BC_SALE_STATE.lodgingCoveredPersons(state) : ticketCount;
       var fullPrice = Number(state.lodging.price || 0);
-      var creditTotal = 350 * creditPersons;
+      /* Perfil null = o cliente não escolheu (a trava do perfil coletivo
+         impede escolher pousada sem perfil); nunca assumir "misto". */
+      var profileLabel = state.lodging.profile === 'feminino' ? 'Feminino'
+        : state.lodging.profile === 'masculino' ? 'Masculino'
+        : state.lodging.profile === 'misto' ? 'Misto' : null;
       if (lodgingDescEl) {
         if (state.lodging.mode === 'privativo') {
-          lodgingDescEl.textContent = 'Quarto Privativo Inteiro' + (state.lodging.roomName ? ' — ' + state.lodging.roomName : '') + ' (' + (state.lodging.guestsCount || 1) + ' vagas).' +
-            ' Crédito de R$ 350 × ' + creditPersons + ' participante' + (creditPersons > 1 ? 's' : '') + '.';
+          lodgingDescEl.textContent = 'Quarto Privativo Inteiro' + (state.lodging.roomName ? ' — ' + state.lodging.roomName : '') + ' (' + (state.lodging.guestsCount || 1) + ' vagas).';
         } else {
-          /* Perfil null = o cliente não escolheu (a trava do perfil
-             coletivo impede escolher pousada sem perfil); nunca assumir
-             "misto" no lugar dele. */
-          var profileLabel = state.lodging.profile === 'feminino' ? 'Feminino'
-            : state.lodging.profile === 'masculino' ? 'Masculino'
-            : state.lodging.profile === 'misto' ? 'Misto' : null;
           lodgingDescEl.textContent = 'Quarto Coletivo Compartilhado' +
             (profileLabel ? ' (Perfil ' + profileLabel + ').' : ' (Perfil a escolher).') +
             ' ' + coveredPersons + (coveredPersons > 1 ? ' pessoas hospedadas.' : ' pessoa hospedada.');
@@ -143,16 +175,20 @@
         if (lodgingExtra <= 0) lodgingDescEl.textContent += ' Sem acréscimo.';
       }
       if (lodgingLinesEl) {
-        var line = function (label, value, isCredit) {
-          return '<div class="review-detail-line"><span>' + label + '</span><strong' + (isCredit ? ' class="review-credit"' : '') + '>' + value + '</strong></div>';
+        var line = function (label, value) {
+          return '<div class="review-detail-line"><span>' + label + '</span><strong>' + value + '</strong></div>';
         };
         var rows = '';
+        rows += line('Pousada', escapeHtml(state.lodging.innName));
+        rows += line('Quarto', state.lodging.mode === 'privativo' ? 'Privativo' : 'Compartilhado');
         if (state.lodging.mode === 'privativo') {
-          rows += line('Preço do quarto' + (state.lodging.roomName ? ' (' + state.lodging.roomName + ', ' + (state.lodging.guestsCount || 1) + ' vagas)' : '') + ' — tabela', formatBRL(fullPrice));
+          if (state.lodging.roomName) rows += line('Nome do quarto', escapeHtml(state.lodging.roomName) + ' (' + (state.lodging.guestsCount || 1) + ' vagas)');
+          rows += line('Tarifa da pousada', formatBRL(fullPrice));
         } else {
+          rows += line('Vagas', coveredPersons + (coveredPersons > 1 ? ' pessoas' : ' pessoa'));
+          if (profileLabel) rows += line('Perfil', profileLabel);
           rows += line('Tarifa da pousada', formatBRL(fullPrice) + ' por pessoa × ' + coveredPersons + (coveredPersons > 1 ? ' pessoas' : ' pessoa'));
         }
-        rows += line('Crédito de hospedagem', '− ' + formatBRL(creditTotal) + ' (R$ 350 × ' + creditPersons + ')', true);
         rows += line('Extra da hospedagem', lodgingExtra > 0 ? formatBRL(lodgingExtra) : 'Incluso no pacote');
         lodgingLinesEl.innerHTML = rows;
       }
@@ -189,12 +225,13 @@
               (item.includedInPackage ? ' · Já incluso no pacote' : '') +
               '</small>'
             : '';
-          /* O adicional Hospedagem (Essencial/Monte) carrega o crédito:
-             Q unidades = R$ 350 × Q de crédito para P pessoas. */
+          /* O adicional Hospedagem (Essencial/Monte): mostra a quantidade Q
+             e as pessoas hospedadas — sem falar de crédito (o crédito
+             nunca aparece para o cliente; decisão do Max, 08/12/2026). */
           var code = String((item.code || item.key || '')).toLowerCase();
           if (code === 'hospedagem' && hospQty > 0) {
             detail += '<small class="review-extra-detail">' + hospQty + ' unidade' + (hospQty > 1 ? 's' : '') +
-              ' · crédito de R$ 350 × ' + hospQty + ' · ' + hospCovered + (hospCovered > 1 ? ' pessoas hospedadas' : ' pessoa hospedada') + '</small>';
+              ' · ' + hospCovered + (hospCovered > 1 ? ' pessoas hospedadas' : ' pessoa hospedada') + '</small>';
           }
           return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
             '<div style="font-size:0.88rem;color:#FFF;">' +
