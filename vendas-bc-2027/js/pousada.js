@@ -686,8 +686,8 @@
        preço é o da tabela para a quantidade de vagas daquele quarto (não
        importa se ele vai sozinho — paga o valor da tabela da capacidade
        do quarto). Cada quarto tem o botão "Selecionar quarto"; ao tocar,
-       o acréscimo aparece no resumo lá embaixo e o botão Avançar pulsa
-       para continuar. Não há botão "Selecionar Pousada" no privativo: o
+       o acréscimo aparece no resumo lá embaixo; para continuar, o
+       Avançar é o da barra fixa do rodapé. Não há botão "Selecionar Pousada" no privativo: o
        que vale é o quarto. Quarto com menos vagas que as pessoas
        hospedadas não pode ser escolhido: não comporta o grupo. No
        coletivo a grade continua só informativa e a seleção é a pousada. */
@@ -775,7 +775,6 @@
           '<div class="flow-detail-hint">O valor é o da tabela para as vagas do quarto. Toque em "Selecionar quarto" para escolher — toque de novo para desfazer.</div>' +
           '<div class="flow-detail-lock-note" id="detail-lock-note" hidden></div>' +
           '<div class="flow-detail-rooms-grid flow-room-options" role="group" aria-label="Quartos disponíveis">' + privOptionsHtml + '</div>' +
-          '<button type="button" class="btn btn-gold flow-detail-advance-btn" id="btn-detail-advance"' + (currentDetailRoom ? '' : ' hidden') + '>Avançar</button>' +
         '</div>';
       } else {
       roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
@@ -830,8 +829,7 @@
       /* Tarifa na lateral (08/12/2026): só o resumo da tarifa do quarto
          escolhido — nome, tarifa da tabela e acréscimo — sem seletor de
          quarto aqui. A seleção vive na grade "Quartos da pousada" abaixo
-         do mosaico; o Avançar fica junto à grade e a barra fixa também
-         avança. Sem botão "Remover" no privativo: desclicar é o toggle
+         do mosaico; o Avançar é o da barra fixa do rodapé. Sem botão "Remover" no privativo: desclicar é o toggle
          do botão "Selecionar quarto" do próprio card. */
       var sideVal = '—';
       var sideInfo = 'Nenhum quarto escolhido ainda.';
@@ -992,8 +990,6 @@
         selectDetailRoom(Number(btn.getAttribute('data-room-index')) || 0);
       });
     });
-    var advanceBtn = document.getElementById('btn-detail-advance');
-    if (advanceBtn) advanceBtn.addEventListener('click', function () { advanceFromDetail(); });
     var selectBtn = document.getElementById('btn-detail-select');
     if (selectBtn) selectBtn.addEventListener('click', function () {
       if (!currentDetailInn) return;
@@ -1013,8 +1009,8 @@
      desliga: o botão volta a transparente, o quarto sai do resumo e do
      total e a trava de 10 min é liberada. Quarto com menos vagas que os
      ingressos não pode ser escolhido (o botão nem aparece, mas o toque
-     no card também é barrado). Depois de escolher, o botão Avançar
-     aparece pulsando junto à grade. */
+     no card também é barrado). Depois de escolher, o Avançar da barra
+     fixa do rodapé leva para os adicionais. */
   function selectDetailRoom(idx) {
     var entry = currentDetailRooms[idx];
     if (!entry || entry.price == null || !currentDetailInn) return;
@@ -1079,8 +1075,6 @@
       try { newTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) {}
     }
     animateSummaryBump(newTotal - prevTotal);
-    var advBtn = document.getElementById('btn-detail-advance');
-    if (advBtn) { advBtn.hidden = false; advBtn.classList.add('is-pulsing'); }
   }
 
   /* Tarifa da lateral (privativo): mostra o quarto escolhido — nome,
@@ -1102,15 +1096,6 @@
     if (valEl) valEl.textContent = extra.display + (extra.unit || '');
     if (infoEl) infoEl.textContent = (currentDetailRoom.name || 'Quarto') + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
     if (tariffEl) tariffEl.textContent = 'Toque de novo no botão do quarto para desfazer a escolha.';
-  }
-
-  /* Depois do quarto escolhido, o Avançar leva para os adicionais. */
-  function advanceFromDetail() {
-    if (!currentDetailInn || !currentDetailRoom) return;
-    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function') {
-      window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
-    }
-    navigateTo('./adicionais.html');
   }
 
   /* Animação do resumo lá embaixo: o total pulsa e um selo "+ R$ X" sobe e

@@ -1087,22 +1087,6 @@ body[data-page="hospedagem"] {
   border-color: var(--gold, #F4C400);
 }
 
-.flow-detail-advance-btn {
-  width: 100%;
-  padding: 0.9rem 1rem;
-  font-size: 1rem;
-  margin-top: 0.25rem;
-}
-
-.flow-detail-advance-btn.is-pulsing {
-  animation: flow-advance-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes flow-advance-pulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 196, 0, 0.45); }
-  50% { transform: scale(1.02); box-shadow: 0 0 0 9px rgba(244, 196, 0, 0); }
-}
-
 /* --- SELINHO "+ R$ X" NO RESUMO LÁ EMBAIXO --- */
 .flow-summary-total-wrap {
   position: relative;
