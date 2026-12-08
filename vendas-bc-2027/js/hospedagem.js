@@ -58,12 +58,13 @@
       return;
     }
 
-    /* Quarto privativo salvo que não comporta a quantidade de ingressos
-       (ex.: voltou ao index e aumentou os ingressos): limpa a hospedagem
-       para o cliente escolher um quarto que caiba o grupo. */
+    /* Quarto privativo salvo que não comporta as pessoas hospedadas
+       (ex.: voltou ao index e aumentou os ingressos, ou aumentou a
+       quantidade do adicional Hospedagem): limpa a hospedagem para o
+       cliente escolher um quarto que caiba o grupo. */
     if (state.lodging && state.lodging.mode === 'privativo' &&
         Number(state.lodging.guestsCount || 0) > 0 &&
-        Number(state.lodging.guestsCount) < ticketCount() &&
+        Number(state.lodging.guestsCount) < lodgingPeople() &&
         window.BC_SALE_STATE.removeLodging) {
       window.BC_SALE_STATE.removeLodging();
       state = window.BC_SALE_STATE.getState();
@@ -109,13 +110,15 @@
     return 'R$ ' + Number(value).toLocaleString('pt-BR');
   }
 
-  /* Regra de hospedagem (07/12/2026): o pacote já cobre R$ 350 por pessoa
-     (Experience/Confort no preço base; Essencial/Monte no adicional de
-     R$ 500). O card mostra só o extra acima disso; tarifa coberta aparece
-     como "Incluso no pacote". A quantidade de ingressos nasce no index
-     (onde se escolhe o pacote): no privativo o preço do tier é o total do
-     quarto e o crédito é 350 x ingressos; no coletivo a tarifa é por pessoa
-     e o extra total é N x o extra de uma vaga. */
+  /* Regra de hospedagem (08/12/2026, quantidade do adicional Hospedagem):
+     o pacote já cobre R$ 350 por pessoa com crédito — Experience/Confort
+     no preço base (crédito 350 x ingressos); Essencial/Monte no adicional
+     de R$ 500 (crédito 350 x unidades do adicional, Q). Pessoas hospedadas
+     P = ingressos no Experience/Confort e max(ingressos, Q) no
+     Essencial/Monte. O card mostra só o extra acima do crédito; tarifa
+     coberta aparece como "Incluso no pacote". No privativo o preço do tier
+     é o total do quarto e o extra é quarto − 350 x crédito; no coletivo a
+     tarifa é por pessoa e o extra total é P x tarifa − 350 x crédito. */
   function ticketCount() {
     try {
       if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function') {
@@ -125,17 +128,37 @@
     return 1;
   }
 
+  /* Pessoas hospedadas (P) e pessoas com crédito, pela regra do adicional. */
+  function lodgingPeople() {
+    try {
+      if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCoveredPersons === 'function') {
+        return window.BC_SALE_STATE.lodgingCoveredPersons();
+      }
+    } catch (e) {}
+    return ticketCount();
+  }
+  function lodgingCreditPersons() {
+    try {
+      if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCreditPersons === 'function') {
+        return window.BC_SALE_STATE.lodgingCreditPersons();
+      }
+    } catch (e) {}
+    return ticketCount();
+  }
+
   function lodgingExtraFor(listedPrice, persons) {
     var listed = Number(listedPrice || 0);
     if (!Number.isFinite(listed) || listed <= 0) return 0;
     return Math.max(0, listed - 350 * Math.max(1, Number(persons || 1) || 1));
   }
 
-  /* Extra total da hospedagem para a quantidade de ingressos da compra. */
+  /* Extra total da hospedagem para a compra. */
   function lodgingExtraTotal(listedPrice, mode) {
-    var n = ticketCount();
-    if (mode === 'privativo') return lodgingExtraFor(listedPrice, n);
-    return n * lodgingExtraFor(listedPrice, 1);
+    var listed = Number(listedPrice || 0);
+    if (!Number.isFinite(listed) || listed <= 0) return 0;
+    var credit = 350 * lodgingCreditPersons();
+    if (mode === 'privativo') return Math.max(0, listed - credit);
+    return Math.max(0, lodgingPeople() * listed - credit);
   }
 
   function extraPriceDisplay(listedPrice, persons, unitSuffix) {
@@ -749,7 +772,7 @@
       if (isCollective) {
         var priceNum = Number(inn.approved_collective_price || 0);
         if (priceNum > 0) {
-          var extraCol = extraPriceDisplayFor(priceNum, 'coletivo', ticketCount() > 1 ? ' extra no total' : ' extra / pessoa');
+          var extraCol = extraPriceDisplayFor(priceNum, 'coletivo', lodgingPeople() > 1 ? ' extra no total' : ' extra / pessoa');
           priceBlockHtml =
             '<div class="flow-price-block">' +
               '<div class="flow-price-subtitle">Tarifa Coletiva</div>' +
@@ -871,7 +894,7 @@
     var selectHtml = '';
     if (isCollective) {
       var colPrice = Number(inn.approved_collective_price || 0);
-      var colExtra = extraPriceDisplayFor(colPrice, 'coletivo', ticketCount() > 1 ? ' extra no total' : ' extra / pessoa');
+      var colExtra = extraPriceDisplayFor(colPrice, 'coletivo', lodgingPeople() > 1 ? ' extra no total' : ' extra / pessoa');
       var profileLabel = currentProfile === 'feminino' ? 'Feminino' : currentProfile === 'masculino' ? 'Masculino' : 'Misto';
       currentDetailPrice = colPrice;
       currentDetailGuests = 1;
@@ -890,12 +913,12 @@
       /* O cliente escolhe o quarto pelo nome: o preço é o da tabela para a
          quantidade de vagas daquele quarto (não importa se ele vai sozinho —
          paga o valor da tabela da capacidade do quarto). O crédito é de
-         R$ 350 por ingresso da compra: quarto de R$ 700 com 2 ingressos
+         R$ 350 por pessoa com crédito: quarto de R$ 700 com 2 ingressos
          não soma nada no total. Cada quarto tem o botão "Selecionar quarto";
          ao tocar, o acréscimo aparece no resumo lá embaixo e o botão Avançar
          pulsa para continuar. Não há botão "Selecionar Pousada" no privativo:
-         o que vale é o quarto. Quarto com menos vagas que os ingressos não
-         pode ser escolhido: não comporta o grupo. */
+         o que vale é o quarto. Quarto com menos vagas que as pessoas
+         hospedadas não pode ser escolhido: não comporta o grupo. */
       var tiers = normalizePrivateTiers(inn.approved_private_tiers);
       var tierByGuests = {};
       tiers.forEach(function (t) { tierByGuests[t.guests] = t.price; });
@@ -923,20 +946,20 @@
         if (beds) meta.push(beds);
         meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
         var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId)) && !roomTaken;
-        var fitsGroup = cap >= ticketCount();
+        var fitsGroup = cap >= lodgingPeople();
         if (price != null) {
           pricedRooms.push({ capacity: cap, price: price });
           if (isSelected) { currentDetailRoom = currentDetailRooms[roomIdx]; currentDetailPrice = price; currentDetailGuests = cap; }
         }
-        /* Extra do quarto com o crédito de 350 x ingressos da compra. */
-        var extra = price != null ? lodgingExtraFor(price, ticketCount()) : 0;
+        /* Extra do quarto com o crédito de 350 x pessoas com crédito. */
+        var extra = price != null ? lodgingExtraFor(price, lodgingCreditPersons()) : 0;
         var note = roomTaken
           ? (roomBlocked
             ? ('Bloqueado' + (avail.blockReason ? ' — ' + escHtml(avail.blockReason) : ''))
             : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra' : 'Quarto já vendido'))
           : price == null
           ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
-          : (!fitsGroup ? 'Não comporta ' + ticketCount() + (ticketCount() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
+          : (!fitsGroup ? 'Não comporta ' + lodgingPeople() + (lodgingPeople() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
           : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total'));
         return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + (roomTaken ? ' is-unavailable' : '') + '"' +
           ' data-room-index="' + roomIdx + '"' +
@@ -1055,7 +1078,7 @@
     var entry = currentDetailRooms[idx];
     if (!entry || entry.price == null || !currentDetailInn) return;
     if (entry.unavailable) return;
-    if (Number(entry.capacity || 0) > 0 && Number(entry.capacity) < ticketCount()) return;
+    if (Number(entry.capacity || 0) > 0 && Number(entry.capacity) < lodgingPeople()) return;
     var prevTotal = 0;
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }

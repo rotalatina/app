@@ -436,6 +436,20 @@
         return;
       }
 
+      // Participantes pendentes (08/12/2026): quem comprou ingresso para
+      // outra pessoa e ela já tinha conta — ou criou depois — tem o voucher
+      // ligado aqui, uma vez por sessão. O gatilho de signup só cobre quem
+      // cria a conta depois da compra; o resto precisa deste resgate.
+      // Falha aqui nunca trava o Minha Conta.
+      try {
+        if (!sessionStorage.getItem('bdc2027_claim_participants_done')) {
+          sessionStorage.setItem('bdc2027_claim_participants_done', '1');
+          await client.rpc('bdc2027_claim_my_pending_participants');
+        }
+      } catch (e) {
+        console.warn('Resgate de participantes pendentes indisponível:', e);
+      }
+
       // Carrega dados de todos os módulos em paralelo
       await Promise.all([
         loadProfile(),

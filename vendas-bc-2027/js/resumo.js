@@ -73,7 +73,12 @@
       if (lodgingDescEl) {
         if (state.lodging.mode === 'privativo') {
           lodgingDescEl.textContent = 'Quarto Privativo Inteiro' + (state.lodging.roomName ? ' — ' + state.lodging.roomName : '') + ' (' + (state.lodging.guestsCount || 1) + ' vagas).';
-          if (ticketCount > 1) lodgingDescEl.textContent += ' Crédito de R$ 350 × ' + ticketCount + ' participantes.';
+          /* Crédito de R$ 350 por pessoa com crédito: ingressos no
+             Experience/Confort, unidades do adicional Hospedagem no
+             Essencial/Monte. */
+          var creditPersons = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCreditPersons === 'function')
+            ? window.BC_SALE_STATE.lodgingCreditPersons(state) : ticketCount;
+          if (creditPersons > 1) lodgingDescEl.textContent += ' Crédito de R$ 350 × ' + creditPersons + ' participantes.';
         } else {
           lodgingDescEl.textContent = 'Quarto Coletivo Compartilhado (Perfil ' + (state.lodging.profile || 'misto') + ').';
         }

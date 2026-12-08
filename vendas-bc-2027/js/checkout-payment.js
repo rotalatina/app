@@ -111,6 +111,7 @@
     });
 
     var lodging = null;
+    var lodgingAddonQty = 0;
     if (st.lodging && st.lodging.innId) {
       var lod = st.lodging;
       var pref = lod.profile ? [{
@@ -119,12 +120,22 @@
         desired_sharing_mode: profileToSharing(lod.profile)
       }] : [];
       var occupancy = Math.max(1, Number(lod.occupancy != null ? lod.occupancy : lod.guestsCount) || 1);
-      /* No coletivo, uma vaga por ingresso: a ocupação e as vagas do pedido
-         são a quantidade de ingressos. No privativo, o quarto é inteiro e
-         a ocupação continua sendo a capacidade do quarto. */
+      /* No coletivo, uma vaga por pessoa hospedada (P): no Experience/
+         Confort, a quantidade de ingressos; no Essencial/Monte, o maior
+         entre ingressos e unidades do adicional Hospedagem. No privativo,
+         o quarto é inteiro e a ocupação continua sendo a capacidade. */
       var bookingMode = lod.bookingMode || (lod.mode === 'privativo' ? 'private' : 'shared');
+      var lodgingPeople = ticketCount;
+      if (global.BC_SALE_STATE) {
+        if (typeof global.BC_SALE_STATE.lodgingCoveredPersons === 'function') {
+          try { lodgingPeople = global.BC_SALE_STATE.lodgingCoveredPersons(st); } catch (e) {}
+        }
+        if (typeof global.BC_SALE_STATE.lodgingAddonQty === 'function') {
+          try { lodgingAddonQty = global.BC_SALE_STATE.lodgingAddonQty(st) || 0; } catch (e) {}
+        }
+      }
       if (bookingMode === 'shared') {
-        occupancy = ticketCount;
+        occupancy = lodgingPeople;
       }
       /* O identificador canônico da escolha é public_lodging.id (= inscrição
          aprovada), gravado por hospedagem.js em innId/publicLodgingId.
@@ -150,6 +161,7 @@
     return {
       package_code: st.packageCode || null,
       participant_count: ticketCount,
+      lodging_addon_qty: lodgingAddonQty,
       participants: otherParticipants,
       buyer_is_passenger: true,
       buyer: buyer,
@@ -171,7 +183,8 @@
       p: payload.package_code,
       a: payload.addons,
       l: payload.lodging,
-      n: payload.participant_count
+      n: payload.participant_count,
+      q: payload.lodging_addon_qty || 0
     });
   }
 
