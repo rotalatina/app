@@ -2280,6 +2280,13 @@
               draftAlert.textContent = 'Você está editando um rascunho salvo anteriormente.';
             }
           }
+
+          // Cadastro já enviado/aprovado: o envio final salva as alterações sem
+          // reenviar para análise (o status não é tocado — ver saveForm).
+          if (currentRecordStatus && currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress') {
+            var submitBtnLabel = document.getElementById('btn-submit-est');
+            if (submitBtnLabel) submitBtnLabel.textContent = 'Salvar alterações';
+          }
         }
       editLoaded = !!found || !editId;
     } catch (errDb) {
@@ -2956,8 +2963,11 @@
               operational_details: opDetails,
               photos: photoNames
             };
-            // Nunca tenta rebaixar um cadastro já enviado de volta para in_progress (evita bloqueio 42501 do guard no banco)
-            if (!(isDraft && isAlreadySubmittedOrBeyond)) {
+            // Nunca toca no status de um cadastro já enviado/aprovado: 'approved' → 'submitted'
+            // é barrado pela guarda do banco (42501) e o update falha inteiro — nem os campos
+            // (ex.: maps_url) seriam salvos. Sem 'status' no payload, o update salva os
+            // campos e o status permanece o atual. Vale também para o rascunho (preserva).
+            if (!isAlreadySubmittedOrBeyond) {
               payload.status = targetStatus;
             }
 
@@ -3187,7 +3197,9 @@
               statusEl.className = 'gp-alert gp-alert-success gp-form-status';
               statusEl.textContent = isDraft
                 ? 'Rascunho salvo com sucesso! Você pode continuar a qualquer momento.'
-                : 'Estabelecimento enviado para a curadoria com sucesso! Status: submitted.';
+                : (isAlreadySubmittedOrBeyond
+                  ? 'Alterações salvas com sucesso! Status: ' + (currentRecordStatus || 'submitted') + '.'
+                  : 'Estabelecimento enviado para a curadoria com sucesso! Status: submitted.');
             }
 
             setTimeout(function () {
