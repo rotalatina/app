@@ -1033,6 +1033,23 @@ body[data-page="hospedagem"] {
   width: 100%;
   padding: 0.85rem 1rem;
   font-size: 1rem;
+  background: transparent;
+  color: var(--gold, #F4C400);
+  border: 1px solid rgba(244, 196, 0, 0.55);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.flow-detail-select-btn:hover {
+  background: rgba(244, 196, 0, 0.12);
+}
+
+/* Toggle coletivo (08/12/2026): desligado é transparente (outline dourado);
+   ligado fica amarelo preenchido, igual ao botão "Selecionar quarto". */
+.flow-detail-select-btn.is-active {
+  background: var(--gold, #F4C400);
+  color: #0A2636;
+  border-color: var(--gold, #F4C400);
 }
 
 /* --- QUARTO PRIVATIVO: SELECIONAR QUARTO + AVANÇAR (07/12/2026) --- */

@@ -43,14 +43,26 @@
     var params = new URLSearchParams(window.location.search);
     var pkgFromUrl = params.get('pacote') || (state.packageCode || null);
 
-    /* O catálogo remoto precisa estar carregado antes de registrar o pacote:
-       sem ele o preço base volta 0 (ex.: aba atualizada ou link direto). */
+    /* Catálogo fora do caminho crítico (08/12/2026, desempenho): o catálogo
+       só é AGUARDADO quando setPackage() vai ser chamado e precisa do preço
+       dele — sem ele o preço base volta 0 (ex.: aba atualizada ou link
+       direto). Quando o estado já tem pacote + preço base, o catálogo não
+       segura a primeira exibição: carrega em segundo plano (fire-and-forget)
+       e a página segue direto para a pousada. */
+    var needsSetPackage = !!(pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !state.basePrice));
     if (pkgFromUrl && window.Catalog && typeof window.Catalog.carregar === 'function' &&
         typeof window.Catalog.formato === 'function' && !window.Catalog.formato(pkgFromUrl)) {
-      try { await window.Catalog.carregar(); } catch (e) {}
+      if (needsSetPackage) {
+        try { await window.Catalog.carregar(); } catch (e) {}
+      } else {
+        try {
+          var catalogPromise = window.Catalog.carregar();
+          if (catalogPromise && typeof catalogPromise.catch === 'function') catalogPromise.catch(function () {});
+        } catch (e) {}
+      }
     }
 
-    if (pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !state.basePrice)) {
+    if (needsSetPackage) {
       /* setPackage devolve a URL da próxima página, não o estado: relê o
          estado depois de registrar. */
       window.BC_SALE_STATE.setPackage(pkgFromUrl);
@@ -251,22 +263,43 @@
 
   /* Carrega a pousada pela view pública (mesmo acesso da lista) e renderiza
      o detalhe. Sem pousada, sem aprovação para o modo, ou sem cliente
-     Supabase: volta para a lista. */
+     Supabase: volta para a lista. Desempenho (08/12/2026): a view é filtrada
+     por id no servidor e traz só as colunas que a página usa — sem trazer
+     todas as colunas nem as outras pousadas para filtrar no cliente — e o
+     detalhe é exibido assim que a view responde; a disponibilidade carrega em
+     segundo plano e atualiza os quartos quando voltar (ver
+     requestInnAvailability). O spinner some na primeira exibição. */
+  /* ATENÇÃO: só colunas que EXISTEM na view (conferido ao vivo 08/12/2026):
+     google_maps_url e google_maps_link NÃO existem nela — incluí-las no
+     select dá erro 400 e derruba o carregamento. O mapa usa só maps_url;
+     innMapsUrl() mantém as leituras de fallback (undefined, inofensivas). */
+  var INN_COLUMNS = 'id, name, description, address, city, state, cover_photo_url, gallery_photos, rooms_configuration, approved_collective_price, approved_private_tiers, allows_collective, allows_private, maps_url, is_blue_seal';
   async function loadAndRenderInn() {
     var loadingEl = document.getElementById('inn-page-loading');
     try {
       var client = window.BC_SALE_STATE ? window.BC_SALE_STATE.getAuthClient() : null;
       if (!client) throw new Error('Cliente Supabase não inicializado.');
 
+      /* Nova abertura: a disponibilidade em cache é da pousada anterior. */
+      availabilityByRoom = {};
+      availabilityInnId = null;
+      availabilityLoaded = false;
+      availabilityLoading = false;
+
       var res = await client
         .from('app_bdc2027_public_lodging')
-        .select('*');
+        .select(INN_COLUMNS)
+        .eq('id', currentInnId)
+        .maybeSingle();
 
       if (res.error) throw res.error;
-      var inns = Array.isArray(res.data) ? res.data : [];
       var inn = null;
-      for (var i = 0; i < inns.length; i++) {
-        if (String(inns[i].id) === String(currentInnId)) { inn = inns[i]; break; }
+      if (Array.isArray(res.data)) {
+        for (var i = 0; i < res.data.length; i++) {
+          if (String(res.data[i].id) === String(currentInnId)) { inn = res.data[i]; break; }
+        }
+      } else if (res.data) {
+        inn = res.data;
       }
       /* A view só traz pousadas aprovadas; o modo ainda precisa estar
          homologado para ela (coletivo ou privativo). */
@@ -275,7 +308,7 @@
       if (currentMode === 'privativo' && !inn.allows_private) { navigateTo('./hospedagem.html'); return; }
 
       currentDetailInn = inn;
-      await renderInnDetail();
+      renderInnDetail();
     } catch (err) {
       console.warn('Falha ao carregar a pousada:', err);
       navigateTo('./hospedagem.html');
@@ -291,7 +324,12 @@
      de disponibilidade, o quarto segue como disponível — a venda não trava
      por falha de consulta; a checagem final acontece no Prosseguir. */
   var availabilityByRoom = {};
-  var detailOpenToken = 0;
+  /* Disponibilidade em cache por abertura da pousada (08/12/2026,
+     desempenho): uma RPC por abertura basta — as re-renderizações usam o
+     cache e nunca disparam nova RPC. */
+  var availabilityInnId = null;
+  var availabilityLoaded = false;
+  var availabilityLoading = false;
   async function loadInnAvailability(inn) {
     availabilityByRoom = {};
     if (!inn || !inn.id) return;
@@ -319,6 +357,30 @@
         cur.blocked = cur.seen && cur.units > 0 && cur.blockedUnits >= cur.units;
       });
     } catch (e) {}
+  }
+  /* Disponibilidade em segundo plano (08/12/2026, desempenho): a primeira
+     exibição NÃO espera a RPC — os quartos nascem sem selo e ganham o selo
+     (Reservado / Em reserva / Bloqueado) quando a checagem voltar, com uma
+     re-renderização a partir do cache. Sem dado de disponibilidade, o quarto
+     segue como disponível (fail-open); a checagem final é no Prosseguir. */
+  function requestInnAvailability(inn) {
+    if (!inn || !inn.id) return;
+    if (availabilityLoaded && availabilityInnId === String(inn.id)) return;
+    if (availabilityLoading && availabilityInnId === String(inn.id)) return;
+    availabilityLoading = true;
+    availabilityInnId = String(inn.id);
+    var done = function () {
+      availabilityLoading = false;
+      availabilityLoaded = true;
+      if (currentDetailInn && String(currentDetailInn.id) === String(inn.id)) {
+        renderInnDetail({ skipScroll: true });
+      }
+    };
+    try {
+      var p = loadInnAvailability(inn);
+      if (p && typeof p.then === 'function') p.then(done, done);
+      else done();
+    } catch (e) { done(); }
   }
   function roomAvailability(room) {
     if (!room || !room.catalog_room_id) return null;
@@ -555,14 +617,32 @@
     return qty + ' ' + name + (qty > 1 ? 's' : '');
   }
 
-  /* Seleção da pousada (coletivo). No privativo, room carrega o quarto
-     escolhido pelo nome (id do catálogo + nome); o pedido precisa do
-     room_id para registrar qual quarto foi vendido. Depois de escolher,
-     volta para a lista de pousadas. */
+  /* Seleção da pousada (coletivo) — LIGA/DESLIGA (08/12/2026), igual ao
+     botão "Selecionar quarto" do privativo. Apertar LIGA o botão ("✓
+     Selecionada", amarelo), registra a pousada no resumo e no total e FICA
+     na página, esperando o Avançar do rodapé — não navega para a lista.
+     Apertar de novo no MESMO botão DESLIGA: tira a pousada do resumo e da
+     seleção pelo mesmo caminho de deselectLodging() (tira o adicional
+     Hospedagem no Essencial/Monte quando for o caso e atualiza o total).
+     No privativo, room carrega o quarto escolhido pelo nome (id do catálogo
+     + nome); o pedido precisa do room_id para registrar qual quarto foi
+     vendido. */
   function selectInn(inn, priceNum, guestsCount, room) {
     if (!window.BC_SALE_STATE || !inn) return;
     /* Trava do perfil coletivo: sem perfil escolhido não há seleção. */
     if (currentMode === 'coletivo' && !currentProfile) return;
+    /* Toggle: esta pousada já é a escolhida? Então desliga. */
+    var alreadySelected = false;
+    try {
+      var saved = window.BC_SALE_STATE.getState();
+      alreadySelected = !!(saved && saved.lodging && saved.lodging.mode === 'coletivo' &&
+        String(saved.lodging.innId || saved.lodging.publicLodgingId || '') === String(inn.id));
+    } catch (e) { alreadySelected = false; }
+    if (alreadySelected) { deselectLodging(); return; }
+    var prevTotal = 0;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
+      try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }
+    }
     var lodging = {
       mode: currentMode,
       profile: currentMode === 'coletivo' ? currentProfile : null,
@@ -589,7 +669,16 @@
     if (typeof window.BC_SALE_STATE.saveState === 'function') {
       window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
     }
-    navigateTo('./hospedagem.html');
+    /* Fica na página: o botão nasce ligado na re-renderização (com a
+       disponibilidade em cache, sem nova RPC) e o Avançar do rodapé leva
+       para os adicionais. */
+    updateSummaryBar();
+    if (currentDetailInn) renderInnDetail({ skipScroll: true });
+    var newTotal = prevTotal;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
+      try { newTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) {}
+    }
+    animateSummaryBump(newTotal - prevTotal);
   }
 
   /* Remover a hospedagem escolhida (08/12/2026): o cliente pode desclicar
@@ -642,16 +731,19 @@
      "visualizar mapa", mosaico + lateral (tarifa e mapa) lado a lado,
      e abaixo os quartos em grade — no privativo a grade É a seleção do
      quarto; no coletivo a grade é informativa e a seleção é a pousada. */
-  async function renderInnDetail() {
+  /* Renderização progressiva (08/12/2026, desempenho): monta e exibe a
+     pousada assim que a view responde, SEM esperar a disponibilidade — os
+     quartos nascem sem selo e a re-renderização do cache aplica os selos
+     quando a RPC voltar (requestInnAvailability). Chamadas de outros pontos
+     (toggle, desclicar, trava perdida) usam a disponibilidade em cache e
+     nunca disparam nova RPC. opts.skipScroll: a re-renderização da
+     disponibilidade não rola a página de novo. */
+  function renderInnDetail(opts) {
     var containerEl = document.getElementById('inn-page-container');
     if (!containerEl || !currentDetailInn) return;
     var inn = currentDetailInn;
-    /* A disponibilidade é consultada antes de montar a tela, para o quarto
-       vendido ou em reserva já nascer cinza e sem botão. Se outra abertura
-       for disparada antes da resposta, esta é descartada. */
-    var myToken = ++detailOpenToken;
-    await loadInnAvailability(inn);
-    if (myToken !== detailOpenToken) return;
+    requestInnAvailability(inn);
+    var skipScroll = !!(opts && opts.skipScroll);
     currentDetailRoom = null;
     var isCollective = (currentMode === 'coletivo');
     var photos = innGalleryPhotos(inn);
@@ -807,7 +899,9 @@
       var profileLabel = currentProfile === 'feminino' ? 'Feminino' : currentProfile === 'masculino' ? 'Masculino' : 'Misto';
       currentDetailPrice = colPrice;
       currentDetailGuests = 1;
-      /* Esta pousada já é a escolhida? Então oferece desclicar aqui mesmo. */
+      /* Esta pousada já é a escolhida? O botão nasce LIGADO (toggle
+         coletivo, 08/12/2026): "✓ Selecionada", amarelo. Sem botão
+         "Remover hospedagem" no detalhe — deselecionar é o mesmo botão. */
       var isSavedInn = false;
       try {
         var savedStateCol = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
@@ -821,9 +915,8 @@
             '<div class="flow-price-info">' + colExtra.info + '</div>' +
             '<div class="flow-detail-tariff">Tarifa da pousada: ' + formatMoney(colPrice) + ' por pessoa · Quarto compartilhado · Perfil ' + profileLabel + '</div>' +
           '</div>' +
-          '<button type="button" class="btn btn-gold flow-detail-select-btn" id="btn-detail-select"' + (colPrice > 0 ? '' : ' disabled') + '>Selecionar Pousada</button>' +
+          '<button type="button" class="btn flow-detail-select-btn' + (isSavedInn ? ' is-active' : '') + '" id="btn-detail-select"' + (colPrice > 0 ? '' : ' disabled') + '>' + (isSavedInn ? '✓ Selecionada' : 'Selecionar Pousada') + '</button>' +
           (colPrice > 0 ? '' : '<div class="flow-detail-unavailable">Sem tarifa homologada para esta ocupação.</div>') +
-          (isSavedInn ? '<button type="button" class="btn flow-detail-remove-btn" id="btn-detail-remove">Remover hospedagem</button>' : '') +
         '</div>';
     } else {
       /* Tarifa na lateral (08/12/2026): só o resumo da tarifa do quarto
@@ -991,14 +1084,19 @@
       });
     });
     var selectBtn = document.getElementById('btn-detail-select');
-    if (selectBtn) selectBtn.addEventListener('click', function () {
-      if (!currentDetailInn) return;
-      selectInn(currentDetailInn, currentDetailPrice, currentDetailGuests);
-    });
-    var removeBtn = document.getElementById('btn-detail-remove');
-    if (removeBtn) removeBtn.addEventListener('click', function () { deselectLodging(); });
+    /* Guarda contra dupla ligação: o detalhe re-renderiza no toggle e na
+       volta da disponibilidade, e o mesmo botão não pode acumular o clique
+       (dois cliques = liga + desliga na mesma tacada). Em produção o botão
+       é novo a cada render; a guarda só morde quando o elemento persiste. */
+    if (selectBtn && !selectBtn._pousadaSelectBound) {
+      selectBtn._pousadaSelectBound = true;
+      selectBtn.addEventListener('click', function () {
+        if (!currentDetailInn) return;
+        selectInn(currentDetailInn, currentDetailPrice, currentDetailGuests);
+      });
+    }
 
-    window.requestAnimationFrame(function () { window.requestAnimationFrame(scrollToDetailTop); });
+    if (!skipScroll) window.requestAnimationFrame(function () { window.requestAnimationFrame(scrollToDetailTop); });
   }
 
   /* Escolha do quarto privativo — liga/desliga (08/12/2026): tocar no
