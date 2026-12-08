@@ -2276,3 +2276,74 @@ body[data-page="hospedagem"] {
   cursor: pointer;
 }
 .flow-detail-remove-btn:hover { border-color: var(--gold, #F4C400); color: var(--gold, #F4C400); }
+
+/* --- RESUMO FIEL E PREMIUM (08/12/2026) --- */
+/* Fontes oficiais: Bricolage Grotesque nos títulos, Outfit no texto.
+   style.css define * { font-family: 'Plus Jakarta Sans' } (espec. 0),
+   por isso o escopo body[data-page] * é necessário aqui. */
+body[data-page="resumo"] *, body[data-page="hospedagem"] * {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+body[data-page="resumo"] h1, body[data-page="resumo"] h2, body[data-page="resumo"] h3, body[data-page="resumo"] h4,
+body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page="hospedagem"] h3, body[data-page="hospedagem"] h4 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+}
+.review-detail-lines {
+  margin-top: 0.6rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+  padding-top: 0.6rem;
+}
+.review-detail-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.5;
+  padding: 0.15rem 0;
+}
+.review-detail-line strong { color: #FFF; font-weight: 700; text-align: right; }
+.review-detail-line .review-credit { color: var(--turq, #3FB8B0); }
+.review-subtotals {
+  margin: 1.25rem 0 0;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+  padding-top: 1rem;
+}
+.review-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  padding: 0.25rem 0;
+}
+.review-subtotal-row strong { color: #FFF; }
+.review-payment-line {
+  margin-top: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: right;
+  line-height: 1.5;
+}
+.review-payment-line strong { display: block; color: #FFF; font-size: 0.9rem; }
+.review-who-list { margin-top: 0.25rem; }
+.review-who-title { font-size: 0.85rem; font-weight: 800; color: #FFF; margin-bottom: 0.5rem; }
+.review-who-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: #FFF;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.review-who-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--turq, #3FB8B0);
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  body[data-page="resumo"] #review-layout-grid { grid-template-columns: 1fr !important; }
+  body[data-page="resumo"] .flow-order-breakdown-card { padding: 1.25rem !important; }
+}

@@ -33,6 +33,10 @@
     // no index, onde se escolhe o pacote — aqui ela só aparece no resumo)
     renderParticipants(state);
 
+    // 2c. Re-render do resumo quando a forma de pagamento muda no painel
+    // (o painel é criado por checkout-payment.js, depois deste init).
+    bindPaymentPlanRerender();
+
     // 3. Verifica autenticação do comprador e renderiza o card correspondente
     await checkUserAndRenderAuthCard(state);
 
@@ -46,52 +50,122 @@
     }
   }
 
+  /* Nome do titular para a leitura "Quem vai" (só existe depois do
+     login; antes disso o resumo mostra "Você (comprador)"). */
+  var buyerNameForRead = '';
+
+  function formatBRL(value) {
+    return 'R$ ' + Number(value || 0).toLocaleString('pt-BR');
+  }
+
+  /* Forma de pagamento escolhida: lê o estado (prioridade, igual ao
+     currentPlan de checkout-payment.js) e o sessionStorage como fallback.
+     O padrão Pix à vista é indistinguível de "não escolhido" sem checar a
+     presença bruta — por isso o resumo marca quando nada foi escolhido. */
+  function readPaymentPlan(state) {
+    var method = (state && state.paymentMethod) || null;
+    var inst = (state && state.paymentInstallments);
+    var raw = null;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        raw = JSON.parse(sessionStorage.getItem('bdc2027_checkout_plan') || 'null');
+      }
+    } catch (e) { raw = null; }
+    var explicit = method != null || raw != null;
+    if (!method && raw) method = raw.method;
+    if (inst == null && raw) inst = raw.installments;
+    method = String(method || 'pix').toLowerCase();
+    if (method !== 'pix' && method !== 'card') method = 'pix';
+    inst = Number(inst);
+    if (!Number.isInteger(inst) || inst < 1) inst = 1;
+    if (inst > 12) inst = 12;
+    var label;
+    if (method === 'card') label = 'Cartão de crédito · ' + inst + 'x';
+    else if (inst > 1) label = 'Pix parcelado — Rota Latina · ' + inst + 'x';
+    else label = 'Pix à vista';
+    return { method: method, installments: inst, explicit: explicit, label: label };
+  }
+
   function renderOrderBreakdown(state) {
     var pkgNameEl = document.getElementById('review-pkg-name');
     var pkgPriceEl = document.getElementById('review-pkg-price');
     var lodgingTitleEl = document.getElementById('review-lodging-title');
     var lodgingDescEl = document.getElementById('review-lodging-desc');
+    var lodgingLinesEl = document.getElementById('review-lodging-lines');
     var lodgingPriceEl = document.getElementById('review-lodging-price');
     var addonsListEl = document.getElementById('review-addons-list');
+    var subPkgEl = document.getElementById('review-sub-pkg');
+    var subLodgingEl = document.getElementById('review-sub-lodging');
+    var subAddonsEl = document.getElementById('review-sub-addons');
+    var payMethodEl = document.getElementById('review-payment-method');
+    var payNoteEl = document.getElementById('review-payment-note');
     var finalTotalEl = document.getElementById('review-final-total');
     var bannerTotalEl = document.getElementById('banner-total-display');
 
     // Pacote (o preço multiplica pela quantidade de ingressos)
     var ticketCount = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function')
       ? window.BC_SALE_STATE.ticketCount(state) : 1;
+    var pkgSubtotal = Number(state.basePrice || 0) * ticketCount;
     if (pkgNameEl) pkgNameEl.textContent = 'Pacote ' + (state.packageName || state.packageCode) + (ticketCount > 1 ? ' × ' + ticketCount + ' ingressos' : '');
-    if (pkgPriceEl) pkgPriceEl.textContent = 'R$ ' + (Number(state.basePrice || 0) * ticketCount).toLocaleString('pt-BR');
+    if (pkgPriceEl) pkgPriceEl.textContent = formatBRL(pkgSubtotal);
+    if (subPkgEl) subPkgEl.textContent = formatBRL(pkgSubtotal);
 
-    // Hospedagem
+    // Hospedagem: tarifa cheia, crédito de R$ 350 e extra — nunca somar
+    // os dois; o que entra no total é só o extra (lodgingExtra).
+    var lodgingExtra = 0;
     if (state.lodging && state.lodging.innName) {
       if (lodgingTitleEl) {
         lodgingTitleEl.textContent = state.lodging.innName + (state.lodging.isBlueSeal ? ' 🛡️' : '');
       }
-      /* Extra da hospedagem acima do crédito de R$ 350 por pessoa; zero quando a tarifa está coberta. */
-      var lodgingExtra = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingExtra === 'function')
+      lodgingExtra = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingExtra === 'function')
         ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
+      var creditPersons = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCreditPersons === 'function')
+        ? window.BC_SALE_STATE.lodgingCreditPersons(state) : ticketCount;
+      var coveredPersons = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCoveredPersons === 'function')
+        ? window.BC_SALE_STATE.lodgingCoveredPersons(state) : ticketCount;
+      var fullPrice = Number(state.lodging.price || 0);
+      var creditTotal = 350 * creditPersons;
       if (lodgingDescEl) {
         if (state.lodging.mode === 'privativo') {
-          lodgingDescEl.textContent = 'Quarto Privativo Inteiro' + (state.lodging.roomName ? ' — ' + state.lodging.roomName : '') + ' (' + (state.lodging.guestsCount || 1) + ' vagas).';
-          /* Crédito de R$ 350 por pessoa com crédito: ingressos no
-             Experience/Confort, unidades do adicional Hospedagem no
-             Essencial/Monte. */
-          var creditPersons = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCreditPersons === 'function')
-            ? window.BC_SALE_STATE.lodgingCreditPersons(state) : ticketCount;
-          if (creditPersons > 1) lodgingDescEl.textContent += ' Crédito de R$ 350 × ' + creditPersons + ' participantes.';
+          lodgingDescEl.textContent = 'Quarto Privativo Inteiro' + (state.lodging.roomName ? ' — ' + state.lodging.roomName : '') + ' (' + (state.lodging.guestsCount || 1) + ' vagas).' +
+            ' Crédito de R$ 350 × ' + creditPersons + ' participante' + (creditPersons > 1 ? 's' : '') + '.';
         } else {
-          lodgingDescEl.textContent = 'Quarto Coletivo Compartilhado (Perfil ' + (state.lodging.profile || 'misto') + ').';
+          /* Perfil null = o cliente não escolheu (a trava do perfil
+             coletivo impede escolher pousada sem perfil); nunca assumir
+             "misto" no lugar dele. */
+          var profileLabel = state.lodging.profile === 'feminino' ? 'Feminino'
+            : state.lodging.profile === 'masculino' ? 'Masculino'
+            : state.lodging.profile === 'misto' ? 'Misto' : null;
+          lodgingDescEl.textContent = 'Quarto Coletivo Compartilhado' +
+            (profileLabel ? ' (Perfil ' + profileLabel + ').' : ' (Perfil a escolher).') +
+            ' ' + coveredPersons + (coveredPersons > 1 ? ' pessoas hospedadas.' : ' pessoa hospedada.');
         }
         if (lodgingExtra <= 0) lodgingDescEl.textContent += ' Sem acréscimo.';
       }
+      if (lodgingLinesEl) {
+        var line = function (label, value, isCredit) {
+          return '<div class="review-detail-line"><span>' + label + '</span><strong' + (isCredit ? ' class="review-credit"' : '') + '>' + value + '</strong></div>';
+        };
+        var rows = '';
+        if (state.lodging.mode === 'privativo') {
+          rows += line('Preço do quarto' + (state.lodging.roomName ? ' (' + state.lodging.roomName + ', ' + (state.lodging.guestsCount || 1) + ' vagas)' : '') + ' — tabela', formatBRL(fullPrice));
+        } else {
+          rows += line('Tarifa da pousada', formatBRL(fullPrice) + ' por pessoa × ' + coveredPersons + (coveredPersons > 1 ? ' pessoas' : ' pessoa'));
+        }
+        rows += line('Crédito de hospedagem', '− ' + formatBRL(creditTotal) + ' (R$ 350 × ' + creditPersons + ')', true);
+        rows += line('Extra da hospedagem', lodgingExtra > 0 ? formatBRL(lodgingExtra) : 'Incluso no pacote');
+        lodgingLinesEl.innerHTML = rows;
+      }
       if (lodgingPriceEl) {
-        lodgingPriceEl.textContent = 'R$ ' + Number(lodgingExtra || 0).toLocaleString('pt-BR');
+        lodgingPriceEl.textContent = formatBRL(lodgingExtra);
       }
     } else {
       if (lodgingTitleEl) lodgingTitleEl.textContent = 'Hospedagem por conta própria';
       if (lodgingDescEl) lodgingDescEl.textContent = 'Você organizará sua hospedagem de forma independente em Araçatiba.';
+      if (lodgingLinesEl) lodgingLinesEl.innerHTML = '';
       if (lodgingPriceEl) lodgingPriceEl.textContent = 'R$ 0';
     }
+    if (subLodgingEl) subLodgingEl.textContent = formatBRL(lodgingExtra);
 
     // Adicionais
     if (addonsListEl) {
@@ -99,6 +173,10 @@
       if (addons.length === 0) {
         addonsListEl.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0;">Nenhum serviço adicional selecionado.</p>';
       } else {
+        var hospQty = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function')
+          ? window.BC_SALE_STATE.lodgingAddonQty(state) : 0;
+        var hospCovered = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCoveredPersons === 'function')
+          ? window.BC_SALE_STATE.lodgingCoveredPersons(state) : ticketCount;
         addonsListEl.innerHTML = addons.map(function (item) {
           var qty = Number(item.quantity || 1);
           var unit = Number(item.unitPrice != null ? item.unitPrice : item.price || 0);
@@ -111,6 +189,13 @@
               (item.includedInPackage ? ' · Já incluso no pacote' : '') +
               '</small>'
             : '';
+          /* O adicional Hospedagem (Essencial/Monte) carrega o crédito:
+             Q unidades = R$ 350 × Q de crédito para P pessoas. */
+          var code = String((item.code || item.key || '')).toLowerCase();
+          if (code === 'hospedagem' && hospQty > 0) {
+            detail += '<small class="review-extra-detail">' + hospQty + ' unidade' + (hospQty > 1 ? 's' : '') +
+              ' · crédito de R$ 350 × ' + hospQty + ' · ' + hospCovered + (hospCovered > 1 ? ' pessoas hospedadas' : ' pessoa hospedada') + '</small>';
+          }
           return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
             '<div style="font-size:0.88rem;color:#FFF;">' +
               '<strong>' + (item.name || item.label || item.key) + '</strong>' +
@@ -118,20 +203,84 @@
               detail +
             '</div>' +
             '<div style="font-size:0.88rem;font-weight:700;color:var(--gold);">' +
-              'R$ ' + itemTotal.toLocaleString('pt-BR') +
+              formatBRL(itemTotal) +
             '</div>' +
           '</div>';
         }).join('');
       }
     }
 
-    // Total Geral
+    // Total Geral + subtotais por grupo (o subtotal de adicionais é
+    // derivado do total, então Pacote + Hospedagem + Adicionais = Total).
     if (window.BC_SALE_STATE) {
       var total = window.BC_SALE_STATE.calculateTotal(state);
-      var formatted = 'R$ ' + total.toLocaleString('pt-BR');
+      var formatted = formatBRL(total);
       if (finalTotalEl) finalTotalEl.textContent = formatted;
       if (bannerTotalEl) bannerTotalEl.textContent = formatted;
+      if (subAddonsEl) subAddonsEl.textContent = formatBRL(Math.max(0, total - pkgSubtotal - lodgingExtra));
     }
+
+    // Forma de pagamento (lida do estado/sessionStorage; nunca
+    // recalculada aqui — os valores oficiais vivem no painel do servidor).
+    var plan = readPaymentPlan(state);
+    if (payMethodEl) payMethodEl.textContent = plan.label;
+    if (payNoteEl) payNoteEl.textContent = plan.explicit
+      ? 'Forma escolhida no painel de pagamento.'
+      : 'Padrão do checkout — você pode trocar no painel de pagamento.';
+
+    // Leitura consolidada de quem vai (comprador + demais participantes).
+    renderParticipantsRead(state);
+  }
+
+  /* "Quem vai": leitura consolidada fora dos inputs — o formulário
+     continua sendo a fonte editável; esta lista só resume o que já está
+     no estado (e o titular, quando autenticado). */
+  function renderParticipantsRead(state) {
+    var el = document.getElementById('review-participants-read');
+    if (!el) return;
+    var n = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function')
+      ? window.BC_SALE_STATE.ticketCount(state) : 1;
+    if (n <= 1) { el.innerHTML = ''; return; }
+    var parts = Array.isArray(state.participants) ? state.participants : [];
+    var rows = '<div class="review-who-title">Quem vai</div>' +
+      '<div class="review-who-row"><span>1 · ' + escapeHtml(buyerNameForRead || 'Você (comprador)') + '</span><span class="review-who-tag">Titular</span></div>';
+    for (var i = 0; i < n - 1; i++) {
+      var name = parts[i] && parts[i].full_name ? String(parts[i].full_name).trim() : '';
+      rows += '<div class="review-who-row"><span>' + (i + 2) + ' · ' + (name ? escapeHtml(name) : 'Dados a preencher abaixo') + '</span></div>';
+    }
+    el.innerHTML = rows;
+  }
+
+  /* Re-render do resumo quando a forma de pagamento muda: ouve as
+     trocas no painel (change borbulha até o document) e observa o painel
+     para o caso de o servidor confirmar outro plano via refreshPreview.
+     Guardado por typeof MutationObserver — o harness Node não tem. */
+  function bindPaymentPlanRerender() {
+    if (typeof document === 'undefined' || !document.addEventListener) return;
+    document.addEventListener('change', function (ev) {
+      var t = ev && ev.target;
+      if (!t || typeof t.getAttribute !== 'function') return;
+      var isPlan = t.getAttribute('name') === 'bdc2027-payment-method' || t.id === 'checkout-installments';
+      if (isPlan) renderOrderBreakdown(freshState());
+    });
+    if (typeof MutationObserver !== 'function' || !document.body) return;
+    var watchPanel = function () {
+      var panel = document.getElementById('checkout-payment-plan');
+      if (!panel || panel.__resumoObserved) return;
+      panel.__resumoObserved = true;
+      var scheduled = false;
+      var obs = new MutationObserver(function () {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(function () { scheduled = false; renderOrderBreakdown(freshState()); }, 50);
+      });
+      obs.observe(panel, { childList: true, subtree: true, characterData: true });
+    };
+    if (document.getElementById('checkout-payment-plan')) { watchPanel(); return; }
+    var bodyObs = new MutationObserver(function () {
+      if (document.getElementById('checkout-payment-plan')) { bodyObs.disconnect(); watchPanel(); }
+    });
+    bodyObs.observe(document.body, { childList: true, subtree: true });
   }
 
   function freshState() {
@@ -191,6 +340,7 @@
         while (arr.length <= idx) arr.push({ full_name: '', email: '', phone: '' });
         arr[idx][field] = value;
         window.BC_SALE_STATE.saveState({ participants: arr });
+        renderParticipantsRead(freshState());
       });
     }
   }
@@ -269,6 +419,8 @@
       var metadata = user.user_metadata || {};
       var fullName = metadata.full_name || email.split('@')[0];
       var phone = metadata.phone || 'Não informado';
+      buyerNameForRead = fullName;
+      renderParticipantsRead(freshState());
 
       container.innerHTML = 
         '<div style="background:#071f2b;border:1.5px solid rgba(63,184,176,0.4);border-radius:20px;padding:1.75rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);">' +

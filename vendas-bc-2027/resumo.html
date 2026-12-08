@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="../img-videos/logos/logo-rota-latina-emblema.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/checkout-flow.css">
 </head>
@@ -62,6 +62,7 @@
                 <span class="flow-mod-tag">Acomodação</span>
                 <h3 style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.25rem 0;" id="review-lodging-title">Hospedagem por conta própria</h3>
                 <p style="font-size:0.82rem;color:var(--muted);margin:0;" id="review-lodging-desc">Você organizará sua hospedagem de forma independente.</p>
+                <div id="review-lodging-lines" class="review-detail-lines"></div>
               </div>
               <div style="font-size:1.15rem;font-weight:800;color:var(--gold);" id="review-lodging-price">R$ 0</div>
             </div>
@@ -78,14 +79,25 @@
           <!-- Demais participantes (renderizado por resumo.js) -->
           <div id="participants-box" style="margin-bottom:1.5rem;"></div>
 
+          <!-- Quem vai (leitura consolidada, renderizada por resumo.js) -->
+          <div id="review-participants-read" class="review-who-list" style="margin-bottom:1.5rem;"></div>
+
+          <!-- Subtotais por grupo -->
+          <div id="review-subtotals" class="review-subtotals">
+            <div class="review-subtotal-row"><span>Pacote</span><strong id="review-sub-pkg">R$ 0</strong></div>
+            <div class="review-subtotal-row"><span>Hospedagem</span><strong id="review-sub-lodging">R$ 0</strong></div>
+            <div class="review-subtotal-row"><span>Serviços opcionais</span><strong id="review-sub-addons">R$ 0</strong></div>
+          </div>
+
           <!-- Total Consolidado -->
           <div style="background:rgba(4,9,21,0.7);border-radius:14px;padding:1.5rem;margin-top:1.5rem;border:1px solid rgba(244,196,0,0.3);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:1rem;font-weight:700;color:#FFF;">Total a Pagar</span>
               <span style="font-size:1.8rem;font-weight:900;color:var(--gold);" id="review-final-total">R$ 0</span>
             </div>
-            <div style="margin-top:0.5rem;font-size:0.78rem;color:var(--turq);text-align:right;">
-              Parcelamento em até 12x no cartão ou Pix à vista
+            <div id="review-payment-line" class="review-payment-line">
+              <strong id="review-payment-method">Pix à vista</strong>
+              <span id="review-payment-note">Padrão do checkout — você pode trocar no painel de pagamento.</span>
             </div>
           </div>
         </div>
