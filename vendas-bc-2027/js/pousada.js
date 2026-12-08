@@ -447,7 +447,8 @@
       // Outro cliente levou o quarto entre a consulta e o clique: desfaz a
       // seleção e mostra o quarto como indisponível.
       if (window.BC_SALE_STATE.removeLodging) window.BC_SALE_STATE.removeLodging();
-      if (currentDetailInn) await renderInnDetail();
+      /* O quarto precisa aparecer como indisponível, mas sem rolar a página. */
+      if (currentDetailInn) await renderInnDetail({ skipScroll: true });
       showDetailLockNote('Este quarto acabou de ser reservado por outro cliente. Escolha outro quarto.');
     } catch (e) { /* fail-open */ }
   }
@@ -669,11 +670,10 @@
     if (typeof window.BC_SALE_STATE.saveState === 'function') {
       window.BC_SALE_STATE.saveState({ lodgingStepDone: true });
     }
-    /* Fica na página: o botão nasce ligado na re-renderização (com a
-       disponibilidade em cache, sem nova RPC) e o Avançar do rodapé leva
-       para os adicionais. */
+    /* Fica na página: o botão liga no lugar (sem re-render e sem rolar a
+       página) e o Avançar do rodapé leva para os adicionais. */
     updateSummaryBar();
-    if (currentDetailInn) renderInnDetail({ skipScroll: true });
+    paintDetailSelection();
     var newTotal = prevTotal;
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { newTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) {}
@@ -707,8 +707,10 @@
       try { newTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) {}
     }
     animateSummaryBump(newTotal - prevTotal);
-    /* Sem seleção, recarrega o detalhe sem a pousada/quarto marcados. */
-    if (currentDetailInn) renderInnDetail();
+    /* Sem seleção, atualiza o detalhe no lugar (sem re-render e sem rolar
+       a página): os cards e o botão voltam a "Selecionar..." e a lateral
+       volta ao convite — o resumo e o total já foram atualizados acima. */
+    paintDetailSelection();
   }
 
   /* Rola até o topo da seção da pousada, com folga do cabeçalho fixo. */
@@ -802,7 +804,13 @@
            nasce cinza, sem botão, e o toque não seleciona. */
         var avail = roomAvailability(room);
         var isMyLock = !!myRoomLock(room);
-        var roomTaken = !isMyLock && !!(avail && !avail.available);
+        /* Quarto já escolhido (no estado): vale a escolha, não a
+           disponibilidade — a disponibilidade pode contar a MINHA
+           própria trava de 10 min como reserva de outro cliente, e o
+           quarto escolhido não pode nascer como "Em reserva" nem perder
+           a seleção no re-render. A checagem final continua no Prosseguir. */
+        var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId));
+        var roomTaken = !isSelected && !isMyLock && !!(avail && !avail.available);
         var roomBlocked = !!(avail && avail.blocked);
         var roomStatus = roomTaken ? (roomBlocked ? 'Bloqueado' : (avail.onHold ? 'Em reserva' : 'Reservado')) : null;
         currentDetailRooms[roomIdx].unavailable = roomTaken;
@@ -817,7 +825,6 @@
         var roomAmenitiesHtml = roomAmenities.length
           ? '<span class="flow-room-amenities">' + roomAmenities.map(function (a) { return '<span class="flow-amenity-chip flow-room-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</span>'
           : '';
-        var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId)) && !roomTaken;
         var fitsGroup = cap >= lodgingPeople();
         if (price != null) {
           pricedRooms.push({ capacity: cap, price: price });
@@ -864,7 +871,6 @@
     if (rooms.length) {
       if (!isCollective) {
         roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
-          '<div class="flow-detail-hint">O valor é o da tabela para as vagas do quarto. Toque em "Selecionar quarto" para escolher — toque de novo para desfazer.</div>' +
           '<div class="flow-detail-lock-note" id="detail-lock-note" hidden></div>' +
           '<div class="flow-detail-rooms-grid flow-room-options" role="group" aria-label="Quartos disponíveis">' + privOptionsHtml + '</div>' +
         '</div>';
@@ -926,12 +932,10 @@
          do botão "Selecionar quarto" do próprio card. */
       var sideVal = '—';
       var sideInfo = 'Nenhum quarto escolhido ainda.';
-      var sideTariff = 'O valor é o da tabela para as vagas do quarto.';
       if (currentDetailRoom) {
         var sideExtra = extraPriceDisplayFor(currentDetailRoom.price, 'privativo', ' no total');
         sideVal = sideExtra.display + (sideExtra.unit ? '<small>' + sideExtra.unit + '</small>' : '');
         sideInfo = escHtml(currentDetailRoom.name || 'Quarto') + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
-        sideTariff = 'Toque de novo no botão do quarto para desfazer a escolha.';
       }
       selectHtml =
         '<div class="flow-detail-select">' +
@@ -939,7 +943,6 @@
             '<div class="flow-price-subtitle">Tarifa do quarto</div>' +
             '<div class="flow-price-val" id="detail-side-price-val">' + sideVal + '</div>' +
             '<div class="flow-price-info" id="detail-side-price-info">' + sideInfo + '</div>' +
-            '<div class="flow-detail-tariff" id="detail-side-tariff">' + sideTariff + '</div>' +
           '</div>' +
         '</div>';
     }
@@ -1099,6 +1102,60 @@
     if (!skipScroll) window.requestAnimationFrame(function () { window.requestAnimationFrame(scrollToDetailTop); });
   }
 
+  /* Seleção no lugar, sem re-render (08/12/2026): o re-render substituía
+     todos os nós — o botão clicado sumia e nascia outro — e rolava a
+     página para o topo. Aqui só mudam classe e texto do card e do botão:
+     no privativo, pelos ids dos quartos; no coletivo, pelo botão da
+     lateral, que liga/desliga pelo estado salvo. Resumo e total são
+     atualizados por quem chama. */
+  function paintDetailSelection() {
+    var selectedRoomId = (currentDetailRoom && (currentDetailRoom.catalogRoomId || currentDetailRoom.roomId)) || null;
+    var containerEl = document.getElementById('inn-page-container');
+    if (containerEl && typeof containerEl.querySelectorAll === 'function') {
+      containerEl.querySelectorAll('.flow-room-option').forEach(function (opt) {
+        var idx = Number(opt.getAttribute('data-room-index')) || 0;
+        var entry = currentDetailRooms[idx];
+        var on = !!(entry && selectedRoomId && entry.catalogRoomId && String(entry.catalogRoomId) === String(selectedRoomId));
+        if (opt.classList && typeof opt.classList.toggle === 'function') opt.classList.toggle('is-active', on);
+        if (typeof opt.setAttribute === 'function') opt.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      containerEl.querySelectorAll('.flow-room-select-btn').forEach(function (btn) {
+        var idx = Number(btn.getAttribute('data-room-index')) || 0;
+        var entry = currentDetailRooms[idx];
+        var on = !!(entry && selectedRoomId && entry.catalogRoomId && String(entry.catalogRoomId) === String(selectedRoomId));
+        btn.textContent = on ? '✓ Selecionado' : 'Selecionar quarto';
+      });
+    }
+    var selectBtn = document.getElementById('btn-detail-select');
+    if (selectBtn) {
+      var innSelected = false;
+      try {
+        var saved = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+        innSelected = !!(saved && saved.lodging && saved.lodging.mode === 'coletivo' && currentDetailInn &&
+          String(saved.lodging.innId || saved.lodging.publicLodgingId || '') === String(currentDetailInn.id));
+      } catch (e) { innSelected = false; }
+      if (selectBtn.classList && typeof selectBtn.classList.toggle === 'function') selectBtn.classList.toggle('is-active', innSelected);
+      selectBtn.textContent = innSelected ? '✓ Selecionada' : 'Selecionar Pousada';
+    }
+  }
+
+  /* Quarto já escolhido? Compara por id do catálogo + pousada — nunca por
+     identidade de objeto: o re-render da disponibilidade reconstrói
+     currentDetailRooms e o objeto antigo deixa de ser o mesmo. */
+  function isDetailRoomSelected(entry) {
+    if (!entry || !currentDetailInn) return false;
+    var entryId = entry.catalogRoomId || entry.roomId || null;
+    if (!entryId) return false;
+    var memId = currentDetailRoom && (currentDetailRoom.catalogRoomId || currentDetailRoom.roomId);
+    if (memId && String(memId) === String(entryId)) return true;
+    try {
+      var saved = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+      return !!(saved && saved.lodging && saved.lodging.roomId &&
+        String(saved.lodging.roomId) === String(entryId) &&
+        String(saved.lodging.innId || saved.lodging.publicLodgingId || '') === String(currentDetailInn.id));
+    } catch (e) { return false; }
+  }
+
   /* Escolha do quarto privativo — liga/desliga (08/12/2026): tocar no
      botão "Selecionar quarto" (ou no card) marca o quarto, salva a
      hospedagem com o quarto (id do catálogo + nome) e mostra no resumo
@@ -1116,16 +1173,7 @@
     if (Number(entry.capacity || 0) > 0 && Number(entry.capacity) < lodgingPeople()) return;
     /* Toggle: o quarto já é o escolhido (em memória ou salvo no estado)?
        Então desliga — sem botão "Remover" no privativo. */
-    var isAlreadySelected = (currentDetailRoom === entry);
-    if (!isAlreadySelected) {
-      try {
-        var saved = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
-        isAlreadySelected = !!(saved && saved.lodging && saved.lodging.roomId && entry.catalogRoomId &&
-          String(saved.lodging.roomId) === String(entry.catalogRoomId) &&
-          String(saved.lodging.innId || saved.lodging.publicLodgingId || '') === String(currentDetailInn.id));
-      } catch (e) { isAlreadySelected = false; }
-    }
-    if (isAlreadySelected) { deselectLodging(); return; }
+    if (isDetailRoomSelected(entry)) { deselectLodging(); return; }
     var prevTotal = 0;
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }
@@ -1133,16 +1181,7 @@
     currentDetailRoom = entry;
     currentDetailPrice = entry.price;
     currentDetailGuests = entry.capacity;
-    var containerEl = document.getElementById('inn-page-container');
-    if (containerEl) {
-      containerEl.querySelectorAll('.flow-room-option').forEach(function (opt, i) {
-        var on = (i === idx);
-        opt.classList.toggle('is-active', on);
-        opt.setAttribute('aria-pressed', on ? 'true' : 'false');
-        var btn = (typeof opt.querySelector === 'function') ? opt.querySelector('.flow-room-select-btn') : null;
-        if (btn) btn.textContent = on ? '✓ Selecionado' : 'Selecionar quarto';
-      });
-    }
+    paintDetailSelection();
     if (window.BC_SALE_STATE) {
       window.BC_SALE_STATE.setLodging({
         mode: 'privativo',
@@ -1182,18 +1221,15 @@
   function refreshSideTariff() {
     var valEl = document.getElementById('detail-side-price-val');
     var infoEl = document.getElementById('detail-side-price-info');
-    var tariffEl = document.getElementById('detail-side-tariff');
-    if (!valEl && !infoEl && !tariffEl) return;
+    if (!valEl && !infoEl) return;
     if (!currentDetailRoom) {
       if (valEl) valEl.textContent = '—';
       if (infoEl) infoEl.textContent = 'Nenhum quarto escolhido ainda.';
-      if (tariffEl) tariffEl.textContent = 'O valor é o da tabela para as vagas do quarto.';
       return;
     }
     var extra = extraPriceDisplayFor(currentDetailRoom.price, 'privativo', ' no total');
     if (valEl) valEl.textContent = extra.display + (extra.unit || '');
     if (infoEl) infoEl.textContent = (currentDetailRoom.name || 'Quarto') + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
-    if (tariffEl) tariffEl.textContent = 'Toque de novo no botão do quarto para desfazer a escolha.';
   }
 
   /* Animação do resumo lá embaixo: o total pulsa e um selo "+ R$ X" sobe e
