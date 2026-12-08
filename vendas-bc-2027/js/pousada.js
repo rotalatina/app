@@ -368,7 +368,18 @@
       if (result && result.error) return; // fail-open: a checagem final no Prosseguir continua valendo
       var data = result && result.data;
       if (data && data.locked) {
-        try { sessionStorage.setItem('bdc2027_room_selection_lock', JSON.stringify({ lockId: data.lock_id, roomId: roomId, unitId: data.unit_id, expiresAt: data.expires_at })); } catch (e) {}
+        /* A seleção pode ter mudado enquanto a RPC voava (toggle rápido:
+           o cliente desligou o quarto antes da resposta): só grava a
+           trava se o quarto ainda for o escolhido — senão a trava
+           órfã ficaria no sessionStorage sem quarto selecionado. */
+        var stillSelected = false;
+        try {
+          var cur = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+          stillSelected = !!(cur && cur.lodging && cur.lodging.roomId && String(cur.lodging.roomId) === String(roomId));
+        } catch (e) { stillSelected = false; }
+        if (stillSelected) {
+          try { sessionStorage.setItem('bdc2027_room_selection_lock', JSON.stringify({ lockId: data.lock_id, roomId: roomId, unitId: data.unit_id, expiresAt: data.expires_at })); } catch (e) {}
+        }
         return;
       }
       // Outro cliente levou o quarto entre a consulta e o clique: desfaz a
@@ -601,6 +612,7 @@
     try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
     currentDetailRoom = null;
     updateSummaryBar();
+    refreshSideTariff();
     var newTotal = prevTotal;
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { newTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) {}
@@ -627,9 +639,9 @@
 
   /* Tela da pousada em largura total (07/12/2026, layout Booking, refeito
      08/12/2026 no formato exato do print): topo com nome + endereço e link
-     "visualizar mapa", mosaico + lateral (tarifa/seleção e mapa) lado a lado,
-     e abaixo descrição, comodidades e quartos em grade. Mesma montagem do
-     detalhe inline da lista, só muda o container. */
+     "visualizar mapa", mosaico + lateral (tarifa e mapa) lado a lado,
+     e abaixo os quartos em grade — no privativo a grade É a seleção do
+     quarto; no coletivo a grade é informativa e a seleção é a pousada. */
   async function renderInnDetail() {
     var containerEl = document.getElementById('inn-page-container');
     if (!containerEl || !currentDetailInn) return;
@@ -665,8 +677,107 @@
         '<div class="flow-amenities flow-inn-side-amenities-list">' + amenities.map(function (a) { return '<span class="flow-amenity-chip flow-inn-side-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</div></div>'
       : '';
 
+    /* Quartos do privativo (08/12/2026): a grade ABAIXO do mosaico É a
+       seleção — cada card carrega todos os detalhes do quarto como foi
+       cadastrado na gestão de parceiros (foto, nome, vagas, camas,
+       banheiro, comodidades, unidades, preço da tabela por vagas e
+       acréscimo) e o próprio botão "Selecionar quarto". A lateral não tem
+       mais seletor de quarto. O cliente escolhe o quarto pelo nome: o
+       preço é o da tabela para a quantidade de vagas daquele quarto (não
+       importa se ele vai sozinho — paga o valor da tabela da capacidade
+       do quarto). Cada quarto tem o botão "Selecionar quarto"; ao tocar,
+       o acréscimo aparece no resumo lá embaixo e o botão Avançar pulsa
+       para continuar. Não há botão "Selecionar Pousada" no privativo: o
+       que vale é o quarto. Quarto com menos vagas que as pessoas
+       hospedadas não pode ser escolhido: não comporta o grupo. No
+       coletivo a grade continua só informativa e a seleção é a pousada. */
+    var privOptionsHtml = '';
+    if (!isCollective && rooms.length) {
+      var tiers = normalizePrivateTiers(inn.approved_private_tiers);
+      var tierByGuests = {};
+      tiers.forEach(function (t) { tierByGuests[t.guests] = t.price; });
+      var savedRoomId = null;
+      try {
+        var savedState = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+        if (savedState && savedState.lodging && savedState.lodging.innId === inn.id) savedRoomId = savedState.lodging.roomId || null;
+      } catch (e) { savedRoomId = null; }
+      var pricedRooms = [];
+      privOptionsHtml = rooms.map(function (room, roomIdx) {
+        var cap = Number(room.commercial_capacity || 0) || 0;
+        var price = cap > 0 && tierByGuests[cap] != null ? Number(tierByGuests[cap]) : null;
+        currentDetailRooms[roomIdx].price = price;
+        /* Quarto vendido ou em reserva (outro cliente com o bloqueio ativo):
+           nasce cinza, sem botão, e o toque não seleciona. */
+        var avail = roomAvailability(room);
+        var isMyLock = !!myRoomLock(room);
+        var roomTaken = !isMyLock && !!(avail && !avail.available);
+        var roomBlocked = !!(avail && avail.blocked);
+        var roomStatus = roomTaken ? (roomBlocked ? 'Bloqueado' : (avail.onHold ? 'Em reserva' : 'Reservado')) : null;
+        currentDetailRooms[roomIdx].unavailable = roomTaken;
+        var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
+        var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
+        var meta = [];
+        if (beds) meta.push(beds);
+        meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
+        if (room.units_count) meta.push(room.units_count + (Number(room.units_count) === 1 ? ' unidade' : ' unidades'));
+        /* Comodidades do quarto como foram cadastradas (não as da pousada). */
+        var roomAmenities = (Array.isArray(room.amenities) ? room.amenities : []).map(function (a) { return String(a || '').trim(); }).filter(Boolean);
+        var roomAmenitiesHtml = roomAmenities.length
+          ? '<span class="flow-room-amenities">' + roomAmenities.map(function (a) { return '<span class="flow-amenity-chip flow-room-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</span>'
+          : '';
+        var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId)) && !roomTaken;
+        var fitsGroup = cap >= lodgingPeople();
+        if (price != null) {
+          pricedRooms.push({ capacity: cap, price: price });
+          if (isSelected) { currentDetailRoom = currentDetailRooms[roomIdx]; currentDetailPrice = price; currentDetailGuests = cap; }
+        }
+        /* Extra do quarto com o crédito de 350 x pessoas com crédito. */
+        var extra = price != null ? lodgingExtraFor(price, lodgingCreditPersons()) : 0;
+        var note = roomTaken
+          ? (roomBlocked
+            ? ('Bloqueado' + (avail.blockReason ? ' — ' + escHtml(avail.blockReason) : ''))
+            : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra' : 'Quarto já vendido'))
+          : price == null
+          ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
+          : (!fitsGroup ? 'Não comporta ' + lodgingPeople() + (lodgingPeople() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
+          : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total'));
+        return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + (roomTaken ? ' is-unavailable' : '') + '"' +
+          ' data-room-index="' + roomIdx + '"' +
+          ' aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
+          '<span class="flow-room-option-photo-wrap" data-room-index="' + roomIdx + '" title="Toque para ver as fotos do quarto">' +
+            '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(room.name || 'Quarto') + '" loading="lazy">' +
+            '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
+          '</span>' +
+          '<span class="flow-room-option-main">' +
+            '<span class="flow-room-option-name">' + escHtml(room.name || 'Quarto') + ' · ' + cap + ' vagas</span>' +
+            '<span class="flow-room-option-meta">' + escHtml(meta.join(' · ')) + '</span>' +
+          '</span>' +
+          roomAmenitiesHtml +
+          '<span class="flow-room-option-price">' + (price != null ? formatMoney(price) : '—') + '</span>' +
+          '<span class="flow-room-option-note">' + note + '</span>' +
+          (roomTaken
+            ? '<span class="flow-room-option-status">' + roomStatus + '</span>'
+            : (price == null || !fitsGroup
+            ? ''
+            : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + roomIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>')) +
+        '</article>';
+      }).join('');
+      if (!currentDetailRoom) {
+        if (pricedRooms.length) { currentDetailPrice = pricedRooms[0].price; currentDetailGuests = pricedRooms[0].capacity; }
+        else { currentDetailPrice = 0; currentDetailGuests = 1; }
+      }
+    }
+
     var roomsHtml = '';
     if (rooms.length) {
+      if (!isCollective) {
+        roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
+          '<div class="flow-detail-hint">O valor é o da tabela para as vagas do quarto. Toque em "Selecionar quarto" para escolher — toque de novo para desfazer.</div>' +
+          '<div class="flow-detail-lock-note" id="detail-lock-note" hidden></div>' +
+          '<div class="flow-detail-rooms-grid flow-room-options" role="group" aria-label="Quartos disponíveis">' + privOptionsHtml + '</div>' +
+          '<button type="button" class="btn btn-gold flow-detail-advance-btn" id="btn-detail-advance"' + (currentDetailRoom ? '' : ' hidden') + '>Avançar</button>' +
+        '</div>';
+      } else {
       roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
         '<div class="flow-detail-rooms-grid">' +
         rooms.map(function (room, roomIdx) {
@@ -684,6 +795,10 @@
             '<div class="flow-detail-room-info"><strong>' + escHtml(room.name || 'Quarto') + '</strong>' +
             '<span>' + escHtml(meta.join(' · ')) + '</span></div></div>';
         }).join('') + '</div></div>';
+      }
+    } else if (!isCollective) {
+      roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
+        '<div class="flow-detail-unavailable">Sem quartos disponíveis para esta ocupação.</div></div>';
     }
 
     var selectHtml = '';
@@ -712,90 +827,29 @@
           (isSavedInn ? '<button type="button" class="btn flow-detail-remove-btn" id="btn-detail-remove">Remover hospedagem</button>' : '') +
         '</div>';
     } else {
-      /* O cliente escolhe o quarto pelo nome: o preço é o da tabela para a
-         quantidade de vagas daquele quarto (não importa se ele vai sozinho —
-         paga o valor da tabela da capacidade do quarto). O crédito é de
-         R$ 350 por pessoa com crédito: quarto de R$ 700 com 2 ingressos
-         não soma nada no total. Cada quarto tem o botão "Selecionar quarto";
-         ao tocar, o acréscimo aparece no resumo lá embaixo e o botão Avançar
-         pulsa para continuar. Não há botão "Selecionar Pousada" no privativo:
-         o que vale é o quarto. Quarto com menos vagas que as pessoas
-         hospedadas não pode ser escolhido: não comporta o grupo. */
-      var tiers = normalizePrivateTiers(inn.approved_private_tiers);
-      var tierByGuests = {};
-      tiers.forEach(function (t) { tierByGuests[t.guests] = t.price; });
-      var savedRoomId = null;
-      try {
-        var savedState = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
-        if (savedState && savedState.lodging && savedState.lodging.innId === inn.id) savedRoomId = savedState.lodging.roomId || null;
-      } catch (e) { savedRoomId = null; }
-      var pricedRooms = [];
-      var optionsHtml = rooms.map(function (room, roomIdx) {
-        var cap = Number(room.commercial_capacity || 0) || 0;
-        var price = cap > 0 && tierByGuests[cap] != null ? Number(tierByGuests[cap]) : null;
-        currentDetailRooms[roomIdx].price = price;
-        /* Quarto vendido ou em reserva (outro cliente com o bloqueio ativo):
-           nasce cinza, sem botão, e o toque não seleciona. */
-        var avail = roomAvailability(room);
-        var isMyLock = !!myRoomLock(room);
-        var roomTaken = !isMyLock && !!(avail && !avail.available);
-        var roomBlocked = !!(avail && avail.blocked);
-        var roomStatus = roomTaken ? (roomBlocked ? 'Bloqueado' : (avail.onHold ? 'Em reserva' : 'Reservado')) : null;
-        currentDetailRooms[roomIdx].unavailable = roomTaken;
-        var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
-        var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
-        var meta = [];
-        if (beds) meta.push(beds);
-        meta.push(room.bathroom_type === 'privativo' ? 'Banheiro privativo' : 'Banheiro ' + (room.bathroom_type || 'privativo'));
-        var isSelected = !!(savedRoomId && room.catalog_room_id && String(room.catalog_room_id) === String(savedRoomId)) && !roomTaken;
-        var fitsGroup = cap >= lodgingPeople();
-        if (price != null) {
-          pricedRooms.push({ capacity: cap, price: price });
-          if (isSelected) { currentDetailRoom = currentDetailRooms[roomIdx]; currentDetailPrice = price; currentDetailGuests = cap; }
-        }
-        /* Extra do quarto com o crédito de 350 x pessoas com crédito. */
-        var extra = price != null ? lodgingExtraFor(price, lodgingCreditPersons()) : 0;
-        var note = roomTaken
-          ? (roomBlocked
-            ? ('Bloqueado' + (avail.blockReason ? ' — ' + escHtml(avail.blockReason) : ''))
-            : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra' : 'Quarto já vendido'))
-          : price == null
-          ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
-          : (!fitsGroup ? 'Não comporta ' + lodgingPeople() + (lodgingPeople() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
-          : (extra <= 0 ? 'Incluso no pacote' : 'Acréscimo de ' + formatMoney(extra) + ' no total'));
-        return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + (roomTaken ? ' is-unavailable' : '') + '"' +
-          ' data-room-index="' + roomIdx + '"' +
-          ' aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
-          '<span class="flow-room-option-photo-wrap" data-room-index="' + roomIdx + '" title="Toque para ver as fotos do quarto">' +
-            '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(room.name || 'Quarto') + '" loading="lazy">' +
-            '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
-          '</span>' +
-          '<span class="flow-room-option-main">' +
-            '<span class="flow-room-option-name">' + escHtml(room.name || 'Quarto') + ' · ' + cap + ' vagas</span>' +
-            '<span class="flow-room-option-meta">' + escHtml(meta.join(' · ')) + '</span>' +
-          '</span>' +
-          '<span class="flow-room-option-price">' + (price != null ? formatMoney(price) : '—') + '</span>' +
-          '<span class="flow-room-option-note">' + note + '</span>' +
-          (roomTaken
-            ? '<span class="flow-room-option-status">' + roomStatus + '</span>'
-            : (price == null || !fitsGroup
-            ? ''
-            : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + roomIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>')) +
-        '</article>';
-      }).join('');
-      if (!currentDetailRoom) {
-        if (pricedRooms.length) { currentDetailPrice = pricedRooms[0].price; currentDetailGuests = pricedRooms[0].capacity; }
-        else { currentDetailPrice = 0; currentDetailGuests = 1; }
+      /* Tarifa na lateral (08/12/2026): só o resumo da tarifa do quarto
+         escolhido — nome, tarifa da tabela e acréscimo — sem seletor de
+         quarto aqui. A seleção vive na grade "Quartos da pousada" abaixo
+         do mosaico; o Avançar fica junto à grade e a barra fixa também
+         avança. Sem botão "Remover" no privativo: desclicar é o toggle
+         do botão "Selecionar quarto" do próprio card. */
+      var sideVal = '—';
+      var sideInfo = 'Nenhum quarto escolhido ainda.';
+      var sideTariff = 'O valor é o da tabela para as vagas do quarto.';
+      if (currentDetailRoom) {
+        var sideExtra = extraPriceDisplayFor(currentDetailRoom.price, 'privativo', ' no total');
+        sideVal = sideExtra.display + (sideExtra.unit ? '<small>' + sideExtra.unit + '</small>' : '');
+        sideInfo = escHtml(currentDetailRoom.name || 'Quarto') + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
+        sideTariff = 'Toque de novo no botão do quarto para desfazer a escolha.';
       }
       selectHtml =
         '<div class="flow-detail-select">' +
-          '<h3 class="flow-detail-section-title">Escolha seu quarto</h3>' +
-          '<div class="flow-detail-hint">O valor é o da tabela para as vagas do quarto. Ao selecionar, o acréscimo aparece no resumo lá embaixo.</div>' +
-          '<div class="flow-detail-lock-note" id="detail-lock-note" hidden></div>' +
-          (rooms.length ? '<div class="flow-room-options" role="group" aria-label="Quartos disponíveis">' + optionsHtml + '</div>'
-            : '<div class="flow-detail-unavailable">Sem quartos disponíveis para esta ocupação.</div>') +
-          '<button type="button" class="btn btn-gold flow-detail-advance-btn" id="btn-detail-advance"' + (currentDetailRoom ? '' : ' hidden') + '>Avançar</button>' +
-          (currentDetailRoom ? '<button type="button" class="btn flow-detail-remove-btn" id="btn-detail-remove">Remover hospedagem</button>' : '') +
+          '<div class="flow-detail-price">' +
+            '<div class="flow-price-subtitle">Tarifa do quarto</div>' +
+            '<div class="flow-price-val" id="detail-side-price-val">' + sideVal + '</div>' +
+            '<div class="flow-price-info" id="detail-side-price-info">' + sideInfo + '</div>' +
+            '<div class="flow-detail-tariff" id="detail-side-tariff">' + sideTariff + '</div>' +
+          '</div>' +
         '</div>';
     }
 
@@ -863,7 +917,7 @@
         '</div>' +
         /* Herói: mosaico + lateral lado a lado no desktop; no mobile a
            lateral empilha abaixo do mosaico, na mesma ordem. Na lateral:
-           descrição, comodidades, mapa e tarifa/seleção POR ÚLTIMO. */
+           descrição, comodidades, mapa e tarifa POR ÚLTIMO. */
         '<div class="flow-inn-hero">' +
           '<div class="flow-inn-hero-media">' +
             '<div class="flow-detail-gallery">' +
@@ -880,9 +934,10 @@
             '<div class="flow-inn-side-card flow-inn-rate-card">' + selectHtml + '</div>' +
           '</aside>' +
         '</div>' +
-        /* Abaixo do mosaico: só os quartos em grade (nos dois modos — no
-           privativo a grade é informativa; a seleção do quarto acontece
-           na lateral). Descrição e comodidades estão na lateral. */
+        /* Abaixo do mosaico: os quartos em grade — no privativo a grade É
+           a seleção (cada card tem o botão "Selecionar quarto"); no
+           coletivo a grade é informativa e a seleção é a pousada.
+           Descrição e comodidades estão na lateral. */
         '<div class="flow-detail-main">' +
           roomsHtml +
         '</div>' +
@@ -950,17 +1005,33 @@
     window.requestAnimationFrame(function () { window.requestAnimationFrame(scrollToDetailTop); });
   }
 
-  /* Escolha do quarto privativo: marca o card, salva a hospedagem com o
-     quarto (id do catálogo + nome) e mostra no resumo lá embaixo quanto o
-     total subiu — o acréscimo é o valor da tabela menos R$ 350 por ingresso
-     da compra. Quarto com menos vagas que os ingressos não pode ser
-     escolhido (o botão nem aparece, mas o toque no card também é barrado).
-     Depois de escolher, o botão Avançar aparece pulsando. */
+  /* Escolha do quarto privativo — liga/desliga (08/12/2026): tocar no
+     botão "Selecionar quarto" (ou no card) marca o quarto, salva a
+     hospedagem com o quarto (id do catálogo + nome) e mostra no resumo
+     lá embaixo quanto o total subiu — o acréscimo é o valor da tabela
+     menos R$ 350 por ingresso da compra. Tocar DE NOVO no mesmo quarto
+     desliga: o botão volta a transparente, o quarto sai do resumo e do
+     total e a trava de 10 min é liberada. Quarto com menos vagas que os
+     ingressos não pode ser escolhido (o botão nem aparece, mas o toque
+     no card também é barrado). Depois de escolher, o botão Avançar
+     aparece pulsando junto à grade. */
   function selectDetailRoom(idx) {
     var entry = currentDetailRooms[idx];
     if (!entry || entry.price == null || !currentDetailInn) return;
     if (entry.unavailable) return;
     if (Number(entry.capacity || 0) > 0 && Number(entry.capacity) < lodgingPeople()) return;
+    /* Toggle: o quarto já é o escolhido (em memória ou salvo no estado)?
+       Então desliga — sem botão "Remover" no privativo. */
+    var isAlreadySelected = (currentDetailRoom === entry);
+    if (!isAlreadySelected) {
+      try {
+        var saved = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
+        isAlreadySelected = !!(saved && saved.lodging && saved.lodging.roomId && entry.catalogRoomId &&
+          String(saved.lodging.roomId) === String(entry.catalogRoomId) &&
+          String(saved.lodging.innId || saved.lodging.publicLodgingId || '') === String(currentDetailInn.id));
+      } catch (e) { isAlreadySelected = false; }
+    }
+    if (isAlreadySelected) { deselectLodging(); return; }
     var prevTotal = 0;
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { prevTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) { prevTotal = 0; }
@@ -1002,6 +1073,7 @@
       lockSelectedRoom(entry);
     }
     updateSummaryBar();
+    refreshSideTariff();
     var newTotal = prevTotal;
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.calculateTotal === 'function') {
       try { newTotal = window.BC_SALE_STATE.calculateTotal(window.BC_SALE_STATE.getState()); } catch (e) {}
@@ -1009,6 +1081,27 @@
     animateSummaryBump(newTotal - prevTotal);
     var advBtn = document.getElementById('btn-detail-advance');
     if (advBtn) { advBtn.hidden = false; advBtn.classList.add('is-pulsing'); }
+  }
+
+  /* Tarifa da lateral (privativo): mostra o quarto escolhido — nome,
+     tarifa da tabela e acréscimo — ou o convite para escolher na grade.
+     Chamado ao selecionar, sem recarregar o detalhe (o render inicial
+     já monta a lateral com o quarto salvo, quando há). */
+  function refreshSideTariff() {
+    var valEl = document.getElementById('detail-side-price-val');
+    var infoEl = document.getElementById('detail-side-price-info');
+    var tariffEl = document.getElementById('detail-side-tariff');
+    if (!valEl && !infoEl && !tariffEl) return;
+    if (!currentDetailRoom) {
+      if (valEl) valEl.textContent = '—';
+      if (infoEl) infoEl.textContent = 'Nenhum quarto escolhido ainda.';
+      if (tariffEl) tariffEl.textContent = 'O valor é o da tabela para as vagas do quarto.';
+      return;
+    }
+    var extra = extraPriceDisplayFor(currentDetailRoom.price, 'privativo', ' no total');
+    if (valEl) valEl.textContent = extra.display + (extra.unit || '');
+    if (infoEl) infoEl.textContent = (currentDetailRoom.name || 'Quarto') + ' · ' + (currentDetailRoom.capacity || 0) + ' vagas — tarifa ' + formatMoney(currentDetailRoom.price);
+    if (tariffEl) tariffEl.textContent = 'Toque de novo no botão do quarto para desfazer a escolha.';
   }
 
   /* Depois do quarto escolhido, o Avançar leva para os adicionais. */
@@ -1162,9 +1255,9 @@
       }
     }
 
-    /* O botão de remover só existe quando há hospedagem escolhida. */
-    var removeLodgingBtn = document.getElementById('btn-remove-lodging');
-    if (removeLodgingBtn) removeLodgingBtn.hidden = !(state.lodging && state.lodging.innName);
+    /* A barra fixa NÃO tem botão Remover (08/12/2026): no privativo o
+       desclicar é o toggle do botão "Selecionar quarto"; no coletivo,
+       o botão "Remover hospedagem" do detalhe ou o "Remover" do card. */
 
     if (addonsCountEl) {
       var count = (Array.isArray(state.addons) ? state.addons : []).reduce(function (sum, item) {
@@ -1181,11 +1274,6 @@
   }
 
   function setupNavigationButtons() {
-    /* Desclicar a hospedagem escolhida (botão da barra de resumo): fica
-       na página, sem seleção marcada. */
-    var removeLodgingBtn = document.getElementById('btn-remove-lodging');
-    if (removeLodgingBtn) removeLodgingBtn.addEventListener('click', function () { deselectLodging(); });
-
     /* Avançar da barra segue o destino do fluxo (adicionais). */
     var bottomAdvance = document.getElementById('btn-bottom-advance');
     if (bottomAdvance) {

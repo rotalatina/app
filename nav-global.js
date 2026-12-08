@@ -769,9 +769,9 @@
   function isCheckoutFlowPage() {
     try {
       const page = document.body && document.body.getAttribute('data-page');
-      if (page === 'hospedagem' || page === 'adicionais' || page === 'resumo') return true;
+      if (page === 'hospedagem' || page === 'adicionais' || page === 'resumo' || page === 'pousada') return true;
       const path = (window.location && window.location.pathname) || '';
-      return /\/(hospedagem|adicionais|resumo)(\.html)?$/i.test(path);
+      return /\/(hospedagem|adicionais|resumo|pousada)(\.html)?$/i.test(path);
     } catch (e) {
       return false;
     }

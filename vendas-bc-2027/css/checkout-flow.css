@@ -1017,6 +1017,18 @@ body[data-page="hospedagem"] {
   color: var(--turq, #3FB8B0);
 }
 
+/* Comodidades do quarto como foram cadastradas (chips dentro do card). */
+.flow-room-amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.flow-room-amenity-chip {
+  font-size: 11px;
+  padding: 0.2rem 0.55rem;
+}
+
 .flow-detail-select-btn {
   width: 100%;
   padding: 0.85rem 1rem;
@@ -2577,6 +2589,9 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
   .flow-room-option-note {
     padding: 0.2rem 0.9rem 0;
   }
+  .flow-room-amenities {
+    padding: 0.2rem 0.9rem 0;
+  }
   .flow-room-option-status {
     align-self: flex-start;
     margin: 0.6rem 0.9rem 0.9rem;
@@ -2625,7 +2640,57 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
   }
   .flow-inn-page-wrap .flow-detail-rooms-grid,
   .flow-inn-page-wrap .flow-room-options {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    /* Grade de quartos da pousada: 3 cards por linha no desktop (08/12/2026:
+       a grade é a seleção no privativo, com todos os detalhes do quarto). */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  /* Grade de quartos no mobile (08/12/2026): cards empilham em coluna
+     única, com foto em cima e botão de selecionar em largura total. */
+  .flow-inn-page-wrap .flow-detail-rooms-grid,
+  .flow-inn-page-wrap .flow-room-options {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .flow-inn-page-wrap .flow-detail-rooms-grid .flow-room-option,
+  .flow-inn-page-wrap .flow-room-options .flow-room-option {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    overflow: hidden;
+  }
+  .flow-inn-page-wrap .flow-room-option-photo-wrap {
+    width: 100%;
+  }
+  .flow-inn-page-wrap .flow-room-option-photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    border-radius: 0;
+  }
+  .flow-inn-page-wrap .flow-room-option-main {
+    padding: 0.7rem 0.9rem 0;
+  }
+  .flow-inn-page-wrap .flow-room-amenities {
+    padding: 0.2rem 0.9rem 0;
+  }
+  .flow-inn-page-wrap .flow-room-option-price {
+    padding: 0.2rem 0.9rem 0;
+  }
+  .flow-inn-page-wrap .flow-room-option-note {
+    padding: 0.2rem 0.9rem 0;
+  }
+  .flow-inn-page-wrap .flow-room-option-status {
+    align-self: flex-start;
+    margin: 0.6rem 0.9rem 0.9rem;
+  }
+  .flow-inn-page-wrap .flow-room-select-btn {
+    width: auto;
+    margin: 0.6rem 0.9rem 0.9rem;
   }
 }
 

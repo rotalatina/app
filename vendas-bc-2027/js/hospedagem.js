@@ -483,9 +483,8 @@
     if (skipTop) skipTop.addEventListener('click', advanceWithoutLodging);
     if (continueEmpty) continueEmpty.addEventListener('click', advanceWithoutLodging);
 
-    /* Desclicar a hospedagem escolhida (botão da barra de resumo). */
-    var removeLodgingBtn = document.getElementById('btn-remove-lodging');
-    if (removeLodgingBtn) removeLodgingBtn.addEventListener('click', function () { deselectLodging(); });
+    /* A barra fixa NÃO tem botão Remover (08/12/2026): o desclicar é o
+       botão "Remover" do card da pousada escolhida. */
 
     if (bottomAdvance) {
       bottomAdvance.addEventListener('click', function () {
@@ -794,9 +793,7 @@
       }
     }
 
-    /* O botão de remover só existe quando há hospedagem escolhida. */
-    var removeLodgingBtn = document.getElementById('btn-remove-lodging');
-    if (removeLodgingBtn) removeLodgingBtn.hidden = !(state.lodging && state.lodging.innName);
+    /* A barra fixa NÃO tem botão Remover (08/12/2026). */
 
     if (addonsCountEl) {
       var count = (Array.isArray(state.addons) ? state.addons : []).reduce(function (sum, item) {
