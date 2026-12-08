@@ -530,7 +530,9 @@
         if (containerEl) containerEl.style.display = 'none';
       } else {
         if (emptyEl) emptyEl.style.display = 'none';
-        if (containerEl) containerEl.style.display = 'flex';
+        /* Sem display inline: o CSS decide — coluna única no mobile,
+           grade de 3 colunas no desktop (min-width: 861px). */
+        if (containerEl) containerEl.style.display = '';
         renderInnsList();
       }
     } catch (err) {
@@ -682,6 +684,46 @@
     gallery.forEach(function (p) { push(resolvePhotoUrl(p)); });
     if (!list.length) list.push('../img-videos/fotos-gerais/ilha-grande-mar.jpg');
     return list;
+  }
+
+  /* Galeria da pousada (desktop): TODAS as fotos cadastradas — capa +
+     galeria da pousada + fotos dos quartos (do quarto e das unidades
+     físicas) — sem duplicar a mesma URL. */
+  function innAllPhotos(inn) {
+    var list = [];
+    function push(url) {
+      if (!url) return;
+      if (list.indexOf(url) === -1) list.push(url);
+    }
+    innGalleryPhotos(inn).forEach(push);
+    var rooms = Array.isArray(inn.rooms_configuration) ? inn.rooms_configuration : [];
+    rooms.forEach(function (room) {
+      (Array.isArray(room.photos) ? room.photos : []).forEach(function (p) { push(resolvePhotoUrl(p)); });
+      (Array.isArray(room.physical_units) ? room.physical_units : []).forEach(function (unit) {
+        (Array.isArray(unit.photos) ? unit.photos : []).forEach(function (p) { push(resolvePhotoUrl(p)); });
+      });
+    });
+    return list;
+  }
+
+  /* Link do Google Maps: NÃO EXISTE no cadastro público hoje (nem na view
+     app_bdc2027_public_lodging, nem no OpenAPI, nem em
+     operational_details). O bloco do mapa só aparece quando o cadastro
+     passar a expor o link — campo esperado: google_maps_url (vindo de
+     operational_details.google_maps_url + campo no portal do parceiro).
+     Sem link: nenhum mapa, nenhum iframe, nada no lugar dele. */
+  function innMapsUrl(inn) {
+    if (!inn) return '';
+    return inn.google_maps_url || inn.maps_url || inn.google_maps_link || '';
+  }
+  function mapsEmbedUrl(link) {
+    var s = String(link || '');
+    if (!s) return '';
+    if (s.indexOf('output=embed') !== -1) return s;
+    if (/google\.[a-z.]+\/maps/i.test(s) || /maps\.google/i.test(s) || /goo\.gl\/maps/i.test(s) || /maps\.app\.goo\.gl/i.test(s)) {
+      return s + (s.indexOf('?') !== -1 ? '&output=embed' : '?output=embed');
+    }
+    return s;
   }
 
   function innAmenities(inn) {
@@ -954,6 +996,7 @@
     var roomsHtml = '';
     if (rooms.length) {
       roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
+        '<div class="flow-detail-rooms-grid">' +
         rooms.map(function (room, roomIdx) {
           var roomPhoto = (Array.isArray(room.photos) && room.photos.length) ? resolvePhotoUrl(room.photos[0]) : photos[0];
           var beds = (Array.isArray(room.beds_configuration) ? room.beds_configuration : []).map(bedLabel).filter(Boolean).join(' · ');
@@ -968,7 +1011,7 @@
             '</span>' +
             '<div class="flow-detail-room-info"><strong>' + escHtml(room.name || 'Quarto') + '</strong>' +
             '<span>' + escHtml(meta.join(' · ')) + '</span></div></div>';
-        }).join('') + '</div>';
+        }).join('') + '</div></div>';
     }
 
     var selectHtml = '';
@@ -1084,6 +1127,33 @@
         '</div>';
     }
 
+    /* Mosaico (desktop, estilo Booking): foto grande + menores ao lado,
+       até 5 tiles; o "+N fotos" conta o que falta na GALERIA completa
+       (pousada + quartos), não só nas fotos da pousada. No mobile o
+       mosaico fica escondido e vale a galeria antiga (foto + miniaturas),
+       que continua renderizada logo acima — por isso as duas existem no
+       HTML. Clicar num tile abre a galeria da pousada (todas as fotos). */
+    var mosaicCount = Math.min(photos.length, 5);
+    var allPhotosCount = innAllPhotos(inn).length;
+    var mosaicTilesHtml = photos.slice(0, 5).map(function (url, idx) {
+      var more = (idx === mosaicCount - 1 && allPhotosCount > mosaicCount)
+        ? '<span class="flow-mosaic-more">+' + (allPhotosCount - mosaicCount) + ' fotos</span>' : '';
+      return '<button type="button" class="flow-mosaic-tile" data-mosaic-index="' + idx + '" aria-label="Ver foto ' + (idx + 1) + ' de ' + photos.length + '">' +
+        '<img src="' + escHtml(url) + '" alt="" loading="lazy">' + more + '</button>';
+    }).join('');
+    var mosaicHtml = '<div class="flow-mosaic flow-mosaic--count-' + mosaicCount + '" role="group" aria-label="Fotos da pousada">' +
+      mosaicTilesHtml +
+      (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
+    '</div>';
+
+    /* Mapa (desktop): SÓ se o cadastro trouxer o link (ver innMapsUrl).
+       Sem link, mapHtml é vazio — nenhum bloco, nenhum iframe. */
+    var mapsUrl = innMapsUrl(inn);
+    var mapHtml = mapsUrl
+      ? '<div class="flow-detail-section flow-detail-map"><h3 class="flow-detail-section-title">Onde fica</h3>' +
+        '<iframe class="flow-detail-map-frame" src="' + escHtml(mapsEmbedUrl(mapsUrl)) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>'
+      : '';
+
     containerEl.innerHTML =
       '<div class="flow-inn-detail">' +
         '<button type="button" class="flow-detail-back" id="btn-detail-back">← Voltar para as pousadas</button>' +
@@ -1092,14 +1162,25 @@
           (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
         '</div>' +
         (photos.length > 1 ? '<div class="flow-detail-thumbs">' + thumbsHtml + '</div>' : '') +
-        '<h2 class="flow-detail-name">' + escHtml(inn.name || 'Pousada Parceira') + '</h2>' +
-        '<div class="flow-inn-location">📍 ' + escHtml(inn.address || 'Enseada de Araçatiba') + ', ' + escHtml(inn.city || 'Angra dos Reis') + ' • ' + escHtml(inn.state || 'RJ') + '</div>' +
-        '<p class="flow-detail-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
-        amenitiesHtml +
-        /* No privativo as opções de quarto já mostram os quartos; a lista
-           informativa só aparece no coletivo. */
-        (isCollective ? roomsHtml : '') +
-        selectHtml +
+        mosaicHtml +
+        '<div class="flow-detail-head">' +
+          '<h2 class="flow-detail-name">' + escHtml(inn.name || 'Pousada Parceira') + '</h2>' +
+          '<div class="flow-inn-location">📍 ' + escHtml(inn.address || 'Enseada de Araçatiba') + ', ' + escHtml(inn.city || 'Angra dos Reis') + ' • ' + escHtml(inn.state || 'RJ') + '</div>' +
+        '</div>' +
+        /* Desktop: descrição + comodidades + quartos na coluna principal e,
+           no coletivo, tarifa + ação na coluna lateral compacta. No
+           privativo não há lateral: as opções de quarto + Avançar ficam na
+           coluna principal. No mobile tudo empilha na mesma ordem de antes. */
+        '<div class="flow-detail-layout' + (isCollective ? ' flow-detail-layout--side' : '') + '">' +
+          '<div class="flow-detail-main">' +
+            '<p class="flow-detail-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
+            amenitiesHtml +
+            (isCollective ? roomsHtml : '') +
+            (isCollective ? '' : selectHtml) +
+          '</div>' +
+          (isCollective ? '<aside class="flow-detail-side">' + selectHtml + '</aside>' : '') +
+        '</div>' +
+        mapHtml +
       '</div>';
 
     var backBtn = document.getElementById('btn-detail-back');
@@ -1110,6 +1191,12 @@
         th.classList.add('is-active');
         var main = document.getElementById('detail-main-photo');
         if (main) main.src = th.getAttribute('data-photo');
+      });
+    });
+    /* Tile do mosaico (desktop): abre a galeria da pousada na foto do tile. */
+    containerEl.querySelectorAll('.flow-mosaic-tile').forEach(function (tile) {
+      tile.addEventListener('click', function () {
+        openInnGalleryLightbox(Number(tile.getAttribute('data-mosaic-index')) || 0);
       });
     });
     /* Foto do quarto (opção e lista do coletivo): abre a lupa com as fotos. */
@@ -1259,32 +1346,47 @@
   function openRoomLightbox(idx) {
     var entry = currentDetailRooms[idx];
     if (!entry) return;
-    closeRoomLightbox();
     var room = entry.room || {};
     var photos = (Array.isArray(room.photos) ? room.photos : []).map(resolvePhotoUrl).filter(Boolean);
     if (!photos.length && currentDetailInn) photos = innGalleryPhotos(currentDetailInn);
     if (!photos.length) return;
-    lightboxPhotos = photos;
-    lightboxIndex = 0;
+    openGalleryLightbox(photos, room.name || 'Quarto', currentDetailInn ? currentDetailInn.name : '', 0);
+  }
+
+  /* Galeria da pousada (mosaico, desktop): todas as fotos cadastradas
+     (pousada + quartos, sem duplicar), no formato real (contain, sem
+     corte nem esticamento). Reaproveita o lightbox do quarto. */
+  function openInnGalleryLightbox(startIdx) {
+    if (!currentDetailInn) return;
+    openGalleryLightbox(innAllPhotos(currentDetailInn), currentDetailInn.name || 'Pousada', '', startIdx || 0);
+  }
+
+  /* Lightbox genérico: mesmas setas, contador, miniaturas, Esc e fechar do
+     lightbox do quarto; só mudam as fotos e o título. */
+  function openGalleryLightbox(photos, captionTitle, captionSuffix, startIdx) {
+    if (!photos || !photos.length) return;
+    closeRoomLightbox();
+    lightboxPhotos = photos.slice();
+    lightboxIndex = Math.max(0, Math.min(startIdx || 0, photos.length - 1));
     var el = document.createElement('div');
     el.className = 'flow-lightbox';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Fotos do quarto ' + (room.name || ''));
+    el.setAttribute('aria-label', 'Fotos — ' + (captionTitle || ''));
     el.innerHTML =
       '<div class="flow-lightbox-backdrop" data-lightbox-close></div>' +
       '<div class="flow-lightbox-card">' +
         '<button type="button" class="flow-lightbox-close" data-lightbox-close aria-label="Fechar">✕</button>' +
-        '<img class="flow-lightbox-img" src="' + escHtml(photos[0]) + '" alt="Foto do quarto ' + escHtml(room.name || 'Quarto') + '">' +
+        '<img class="flow-lightbox-img" src="' + escHtml(photos[lightboxIndex]) + '" alt="Foto ' + (lightboxIndex + 1) + ' de ' + photos.length + '">' +
         '<div class="flow-lightbox-caption">' +
-          '<strong>' + escHtml(room.name || 'Quarto') + '</strong>' +
-          (currentDetailInn ? '<span> · ' + escHtml(currentDetailInn.name || '') + '</span>' : '') +
-          '<span class="flow-lightbox-counter">1 / ' + photos.length + '</span>' +
+          '<strong>' + escHtml(captionTitle || '') + '</strong>' +
+          (captionSuffix ? '<span> · ' + escHtml(captionSuffix) + '</span>' : '') +
+          '<span class="flow-lightbox-counter">' + (lightboxIndex + 1) + ' / ' + photos.length + '</span>' +
         '</div>' +
         (photos.length > 1
           ? '<button type="button" class="flow-lightbox-nav flow-lightbox-prev" data-lightbox-nav="-1" aria-label="Foto anterior">‹</button>' +
             '<button type="button" class="flow-lightbox-nav flow-lightbox-next" data-lightbox-nav="1" aria-label="Próxima foto">›</button>' +
             '<div class="flow-lightbox-thumbs">' + photos.map(function (url, i) {
-              return '<button type="button" class="flow-lightbox-thumb' + (i === 0 ? ' is-active' : '') + '" data-lightbox-thumb="' + i + '" aria-label="Ver foto ' + (i + 1) + '"><img src="' + escHtml(url) + '" alt="" loading="lazy"></button>';
+              return '<button type="button" class="flow-lightbox-thumb' + (i === lightboxIndex ? ' is-active' : '') + '" data-lightbox-thumb="' + i + '" aria-label="Ver foto ' + (i + 1) + '"><img src="' + escHtml(url) + '" alt="" loading="lazy"></button>';
             }).join('') + '</div>'
           : '') +
       '</div>';
