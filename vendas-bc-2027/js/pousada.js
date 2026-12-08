@@ -379,6 +379,10 @@
     } catch (e) { /* fail-open */ }
   }
 
+  /* Ícone de pin (SVG inline) usado na linha de endereço e no placeholder
+     do mapa — sem emoji, no padrão visual do fluxo. */
+  var PIN_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.1-7-11a7 7 0 1 1 14 0c0 5.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+
   function escHtml(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -428,8 +432,8 @@
   /* Link do Google Maps: coluna `maps_url` da tabela
      app_bdc2027_owner_registrations, exposta pela view pública
      app_bdc2027_public_lodging (migration-2026-12-08-public-lodging-maps-url).
-     O bloco do mapa só aparece quando o cadastro traz o link — sem link,
-     nenhum mapa, nenhum iframe, nada no lugar dele. */
+     Sem link, o card do mapa mostra o placeholder honesto — nunca um mapa
+     falso. */
   function innMapsUrl(inn) {
     if (!inn) return '';
     return inn.google_maps_url || inn.maps_url || inn.google_maps_link || '';
@@ -549,9 +553,11 @@
     });
   }
 
-  /* Tela da pousada em largura total (07/12/2026, layout Booking): fotos,
-     descrição e detalhes do cadastro; a seleção acontece aqui dentro.
-     Mesma montagem do detalhe inline da lista, só muda o container. */
+  /* Tela da pousada em largura total (07/12/2026, layout Booking, refeito
+     08/12/2026 no formato exato do print): topo com nome + endereço e link
+     "visualizar mapa", mosaico + lateral (tarifa/seleção e mapa) lado a lado,
+     e abaixo descrição, comodidades e quartos em grade. Mesma montagem do
+     detalhe inline da lista, só muda o container. */
   async function renderInnDetail() {
     var containerEl = document.getElementById('inn-page-container');
     if (!containerEl || !currentDetailInn) return;
@@ -717,60 +723,88 @@
         '</div>';
     }
 
-    /* Mosaico (desktop, estilo Booking): foto grande + menores ao lado,
-       até 5 tiles; o "+N fotos" conta o que falta na GALERIA completa
-       (pousada + quartos), não só nas fotos da pousada. No mobile o
-       mosaico fica escondido e vale a galeria antiga (foto + miniaturas),
-       que continua renderizada logo acima — por isso as duas existem no
-       HTML. Clicar num tile abre a galeria da pousada (todas as fotos). */
-    var mosaicCount = Math.min(photos.length, 5);
-    var allPhotosCount = innAllPhotos(inn).length;
-    var mosaicTilesHtml = photos.slice(0, 5).map(function (url, idx) {
-      var more = (idx === mosaicCount - 1 && allPhotosCount > mosaicCount)
-        ? '<span class="flow-mosaic-more">+' + (allPhotosCount - mosaicCount) + ' fotos</span>' : '';
-      return '<button type="button" class="flow-mosaic-tile" data-mosaic-index="' + idx + '" aria-label="Ver foto ' + (idx + 1) + ' de ' + photos.length + '">' +
+    /* Mosaico (desktop, formato exato do Booking): 1 foto GRANDE à esquerda
+       (altura de 2 linhas) + 2 fotos médias empilhadas à direita + faixa de
+       5 miniaturas embaixo. Os 8 visíveis saem da GALERIA completa (pousada
+       + quartos, sem duplicar) — não só das fotos da pousada — e o "+N fotos"
+       na última miniatura conta o que falta da galeria. Com menos de 8 fotos
+       o mosaico se adapta (mostra o que existe, sem buracos nem placeholders):
+       1 foto = só a grande; 2 = lado a lado; 3 = grande + 2 médias, sem faixa.
+       No mobile o mosaico fica escondido e vale a galeria antiga (foto única
+       + miniaturas), que continua renderizada logo acima. Clicar em qualquer
+       foto abre a galeria da pousada (todas as fotos, no formato real). */
+    var allPhotos = innAllPhotos(inn);
+    var mosaicVisible = Math.min(allPhotos.length, 8);
+    var mosaicRemaining = allPhotos.length - mosaicVisible;
+    var mosaicTopCount = Math.min(3, mosaicVisible);
+    var mosaicStripCount = Math.max(0, mosaicVisible - 3);
+    var mosaicTopHtml = allPhotos.slice(0, mosaicTopCount).map(function (url, idx) {
+      var more = (mosaicStripCount === 0 && idx === mosaicTopCount - 1 && mosaicRemaining > 0)
+        ? '<span class="flow-mosaic-more">+' + mosaicRemaining + ' fotos</span>' : '';
+      return '<button type="button" class="flow-mosaic-tile" data-mosaic-index="' + idx + '" aria-label="Ver foto ' + (idx + 1) + ' de ' + allPhotos.length + '">' +
         '<img src="' + escHtml(url) + '" alt="" loading="lazy">' + more + '</button>';
     }).join('');
-    var mosaicHtml = '<div class="flow-mosaic flow-mosaic--count-' + mosaicCount + '" role="group" aria-label="Fotos da pousada">' +
-      mosaicTilesHtml +
+    var mosaicStripHtml = allPhotos.slice(3, mosaicVisible).map(function (url, i) {
+      var idx = 3 + i;
+      var more = (i === mosaicStripCount - 1 && mosaicRemaining > 0)
+        ? '<span class="flow-mosaic-more">+' + mosaicRemaining + ' fotos</span>' : '';
+      return '<button type="button" class="flow-mosaic-tile flow-mosaic-strip-tile" data-mosaic-index="' + idx + '" aria-label="Ver foto ' + (idx + 1) + ' de ' + allPhotos.length + '">' +
+        '<img src="' + escHtml(url) + '" alt="" loading="lazy">' + more + '</button>';
+    }).join('');
+    var mosaicHtml = '<div class="flow-mosaic flow-mosaic--count-' + mosaicVisible + '" role="group" aria-label="Fotos da pousada">' +
+      '<div class="flow-mosaic-top flow-mosaic-top--count-' + mosaicTopCount + '">' + mosaicTopHtml + '</div>' +
+      (mosaicStripCount ? '<div class="flow-mosaic-strip" role="group" aria-label="Mais fotos da pousada">' + mosaicStripHtml + '</div>' : '') +
       (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
     '</div>';
 
-    /* Mapa (desktop): SÓ se o cadastro trouxer o link (ver innMapsUrl).
-       Sem link, mapHtml é vazio — nenhum bloco, nenhum iframe. */
+    /* Mapa (lateral, SEMPRE visível): com maps_url no cadastro, o iframe do
+       mapa real; sem link, um estado honesto de placeholder — pin + texto,
+       sem mapa falso e sem inventar localização. O "visualizar mapa" do topo
+       aponta (âncora) para este card. */
     var mapsUrl = innMapsUrl(inn);
-    var mapHtml = mapsUrl
-      ? '<div class="flow-detail-section flow-detail-map"><h3 class="flow-detail-section-title">Onde fica</h3>' +
-        '<iframe class="flow-detail-map-frame" src="' + escHtml(mapsEmbedUrl(mapsUrl)) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>'
-      : '';
+    var mapCardHtml =
+      '<h3 class="flow-detail-section-title">Onde fica</h3>' +
+      (mapsUrl
+        ? '<iframe class="flow-inn-map-frame" src="' + escHtml(mapsEmbedUrl(mapsUrl)) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>'
+        : '<div class="flow-inn-map-empty">' +
+            '<span class="flow-inn-map-empty-title">' + PIN_SVG + '<strong>Localização no mapa em breve</strong></span>' +
+            '<span>O mapa desta pousada ainda não foi cadastrado. Assim que o endereço for confirmado, ele aparece aqui.</span>' +
+          '</div>');
 
     containerEl.innerHTML =
       '<div class="flow-inn-detail">' +
         '<button type="button" class="flow-detail-back" id="btn-detail-back">← Voltar para as pousadas</button>' +
-        '<div class="flow-detail-gallery">' +
-          '<img class="flow-detail-main-photo" id="detail-main-photo" src="' + escHtml(photos[0]) + '" alt="' + escHtml(inn.name || 'Pousada') + '">' +
-          (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
-        '</div>' +
-        (photos.length > 1 ? '<div class="flow-detail-thumbs">' + thumbsHtml + '</div>' : '') +
-        mosaicHtml +
+        /* Topo estilo Booking: nome em destaque + endereço com pin e link
+           "visualizar mapa" (âncora para o card do mapa na lateral). */
         '<div class="flow-detail-head">' +
           '<h2 class="flow-detail-name">' + escHtml(inn.name || 'Pousada Parceira') + '</h2>' +
-          '<div class="flow-inn-location">📍 ' + escHtml(inn.address || 'Enseada de Araçatiba') + ', ' + escHtml(inn.city || 'Angra dos Reis') + ' • ' + escHtml(inn.state || 'RJ') + '</div>' +
+          '<div class="flow-inn-location">' + PIN_SVG + '<span>' + escHtml(inn.address || 'Enseada de Araçatiba') + ', ' + escHtml(inn.city || 'Angra dos Reis') + ' • ' + escHtml(inn.state || 'RJ') + '</span>' +
+          ' <a class="flow-inn-map-link" href="#inn-map-card">visualizar mapa</a></div>' +
         '</div>' +
-        /* Desktop: descrição + comodidades + quartos na coluna principal e,
-           no coletivo, tarifa + ação na coluna lateral compacta. No
-           privativo não há lateral: as opções de quarto + Avançar ficam na
-           coluna principal. No mobile tudo empilha na mesma ordem de antes. */
-        '<div class="flow-detail-layout' + (isCollective ? ' flow-detail-layout--side' : '') + '">' +
-          '<div class="flow-detail-main">' +
-            '<p class="flow-detail-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
-            amenitiesHtml +
-            (isCollective ? roomsHtml : '') +
-            (isCollective ? '' : selectHtml) +
+        /* Herói: mosaico + lateral (tarifa/seleção e mapa) lado a lado no
+           desktop; no mobile a lateral empilha abaixo do mosaico. */
+        '<div class="flow-inn-hero">' +
+          '<div class="flow-inn-hero-media">' +
+            '<div class="flow-detail-gallery">' +
+              '<img class="flow-detail-main-photo" id="detail-main-photo" src="' + escHtml(photos[0]) + '" alt="' + escHtml(inn.name || 'Pousada') + '">' +
+              (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
+            '</div>' +
+            (photos.length > 1 ? '<div class="flow-detail-thumbs">' + thumbsHtml + '</div>' : '') +
+            mosaicHtml +
           '</div>' +
-          (isCollective ? '<aside class="flow-detail-side">' + selectHtml + '</aside>' : '') +
+          '<aside class="flow-detail-side" aria-label="Tarifa e localização">' +
+            '<div class="flow-inn-side-card flow-inn-rate-card">' + selectHtml + '</div>' +
+            '<div class="flow-inn-side-card flow-inn-map-card" id="inn-map-card">' + mapCardHtml + '</div>' +
+          '</aside>' +
         '</div>' +
-        mapHtml +
+        /* Abaixo do mosaico: descrição, comodidades e quartos em grade
+           (nos dois modos — no privativo a grade é informativa; a seleção
+           do quarto acontece na lateral). */
+        '<div class="flow-detail-main">' +
+          '<p class="flow-detail-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
+          amenitiesHtml +
+          roomsHtml +
+        '</div>' +
       '</div>';
 
     containerEl.style.display = '';
@@ -786,7 +820,14 @@
         if (main) main.src = th.getAttribute('data-photo');
       });
     });
-    /* Tile do mosaico (desktop): abre a galeria da pousada na foto do tile. */
+    /* Foto principal (mobile): abre a galeria na foto em exibição. As
+       miniaturas continuam trocando a foto principal, como antes. */
+    var mainPhotoEl = document.getElementById('detail-main-photo');
+    if (mainPhotoEl) mainPhotoEl.addEventListener('click', function () {
+      var idx = photos.indexOf(mainPhotoEl.getAttribute('src') || '');
+      openInnGalleryLightbox(idx >= 0 ? idx : 0);
+    });
+    /* Tile do mosaico (desktop, topo e faixa): abre a galeria da pousada na foto do tile. */
     containerEl.querySelectorAll('.flow-mosaic-tile').forEach(function (tile) {
       tile.addEventListener('click', function () {
         openInnGalleryLightbox(Number(tile.getAttribute('data-mosaic-index')) || 0);
