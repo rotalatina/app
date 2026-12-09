@@ -116,6 +116,43 @@
     });
   }
 
+  var ROOM_SHARE_CODE_RE = /^BDC-\d{5}$/;
+  function normalizeRoomShareCode(value) {
+    return String(value == null ? '' : value).trim().toUpperCase();
+  }
+  /* Lê ?codigo= na URL e guarda no estado (provisório até validar). Um
+     código novo substitui o anterior e invalida a validação dele. Com
+     quarto próprio escolhido o código não se aplica e é limpo. Mesmo
+     padrão de hospedagem.js / resumo.js. */
+  function readRoomShareCodeParam(state) {
+    var st = state || {};
+    /* Com quarto próprio escolhido o código não se aplica: limpa um
+       código guardado e nunca guarda o da URL (o backend recusa
+       lodging + room_share_code juntos). */
+    if (st.lodging && st.lodging.innId) {
+      if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function' &&
+          (st.roomShareCode || st.roomShareValidated)) {
+        window.BC_SALE_STATE.saveState({ roomShareCode: null, roomShareValidated: null });
+        return window.BC_SALE_STATE.getState();
+      }
+      return st;
+    }
+    var code = null;
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      code = params.get('codigo');
+    } catch (e) { code = null; }
+    if (!code) return st;
+    var norm = normalizeRoomShareCode(code);
+    if (!ROOM_SHARE_CODE_RE.test(norm)) return st;
+    if (st.roomShareCode === norm) return st;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function') {
+      window.BC_SALE_STATE.saveState({ roomShareCode: norm, roomShareValidated: null });
+      return window.BC_SALE_STATE.getState();
+    }
+    return st;
+  }
+
   async function initAdicionais() {
     var state = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
 
@@ -132,11 +169,22 @@
       state = window.BC_SALE_STATE.getState();
     }
 
+    /* Código do quarto compartilhado (?codigo=BDC-12345, link do convite):
+       lê na entrada e guarda no estado — viaja no sessionStorage pelas
+       páginas do fluxo (adicionais → hospedagem → resumo). Depois da
+       sincronização do pacote acima, para o código sobreviver a ela. */
+    state = readRoomShareCodeParam(state);
+
     if (!state.packageCode) {
+      /* Sem pacote o fluxo volta ao index — e o Home.render zera a venda
+         (clearState). O código do link sobrevive levando-o na URL, para o
+         index capturar de novo na entrada. */
+      var indexUrl = './index.html#formatos';
+      if (state.roomShareCode) indexUrl = './index.html?codigo=' + encodeURIComponent(state.roomShareCode) + '#formatos';
       if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
-        window.BC_SOFT_NAV.navigate('./index.html#formatos');
+        window.BC_SOFT_NAV.navigate(indexUrl);
       } else {
-        window.location.href = './index.html#formatos';
+        window.location.href = indexUrl;
       }
       return;
     }

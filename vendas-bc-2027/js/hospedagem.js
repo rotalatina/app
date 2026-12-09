@@ -61,6 +61,11 @@
       return;
     }
 
+    /* Código do quarto compartilhado (?codigo=BDC-12345, link do convite):
+       lê na entrada e guarda no estado — viaja no sessionStorage pelas
+       páginas do fluxo (hospedagens → adicionais → resumo). */
+    state = readRoomShareCodeParam(state);
+
     /* Quarto privativo salvo que não comporta as pessoas hospedadas
        (ex.: voltou ao index e aumentou os ingressos, ou aumentou a
        quantidade do adicional Hospedagem): limpa a hospedagem para o
@@ -88,6 +93,10 @@
 
     // 5. Configura botões de avançar/pular
     setupNavigationButtons();
+
+    // 5b. Código do quarto compartilhado (acompanhante): campo + validação.
+    renderRoomShareBox(state);
+    autoValidateRoomShareBox();
 
     // 6. Carrega pousadas homologadas da view pública
     await loadPublicLodging();
@@ -117,6 +126,90 @@
 
   function formatMoney(value) {
     return 'R$ ' + Number(value).toLocaleString('pt-BR');
+  }
+
+  /* ---------------------------------------------------------
+     QUARTO COMPARTILHADO — código do convite (09/12/2026)
+     O código (BDC-12345) identifica o quarto privativo da compradora.
+     A validação é só leitura, pela RPC bdc2027_validate_room_code.
+     Sem login, o código fica guardado como provisório e é validado de
+     verdade no resumo (que exige login). A palavra "crédito" nunca
+     aparece para o cliente.
+     --------------------------------------------------------- */
+  var ROOM_SHARE_CODE_RE = /^BDC-\d{5}$/;
+  var roomShareNotice = null; // { kind: 'error'|'info', text }
+  var roomShareFormOpen = false;
+  function normalizeRoomShareCode(value) {
+    return String(value == null ? '' : value).trim().toUpperCase();
+  }
+  var ROOM_SHARE_ERROR_MESSAGES = {
+    ROOM_CODE_NOT_FOUND: 'Código não encontrado. Confira o código do e-mail e tente de novo.',
+    ROOM_CODE_RESERVATION_NOT_CONFIRMED: 'A reserva deste quarto ainda não está confirmada.',
+    ROOM_CODE_FULL: 'Este quarto já está completo.',
+    ROOM_CODE_EMAIL_NOT_DECLARED: 'Este código não é para o seu e-mail. Confira se você está comprando com o mesmo e-mail que a compradora registrou, ou peça para ela corrigir o e-mail no Minha Conta.',
+    ROOM_CODE_OTHER_LODGING: 'Você já tem uma hospedagem confirmada para o evento. Para dividir este quarto, libere a sua reserva primeiro (fale com a organização).',
+    ROOM_CODE_ALREADY_LINKED: 'Este código já foi usado por você para este quarto.',
+    ROOM_CODE_INVALID_INPUT: 'Informe um código e um e-mail válidos.',
+    PACKAGE_NOT_FOUND: 'Pacote inexistente.'
+  };
+  function roomShareErrorMessage(errorCode) {
+    return ROOM_SHARE_ERROR_MESSAGES[String(errorCode || '')] ||
+      'Não foi possível validar o código agora. Tente novamente.';
+  }
+  /* Validação guardada no estado, só vale sem quarto próprio e para o
+     pacote com o qual foi validada (trocar de pacote invalida). */
+  function validatedRoomShare(state) {
+    var st = state || {};
+    var v = st.roomShareValidated;
+    if (!v || !v.code) return null;
+    if (st.lodging && st.lodging.innId) return null;
+    if (v.packageCode && st.packageCode && String(v.packageCode) !== String(st.packageCode)) return null;
+    return v;
+  }
+  /* Lê ?codigo= na URL e guarda no estado (provisório até validar). Um
+     código novo substitui o anterior e invalida a validação dele. Com
+     quarto próprio escolhido o código não se aplica e é limpo. Mesmo
+     padrão de home.js / adicionais.js / resumo.js. */
+  function readRoomShareCodeParam(state) {
+    var st = state || {};
+    /* Com quarto próprio escolhido o código não se aplica: limpa um
+       código guardado e nunca guarda o da URL (o backend recusa
+       lodging + room_share_code juntos). */
+    if (st.lodging && st.lodging.innId) {
+      if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function' &&
+          (st.roomShareCode || st.roomShareValidated)) {
+        window.BC_SALE_STATE.saveState({ roomShareCode: null, roomShareValidated: null });
+        return window.BC_SALE_STATE.getState();
+      }
+      return st;
+    }
+    var code = null;
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      code = params.get('codigo');
+    } catch (e) { code = null; }
+    if (!code) return st;
+    var norm = normalizeRoomShareCode(code);
+    if (!ROOM_SHARE_CODE_RE.test(norm)) return st;
+    if (st.roomShareCode === norm) return st;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function') {
+      window.BC_SALE_STATE.saveState({ roomShareCode: norm, roomShareValidated: null });
+      return window.BC_SALE_STATE.getState();
+    }
+    return st;
+  }
+  async function callValidateRoomCode(code, email, packageCode, ticketCount) {
+    var client = window.BC_SALE_STATE && window.BC_SALE_STATE.getAuthClient
+      ? window.BC_SALE_STATE.getAuthClient() : null;
+    if (!client || typeof client.rpc !== 'function') throw new Error('Cliente de acesso indisponível.');
+    var res = await client.rpc('bdc2027_validate_room_code', {
+      p_code: code,
+      p_email: email,
+      p_package_code: packageCode,
+      p_ticket_count: ticketCount
+    });
+    if (res && res.error) throw new Error(res.error.message || 'Não foi possível validar o código.');
+    return (res && res.data) || null;
   }
 
   /* Regra de hospedagem (08/12/2026, quantidade do adicional Hospedagem):
@@ -602,6 +695,164 @@
     }
   }
 
+  /* ---------------------------------------------------------
+     CÓDIGO DO QUARTO COMPARTILHADO (acompanhante)
+     Link "Vou dividir um quarto já reservado (tenho um código)" abre o
+     campo ali mesmo; com o código (da URL ou digitado) a página mostra
+     o quarto compartilhado e o Avançar funciona sem escolher quarto —
+     ele não escolhe nada, basta avançar. Quem chega sem código compra
+     normalmente: a página não muda para ele. A validação de verdade
+     acontece no resumo (que exige login); aqui, sem login, o código
+     fica guardado como provisório, com o aviso.
+     --------------------------------------------------------- */
+  function renderRoomShareBox(state) {
+    var box = document.getElementById('room-share-box');
+    if (!box) return;
+    var st = state || (window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {});
+    /* Quarto próprio escolhido: o código não se aplica. */
+    if (st.lodging && st.lodging.innId) { box.innerHTML = ''; updateSummaryBar(); return; }
+    var v = validatedRoomShare(st);
+    var code = String(st.roomShareCode || '');
+    var inputStyle = 'flex:1;min-width:180px;box-sizing:border-box;background:#040915;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:0.7rem 0.9rem;color:#FFF;font-size:0.9rem;outline:none;text-transform:uppercase;';
+    var html = '';
+    if (v && v.code) {
+      html = '<div style="background:rgba(4,9,21,0.6);border:1px solid rgba(63,184,176,0.4);border-radius:14px;padding:1rem 1.1rem;text-align:left;">' +
+        '<div style="font-size:0.95rem;font-weight:800;color:#FFF;margin-bottom:0.4rem;">✓ Você vai dividir o quarto ' + escHtml(v.roomName || '') + ' da pousada ' + escHtml(v.innName || '') + ' com ' + escHtml(v.buyerName || '') + '.</div>' +
+        '<div style="font-size:0.82rem;color:var(--muted);line-height:1.5;">É só avançar — não precisa escolher quarto.</div>' +
+        '<div style="margin-top:0.8rem;"><button type="button" data-room-share-action="clear" class="btn btn-outline btn-sm" style="border-color:rgba(255,255,255,0.15);color:var(--muted);">Trocar código</button></div>' +
+      '</div>';
+    } else {
+      var showForm = roomShareFormOpen || !!code;
+      html = '<div style="text-align:center;">' +
+        '<button type="button" data-room-share-action="open" style="background:none;border:none;color:var(--turq,#3FB8B0);font-size:0.88rem;font-weight:700;cursor:pointer;text-decoration:underline;padding:0.25rem;">Vou dividir um quarto já reservado (tenho um código)</button>' +
+      '</div>' +
+      '<div id="room-share-form" style="display:' + (showForm ? 'block' : 'none') + ';margin-top:0.9rem;text-align:left;">' +
+        '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">' +
+          '<input type="text" id="room-share-code-input" value="' + escHtml(code) + '" placeholder="BDC-12345" autocomplete="off" spellcheck="false" style="' + inputStyle + '">' +
+          '<button type="button" data-room-share-action="validate" class="btn btn-gold" style="padding:0.7rem 1.2rem;">Validar</button>' +
+        '</div>' +
+        '<p style="font-size:0.8rem;color:var(--muted);margin:0.6rem 0 0 0;">O código está no e-mail do convite. Sem ele, o quarto não é validado para você.</p>' +
+      '</div>';
+    }
+    if (roomShareNotice) {
+      var color = roomShareNotice.kind === 'info' ? '#FBBF24' : '#F87171';
+      html += '<div style="font-size:0.82rem;color:' + color + ';margin-top:0.75rem;line-height:1.5;text-align:left;">' + escHtml(roomShareNotice.text) + '</div>';
+    }
+    box.innerHTML = html;
+
+    /* Um único ouvinte no container (delegação): cada tecla já guarda o
+       código provisório no estado; o Validar chama a RPC quando há login
+       e só guarda o provisório quando não há. Anexado uma só vez. */
+    if (!box.__roomShareListener) {
+      box.__roomShareListener = true;
+      box.addEventListener('input', function (ev) {
+        var input = ev && ev.target;
+        if (!input || input.id !== 'room-share-code-input') return;
+        var value = normalizeRoomShareCode(input.value);
+        var st2 = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+        if (value === String(st2.roomShareCode || '')) return;
+        window.BC_SALE_STATE.saveState({ roomShareCode: value || null, roomShareValidated: null });
+        updateSummaryBar();
+      });
+      box.addEventListener('click', function (ev) {
+        var t = ev && ev.target;
+        if (!t || typeof t.getAttribute !== 'function') return;
+        var action = t.getAttribute('data-room-share-action');
+        if (action === 'open') {
+          roomShareFormOpen = true;
+          renderRoomShareBox(window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {});
+          var input = document.getElementById('room-share-code-input');
+          if (input && typeof input.focus === 'function') input.focus();
+        } else if (action === 'validate') {
+          validateRoomShareFromBox();
+        } else if (action === 'clear') {
+          window.BC_SALE_STATE.saveState({ roomShareCode: null, roomShareValidated: null });
+          roomShareNotice = null;
+          roomShareFormOpen = false;
+          renderRoomShareBox(window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {});
+        }
+      });
+    }
+    updateSummaryBar();
+  }
+
+  async function runRoomShareValidation(code, email) {
+    var st = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    var n = 1;
+    try {
+      if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function') {
+        n = window.BC_SALE_STATE.ticketCount(st);
+      }
+    } catch (e) { n = 1; }
+    try {
+      var data = await callValidateRoomCode(code, email, st.packageCode, n);
+      if (data && data.ok) {
+        window.BC_SALE_STATE.saveState({
+          roomShareCode: code,
+          roomShareValidated: {
+            code: code,
+            email: email,
+            innName: data.inn_name || '',
+            roomName: data.room_name || '',
+            buyerName: data.buyer_name || '',
+            discountPerTicket: Number(data.discount_per_ticket) || 0,
+            remainingVagas: data.remaining_vagas,
+            packageCode: st.packageCode
+          }
+        });
+        roomShareNotice = null;
+      } else {
+        window.BC_SALE_STATE.saveState({ roomShareCode: code, roomShareValidated: null });
+        roomShareNotice = { kind: 'error', text: roomShareErrorMessage(data && data.error_code) };
+      }
+    } catch (e) {
+      roomShareNotice = { kind: 'error', text: 'Não foi possível validar o código agora. Tente novamente.' };
+    }
+    renderRoomShareBox(window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {});
+  }
+
+  async function validateRoomShareFromBox() {
+    var input = document.getElementById('room-share-code-input');
+    var code = normalizeRoomShareCode(input ? input.value : '');
+    if (!ROOM_SHARE_CODE_RE.test(code)) {
+      roomShareNotice = { kind: 'error', text: 'Informe um código válido (formato BDC-12345).' };
+      renderRoomShareBox(window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {});
+      return;
+    }
+    var user = null;
+    try {
+      user = window.BC_SALE_STATE && window.BC_SALE_STATE.getCurrentUser
+        ? await window.BC_SALE_STATE.getCurrentUser() : null;
+    } catch (e) { user = null; }
+    if (!user || !user.email) {
+      /* Sem login: guarda o código como provisório e avisa — a validação
+         de verdade acontece no resumo, depois do login. */
+      window.BC_SALE_STATE.saveState({ roomShareCode: code });
+      roomShareNotice = { kind: 'info', text: 'Código ' + code + ' guardado. Você vai validar o código no resumo, depois de entrar na sua conta — o código só vale comprando com o mesmo e-mail que a compradora registrou para você.' };
+      renderRoomShareBox(window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {});
+      return;
+    }
+    await runRoomShareValidation(code, user.email);
+  }
+
+  /* Código vindo do link do convite: se o acompanhante já estiver
+     autenticado, valida agora; sem login, fica provisório. */
+  async function autoValidateRoomShareBox() {
+    var st = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    var code = String(st.roomShareCode || '');
+    if (!code || !ROOM_SHARE_CODE_RE.test(code)) return;
+    if (st.lodging && st.lodging.innId) return;
+    var v = validatedRoomShare(st);
+    if (v && v.code === code) return;
+    var user = null;
+    try {
+      user = window.BC_SALE_STATE && window.BC_SALE_STATE.getCurrentUser
+        ? await window.BC_SALE_STATE.getCurrentUser() : null;
+    } catch (e) { user = null; }
+    if (!user || !user.email) return;
+    await runRoomShareValidation(code, user.email);
+  }
+
   async function loadPublicLodging() {
     var loadingEl = document.getElementById('inns-loading-state');
     var emptyEl = document.getElementById('inns-empty-state');
@@ -709,6 +960,14 @@
     if (!innId) return;
     /* Trava do perfil coletivo: sem perfil escolhido não há para onde ir. */
     if (currentMode === 'coletivo' && !currentProfile) return;
+    /* Escolher a própria pousada anula o código do quarto compartilhado:
+       o acompanhante passa a comprar o quarto dele (o backend recusa
+       lodging + room_share_code juntos). */
+    var st0 = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    if (st0.roomShareCode || st0.roomShareValidated) {
+      window.BC_SALE_STATE.saveState({ roomShareCode: null, roomShareValidated: null });
+      roomShareNotice = null;
+    }
     var url = './pousada.html?inn=' + encodeURIComponent(innId) +
       '&mode=' + encodeURIComponent(currentMode);
     if (currentProfile) url += '&profile=' + encodeURIComponent(currentProfile);
@@ -925,6 +1184,16 @@
         if (state.lodging.roomName) lodLabel += ' — ' + state.lodging.roomName;
         lodgingStatusEl.textContent = lodLabel + ' (' + (state.lodging.mode === 'privativo' ? 'Privativo' : 'Coletivo') + ')';
         lodgingStatusEl.style.color = 'var(--gold, #F4C400)';
+      } else if (validatedRoomShare(state)) {
+        /* Quarto compartilhado validado: o Avançar funciona sem escolher
+           quarto — a barra mostra o quarto da compradora. */
+        var vBar = validatedRoomShare(state);
+        lodgingStatusEl.textContent = 'Quarto compartilhado — ' + (vBar.innName || '') + (vBar.roomName ? ' · ' + vBar.roomName : '');
+        lodgingStatusEl.style.color = 'var(--gold, #F4C400)';
+      } else if (state.roomShareCode) {
+        /* Código provisório (sem login): a validação acontece no resumo. */
+        lodgingStatusEl.textContent = 'Quarto compartilhado (código ' + state.roomShareCode + ' — a validar no resumo)';
+        lodgingStatusEl.style.color = 'var(--turq, #3FB8B0)';
       } else {
         lodgingStatusEl.innerHTML = '<span class="flow-desktop-text">Nenhuma (Por conta própria)</span><span class="flow-mobile-text">Nenhum</span>';
         lodgingStatusEl.style.color = 'var(--turq, #3FB8B0)';

@@ -21,6 +21,43 @@ window.Home = (function () {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  var ROOM_SHARE_CODE_RE = /^BDC-\d{5}$/;
+  function normalizeRoomShareCode(value) {
+    return String(value == null ? '' : value).trim().toUpperCase();
+  }
+  /* Lê ?codigo= na URL e guarda no estado (provisório até validar). Um
+     código novo substitui o anterior e invalida a validação dele. Com
+     quarto próprio escolhido o código não se aplica e é limpo. Mesmo
+     padrão de hospedagem.js / resumo.js. */
+  function readRoomShareCodeParam(state) {
+    var st = state || {};
+    /* Com quarto próprio escolhido o código não se aplica: limpa um
+       código guardado e nunca guarda o da URL (o backend recusa
+       lodging + room_share_code juntos). */
+    if (st.lodging && st.lodging.innId) {
+      if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function' &&
+          (st.roomShareCode || st.roomShareValidated)) {
+        window.BC_SALE_STATE.saveState({ roomShareCode: null, roomShareValidated: null });
+        return window.BC_SALE_STATE.getState();
+      }
+      return st;
+    }
+    var code = null;
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      code = params.get('codigo');
+    } catch (e) { code = null; }
+    if (!code) return st;
+    var norm = normalizeRoomShareCode(code);
+    if (!ROOM_SHARE_CODE_RE.test(norm)) return st;
+    if (st.roomShareCode === norm) return st;
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.saveState === 'function') {
+      window.BC_SALE_STATE.saveState({ roomShareCode: norm, roomShareValidated: null });
+      return window.BC_SALE_STATE.getState();
+    }
+    return st;
+  }
+
   /* Kinetic text: palavra por palavra, com a palavra-chave marcada. */
   function kinetic(texto, destaque) {
     return String(texto).split(' ').map(function (p) {
@@ -942,6 +979,12 @@ function shell(d) {
       window.BC_SALE_STATE.clearState();
     }
     try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
+
+    /* Código do quarto compartilhado (?codigo=BDC-12345, link do convite):
+       lê na entrada e guarda no estado — viaja no sessionStorage pelas
+       páginas do fluxo. Captura DEPOIS do clearState() acima: voltar ao
+       index zera a venda, e o código do link tem que sobreviver ao reset. */
+    readRoomShareCodeParam(window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {});
 
     if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
       history.scrollRestoration = 'manual';

@@ -170,7 +170,35 @@
       }
     }
 
-    return {
+    /* Acompanhantes de quarto da compradora (só quarto privativo): vivem
+       só no payload até a confirmação do pagamento — o código do quarto
+       só nasce depois. Cards vazios (vaga não usada) não entram. */
+    var roomCompanions = [];
+    if (lodging && lodging.booking_mode === 'private') {
+      (Array.isArray(st.roomCompanions) ? st.roomCompanions : []).forEach(function (c) {
+        var name = String((c && c.full_name) || '').trim();
+        var email = String((c && c.email) || '').trim();
+        if (!name || !email) return;
+        roomCompanions.push({
+          full_name: name,
+          email: email,
+          phone: String((c && c.phone) || '').trim()
+        });
+      });
+    }
+    /* Código do quarto compartilhado (acompanhante): só quando validado
+       no resumo e SEM hospedagem própria — o backend recusa lodging +
+       room_share_code juntos. O adicional Hospedagem do Essencial/Monte
+       permanece como hoje (nada é removido). */
+    var roomShareCode = null;
+    var validated = st.roomShareValidated;
+    if (!lodging && validated && validated.code &&
+        String(st.roomShareCode || '') === String(validated.code) &&
+        (!validated.packageCode || String(validated.packageCode) === String(st.packageCode))) {
+      roomShareCode = String(validated.code);
+    }
+
+    var orderPayload = {
       package_code: st.packageCode || null,
       participant_count: ticketCount,
       lodging_addon_qty: lodgingAddonQty,
@@ -182,6 +210,28 @@
       installments: plan.installments,
       payment_method: plan.method
     };
+    if (roomCompanions.length) orderPayload.room_companions = roomCompanions;
+    if (roomShareCode) orderPayload.room_share_code = roomShareCode;
+    return orderPayload;
+  }
+
+  /* Dedução do quarto compartilhado exibida no resumo/modal: vem da RPC
+     de validação guardada no estado (discount_per_ticket × ingressos).
+     Zero sem código validado, com quarto próprio ou quando o pacote mudou
+     depois da validação. O total final cobrado vem do servidor. */
+  function roomShareDiscount(state) {
+    var st = state || {};
+    var v = st.roomShareValidated;
+    if (!v || !v.code) return 0;
+    if (st.lodging && st.lodging.innId) return 0;
+    if (v.packageCode && st.packageCode && String(v.packageCode) !== String(st.packageCode)) return 0;
+    var per = Number(v.discountPerTicket) || 0;
+    if (per <= 0) return 0;
+    var n = 1;
+    if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.ticketCount === 'function') {
+      try { n = global.BC_SALE_STATE.ticketCount(st); } catch (e) { n = 1; }
+    }
+    return per * n;
   }
 
   /* Corpo enviado à criação de cobrança: sem valor, sem e-mail, sem NSU. */
@@ -196,7 +246,9 @@
       a: payload.addons,
       l: payload.lodging,
       n: payload.participant_count,
-      q: payload.lodging_addon_qty || 0
+      q: payload.lodging_addon_qty || 0,
+      c: payload.room_share_code || null,
+      rc: payload.room_companions || []
     });
   }
 
@@ -348,6 +400,17 @@
       if (payload.lodging.booking_mode !== 'shared' && payload.lodging.booking_mode !== 'private') {
         throw new Error('A modalidade da hospedagem não é válida.');
       }
+    }
+
+    /* Quarto compartilhado (09/12/2026): o código do acompanhante nunca
+       viaja junto com uma hospedagem própria — o backend recusa os dois
+       juntos. Os acompanhantes de quarto só valem com quarto privativo. */
+    if (payload.room_share_code && payload.lodging) {
+      throw new Error('O código do quarto compartilhado não pode ser usado junto com uma hospedagem própria.');
+    }
+    if (payload.room_companions && payload.room_companions.length &&
+        (!payload.lodging || payload.lodging.booking_mode !== 'private')) {
+      throw new Error('Os acompanhantes de quarto só valem com quarto privativo.');
     }
   }
 
@@ -516,7 +579,10 @@
     if (emailSpan && email) emailSpan.textContent = email;
     if (totalSpan && global.BC_SALE_STATE && typeof global.BC_SALE_STATE.calculateTotal === 'function') {
       try {
-        totalSpan.textContent = 'R$ ' + global.BC_SALE_STATE.calculateTotal(st).toLocaleString('pt-BR');
+        /* Total exibido com a dedução do código validado (o total final
+           cobrado vem do servidor — place_order). */
+        var shownTotal = global.BC_SALE_STATE.calculateTotal(st) - roomShareDiscount(st);
+        totalSpan.textContent = 'R$ ' + shownTotal.toLocaleString('pt-BR');
       } catch (e) {}
     }
   }

@@ -72,7 +72,17 @@
     avatarRemoved: false,
     displayName: null,
     nickname: null,
-    drawerOpen: false
+    drawerOpen: false,
+    // Quarto compartilhado (09/12/2026): dados de bdc2027_my_room_shares().
+    // null até a RPC responder; a RPC pode ainda não existir no banco —
+    // nesse caso o Minha Conta continua idêntico a hoje (seções só aparecem
+    // quando há dados). O valor interno de hospedagem nunca é exibido.
+    roomShares: null,
+    roomSharesLoaded: false,
+    ordersLoaded: false,
+    voucherCreds: [],
+    voucherReady: false,
+    vouchersLoaded: false
   };
 
   // OS Ficha: URL real dos termos do evento (raiz do projeto: termos.html).
@@ -459,7 +469,8 @@
         loadParticipants(),
         loadVouchers(),
         loadMessages(),
-        loadRegistration()
+        loadRegistration(),
+        loadRoomShares()
       ]);
 
       if (state.accountBlocked) return;
@@ -1058,6 +1069,7 @@
         });
         state.orders = completedOrders;
         if (badgeCount) badgeCount.textContent = completedOrders.length;
+        state.ordersLoaded = true;
         renderOrdersList(completedOrders);
         await loadPaymentPlans(completedOrders);
       }
@@ -1325,9 +1337,224 @@
             '</div>'
           ) : '') +
           paymentPlanBlock(order) +
+          roomShareBuyerHtml(order) +
         '</div>'
       );
     }).join('');
+  }
+
+  // -----------------------------------------------------------
+  // 5B. QUARTO COMPARTILHADO — MINHA CONTA (§6.5 do design)
+  // Compradora: quarto, código para compartilhar, acompanhantes com
+  // estado e o valor fixo pago pela hospedagem. Acompanhante: o voucher
+  // mostra a pousada e o quarto da compradora (ver renderVouchers).
+  // Fonte única: bdc2027_my_room_shares(). Sem dados, nada é exibido.
+  // -----------------------------------------------------------
+  async function loadRoomShares() {
+    var client = getClient();
+    try {
+      if (!client || typeof client.rpc !== 'function') return;
+      var res = await client.rpc('bdc2027_my_room_shares');
+      if (res && res.error) throw new Error(res.error.message || 'RPC indisponível.');
+      var data = (res && res.data) || {};
+      state.roomShares = {
+        as_buyer: Array.isArray(data.as_buyer) ? data.as_buyer : [],
+        as_companion: Array.isArray(data.as_companion) ? data.as_companion : []
+      };
+    } catch (err) {
+      // RPC em construção em paralelo ou sem quarto compartilhado: o Minha
+      // Conta segue idêntico a hoje; nada é exibido e nada trava.
+      console.warn('Quarto compartilhado indisponível:', err);
+      state.roomShares = { as_buyer: [], as_companion: [] };
+    }
+    state.roomSharesLoaded = true;
+    // Os módulos de compras e vouchers podem já ter renderizado antes da
+    // RPC responder; redesenha só o que já estava carregado.
+    if (state.ordersLoaded) renderOrdersList(state.orders);
+    if (state.vouchersLoaded) renderVouchers(state.voucherCreds, state.voucherReady);
+  }
+
+  function roomShareForOrder(order) {
+    if (!state.roomShares || !Array.isArray(state.roomShares.as_buyer)) return null;
+    var code = String(order && order.order_code || '');
+    if (!code) return null;
+    for (var i = 0; i < state.roomShares.as_buyer.length; i++) {
+      if (String(state.roomShares.as_buyer[i].order_code || '') === code) return state.roomShares.as_buyer[i];
+    }
+    return null;
+  }
+
+  function roomShareBuyerHtml(order) {
+    var share = roomShareForOrder(order);
+    if (!share) return '';
+
+    var companionsHtml = (share.companions || []).map(function (cp) {
+      var isLinked = String(cp.status || '').toLowerCase() === 'linked';
+      var statusLabel = isLinked ? 'Vinculado' : 'Aguardando compra';
+      var statusClass = isLinked ? 'confirmed' : 'pending';
+      var inputId = 'rs-email-' + String(cp.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+      var fixHtml = '';
+      if (!isLinked && cp.id) {
+        fixHtml =
+          '<div style="margin-top:0.6rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">' +
+            '<input type="email" id="' + inputId + '" class="ca-input" style="flex:1;min-width:200px;" value="' + escapeHtml(cp.email || '') + '" placeholder="E-mail do acompanhante" aria-label="E-mail de ' + escapeHtml(cp.full_name || 'acompanhante') + '">' +
+            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.updateRoomCompanionEmail(\'' + escapeHtml(cp.id) + '\')">Salvar e-mail</button>' +
+          '</div>' +
+          '<div id="rs-msg-' + escapeHtml(cp.id) + '" style="font-size:0.8rem;margin-top:0.35rem;color:var(--muted);" role="status"></div>' +
+          '<div style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem;">Se o e-mail estiver errado, o acompanhante não consegue usar o código. Corrija aqui e ele poderá comprar com o e-mail certo.</div>';
+      } else if (isLinked && cp.linked_order_code) {
+        fixHtml = '<div style="font-size:0.8rem;color:var(--muted);margin-top:0.35rem;">Pedido vinculado: ' + escapeHtml(cp.linked_order_code) + '</div>';
+      }
+      return (
+        '<div style="display:flex;flex-direction:column;gap:0.15rem;padding:0.75rem 0;border-bottom:1px solid var(--border-subtle);">' +
+          '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;">' +
+            '<div><strong style="color:#FFF;font-size:0.92rem;">' + escapeHtml(cp.full_name || 'Acompanhante') + '</strong>' +
+            '<div style="font-size:0.82rem;color:var(--muted);">' + escapeHtml(cp.email || '—') + (cp.phone ? ' • ' + escapeHtml(cp.phone) : '') + '</div></div>' +
+            '<span class="ca-badge ca-badge--' + statusClass + '">' + statusLabel + '</span>' +
+          '</div>' +
+          fixHtml +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
+        '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;">Quarto compartilhado</div>' +
+        '<div style="background:rgba(4,9,21,0.5);border-radius:12px;padding:1rem 1.25rem;border:1px solid var(--border-subtle);">' +
+          '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start;">' +
+            '<div>' +
+              '<div style="font-weight:800;color:#FFF;font-size:1rem;">' + escapeHtml(share.inn_name || 'Pousada') + ' — ' + escapeHtml(share.room_name || 'Quarto') + '</div>' +
+              '<div style="font-size:0.85rem;color:var(--muted);margin-top:0.25rem;">Pedido ' + escapeHtml(share.order_code || order.order_code || '') + '</div>' +
+              (share.extra_paid != null ? '<div style="font-size:0.88rem;margin-top:0.5rem;">Hospedagem — valor pago por você: <strong style="color:var(--gold);">' + formatBRL(share.extra_paid) + '</strong></div>' : '') +
+            '</div>' +
+            '<div style="text-align:right;">' +
+              '<div style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;font-weight:700;">Código do quarto</div>' +
+              '<div style="font-size:1.5rem;font-weight:900;letter-spacing:0.08em;color:var(--gold);font-family:monospace;">' + escapeHtml(share.code || '—') + '</div>' +
+              '<button type="button" class="btn-ca btn-ca-ghost btn-ca-sm" style="margin-top:0.35rem;" onclick="window.CUSTOMER_AREA.copyRoomShareCode(\'' + escapeHtml(share.code || '') + '\')">Copiar código</button>' +
+            '</div>' +
+          '</div>' +
+          '<p style="font-size:0.82rem;color:var(--muted);margin:0.75rem 0 0;line-height:1.5;">Compartilhe este código com quem vai dividir o quarto com você. Sem ele, o quarto não é validado para o acompanhante.</p>' +
+          '<div style="margin-top:0.75rem;">' +
+            '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.25rem;">Quem divide o quarto com você</div>' +
+            (companionsHtml || '<p style="color:var(--muted);font-size:0.85rem;">Nenhum acompanhante declarado neste quarto.</p>') +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function roomShareCompanionBanner() {
+    if (!state.roomShares || !Array.isArray(state.roomShares.as_companion) || !state.roomShares.as_companion.length) return '';
+    var itemsHtml = state.roomShares.as_companion.map(function (s) {
+      var isLinked = String(s.status || '').toLowerCase() === 'linked';
+      return (
+        '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;padding:0.6rem 0;border-bottom:1px solid var(--border-subtle);">' +
+          '<div style="font-size:0.9rem;line-height:1.5;"><strong style="color:#FFF;">' + escapeHtml(s.inn_name || 'Pousada') + ' — ' + escapeHtml(s.room_name || 'Quarto') + '</strong>' +
+          '<div style="font-size:0.82rem;color:var(--muted);">Você vai dividir este quarto com ' + escapeHtml(s.buyer_name || 'a compradora') + (s.order_code ? ' • Pedido ' + escapeHtml(s.order_code) : '') + '</div></div>' +
+          (isLinked ? '<span class="ca-badge ca-badge--confirmed">Vínculo confirmado</span>' : '') +
+        '</div>'
+      );
+    }).join('');
+    return (
+      '<div class="ca-card" style="margin-bottom:1.25rem;border:1px solid rgba(63,184,176,0.35);">' +
+        '<div class="ca-card-header"><div><div class="ca-eyebrow">QUARTO COMPARTILHADO</div>' +
+        '<h3 class="ca-card-title" style="font-size:1.05rem;">Sua hospedagem é o quarto da compradora</h3></div></div>' +
+        itemsHtml +
+        '<p style="font-size:0.82rem;color:var(--muted);margin:0.75rem 0 0;line-height:1.5;">No check-in da pousada, apresente o seu próprio voucher — a hospedagem dele é este quarto compartilhado.</p>' +
+      '</div>'
+    );
+  }
+
+  function singleCompanionShare() {
+    if (!state.roomShares || !Array.isArray(state.roomShares.as_companion)) return null;
+    return state.roomShares.as_companion.length === 1 ? state.roomShares.as_companion[0] : null;
+  }
+
+  function copyRoomShareCode(code) {
+    if (!code) return;
+    function done() { showToast('Código do quarto copiado.', 'success'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function () {
+        fallbackCopy(code);
+        done();
+      });
+    } else {
+      fallbackCopy(code);
+      done();
+    }
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    } catch (e) {}
+  }
+
+  // §6.5 do design: correção do e-mail de um acompanhante ainda aguardando.
+  // Só 'invited' tem o controle na tela; vinculado não tem correção.
+  async function updateRoomCompanionEmail(companionId) {
+    var inputId = 'rs-email-' + String(companionId || '').replace(/[^A-Za-z0-9_-]/g, '');
+    var msgEl = document.getElementById('rs-msg-' + companionId);
+    var input = document.getElementById(inputId);
+    var email = input ? String(input.value || '').trim().toLowerCase() : '';
+    function say(text, isError) {
+      if (msgEl) {
+        msgEl.textContent = text;
+        msgEl.style.color = isError ? '#F87171' : '#34D399';
+      }
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      say('Informe um e-mail válido.', true);
+      return;
+    }
+    var client = getClient();
+    if (!client || typeof client.rpc !== 'function') {
+      say('Não foi possível corrigir agora. Tente novamente mais tarde.', true);
+      return;
+    }
+    try {
+      var res = await client.rpc('bdc2027_update_room_companion_email', {
+        p_companion_id: companionId,
+        p_email: email
+      });
+      if (res && res.error) throw new Error(res.error.message || 'Não foi possível corrigir o e-mail.');
+      var data = (res && res.data) || {};
+      if (data.ok === false) {
+        say(roomCompanionEmailErrorMessage(data.error_code), true);
+        return;
+      }
+      if (data.ok !== true) throw new Error('Resposta inesperada do servidor.');
+      say('E-mail corrigido. O acompanhante já pode usar o código com este e-mail.', false);
+      showToast('E-mail do acompanhante corrigido.', 'success');
+      await loadRoomShares();
+    } catch (err) {
+      console.warn('Correção de e-mail do acompanhante falhou:', err);
+      say('Não foi possível corrigir o e-mail agora. Tente novamente mais tarde.', true);
+    }
+  }
+
+  function roomCompanionEmailErrorMessage(errorCode) {
+    var code = String(errorCode || '').toUpperCase();
+    if (code.indexOf('DUPLICATE') !== -1 || code.indexOf('EMAIL') !== -1 && code.indexOf('EXISTS') !== -1) {
+      return 'Este e-mail já está na lista deste quarto. Use outro e-mail.';
+    }
+    if (code.indexOf('LINKED') !== -1 || code.indexOf('ALREADY') !== -1) {
+      return 'Este acompanhante já vinculou o quarto — o e-mail não pode mais ser corrigido.';
+    }
+    if (code.indexOf('NOT_INVITED') !== -1 || code.indexOf('INVALID_STATUS') !== -1 || code.indexOf('NOT_FOUND') !== -1) {
+      return 'Só é possível corrigir o e-mail enquanto o acompanhante está aguardando.';
+    }
+    if (code.indexOf('NOT_OWNER') !== -1 || code.indexOf('FORBIDDEN') !== -1) {
+      return 'Só a compradora do quarto pode corrigir este e-mail.';
+    }
+    return 'Não foi possível corrigir o e-mail. Confira o e-mail e tente de novo.';
   }
 
   // -----------------------------------------------------------
@@ -1877,9 +2104,15 @@
       if (badgeCount) badgeCount.textContent = String(readyList.length);
       if (metricCount) metricCount.textContent = isReady ? String(readyList.length) : (state.orders.length > 0 ? 'Pendente' : '0');
 
+      state.voucherCreds = readyList.length ? readyList : (primaryCred ? [primaryCred] : []);
+      state.voucherReady = isReady;
+      state.vouchersLoaded = true;
       renderVouchers(readyList.length ? readyList : (primaryCred ? [primaryCred] : []), isReady);
     } catch (err) {
       console.warn('Consulta à credencial oficial:', err);
+      state.voucherCreds = [];
+      state.voucherReady = false;
+      state.vouchersLoaded = true;
       renderVouchers([], false);
     }
   }
@@ -1919,12 +2152,17 @@
     var win = eventWindow();
     var voucherWindowOpen = isVoucherWindowOpen(win);
 
+    // Quarto compartilhado (§6.5): o acompanhante não tem reserva própria —
+    // a pousada e o quarto do voucher dele são os da compradora.
+    var companionBanner = roomShareCompanionBanner();
+    var singleCompanion = singleCompanionShare();
+
     if (isReady && readyCreds.length > 0 && voucherWindowOpen) {
-      c.innerHTML = readyCreds.map(function (cred) {
+      c.innerHTML = companionBanner + readyCreds.map(function (cred) {
         var ticketCode = cred.credential_code || cred.ticket_code || cred.credential_hash || '';
         var buyerName = cred.participant_name || cred.full_name || (state.profile && state.profile.full_name) || 'Participante Titular';
-        var innName = cred.inn_name || (state.reservations[0] && state.reservations[0].inn_name) || 'Pousada Oficial';
-        var unitLabel = cred.unit_label || (state.reservations[0] && (state.reservations[0].unit_label || state.reservations[0].room_name)) || 'Acomodação Oficial';
+        var innName = cred.inn_name || (singleCompanion && singleCompanion.inn_name) || (state.reservations[0] && state.reservations[0].inn_name) || 'Pousada Oficial';
+        var unitLabel = cred.unit_label || (singleCompanion && singleCompanion.room_name) || (state.reservations[0] && (state.reservations[0].unit_label || state.reservations[0].room_name)) || 'Acomodação Oficial';
 
         return (
           '<div class="ca-voucher-card" style="margin-bottom:1.25rem;">' +
@@ -1956,6 +2194,9 @@
                     '<div style="font-weight:700;color:#FFF;">' + escapeHtml(unitLabel) + '</div>' +
                   '</div>' +
                 '</div>' +
+                (singleCompanion
+                  ? '<div style="margin-top:0.75rem;font-size:0.85rem;color:var(--muted);">Quarto compartilhado com <strong style="color:#FFF;">' + escapeHtml(singleCompanion.buyer_name || 'a compradora') + '</strong></div>'
+                  : '') +
                 '<div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;">' +
                   '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.print()">🖨️ Imprimir / Salvar Voucher PDF</button>' +
                 '</div>' +
@@ -1976,7 +2217,7 @@
        código nem dados de embarque antes da liberação oficial. */
     if (isReady && readyCreds.length > 0 && !voucherWindowOpen) {
       var periodLabel = win ? win.label : 'período oficial do evento';
-      c.innerHTML =
+      c.innerHTML = companionBanner +
         '<div class="ca-card" style="border:1px solid rgba(63,184,176,0.35);">' +
           '<div class="ca-card-header">' +
             '<div>' +
@@ -2011,7 +2252,7 @@
       ? firstCred.eligibility_reason
       : (hasOrders ? 'Aguardando quitação financeira' : 'Você ainda não possui pedidos ou credenciais ativas para o evento Bachatas do Caribe 2027.');
 
-    c.innerHTML =
+    c.innerHTML = companionBanner +
       '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.35);">' +
         '<div class="ca-card-header">' +
           '<div>' +
@@ -4482,7 +4723,10 @@
     renderRegistration: renderRegistration,
     openDrawer: openDrawer,
     closeDrawer: closeDrawer,
-    updateDrawerUser: updateDrawerUser
+    updateDrawerUser: updateDrawerUser,
+    loadRoomShares: loadRoomShares,
+    updateRoomCompanionEmail: updateRoomCompanionEmail,
+    copyRoomShareCode: copyRoomShareCode
   };
 
   if (typeof document !== 'undefined') {

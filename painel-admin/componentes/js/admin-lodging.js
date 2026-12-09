@@ -25,6 +25,168 @@
     return supabaseUrl + '/storage/v1/object/public/event-media/' + raw.replace(/^\/+/, '');
   }
 
+  function escHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function formatBRLAdmin(val) {
+    var n = Number(val);
+    if (isNaN(n)) return '—';
+    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function getAdminClient() {
+    return global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+  }
+
+  function isPrivateBookingMode(mode) {
+    var m = String(mode || '').toLowerCase();
+    return m === 'private' || m === 'privativo';
+  }
+
+  function adminToast(msg, type) {
+    if (typeof global.showToast === 'function') global.showToast(msg, type);
+  }
+
+  // ---------------------------------------------------------------
+  // Quarto compartilhado (§6.6 do design, 09/12/2026)
+  // A ficha do quarto mostra TODOS os ocupantes do quarto, de todos os
+  // pedidos, via bdc2027_admin_room_share(p_order_id) — o pedido da
+  // compradora. Sem quarto compartilhado, a ficha informa isso e a
+  // Central continua igual a hoje.
+  // ---------------------------------------------------------------
+  async function loadRoomShareDetail(orderId, containerId) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;">Carregando ocupantes do quarto…</p>';
+    try { container.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    var client = getAdminClient();
+    if (!client) {
+      container.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;">Cliente do painel indisponível — não foi possível consultar o quarto compartilhado.</p>';
+      return;
+    }
+    try {
+      var res = await client.rpc('bdc2027_admin_room_share', { p_order_id: orderId });
+      if (res && res.error) throw new Error(res.error.message || 'RPC indisponível.');
+      var data = (res && res.data) || null;
+      if (!data || (!data.code && !data.order_code && !(data.companions || []).length && !(data.links || []).length)) {
+        container.innerHTML = '<div class="gp-empty-state" style="padding:1.5rem 1rem;"><p class="gp-muted" style="margin:0;font-size:0.85rem;">Este pedido não tem quarto compartilhado com acompanhantes.</p></div>';
+        return;
+      }
+      renderRoomShareDetail(data, orderId, container);
+    } catch (err) {
+      console.warn('Quarto compartilhado indisponível:', err);
+      container.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;color:#F87171;">Não foi possível carregar o quarto compartilhado (' + escHtml(err.message || 'erro no servidor') + '). A consulta pode ainda não existir no banco.</p>';
+    }
+  }
+
+  function renderRoomShareDetail(data, orderId, container) {
+    var companions = Array.isArray(data.companions) ? data.companions : [];
+    var links = Array.isArray(data.links) ? data.links : [];
+
+    var companionsHtml = companions.length ? companions.map(function (cp) {
+      var isLinked = String(cp.status || '').toLowerCase() === 'linked';
+      var statusLabel = isLinked ? 'Vinculado' : 'Aguardando';
+      var statusCls = isLinked ? 'gp-status--approved' : 'gp-status--corrections';
+      var actions = '';
+      if (cp.id && !isLinked) {
+        actions = '<button type="button" class="btn btn--secondary btn--sm" data-rs-action="resend" data-companion-id="' + escHtml(cp.id) + '">Reenviar convite</button>';
+      } else if (cp.id && isLinked) {
+        actions = '<button type="button" class="btn btn--ghost btn--sm" style="color:#F87171;" data-rs-action="unlink" data-companion-id="' + escHtml(cp.id) + '" data-companion-name="' + escHtml(cp.full_name || '') + '">Desvincular</button>';
+      }
+      return (
+        '<tr>' +
+          '<td><strong>' + escHtml(cp.full_name || '—') + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + escHtml(cp.email || '—') + (cp.phone ? ' • ' + escHtml(cp.phone) : '') + '</span></td>' +
+          '<td>' + (cp.linked_order_code ? escHtml(cp.linked_order_code) : '—') + '</td>' +
+          '<td><span class="gp-status-pill ' + statusCls + '">' + statusLabel + '</span></td>' +
+          '<td><div style="display:flex;gap:0.4rem;">' + actions + '</div></td>' +
+        '</tr>'
+      );
+    }).join('') : '<tr><td colspan="4" style="color:#94A3B8;font-size:0.85rem;">Nenhum acompanhante declarado neste quarto.</td></tr>';
+
+    var linksHtml = links.length ? links.map(function (l) {
+      var linkStatus = String(l.status || '').toLowerCase() === 'linked' ? 'gp-status--approved' : 'gp-status--corrections';
+      return (
+        '<tr>' +
+          '<td><strong>' + escHtml(l.full_name || '—') + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + escHtml(l.email || '—') + '</span></td>' +
+          '<td>' + escHtml(l.origin_order_code || '—') + '</td>' +
+          '<td>' + escHtml(l.package_code || '—') + '</td>' +
+          '<td>' + (l.ticket_count != null ? Number(l.ticket_count) : '—') + '</td>' +
+          '<td>' + (l.discount_applied != null ? formatBRLAdmin(l.discount_applied) : '—') + '</td>' +
+          '<td><span class="gp-status-pill ' + linkStatus + '">' + escHtml(l.status || '—') + '</span></td>' +
+        '</tr>'
+      );
+    }).join('') : '<tr><td colspan="6" style="color:#94A3B8;font-size:0.85rem;">Nenhum vínculo confirmado ainda.</td></tr>';
+
+    container.innerHTML =
+      '<div class="allocation-box" style="margin-top:0;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">' +
+          '<div><h3 style="margin:0;"><span>🔑</span> Quarto compartilhado — ' + escHtml(data.inn_name || 'Pousada') + ' • ' + escHtml(data.room_name || 'Quarto') + '</h3>' +
+          '<p style="margin:0.35rem 0 0;color:#94A3B8;font-size:0.85rem;">Compradora: <strong style="color:#F8FAFC;">' + escHtml(data.buyer_name || '—') + '</strong>' + (data.buyer_email ? ' • ' + escHtml(data.buyer_email) : '') + ' • Pedido ' + escHtml(data.order_code || '') + '</p></div>' +
+          '<div style="text-align:right;"><span style="font-size:0.75rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Código do quarto</span><div style="font-size:1.35rem;font-weight:900;letter-spacing:0.08em;color:#F4C400;font-family:monospace;">' + escHtml(data.code || '—') + '</div></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.75rem;font-size:0.88rem;">' +
+          '<span>Preço do quarto: <strong style="color:#F8FAFC;">' + (data.room_price != null ? formatBRLAdmin(data.room_price) : '—') + '</strong></span>' +
+          '<span>Extra pago pela compradora: <strong style="color:#F8FAFC;">' + (data.extra_paid != null ? formatBRLAdmin(data.extra_paid) : '—') + '</strong></span>' +
+        '</div>' +
+        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Acompanhantes declarados</h4>' +
+        '<div class="allocations-table-wrap"><table class="allocations-table"><thead><tr><th>Acompanhante</th><th>Pedido vinculado</th><th>Estado do vínculo</th><th>Ações</th></tr></thead><tbody>' + companionsHtml + '</tbody></table></div>' +
+        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Vínculos confirmados (todos os pedidos)</h4>' +
+        '<div class="allocations-table-wrap"><table class="allocations-table"><thead><tr><th>Acompanhante</th><th>Pedido de origem</th><th>Pacote</th><th>Ingressos</th><th>Desconto aplicado</th><th>Estado</th></tr></thead><tbody>' + linksHtml + '</tbody></table></div>' +
+      '</div>';
+
+    container.querySelectorAll('[data-rs-action="resend"]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        adminResendInvite(btn.getAttribute('data-companion-id'), orderId, container.id);
+      });
+    });
+    container.querySelectorAll('[data-rs-action="unlink"]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var name = btn.getAttribute('data-companion-name') || 'este acompanhante';
+        if (!window.confirm('Desvincular ' + name + ' deste quarto? O acompanhante volta para "aguardando" e poderá vincular novamente.')) return;
+        adminUnlinkCompanion(btn.getAttribute('data-companion-id'), orderId, container.id);
+      });
+    });
+  }
+
+  async function adminResendInvite(companionId, orderId, containerId) {
+    var client = getAdminClient();
+    if (!client) { adminToast('Cliente do painel indisponível.', 'error'); return; }
+    try {
+      var res = await client.rpc('bdc2027_admin_resend_room_companion_invite', { p_companion_id: companionId });
+      if (res && res.error) throw new Error(res.error.message || 'Não foi possível reenviar o convite.');
+      var data = (res && res.data) || {};
+      if (data.ok === false) throw new Error(data.error_code || 'Não foi possível reenviar o convite.');
+      adminToast(data.created ? 'Convite reenviado — novo e-mail enfileirado.' : 'Convite reenviado.', 'success');
+      await loadRoomShareDetail(orderId, containerId);
+    } catch (err) {
+      console.warn('Reenvio de convite falhou:', err);
+      adminToast('Não foi possível reenviar o convite. Tente novamente.', 'error');
+    }
+  }
+
+  async function adminUnlinkCompanion(companionId, orderId, containerId) {
+    var client = getAdminClient();
+    if (!client) { adminToast('Cliente do painel indisponível.', 'error'); return; }
+    try {
+      var res = await client.rpc('bdc2027_admin_unlink_room_companion', { p_companion_id: companionId });
+      if (res && res.error) throw new Error(res.error.message || 'Não foi possível desvincular.');
+      var data = (res && res.data) || {};
+      if (data.ok === false) throw new Error(data.error_code || 'Não foi possível desvincular.');
+      adminToast('Acompanhante desvinculado — voltou para "aguardando".', 'success');
+      await loadRoomShareDetail(orderId, containerId);
+    } catch (err) {
+      console.warn('Desvincular acompanhante falhou:', err);
+      adminToast('Não foi possível desvincular. Tente novamente.', 'error');
+    }
+  }
+
   // Carrega Pousadas Cadastradas e Aprovadas via Supabase Auth Client
   async function loadInnsFromSupabase() {
     state.isLoading = true;
@@ -365,6 +527,9 @@
     var inn = state.inns.find(function (i) { return String(i.id) === String(innId); });
     if (!inn) return;
     state.selectedInn = inn;
+    // Trocar de pousada limpa a ficha de quarto compartilhado anterior.
+    var rsDetailEl = document.getElementById('room-share-detail');
+    if (rsDetailEl) rsDetailEl.innerHTML = '';
 
     var detailEl = document.getElementById('lodging-inn-detail-view');
     var listEl = document.getElementById('lodging-panel-inns');
@@ -439,6 +604,13 @@
           var statusPill = isOccupied
             ? '<span class="gp-status-pill gp-status--rejected">Ocupado (' + allocsForUnit.length + '/' + u.capacity + ')</span>'
             : '<span class="gp-status-pill gp-status--approved">Disponível (' + allocsForUnit.length + '/' + u.capacity + ')</span>';
+          // Quarto compartilhado (§6.6): unidade privativa ocupada pode ter
+          // acompanhantes vinculados por outros pedidos — a ficha mostra
+          // todos os ocupantes, não só os do pedido da compradora.
+          var privateAllocs = allocsForUnit.filter(function (a) { return isPrivateBookingMode(a.bookingMode); });
+          var roomShareBtn = privateAllocs.length && privateAllocs[0].orderId
+            ? '<div style="margin-top:0.5rem;"><button type="button" class="btn btn--secondary btn--sm" data-action="room-share" data-order-id="' + escHtml(privateAllocs[0].orderId) + '">Ver ocupantes do quarto</button></div>'
+            : '';
 
           return (
             '<div class="lodging-unit-card">' +
@@ -453,9 +625,15 @@
               '<div style="margin-top:0.35rem;display:flex;justify-content:space-between;align-items:center;">' +
                 statusPill +
               '</div>' +
+              roomShareBtn +
             '</div>'
           );
         }).join('');
+        unitsGridEl.querySelectorAll('[data-action="room-share"]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            loadRoomShareDetail(btn.getAttribute('data-order-id'), 'room-share-detail');
+          });
+        });
       }
     }
   }
@@ -693,12 +871,18 @@
       var allocBadge = existingAlloc
         ? '<span class="gp-status-pill gp-status--approved" style="font-size:0.75rem;">Alocado: ' + existingAlloc.unitName + '</span>'
         : '<span class="gp-status-pill gp-status--corrections" style="font-size:0.75rem;">Pendente de Alocação</span>';
+      // Quarto compartilhado (§6.6): mesmo antes da alocação da unidade, o
+      // pedido privativo pode já ter acompanhantes declarados.
+      var roomShareBtn = (isPrivateBookingMode(g.bookingMode) && g.orderId)
+        ? '<button type="button" class="btn btn--secondary btn--sm" data-action="room-share" data-order-id="' + g.orderId + '" style="margin-top:0.5rem;">Ver quarto compartilhado</button>'
+        : '';
 
       return (
         '<div class="guest-card ' + (isSelected ? 'selected' : '') + '" data-guest-id="' + g.id + '">' +
           '<div class="guest-info">' +
             '<strong>' + g.name + '</strong>' +
             '<span>' + (g.email || '—') + ' • Modalidade Comprada: <strong>' + (g.modalidade || 'Coletiva') + '</strong></span>' +
+            roomShareBtn +
           '</div>' +
           '<div>' + allocBadge + '</div>' +
         '</div>'
@@ -715,6 +899,12 @@
           state.selectedGuestIds.splice(idx, 1);
         }
         renderGuestsList();
+      });
+      card.querySelectorAll('[data-action="room-share"]').forEach(function (btn) {
+        btn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          loadRoomShareDetail(btn.getAttribute('data-order-id'), 'room-share-detail-alloc');
+        });
       });
     });
   }
@@ -742,7 +932,10 @@
           '<td><strong style="color:#38BDF8;">' + a.unitName + '</strong><br><span style="font-family:monospace;font-size:0.72rem;color:#94A3B8;">ID: ' + a.unitId + '</span></td>' +
           '<td>' + dt + '</td>' +
           '<td>' +
-            '<div style="display:flex;gap:0.4rem;">' +
+            '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;">' +
+              (isPrivateBookingMode(a.bookingMode) && a.orderId
+                ? '<button type="button" class="btn btn--secondary btn--sm" data-action="room-share" data-alloc-id="' + a.id + '">Quarto compartilhado</button>'
+                : '') +
               '<button type="button" class="btn btn--secondary btn--sm" data-action="transfer-alloc" data-alloc-id="' + a.id + '">Mudar Quarto</button>' +
               '<button type="button" class="btn btn--ghost btn--sm" style="color:#F87171;" data-action="cancel-alloc" data-alloc-id="' + a.id + '">Desalocar</button>' +
             '</div>' +
@@ -750,6 +943,19 @@
         '</tr>'
       );
     }).join('');
+
+    tbody.querySelectorAll('[data-action="room-share"]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var allocId = btn.getAttribute('data-alloc-id');
+        var alloc = state.allocations.find(function (a) { return a.id === allocId; });
+        if (!alloc || !alloc.orderId) return;
+        // A ficha vive no detalhe da pousada: abre a pousada da alocação
+        // (a alocação guarda o ID do catálogo; o detalhe usa o do cadastro).
+        var inn = state.inns.find(function (i) { return String(i.inn_id) === String(alloc.innId) || String(i.id) === String(alloc.innId); });
+        if (inn) openInnDetailView(inn.id);
+        loadRoomShareDetail(alloc.orderId, 'room-share-detail');
+      });
+    });
 
     tbody.querySelectorAll('[data-action="transfer-alloc"]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -895,6 +1101,10 @@
     renderInnsCentral: renderInnsCentral,
     openInnDetailView: openInnDetailView,
     executeAllocation: executeAllocation,
+    loadRoomShareDetail: loadRoomShareDetail,
+    renderRoomShareDetail: renderRoomShareDetail,
+    resendRoomCompanionInvite: adminResendInvite,
+    unlinkRoomCompanion: adminUnlinkCompanion,
     init: initAdminLodging
   };
 
