@@ -142,13 +142,17 @@
     }
 
     // Configura URL de retorno contextual
-    /* Voltar SEMPRE para a hospedagem (09/12/2026): na 1ª passagem
-       Essencial/Monte o destino antigo era o index e o Voltar zerava a
-       venda sem aviso; agora o cliente volta para a hospedagem — pode
-       escolher (ou pular) a pousada sem perder pacote, ingressos ou
-       adicionais. O destino é determinístico: o botão Voltar navega
-       para este backUrl, nunca para "uma entrada atrás no histórico". */
-    var backUrl = './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode);
+    /* Voltar (09/12/2026, regra nova do Max): no Essencial/Monte o Voltar
+       volta DIRETO para o index, para escolher o pacote de novo — a venda
+       é zerada por desenho (Home.render chama clearState()). No
+       Experience/Confort o Voltar continua indo para a hospedagem, como
+       antes. O destino é determinístico: o botão Voltar navega para este
+       backUrl, nunca para "uma entrada atrás no histórico". A seta do
+       navegador segue o mesmo destino (soft-nav-engine.js, popstate). */
+    var isOptionalLodgingPkg = (state.packageCode === 'essencial' || state.packageCode === 'monte');
+    var backUrl = isOptionalLodgingPkg
+      ? './index.html#formatos'
+      : './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode);
 
     // Renderiza cabeçalho e stepper compartilhado
     if (window.BC_SALE_STATE && window.BC_SALE_STATE.renderFlowHeader) {
@@ -163,8 +167,11 @@
     loadRemoteAddons();
 
     // Botão de avançar: roteamento contextual (OS 84710 etapa 1)
-    // - Essencial/Monte: se ainda não passou por hospedagem e não tem hospedagem,
-    //   leva para hospedagem.html para permitir acrescentar; depois segue para resumo.
+    // - Essencial/Monte SEM o adicional Hospedagem (Q=0): vai DIRETO para
+    //   o resumo — nunca para a hospedagem (09/12/2026: o desvio antigo
+    //   deixava escolher a pousada sem comprar o adicional e o resumo a
+    //   mostrava de graça). COM o adicional (Q>0) e sem hospedagem
+    //   escolhida, continua indo para a hospedagem (comportamento atual).
     // - Confort/Experience: hospedagem inicial já definida; se usuário pediu
     //   acrescentar outra hospedagem/vaga, retorna a hospedagem.html.
     var btnAdvance = document.getElementById('btn-advance-review');
@@ -178,15 +185,24 @@
         try { wantsAddLodging = sessionStorage.getItem('bc_add_lodging_intent') === '1'; } catch (e) { wantsAddLodging = false; }
         var lodgingDone = !!st.lodgingStepDone;
         var hasLodging = !!(st.lodging && st.lodging.innName);
+        var lodgingAddonQty = 0;
+        try {
+          if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function') {
+            lodgingAddonQty = window.BC_SALE_STATE.lodgingAddonQty(st) || 0;
+          }
+        } catch (e) { lodgingAddonQty = 0; }
 
         var goToHospedagem = false;
-        if (isOptionalLodging && !hasLodging && !lodgingDone) {
+        /* Sem adicional não há para onde ir na hospedagem: o cliente não
+           comprou hospedagem, então o Avançar segue para o resumo. */
+        if (isOptionalLodging && lodgingAddonQty > 0 && !hasLodging && !lodgingDone) {
           goToHospedagem = true;
         }
         /* A intenção de ir para a hospedagem só vale quando ainda não há
            pousada escolhida: se a pousada já foi escolhida (a intenção
-           ficou para trás), o Avançar segue para o resumo. */
-        if (wantsAddLodging && !hasLodging) {
+           ficou para trás), o Avançar segue para o resumo. No
+           Essencial/Monte a intenção só existe com o adicional comprado. */
+        if (wantsAddLodging && !hasLodging && (!isOptionalLodging || lodgingAddonQty > 0)) {
           goToHospedagem = true;
           try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
         }

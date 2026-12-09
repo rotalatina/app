@@ -26,6 +26,10 @@
     popstateEvents: 0
   };
 
+  /* Última etapa visitada (09/12/2026): a seta Voltar do navegador em
+     adicionais segue o mesmo destino do botão Voltar da página. */
+  var lastPageType = null;
+
   function resolvePageInfo(urlInput) {
     try {
       var u = new URL(urlInput, global.location.href);
@@ -47,6 +51,13 @@
       return null;
     }
   }
+
+  /* Etapa inicial (carregamento direto ou refresh): a seta Voltar já
+     nasce sabendo de onde o cliente está. */
+  try {
+    var initialInfo = resolvePageInfo(global.location.href);
+    lastPageType = initialInfo ? initialInfo.pageType : null;
+  } catch (e) {}
 
   function ensureStageRoot() {
     var root = document.getElementById('flow-page-root');
@@ -215,6 +226,7 @@
       if (opts.pushState !== false) {
         history.pushState({ bcSoftNav: true, pageType: info.pageType, url: info.fullUrl }, doc.title || document.title, info.fullUrl);
       }
+      lastPageType = info.pageType;
 
       document.title = doc.title || document.title;
       document.body.dataset.page = info.pageType;
@@ -289,6 +301,26 @@
     var info = resolvePageInfo(global.location.href);
     if (!info) return;
     telemetry.popstateEvents++;
+    /* Voltar em adicionais (09/12/2026, regra do Max): no Essencial/Monte
+       a seta do navegador volta DIRETO para o index, como o botão Voltar
+       da página — nunca para a hospedagem. No Experience/Confort o destino
+       é a hospedagem, igual ao botão, e o comportamento padrão (voltar para
+       a entrada anterior) já leva para lá. A hospedagem mantém a lacuna
+       conhecida: a seta lá não abre o modal (só o botão da página). */
+    if (lastPageType === 'adicionais' && info.pageType !== 'adicionais') {
+      var pkgCode = null;
+      try {
+        var st = (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.getState === 'function')
+          ? global.BC_SALE_STATE.getState() : null;
+        pkgCode = st ? String(st.packageCode || '').toLowerCase() : null;
+      } catch (e) {}
+      if (pkgCode === 'essencial' || pkgCode === 'monte') {
+        lastPageType = 'home';
+        navigateTo('./index.html#formatos', { pushState: true });
+        return;
+      }
+    }
+    lastPageType = info.pageType;
     navigateTo(info.fullUrl, { pushState: false });
   });
 

@@ -60,6 +60,7 @@
       participants: [], // demais participantes: { full_name, email, phone } (sem o comprador)
       lodging: null, // { mode, profile, innId, innName, roomId, roomName, guestsCount, price }
       addons: [],    // unidades extras: { id, code, key, name, label, category, unitPrice, price, quantity, lineTotal, isExtra }
+      lodgingStepDone: false, // o cliente já passou pela etapa de hospedagem
       customer: null,
       updatedAt: new Date().toISOString()
     };
@@ -139,6 +140,12 @@
     try {
       sessionStorage.removeItem(STORAGE_KEY);
     } catch (e) {}
+    /* A intenção de ir para a hospedagem (vinda dos adicionais) também sai
+       no reset: quem limpa é o Home.render, mas a limpeza é explícita aqui
+       para nenhum caminho de reset deixar a intenção para trás. */
+    try {
+      sessionStorage.removeItem('bc_add_lodging_intent');
+    } catch (e) {}
   }
 
   /* ---------------------------------------------------------
@@ -156,9 +163,14 @@
      por ingresso: mesmo cálculo por pessoa. O preço CHEIO da
      pousada fica guardado em lodging.price apenas para exibir e
      conferir.
+     REGRA 09/12/2026 (erro gravíssimo): no Essencial/Monte SEM o
+     adicional Hospedagem o crédito é ZERO — sem adicional, sem
+     hospedagem. O fallback antigo (crédito = nº de ingressos)
+     zerava o extra no resumo e deixava a pousada "de graça".
      --------------------------------------------------------- */
   var LODGING_CREDIT_PER_PERSON = 350;
   var LODGING_ADDON_CODE = 'hospedagem';
+  var LODGING_ADDON_UNIT_PRICE = 500; // preço do adicional Hospedagem no catálogo oficial
   var PACKAGES_WITH_LODGING = { experience: true, confort: true };
 
   function packageIncludesLodging(code) {
@@ -187,12 +199,14 @@
   }
 
   /* Quantas pessoas o crédito de R$ 350 cobre: no Experience/Confort, os
-     ingressos; no Essencial/Monte, as unidades do adicional Hospedagem. */
+     ingressos; no Essencial/Monte, as unidades do adicional Hospedagem —
+     e ZERO quando o adicional não foi comprado (09/12/2026: sem adicional,
+     sem crédito; o fallback para ticketCount deixava a pousada de graça). */
   function lodgingCreditPersons(state) {
     var st = state || getState();
     if (packageIncludesLodging(st.packageCode)) return ticketCount(st);
     var q = lodgingAddonQty(st);
-    return q > 0 ? q : ticketCount(st);
+    return q > 0 ? q : 0;
   }
 
   /* Quantas pessoas ficam hospedadas (P): no Experience/Confort, os
@@ -269,15 +283,34 @@
     var isExpOrConfort = (code === 'experience' || code === 'confort');
     var nextStep = isExpOrConfort ? 'hospedagem' : 'adicionais';
 
+    /* Troca de pacote (09/12/2026): nada da venda anterior vaza para o
+       pacote novo — adicionais, hospedagem, passagem pela hospedagem e a
+       intenção de ir para lá são zerados junto com o pacote e o preço.
+       Antes só pacote/preço/step mudavam e o payload do pacote novo
+       carregava o adicional Hospedagem (Q) e a pousada do pacote antigo.
+       Só limpa quando o pacote MUDA: o re-registro do mesmo pacote
+       (acesso direto / aba atualizada sem preço base) preserva a venda. */
+    var packageChanged = currentPkg.packageCode !== code;
+    var hadLodging = packageChanged && !!(currentPkg.lodging && currentPkg.lodging.innId);
+    if (hadLodging) releaseRoomSelectionLock();
+    if (packageChanged) {
+      try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
+    }
+
     var patch = {
       packageCode: code,
       packageName: name,
       basePrice: price,
       step: nextStep
     };
+    if (packageChanged) {
+      patch.addons = [];
+      patch.lodging = null;
+      patch.lodgingStepDone = false;
+    }
 
-    // O pacote nao poda o catalogo nem remove unidades extras ja registradas.
-    // Item incluso continua compravel: a unica saida e a remocao explicita do comprador.
+    // Troca de pacote limpa a venda anterior (ver acima); o re-registro do
+    // mesmo pacote preserva as unidades extras já registradas.
     saveState(patch);
 
     return isExpOrConfort
@@ -285,7 +318,25 @@
       : 'adicionais.html?pacote=' + encodeURIComponent(code);
   }
 
+  /* Guarda de seleção (09/12/2026): no Essencial/Monte, escolher a
+     pousada/quarto sem o adicional Hospedagem compra o adicional na hora
+     (Q = nº de ingressos, 1–10) — é a mesma porta de entrada do fluxo
+     (selecionar o adicional leva à hospedagem). Sem isso a pousada
+     entrava na venda sem o adicional e o resumo a mostrava de graça;
+     acesso direto por URL (hospedagem.html?pacote=essencial) caía no
+     mesmo buraco. Experience/Confort não compram o adicional (a
+     hospedagem já é inclusa). O backend recusa o pedido sem cobertura. */
   function setLodging(lodgingData) {
+    var st = getState();
+    if (!packageIncludesLodging(st.packageCode) && lodgingAddonQty(st) <= 0) {
+      var q = Math.max(1, Math.min(10, ticketCount(st)));
+      var list = (Array.isArray(st.addons) ? st.addons.slice() : []);
+      list.push(normalizeAddonRecord(
+        { code: LODGING_ADDON_CODE, quantity: q },
+        { code: LODGING_ADDON_CODE, name: 'Hospedagem', price: LODGING_ADDON_UNIT_PRICE }
+      ));
+      saveState({ addons: list });
+    }
     return saveState({
       lodging: lodgingData,
       step: 'adicionais'

@@ -226,7 +226,10 @@
   function lodgingExtraFor(listedPrice, persons) {
     var listed = Number(listedPrice || 0);
     if (!Number.isFinite(listed) || listed <= 0) return 0;
-    return Math.max(0, listed - 350 * Math.max(1, Number(persons || 1) || 1));
+    /* 0 pessoas com crédito = tarifa cheia (09/12/2026): sem o adicional
+       Hospedagem não há crédito — o mínimo antigo de 1 pessoa inventava
+       R$ 350 de crédito no preço exibido do quarto. */
+    return Math.max(0, listed - 350 * Math.max(0, Number(persons || 0) || 0));
   }
 
   /* Extra total da hospedagem para a compra. */

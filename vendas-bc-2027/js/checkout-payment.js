@@ -322,6 +322,20 @@
     });
 
     if (payload.lodging) {
+      /* Guarda (09/12/2026): no Essencial/Monte a hospedagem só chega ao
+         pedido com o adicional Hospedagem comprado (Q>0). Sem ele, nem o
+         resumo nem o pedido podem carregar a pousada — o backend recusa
+         do mesmo jeito, mas aqui o cliente vê o erro antes de registrar
+         o pedido. Experience/Confort incluem a hospedagem no pacote. */
+      var pkgIncludesLodging = false;
+      if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.packageIncludesLodging === 'function') {
+        try { pkgIncludesLodging = global.BC_SALE_STATE.packageIncludesLodging(payload.package_code); } catch (e) {}
+      } else {
+        pkgIncludesLodging = (payload.package_code === 'experience' || payload.package_code === 'confort');
+      }
+      if (!pkgIncludesLodging && !(payload.lodging_addon_qty > 0)) {
+        throw new Error('Para escolher hospedagem neste pacote, compre o adicional Hospedagem.');
+      }
       if (!UUID_RE.test(payload.lodging.inn_id)) {
         throw new Error('A pousada escolhida não é válida. Refaça a escolha da hospedagem.');
       }
