@@ -23,7 +23,9 @@
   async function initHospedagem() {
     // 1. Renderiza cabeçalho e stepper compartilhado
     if (window.BC_SALE_STATE && window.BC_SALE_STATE.renderFlowHeader) {
-      window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'hospedagem', './index.html#formatos');
+      /* Voltar destrutivo (09/12/2026): pede confirmação antes de zerar
+         a venda — é o único Voltar do fluxo que apaga o estado. */
+      window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'hospedagem', './index.html#formatos', { confirmReset: true });
     }
 
     // 2. Sincroniza pacote com a URL ou estado
@@ -482,6 +484,20 @@
 
     if (skipTop) skipTop.addEventListener('click', advanceWithoutLodging);
     if (continueEmpty) continueEmpty.addEventListener('click', advanceWithoutLodging);
+
+    /* "Escolher Outro Pacote" (estado vazio) tem a mesma intenção
+       destrutiva do Voltar da hospedagem: passa pelo mesmo modal de
+       confirmação em vez de zerar a venda em silêncio (09/12/2026). */
+    var anotherPkg = document.getElementById('btn-choose-another-package');
+    if (anotherPkg && !anotherPkg.dataset.boundResetConfirm) {
+      anotherPkg.dataset.boundResetConfirm = '1';
+      anotherPkg.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.confirmResetAndGoHome === 'function') {
+          window.BC_SALE_STATE.confirmResetAndGoHome();
+        }
+      });
+    }
 
     /* A barra fixa NÃO tem botão Remover (08/12/2026): o desclicar é o
        botão "Remover" do card da pousada escolhida. */

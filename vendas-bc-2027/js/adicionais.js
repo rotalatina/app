@@ -142,15 +142,13 @@
     }
 
     // Configura URL de retorno contextual
-    var backUrl = './index.html#formatos';
-    /* Essencial/Monte com pousada escolhida veio da hospedagem: Voltar volta
-       para lá; sem pousada, veio da inicial. (07/12/2026) */
-    var pkgIncludes = window.BC_SALE_STATE.packageIncludesLodging
-      ? window.BC_SALE_STATE.packageIncludesLodging(state.packageCode)
-      : (state.packageCode === 'experience' || state.packageCode === 'confort');
-    if (state.packageCode && (pkgIncludes || (state.lodging && state.lodging.innId))) {
-      backUrl = './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode);
-    }
+    /* Voltar SEMPRE para a hospedagem (09/12/2026): na 1ª passagem
+       Essencial/Monte o destino antigo era o index e o Voltar zerava a
+       venda sem aviso; agora o cliente volta para a hospedagem — pode
+       escolher (ou pular) a pousada sem perder pacote, ingressos ou
+       adicionais. O destino é determinístico: o botão Voltar navega
+       para este backUrl, nunca para "uma entrada atrás no histórico". */
+    var backUrl = './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode);
 
     // Renderiza cabeçalho e stepper compartilhado
     if (window.BC_SALE_STATE && window.BC_SALE_STATE.renderFlowHeader) {

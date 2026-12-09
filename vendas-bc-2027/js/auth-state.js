@@ -935,7 +935,87 @@
   // ---------------------------------------------------------
   // 4. STEPPER E HEADER COMPARTILHADO DO FLUXO
   // ---------------------------------------------------------
-  function renderFlowHeader(containerId, activeStep, backUrl) {
+  /* Navega para um destino do fluxo via soft-nav quando disponível
+     (preserva o áudio do checkout e o histórico nativo). */
+  function navigateToBackUrl(url) {
+    if (!url) return;
+    if (global.BC_SOFT_NAV && typeof global.BC_SOFT_NAV.navigate === 'function') {
+      global.BC_SOFT_NAV.navigate(url);
+    } else {
+      global.location.href = url;
+    }
+  }
+
+  /* ---------------------------------------------------------
+     MODAL DE CONFIRMAÇÃO DO VOLTAR DESTRUTIVO (09/12/2026)
+     Só o Voltar da hospedagem zera a venda. "Sim" libera a trava
+     do quarto e apaga o estado inteiro; "Não" / X / fundo / Esc
+     só fecha o modal, sem tocar no estado nem navegar. Mesmo
+     padrão visual do modal de autenticação (.flow-modal-backdrop /
+     .flow-modal-card) e mesmo fechamento do modal de ingressos.
+     --------------------------------------------------------- */
+  var resetConfirmEscHandler = null;
+  function showResetConfirmModal(onConfirm) {
+    var existing = document.getElementById('sale-reset-confirm-modal');
+    if (existing) existing.remove();
+    if (resetConfirmEscHandler) {
+      document.removeEventListener('keydown', resetConfirmEscHandler);
+      resetConfirmEscHandler = null;
+    }
+
+    var modal = document.createElement('div');
+    modal.id = 'sale-reset-confirm-modal';
+    modal.className = 'flow-modal-backdrop';
+    modal.innerHTML =
+      '<div class="flow-modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-title">' +
+        '<button type="button" class="flow-modal-close" id="btn-close-reset-confirm-modal" aria-label="Fechar">✕</button>' +
+        '<h2 id="reset-confirm-title" class="flow-modal-title">Tem certeza que quer voltar?</h2>' +
+        '<p class="flow-modal-desc">Se voltar, vai zerar tudo que foi escolhido.</p>' +
+        '<div style="display:flex;gap:0.75rem;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-gold" id="btn-reset-confirm-yes" style="flex:1;">Sim</button>' +
+          '<button type="button" class="btn btn-outline" id="btn-reset-confirm-no" style="flex:1;">Não</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    function close() {
+      if (resetConfirmEscHandler) {
+        document.removeEventListener('keydown', resetConfirmEscHandler);
+        resetConfirmEscHandler = null;
+      }
+      if (modal.parentNode) modal.parentNode.removeChild(modal);
+    }
+    function onKey(e) { if (e && e.key === 'Escape') close(); }
+    resetConfirmEscHandler = onKey;
+    document.addEventListener('keydown', onKey);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+
+    var closeBtn = modal.querySelector('#btn-close-reset-confirm-modal');
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    var noBtn = modal.querySelector('#btn-reset-confirm-no');
+    if (noBtn) noBtn.addEventListener('click', close);
+    var yesBtn = modal.querySelector('#btn-reset-confirm-yes');
+    if (yesBtn) yesBtn.addEventListener('click', function () {
+      close();
+      if (typeof onConfirm === 'function') onConfirm();
+    });
+  }
+
+  /* Voltar destrutivo da hospedagem (09/12/2026): abre o modal; só o
+     "Sim" zera a venda (clearState libera a trava do quarto de 10 min
+     e apaga pacote, ingressos, hospedagem, adicionais e participantes)
+     e volta para o index — o Home.render chama clearState() de novo,
+     idempotente e inofensivo. */
+  function confirmResetAndGoHome() {
+    showResetConfirmModal(function () {
+      clearState();
+      navigateToBackUrl('./index.html#formatos');
+    });
+  }
+
+  function renderFlowHeader(containerId, activeStep, backUrl, options) {
+    var opts = options || {};
     var c = document.getElementById(containerId);
     if (!c) return;
 
@@ -985,15 +1065,21 @@
       global.BC_CHECKOUT_AUDIO.pauseCheckout(true);
     }
 
-    /* Voltar = uma página antes no histórico (07/12/2026). Sem histórico
-       (ex.: link direto), o link segue o destino fixo. */
+    /* Voltar determinístico (09/12/2026): o destino é o backUrl explícito
+       da página (resumo → adicionais, adicionais → hospedagem), nunca
+       "uma entrada atrás no histórico" — que na 1ª passagem Essencial/Monte
+       caía no index e zerava a venda sem aviso. O estado vive no
+       sessionStorage e sobrevive à navegação; nada é apagado aqui. Só a
+       hospedagem (options.confirmReset) pede confirmação antes de zerar. */
     var backBtn = c.querySelector('.flow-back-history');
     if (backBtn) {
       backBtn.addEventListener('click', function (e) {
-        if (window.history && window.history.length > 1) {
-          e.preventDefault();
-          window.history.back();
+        e.preventDefault();
+        if (opts.confirmReset) {
+          confirmResetAndGoHome();
+          return;
         }
+        navigateToBackUrl(backUrl);
       });
     }
 
@@ -1072,6 +1158,8 @@
     signOutUser: signOutUser,
     showAuthModal: showAuthModal,
     renderFlowHeader: renderFlowHeader,
+    showResetConfirmModal: showResetConfirmModal,
+    confirmResetAndGoHome: confirmResetAndGoHome,
     checkCustomerProfileExists: checkCustomerProfileExists,
     createCustomerProfileForExistingUser: createCustomerProfileForExistingUser,
     handleExistingAuthUserFlow: handleExistingAuthUserFlow,
