@@ -372,15 +372,22 @@ body[data-page="hospedagem"] {
   border-radius: 0;
   padding: 0;
   /* Respiro entre o filtro e a secao das pousadas (09/12/2026, aumentado
-     de 2.5rem para 4rem, depois 5rem e agora 7rem a pedido do Max: a
-     secao "Pousadas Oficiais Homologadas" ainda estava muito encostada
-     do bloco do filtro, no mobile e no desktop). */
-  margin-bottom: 7rem;
+     de 2.5rem para 4rem, depois 5rem, 7rem e agora 9rem a pedido do Max:
+     a secao "Pousadas Oficiais Homologadas" ainda estava muito
+     encostada do bloco do filtro, no mobile e no desktop). */
+  margin-bottom: 9rem;
   box-shadow: none;
 }
 
 .flow-modalities-head {
   margin-bottom: 1.25rem;
+  /* Titulo centralizado no desktop (09/12/2026, a pedido do Max); no
+     mobile ele fica a esquerda (regra da media query de 860px). */
+  text-align: center;
+}
+
+.flow-modalities-head h2 {
+  font-size: 1.3rem;
 }
 
 .flow-modalities-grid {
@@ -2035,8 +2042,8 @@ body[data-page="hospedagem"] {
     max-width: none;
     /* Respiro no mobile (09/12/2026): a regra de 1.5rem anulava o
        respiro de 5rem do desktop e a secao das pousadas ficava colada
-       no filtro — subido para 3rem e agora 4.5rem, a pedido do Max. */
-    margin: 0 0 4.5rem;
+       no filtro — subido para 3rem, 4.5rem e agora 6rem, a pedido do Max. */
+    margin: 0 0 6rem;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -2054,7 +2061,10 @@ body[data-page="hospedagem"] {
   .flow-modalities-head p {
     text-shadow: none;
   }
-  .flow-modalities-head { margin-bottom: 1.15rem; max-width: 42rem; }
+  .flow-modalities-head { margin-bottom: 1.15rem; max-width: 42rem; text-align: left; }
+  /* Frase numa so linha no mobile (09/12/2026, a pedido do Max):
+     1.3rem quebrava em duas linhas; 1rem cabe. */
+  .flow-modalities-head h2 { font-size: 1rem; }
   .flow-modalities-head p { color: #EAF1F8 !important; font-size: 0.84rem; line-height: 1.45; }
 
   .flow-modalities-grid {
@@ -2249,7 +2259,7 @@ body[data-page="hospedagem"] {
   .flow-modalities-box {
     width: auto;
     max-width: none;
-    margin: 0 0 4.5rem;
+    margin: 0 0 6rem;
     padding: 0;
     border-radius: 0;
   }
