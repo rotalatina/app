@@ -28,19 +28,15 @@
           <p style="color:var(--muted);font-size:0.88rem;margin:0;">Escolha entre compartilhar quarto com outros participantes ou reservar um quarto privativo.</p>
         </div>
 
-        <div class="flow-modalities-grid">
-          <!-- Card Privativo -->
+        <div class="flow-modalities-grid" role="group" aria-label="Modalidade de acomodação">
+          <!-- Privativo -->
           <div class="flow-modality-card" id="mod-card-private" tabindex="0" role="button" aria-pressed="false">
-            <img class="flow-mod-img" src="../img-videos/desktop/Quarto-privativo.jpg" alt="" decoding="async">
-            <span class="flow-mod-tag">🔑 Exclusivo</span>
             <h3 class="flow-mod-title">Privativo</h3>
             <p class="flow-mod-desc">Quarto exclusivo</p>
           </div>
 
-          <!-- Card Compartilhado -->
+          <!-- Compartilhado -->
           <div class="flow-modality-card" id="mod-card-collective" tabindex="0" role="button" aria-pressed="false">
-            <img class="flow-mod-img" src="../img-videos/desktop/quarto%20coletivo.jpg" alt="" decoding="async">
-            <span class="flow-mod-tag">🤝 Integração</span>
             <h3 class="flow-mod-title">Compartilhado</h3>
             <p class="flow-mod-desc">Dividir com outros hóspedes</p>
           </div>
@@ -56,6 +52,11 @@
               <button type="button" class="flow-profile-pill" data-profile="misto">👥 Misto</button>
             </div>
           </div>
+        </div>
+
+        <!-- Filtro: só pousadas/quartos sem acréscimo para esta compra -->
+        <div class="flow-included-only-wrap">
+          <button type="button" id="btn-included-only" class="flow-included-only-btn" aria-pressed="false">Incluso no pacote</button>
         </div>
       </section>
 

@@ -9,6 +9,7 @@
 
   var currentMode = null; // null | 'coletivo' | 'privativo'
   var currentProfile = null; // null até o cliente clicar num perfil (trava do coletivo, 08/12/2026): 'feminino' | 'masculino' | 'misto'
+  var includedOnly = false; // filtro "Incluso no pacote" (09/12/2026): mostra só o que não tem acréscimo para esta compra; sobrevive a re-renders e à troca de modo
   var loadedInns = [];
   var lodgingReady = false;
   var pendingScrollAfterLoad = false;
@@ -78,6 +79,9 @@
 
     // 4. Configura ouvintes dos seletores de modalidade
     setupModalityListeners();
+
+    // 4b. Filtro "Incluso no pacote" (liga/desliga, sem tocar em preços)
+    setupIncludedOnlyFilter();
 
     // 5. Configura botões de avançar/pular
     setupNavigationButtons();
@@ -161,6 +165,58 @@
     var credit = 350 * lodgingCreditPersons();
     if (mode === 'privativo') return Math.max(0, listed - credit);
     return Math.max(0, lodgingPeople() * listed - credit);
+  }
+
+  /* Preço de tabela de um quarto privativo: o tier da capacidade do quarto
+     (rooms_configuration), nunca um valor fixo. Sem tier, sem preço. */
+  function privateRoomPrice(inn, room) {
+    var cap = Number(room && room.commercial_capacity || 0) || 0;
+    if (!cap) return null;
+    var tiers = normalizePrivateTiers(inn && inn.approved_private_tiers);
+    for (var i = 0; i < tiers.length; i++) {
+      if (tiers[i].guests === cap) return tiers[i].price;
+    }
+    return null;
+  }
+
+  /* Filtro "Incluso no pacote" (09/12/2026): qualifica pelos dados de
+     tarifa do cadastro, reutilizando lodgingExtraTotal — extra zero para o
+     estado atual da venda. Coletivo: a tarifa coletiva dá extra zero.
+     Privativo: pelo menos um quarto qualifica — preço de tabela com extra
+     zero E capacidade para as pessoas hospedadas (quarto que não comporta
+     o grupo não pode ser escolhido, então não qualifica). */
+  function innQualifiesIncluded(inn, mode) {
+    if (!inn) return false;
+    if (mode === 'coletivo') {
+      var collectivePrice = Number(inn.approved_collective_price || 0);
+      return collectivePrice > 0 && lodgingExtraTotal(collectivePrice, 'coletivo') <= 0;
+    }
+    var rooms = Array.isArray(inn.rooms_configuration) ? inn.rooms_configuration : [];
+    return rooms.some(function (room) {
+      var cap = Number(room && room.commercial_capacity || 0) || 0;
+      var price = privateRoomPrice(inn, room);
+      return price != null && cap >= lodgingPeople() && lodgingExtraTotal(price, 'privativo') <= 0;
+    });
+  }
+
+  /* Liga/desliga do filtro: só muda a lista exibida — preços, resumo e
+     total não mudam. O estado vive no módulo, então sobrevive a
+     re-renders e à troca de modalidade. */
+  function setIncludedOnly(on) {
+    includedOnly = !!on;
+    var btn = document.getElementById('btn-included-only');
+    if (btn) {
+      btn.classList.toggle('is-active', includedOnly);
+      btn.setAttribute('aria-pressed', includedOnly ? 'true' : 'false');
+    }
+    renderInnsList();
+  }
+
+  function setupIncludedOnlyFilter() {
+    var btn = document.getElementById('btn-included-only');
+    if (!btn || btn.dataset.boundIncludedOnly) return;
+    btn.dataset.boundIncludedOnly = '1';
+    btn.addEventListener('click', function () { setIncludedOnly(!includedOnly); });
   }
 
   function extraPriceDisplay(listedPrice, persons, unitSuffix) {
@@ -677,6 +733,38 @@
     var savedState = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
     var selectedInnId = savedState && savedState.lodging
       ? (savedState.lodging.innId || savedState.lodging.publicLodgingId || null) : null;
+
+    /* Filtro "Incluso no pacote" (09/12/2026): só a lista exibida muda.
+       A pousada/quarto já escolhido continua aparecendo mesmo sem
+       qualificar — a seleção se mantém registrada e visível, e o resumo e
+       o total ficam intactos. No privativo a qualificação é por quarto:
+       a pousada entra na lista se ao menos um quarto qualificar; a
+       filtragem dos quartos dentro do card vive na página da pousada
+       (pousada.js), que já marca cada quarto qualificado como
+       "Incluso no pacote" — a lista aqui não renderiza quartos. */
+    if (includedOnly) {
+      var filteredInns = innsToRender.filter(function (inn) {
+        if (selectedInnId && String(selectedInnId) === String(inn.id)) return true;
+        return innQualifiesIncluded(inn, currentMode);
+      });
+      if (filteredInns.length === 0) {
+        containerEl.innerHTML = '<div class="flow-empty-box" style="margin:1rem auto;padding:2rem 1.5rem;width:100%;">' +
+          '<div class="flow-empty-icon">🏖️</div>' +
+          '<h3 class="flow-empty-title">Nenhuma pousada inclusa no pacote nesta modalidade</h3>' +
+          '<p class="flow-empty-desc">Nenhuma tarifa homologada está sem acréscimo para a sua compra no momento.</p>' +
+          '<div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">' +
+            '<button type="button" id="btn-show-all-inns" class="btn btn-outline">Ver todas as pousadas</button>' +
+          '</div>' +
+        '</div>';
+        var showAllBtn = document.getElementById('btn-show-all-inns');
+        if (showAllBtn && !showAllBtn.dataset.boundIncludedEmpty) {
+          showAllBtn.dataset.boundIncludedEmpty = '1';
+          showAllBtn.addEventListener('click', function () { setIncludedOnly(false); });
+        }
+        return;
+      }
+      innsToRender = filteredInns;
+    }
 
     containerEl.innerHTML = innsToRender.map(function (inn) {
       var isCollective = (currentMode === 'coletivo');
