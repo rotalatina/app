@@ -658,6 +658,11 @@
               }
             } catch (e) {}
           }
+        } else if (data.lock_id && window.BC_SALE_STATE && typeof window.BC_SALE_STATE.releaseRoomSelectionById === 'function') {
+          /* A seleção mudou enquanto a RPC voava (desclicou rápido): a trava
+             foi criada no servidor mas ninguém vai usá-la — libera na hora,
+             senão o quarto fica órfão por 10 min (09/12/2026). */
+          try { window.BC_SALE_STATE.releaseRoomSelectionById(data.lock_id); } catch (e) {}
         }
         return;
       }

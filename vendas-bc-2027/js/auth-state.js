@@ -136,7 +136,11 @@
   }
 
   function clearState() {
-    releaseRoomSelectionLock();
+    /* Reset / voltar ao início (09/12/2026): só o registro local da trava
+       sai — a trava do servidor FICA, como a poltrona de ônibus (decisão
+       do Max): abandonar e recomeçar do zero não libera o quarto antes
+       dos 10 min. */
+    takeRoomSelectionLockRecord();
     try {
       sessionStorage.removeItem(STORAGE_KEY);
     } catch (e) {}
@@ -292,7 +296,9 @@
        (acesso direto / aba atualizada sem preço base) preserva a venda. */
     var packageChanged = currentPkg.packageCode !== code;
     var hadLodging = packageChanged && !!(currentPkg.lodging && currentPkg.lodging.innId);
-    if (hadLodging) releaseRoomSelectionLock();
+    /* Troca de pacote (09/12/2026): só o registro local da trava sai — a
+       trava do servidor fica, como no reset (o quarto foi abandonado). */
+    if (hadLodging) takeRoomSelectionLockRecord();
     if (packageChanged) {
       try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
     }
@@ -344,27 +350,66 @@
   }
 
   /* Trava de seleção de quarto (07/12/2026): o quarto escolhido na hospedagem
-     fica travado por 10 minutos no servidor. A trava é liberada quando a
-     hospedagem sai da venda (remover, pular, voltar ao início) ou quando o
-     cliente troca de quarto. A expiração de 10 minutos cobre o abandono. */
+     fica travado por 10 minutos no servidor. A trava é liberada quando o
+     cliente desiste do quarto (desclicar ou trocar de quarto). A expiração
+     de 10 minutos cobre o abandono. */
   var ROOM_LOCK_KEY = 'bdc2027_room_selection_lock';
   var SESSION_TOKEN_KEY = 'bdc2027_session_token';
-  function releaseRoomSelectionLock() {
+  /* Tira o registro local da trava e o devolve, sem falar com o servidor.
+     Usado no reset e na troca de pacote (09/12/2026, decisão do Max — como
+     a poltrona de ônibus, abandonar e recomeçar do zero NÃO libera o quarto
+     antes dos 10 min); só o registro local sai, para o quarto voltar a
+     aparecer como bloqueado na volta. */
+  function takeRoomSelectionLockRecord() {
     var lock = null;
     try {
       var raw = sessionStorage.getItem(ROOM_LOCK_KEY);
       lock = raw ? JSON.parse(raw) : null;
       sessionStorage.removeItem(ROOM_LOCK_KEY);
     } catch (e) {}
-    if (!lock || !lock.lockId) return null;
-    var client = getAuthClient();
-    if (!client || typeof client.rpc !== 'function') return null;
+    return lock;
+  }
+  /* Libera a trava de um lock_id no servidor (09/12/2026). Usado pelo
+     desclicar e pela troca de quarto — e pela trava órfã (seleção que mudou
+     enquanto a RPC de trava voava). */
+  function releaseRoomSelectionById(lockId) {
+    if (!lockId) return null;
     var token = null;
     try { token = sessionStorage.getItem(SESSION_TOKEN_KEY); } catch (e) {}
+    var args = { p_lock_id: lockId, p_session_token: token };
+    /* Liberação com keepalive: ao desclicar, a liberação é disparada e o
+       cliente pode atualizar a página em seguida — sem keepalive o refresh
+       aborta o pedido e a trava fica órfã por 10 min no servidor. O fetch
+       direto ao endpoint REST sobrevive ao unload; sem ele, vale a RPC
+       normal do cliente. Devolve a promessa (a troca de quarto espera ela
+       antes de travar o novo). */
+    try {
+      var url = global.SUPABASE_URL || 'https://dsiyqphktrpjohzpixyx.supabase.co';
+      var key = global.SUPABASE_ANON_KEY || 'sb_publishable_KoLJpHHpQj7aQA5HUw3Zzg_fR64b77F';
+      if (typeof fetch === 'function' && url && key) {
+        return fetch(String(url).replace(/\/$/, '') + '/rest/v1/rpc/bdc2027_release_room_selection', {
+          method: 'POST',
+          headers: {
+            'apikey': key,
+            'Authorization': 'Bearer ' + key,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(args),
+          keepalive: true
+        }).then(function () { return null; }, function () { return null; });
+      }
+    } catch (e) {}
+    var client = getAuthClient();
+    if (!client || typeof client.rpc !== 'function') return null;
+    return client.rpc('bdc2027_release_room_selection', args).catch(function () {});
+  }
+  function releaseRoomSelectionLock() {
+    var lock = takeRoomSelectionLockRecord();
+    if (!lock || !lock.lockId) return null;
     /* Devolve a promessa da liberação (08/12/2026): quem troca de quarto
        espera ela resolver antes de travar o quarto novo, para as duas
        RPCs não voarem juntas. Sem trava, devolve null. */
-    return client.rpc('bdc2027_release_room_selection', { p_lock_id: lock.lockId, p_session_token: token }).catch(function () {});
+    return releaseRoomSelectionById(lock.lockId);
   }
 
   function removeLodging() {
@@ -1054,10 +1099,11 @@
   }
 
   /* Voltar destrutivo da hospedagem (09/12/2026): abre o modal; só o
-     "Sim" zera a venda (clearState libera a trava do quarto de 10 min
-     e apaga pacote, ingressos, hospedagem, adicionais e participantes)
-     e volta para o index — o Home.render chama clearState() de novo,
-     idempotente e inofensivo. */
+     "Sim" zera a venda (clearState apaga pacote, ingressos, hospedagem,
+     adicionais e participantes — e a trava do quarto de 10 min FICA no
+     servidor, como a poltrona de ônibus: recomeçar do zero não libera o
+     quarto) e volta para o index — o Home.render chama clearState() de
+     novo, idempotente e inofensivo. */
   function confirmResetAndGoHome() {
     showResetConfirmModal(function () {
       clearState();
@@ -1195,6 +1241,7 @@
     setLodging: setLodging,
     removeLodging: removeLodging,
     releaseRoomSelectionLock: releaseRoomSelectionLock,
+    releaseRoomSelectionById: releaseRoomSelectionById,
     toggleAddon: toggleAddon,
     adjustAddonQuantity: adjustAddonQuantity,
     changeAddonUnits: changeAddonUnits,
