@@ -82,6 +82,9 @@
 
     // 4b. Filtro "Incluso no pacote" (liga/desliga, sem tocar em preços)
     setupIncludedOnlyFilter();
+    /* Volta da pousada com o filtro ligado (?incluido=1): o filtro volta
+       junto — sem isso ele nasceria desligado a cada retorno da pousada. */
+    if (params.get('incluido') === '1') setIncludedOnly(true);
 
     // 5. Configura botões de avançar/pular
     setupNavigationButtons();
@@ -209,7 +212,23 @@
       btn.classList.toggle('is-active', includedOnly);
       btn.setAttribute('aria-pressed', includedOnly ? 'true' : 'false');
     }
+    syncIncludedOnlyUrl();
     renderInnsList();
+  }
+
+  /* O estado do filtro viaja na URL (?incluido=1): é assim que ele chega
+     à página da pousada e volta dela sem se perder — sem tocar no
+     sessionStorage da venda e sem persistir ao sair do fluxo por outro
+     caminho (o comportamento documentado da frente anterior). */
+  function syncIncludedOnlyUrl() {
+    try {
+      if (!window.history || typeof window.history.replaceState !== 'function') return;
+      if (!window.location || typeof window.location.pathname !== 'string') return;
+      var u = new URLSearchParams(window.location.search || '');
+      if (includedOnly) u.set('incluido', '1'); else u.delete('incluido');
+      var qs = u.toString();
+      window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || ''));
+    } catch (e) {}
   }
 
   function setupIncludedOnlyFilter() {
@@ -382,7 +401,15 @@
         innName: sameMode ? (lod.innName || null) : null,
         guestsCount: sameMode ? (lod.guestsCount || occupancy) : 1,
         price: sameMode ? (lod.price || 0) : 0,
-        isBlueSeal: sameMode ? !!lod.isBlueSeal : false
+        isBlueSeal: sameMode ? !!lod.isBlueSeal : false,
+        /* Quarto escolhido (09/12/2026, auditoria do filtro): sem isso a
+           reentrada na pousada apagava o quarto da venda — o resumo
+           perdia o nome do quarto e a grade não o reconhecia como
+           selecionado. Só vale no mesmo modo; trocar de modo limpa. */
+        roomId: sameMode ? (lod.roomId || null) : null,
+        roomName: sameMode ? (lod.roomName || null) : null,
+        unitId: sameMode ? (lod.unitId || null) : null,
+        unitLabel: sameMode ? (lod.unitLabel || null) : null
       }
     });
   }
@@ -682,6 +709,10 @@
     var url = './pousada.html?inn=' + encodeURIComponent(innId) +
       '&mode=' + encodeURIComponent(currentMode);
     if (currentProfile) url += '&profile=' + encodeURIComponent(currentProfile);
+    /* Filtro "Incluso no pacote" (09/12/2026): o estado viaja na URL —
+       sem isso a pousada abria mostrando todos os quartos, inclusive os
+       com acréscimo, e o filtro morria na fronteira entre as páginas. */
+    if (includedOnly) url += '&incluido=1';
     if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
       window.BC_SOFT_NAV.navigate(url);
     } else {

@@ -358,8 +358,14 @@ body[data-page="hospedagem"] {
 }
 
 /* --- SELETOR DE MODALIDADE DE HOSPEDAGEM (09/12/2026): sem moldura —
-   a seção não é mais uma caixa; o controle é um segmentado compacto
-   (Privativo | Compartilhado) lado a lado, no desktop e no mobile. --- */
+   a seção não é mais uma caixa; o controle é UM botão só, segmentado e
+   compacto (Coletivo | Privativo) lado a lado, no desktop e no mobile.
+   Divisória no meio; esquerda Coletivo em amarelo, direita Privativo em
+   azul-marinho — ordem [Coletivo | Privativo], palavras do Max.
+   Solução do ativo/inativo (09/12/2026): a metade ativa fica cheia e
+   forte na cor dela + ✓ no título, e a inativa é atenuada para metade
+   da opacidade — óbvio à primeira vista sem criar dois botões
+   separados. Paleta fixa: amarelo #F4C400, azul-marinho 2 #0B1B4F. --- */
 .flow-modalities-box {
   background: transparent;
   border: 0;
@@ -375,12 +381,15 @@ body[data-page="hospedagem"] {
 
 .flow-modalities-grid {
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  gap: 0;
+  padding: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
   max-width: 560px;
+  /* Centralizado no desktop (09/12/2026): com max-width, margin auto
+     centra o controle; no mobile max-width:none e ele ocupa a largura. */
+  margin: 0 auto;
 }
 
 .flow-modality-card {
@@ -389,29 +398,66 @@ body[data-page="hospedagem"] {
   box-sizing: border-box;
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   padding: 0.65rem 0.5rem;
   text-align: center;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
   position: relative;
+}
+
+/* Cantos externos do controle único; o meio fica reto, com a divisória. */
+#mod-card-collective {
+  border-radius: 999px 0 0 999px;
+}
+
+#mod-card-private {
+  border-radius: 0 999px 999px 0;
+  /* Divisória no meio do controle único (09/12/2026). */
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .flow-modality-card:hover {
   background: rgba(255, 255, 255, 0.06);
 }
 
-.flow-modality-card.is-selected {
+/* Metade inativa atenuada quando a outra está selecionada. */
+.flow-modalities-grid:has(.flow-modality-card.is-selected) .flow-modality-card:not(.is-selected) {
+  opacity: 0.5;
+}
+
+/* Coletivo ativo: amarelo intenso cheio, texto escuro. */
+#mod-card-collective.is-selected {
   background: var(--gold, #F4C400);
   box-shadow: 0 2px 10px rgba(244, 196, 0, 0.35);
 }
 
-.flow-modality-card.is-selected .flow-mod-title {
+#mod-card-collective.is-selected .flow-mod-title {
   color: #040915;
 }
 
-.flow-modality-card.is-selected .flow-mod-desc {
+#mod-card-collective.is-selected .flow-mod-desc {
   color: rgba(4, 9, 21, 0.75);
+}
+
+/* Privativo ativo: azul-marinho 2 cheio, texto branco, filete claro
+   interno para o bloco marinho se destacar do fundo escuro. */
+#mod-card-private.is-selected {
+  background: #0B1B4F;
+  box-shadow: 0 2px 10px rgba(11, 27, 79, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+#mod-card-private.is-selected .flow-mod-title {
+  color: #FFF;
+}
+
+#mod-card-private.is-selected .flow-mod-desc {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* Sinal extra de seleção nas duas metades: o ✓ no título. */
+.flow-modality-card.is-selected .flow-mod-title::before {
+  content: '✓ ';
 }
 
 /* Imagens e tags dos cards antigos: o segmentado não precisa delas. */
@@ -436,6 +482,8 @@ body[data-page="hospedagem"] {
 /* --- FILTRO "INCLUSO NO PACOTE" (09/12/2026): botão azul royal, toggle --- */
 .flow-included-only-wrap {
   margin-top: 1rem;
+  /* Centralizado (09/12/2026): o botão é inline-flex, o wrap centra. */
+  text-align: center;
 }
 
 .flow-included-only-btn {
@@ -2001,7 +2049,7 @@ body[data-page="hospedagem"] {
   .flow-modalities-head p { color: #EAF1F8 !important; font-size: 0.84rem; line-height: 1.45; }
 
   .flow-modalities-grid {
-    gap: 4px;
+    gap: 0;
     max-width: none;
   }
   .flow-modality-card {
@@ -2009,7 +2057,7 @@ body[data-page="hospedagem"] {
     box-sizing: border-box;
     padding: 0.6rem 0.4rem;
     border: 0;
-    border-radius: 999px;
+    border-radius: 0;
     overflow: visible;
     background: transparent;
     backdrop-filter: none;
@@ -2031,9 +2079,15 @@ body[data-page="hospedagem"] {
     line-height: 1.25;
     padding: 0;
   }
-  .flow-modality-card.is-selected {
+  /* Metades com as cores da base (Coletivo amarelo, Privativo marinho);
+     os cantos externos e a divisória vêm das regras por id da base. */
+  #mod-card-collective.is-selected {
     background: var(--gold, #F4C400);
     box-shadow: 0 2px 10px rgba(244, 196, 0, 0.35);
+  }
+  #mod-card-private.is-selected {
+    background: #0B1B4F;
+    box-shadow: 0 2px 10px rgba(11, 27, 79, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
   }
   .flow-modality-card.is-selected::after {
     content: none;
@@ -2051,10 +2105,12 @@ body[data-page="hospedagem"] {
     from { opacity: 0; transform: translate3d(72px, 0, 0); }
     to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-  #mod-card-private {
+  /* Entrada: cada metade entra do seu lado — Coletivo da esquerda,
+     Privativo da direita (ordem [Coletivo | Privativo], 09/12/2026). */
+  #mod-card-collective {
     animation: modCardEnterLeft 1650ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
   }
-  #mod-card-collective {
+  #mod-card-private {
     animation: modCardEnterRight 1650ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
   }
   .flow-suboptions-wrap {

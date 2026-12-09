@@ -11,6 +11,7 @@
 
   var currentMode = null; // 'coletivo' | 'privativo'
   var currentProfile = null; // 'feminino' | 'masculino' | 'misto' (obrigatório no coletivo)
+  var includedOnly = false; // filtro "Incluso no pacote" vindo da lista (?incluido=1): só os quartos sem acréscimo aparecem
   var currentInnId = null;
   var currentDetailInn = null;
   var currentDetailPrice = 0;
@@ -32,15 +33,62 @@
     }
   }
 
+  /* Volta para a lista carregando o filtro (?incluido=1) quando ele estava
+     ligado — sem isso o filtro se perdia a cada ida e volta da pousada. */
+  function backToListUrl() {
+    return './hospedagem.html' + (includedOnly ? '?incluido=1' : '');
+  }
+
+  /* Mantém a URL honesta ao ligar/desligar o filtro dentro da pousada. */
+  function syncIncludedOnlyUrl() {
+    try {
+      if (!window.history || typeof window.history.replaceState !== 'function') return;
+      if (!window.location || typeof window.location.pathname !== 'string') return;
+      var u = new URLSearchParams(window.location.search || '');
+      if (includedOnly) u.set('incluido', '1'); else u.delete('incluido');
+      var qs = u.toString();
+      window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || ''));
+    } catch (e) {}
+  }
+
+  /* Liga/desliga do filtro na pousada: só muda os quartos exibidos —
+     preços, resumo e total não mudam. A seleção já feita continua
+     visível, como na lista. */
+  function setIncludedOnly(on) {
+    includedOnly = !!on;
+    syncIncludedOnlyUrl();
+    /* O Voltar do cabeçalho também carrega o filtro — e o clique dele usa
+       o backUrl da montagem, não o href: re-renderiza o cabeçalho com o
+       novo destino, senão desligar o filtro aqui e voltar pelo cabeçalho
+       faria o filtro renascer ligado. */
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.renderFlowHeader === 'function') {
+      window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'hospedagem', backToListUrl());
+    }
+    if (currentDetailInn) renderInnDetail({ skipScroll: true });
+  }
+
+  /* Quarto qualificado pelo filtro (09/12/2026): a mesma regra da lista —
+     extra zero para o estado atual da venda E capacidade para as pessoas
+     hospedadas. Reutiliza lodgingExtraTotal, como innQualifiesIncluded. */
+  function roomQualifiesIncluded(entry, price) {
+    if (price == null) return false;
+    if (Number(entry.capacity || 0) < lodgingPeople()) return false;
+    return lodgingExtraTotal(price, 'privativo') <= 0;
+  }
+
   async function initPousada() {
+    /* O filtro "Incluso no pacote" viaja na URL (?incluido=1): lido antes
+       do cabeçalho, porque o Voltar dele também precisa carregar o estado. */
+    var params = new URLSearchParams(window.location.search);
+    includedOnly = params.get('incluido') === '1';
+
     // 1. Renderiza cabeçalho e stepper compartilhado (etapa Hospedagem)
     if (window.BC_SALE_STATE && window.BC_SALE_STATE.renderFlowHeader) {
-      window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'hospedagem', './hospedagem.html');
+      window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'hospedagem', backToListUrl());
     }
 
     // 2. Sincroniza pacote com a URL ou estado (mesmo padrão da lista)
     var state = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
-    var params = new URLSearchParams(window.location.search);
     var pkgFromUrl = params.get('pacote') || (state.packageCode || null);
 
     /* Catálogo fora do caminho crítico (08/12/2026, desempenho): o catálogo
@@ -87,17 +135,17 @@
 
     // Guarda 2: modo coletivo sem perfil escolhido — nunca assumir "misto".
     if (currentMode === 'coletivo' && !currentProfile) {
-      navigateTo('./hospedagem.html');
+      navigateTo(backToListUrl());
       return;
     }
     // Sem modo resolvido, a lista é quem escolhe: volta para ela.
     if (!currentMode) {
-      navigateTo('./hospedagem.html');
+      navigateTo(backToListUrl());
       return;
     }
     // Guarda 3: sem id da pousada, volta para a lista.
     if (!currentInnId) {
-      navigateTo('./hospedagem.html');
+      navigateTo(backToListUrl());
       return;
     }
 
@@ -256,7 +304,15 @@
         innName: sameMode ? (lod.innName || null) : null,
         guestsCount: sameMode ? (lod.guestsCount || occupancy) : 1,
         price: sameMode ? (lod.price || 0) : 0,
-        isBlueSeal: sameMode ? !!lod.isBlueSeal : false
+        isBlueSeal: sameMode ? !!lod.isBlueSeal : false,
+        /* Quarto escolhido (09/12/2026, auditoria do filtro): sem isso a
+           reentrada na pousada apagava o quarto da venda — o resumo
+           perdia o nome do quarto e a grade não o reconhecia como
+           selecionado. Só vale no mesmo modo; trocar de modo limpa. */
+        roomId: sameMode ? (lod.roomId || null) : null,
+        roomName: sameMode ? (lod.roomName || null) : null,
+        unitId: sameMode ? (lod.unitId || null) : null,
+        unitLabel: sameMode ? (lod.unitLabel || null) : null
       }
     });
   }
@@ -305,15 +361,15 @@
       }
       /* A view só traz pousadas aprovadas; o modo ainda precisa estar
          homologado para ela (coletivo ou privativo). */
-      if (!inn) { navigateTo('./hospedagem.html'); return; }
-      if (currentMode === 'coletivo' && !inn.allows_collective) { navigateTo('./hospedagem.html'); return; }
-      if (currentMode === 'privativo' && !inn.allows_private) { navigateTo('./hospedagem.html'); return; }
+      if (!inn) { navigateTo(backToListUrl()); return; }
+      if (currentMode === 'coletivo' && !inn.allows_collective) { navigateTo(backToListUrl()); return; }
+      if (currentMode === 'privativo' && !inn.allows_private) { navigateTo(backToListUrl()); return; }
 
       currentDetailInn = inn;
       renderInnDetail();
     } catch (err) {
       console.warn('Falha ao carregar a pousada:', err);
-      navigateTo('./hospedagem.html');
+      navigateTo(backToListUrl());
     } finally {
       if (loadingEl) loadingEl.style.display = 'none';
     }
@@ -1141,6 +1197,7 @@
          tipo — duas unidades do mesmo tipo são escolhas diferentes. */
       var savedKey = savedLodgingKey();
       var pricedRooms = [];
+      var hiddenByFilter = 0;
       privOptionsHtml = currentDetailRooms.map(function (entry, entryIdx) {
         var room = entry.room;
         var cap = entry.capacity;
@@ -1185,6 +1242,16 @@
         }
         /* Extra do quarto com o crédito de 350 x pessoas com crédito. */
         var extra = price != null ? lodgingExtraFor(price, lodgingCreditPersons()) : 0;
+        /* Filtro "Incluso no pacote" (09/12/2026): com o filtro ligado só
+           aparecem os quartos qualificados — a mesma regra da lista
+           (extra zero E cabe o grupo). O quarto já escolhido continua
+           visível, como na lista; quarto vendido/bloqueado que qualifica
+           continua aparecendo com o selo (o filtro é de preço, não de
+           disponibilidade — igual à lista). */
+        if (includedOnly && !isSelected && !roomQualifiesIncluded(entry, price)) {
+          hiddenByFilter += 1;
+          return '';
+        }
         var note = roomTaken
           ? (roomBlocked
             ? ('Bloqueado' + (avail.blockReason ? ' — ' + escHtml(avail.blockReason) : ''))
@@ -1224,10 +1291,32 @@
     var roomsHtml = '';
     if (rooms.length) {
       if (!isCollective) {
-        roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
-          '<div class="flow-detail-lock-note" id="detail-lock-note" hidden></div>' +
-          '<div class="flow-detail-rooms-grid flow-room-options" role="group" aria-label="Quartos disponíveis">' + privOptionsHtml + '</div>' +
-        '</div>';
+        /* Filtro ligado e nenhum quarto qualifica: estado vazio honesto,
+           com o caminho para desligar — o mesmo padrão da lista. */
+        if (includedOnly && !privOptionsHtml) {
+          roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
+            '<div class="flow-empty-box" style="margin:1rem auto;padding:2rem 1.5rem;width:100%;">' +
+              '<div class="flow-empty-icon">🏖️</div>' +
+              '<h3 class="flow-empty-title">Nenhum quarto incluso no pacote nesta pousada</h3>' +
+              '<p class="flow-empty-desc">Nenhum quarto está sem acréscimo para a sua compra no momento.</p>' +
+              '<div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-outline flow-show-all-rooms-btn">Ver todos os quartos</button>' +
+              '</div>' +
+            '</div></div>';
+        } else {
+          roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
+            /* Filtro ligado e quartos escondidos: avisa que a grade está
+               filtrada, com o caminho para ver tudo. */
+            (includedOnly && hiddenByFilter > 0
+              ? '<div class="flow-included-only-note" style="display:flex;gap:0.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 1rem;">' +
+                '<span>Mostrando só os quartos inclusos no pacote para a sua compra.</span>' +
+                '<button type="button" class="btn btn-outline flow-show-all-rooms-btn">Ver todos os quartos</button>' +
+                '</div>'
+              : '') +
+            '<div class="flow-detail-lock-note" id="detail-lock-note" hidden></div>' +
+            '<div class="flow-detail-rooms-grid flow-room-options" role="group" aria-label="Quartos disponíveis">' + privOptionsHtml + '</div>' +
+          '</div>';
+        }
       } else {
       roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
         '<div class="flow-detail-rooms-grid">' +
@@ -1409,7 +1498,7 @@
     updateSummaryBar();
 
     var backBtn = document.getElementById('btn-detail-back');
-    if (backBtn) backBtn.addEventListener('click', function () { navigateTo('./hospedagem.html'); });
+    if (backBtn) backBtn.addEventListener('click', function () { navigateTo(backToListUrl()); });
     containerEl.querySelectorAll('.flow-detail-thumb').forEach(function (th) {
       th.addEventListener('click', function () {
         containerEl.querySelectorAll('.flow-detail-thumb').forEach(function (t) { t.classList.remove('is-active'); });
@@ -1466,6 +1555,12 @@
         selectInn(currentDetailInn, currentDetailPrice, currentDetailGuests);
       });
     }
+    /* "Ver todos os quartos" (filtro ligado): desliga o filtro e mostra a
+       grade completa, sem sair da pousada. Os botões nascem a cada render,
+       então não há dupla ligação aqui. */
+    containerEl.querySelectorAll('.flow-show-all-rooms-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { setIncludedOnly(false); });
+    });
 
     /* Mapa e links externos abrem DENTRO do site (09/12/2026): o botão
        "Abrir mapa" e o link "visualizar mapa" abrem o mapa grande num
