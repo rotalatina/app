@@ -726,7 +726,7 @@
       html = '<div style="text-align:center;">' +
         '<button type="button" data-room-share-action="open" style="background:none;border:none;color:var(--turq,#3FB8B0);font-size:0.88rem;font-weight:700;cursor:pointer;text-decoration:underline;padding:0.25rem;">Vou dividir um quarto já reservado (tenho um código)</button>' +
       '</div>' +
-      '<div id="room-share-form" style="display:' + (showForm ? 'block' : 'none') + ';margin-top:0.9rem;text-align:left;">' +
+      '<div id="room-share-form" style="display:' + (showForm ? 'block' : 'none') + ';margin:0.9rem auto 0;max-width:340px;text-align:left;">' +
         '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">' +
           '<input type="text" id="room-share-code-input" value="' + escHtml(code) + '" placeholder="BDC-12345" autocomplete="off" spellcheck="false" style="' + inputStyle + '">' +
           '<button type="button" data-room-share-action="validate" class="btn btn-gold" style="padding:0.7rem 1.2rem;">Validar</button>' +

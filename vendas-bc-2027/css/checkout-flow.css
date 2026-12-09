@@ -372,10 +372,10 @@ body[data-page="hospedagem"] {
   border-radius: 0;
   padding: 0;
   /* Respiro entre o filtro e a secao das pousadas (09/12/2026, aumentado
-     de 2.5rem para 4rem em 09/12/2026 a pedido do Max: a secao
+     de 2.5rem para 4rem e depois para 5rem a pedido do Max: a secao
      "Pousadas Oficiais Homologadas" ainda estava muito encostada do
      bloco do filtro, no mobile e no desktop). */
-  margin-bottom: 4rem;
+  margin-bottom: 5rem;
   box-shadow: none;
 }
 
@@ -496,7 +496,9 @@ body[data-page="hospedagem"] {
   justify-content: center;
   gap: 0.45rem;
   padding: 0.55rem 1.15rem;
-  border-radius: 999px;
+  /* Retangular com as pontas levemente curvas (09/12/2026, a pedido do
+     Max): nao e mais pilula (border-radius 999px). */
+  border-radius: 10px;
   background: #1D4ED8;
   border: 1px solid #1D4ED8;
   color: #FFF;
@@ -2031,7 +2033,10 @@ body[data-page="hospedagem"] {
     position: static;
     width: auto;
     max-width: none;
-    margin: 0 0 1.5rem;
+    /* Respiro no mobile (09/12/2026): a regra de 1.5rem anulava o
+       respiro de 5rem do desktop e a secao das pousadas ficava colada
+       no filtro — subido para 3rem. */
+    margin: 0 0 3rem;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -2244,7 +2249,7 @@ body[data-page="hospedagem"] {
   .flow-modalities-box {
     width: auto;
     max-width: none;
-    margin: 0 0 1.5rem;
+    margin: 0 0 3rem;
     padding: 0;
     border-radius: 0;
   }
