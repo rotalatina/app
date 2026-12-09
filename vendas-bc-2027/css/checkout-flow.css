@@ -1244,6 +1244,75 @@ body[data-page="hospedagem"] {
   border-color: var(--gold, #F4C400);
 }
 
+/* --- MODAL DENTRO DO SITE: MAPA GRANDE E LINK EXTERNO (09/12/2026) --- */
+/* Reaproveita o .flow-lightbox da galeria (backdrop, X, Esc); só o
+   conteúdo muda. O mapa grande ocupa quase a tela; o modal de link
+   externo identifica o destino e deixa o cliente decidir sair. */
+.flow-lightbox-card--map {
+  max-width: min(94vw, 960px);
+}
+.flow-lightbox-map-frame {
+  min-height: 320px;
+}
+@media (min-width: 861px) {
+  .flow-lightbox-map-frame {
+    aspect-ratio: 16 / 9;
+    min-height: 480px;
+  }
+}
+.flow-lightbox-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.7rem 0.25rem 0.1rem;
+}
+.flow-lightbox-open-link {
+  color: var(--turq, #3FB8B0);
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.flow-lightbox-open-link:hover {
+  color: var(--gold, #F4C400);
+}
+.flow-lightbox-external-note {
+  color: #CBD5E1;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  margin: 0.2rem 0.25rem 0;
+}
+.flow-lightbox-external-url {
+  color: #FFF;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 0.6rem 0.7rem;
+  margin: 0.6rem 0.25rem 0;
+}
+.flow-lightbox-open-btn {
+  background: var(--gold, #F4C400);
+  border: 1px solid var(--gold, #F4C400);
+  color: #071018;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 0.55rem 1.3rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.flow-lightbox-stay-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #FFF;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.55rem 1.3rem;
+  cursor: pointer;
+}
+
 .flow-lightbox-thumb img {
   width: 100%;
   height: 100%;
@@ -2800,6 +2869,60 @@ a.flow-inn-side-contact {
 a.flow-inn-side-contact:hover {
   color: var(--gold, #F4C400);
 }
+/* Lateral: check-in / check-out ANTES da descrição (09/12/2026) — clean,
+   no desktop e no mobile, só quando o cadastro tem o horário. */
+.flow-inn-side-schedule {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.flow-inn-side-schedule-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.flow-inn-side-schedule-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #94A3B8;
+}
+.flow-inn-side-schedule-time {
+  font-size: 15px;
+  font-weight: 700;
+  color: #FFF;
+}
+/* Lateral: contatos em duas colunas (09/12/2026) — metade de cada lado,
+   com um traço extra-fino no meio. Vale no desktop e no mobile. O e-mail
+   longo não quebra a coluna: trunca com reticências (o link continua
+   inteiro; o endereço completo está no title). Com 1 contato só, uma
+   coluna, sem divisor. */
+.flow-inn-side-contacts-list--two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 0 0.8rem;
+  align-items: stretch;
+}
+.flow-inn-side-contacts-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.flow-inn-side-contacts-divider {
+  width: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.flow-inn-side-contacts-list--two-col .flow-inn-side-contact-row {
+  min-width: 0;
+}
+.flow-inn-side-contacts-list--two-col .flow-inn-side-contact {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .flow-inn-side-card {
   background: rgba(4, 9, 21, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -2820,6 +2943,12 @@ a.flow-inn-side-contact:hover {
   border: 0;
   border-radius: 12px;
   display: block;
+}
+/* Gatilho do mapa (09/12/2026): o iframe engole o toque, então o botão
+   abaixo dele abre o mapa grande num modal dentro do site. */
+.flow-inn-map-open-btn {
+  width: 100%;
+  margin-top: 0.6rem;
 }
 .flow-inn-map-empty {
   display: flex;

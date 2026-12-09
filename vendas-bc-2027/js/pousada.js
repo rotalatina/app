@@ -273,7 +273,7 @@
      google_maps_url e google_maps_link NÃO existem nela — incluí-las no
      select dá erro 400 e derruba o carregamento. O mapa usa só maps_url;
      innMapsUrl() mantém as leituras de fallback (undefined, inofensivas). */
-  var INN_COLUMNS = 'id, name, description, address, city, state, cover_photo_url, gallery_photos, rooms_configuration, approved_collective_price, approved_private_tiers, allows_collective, allows_private, maps_url, is_blue_seal, whatsapp, contact_email, instagram, social_links';
+  var INN_COLUMNS = 'id, name, description, address, city, state, cover_photo_url, gallery_photos, rooms_configuration, approved_collective_price, approved_private_tiers, allows_collective, allows_private, maps_url, is_blue_seal, whatsapp, contact_email, instagram, social_links, checkin_time, checkout_time';
   async function loadAndRenderInn() {
     var loadingEl = document.getElementById('inn-page-loading');
     try {
@@ -822,7 +822,7 @@
     var email = String(inn.contact_email || '').trim();
     if (email) {
       rows.push(contactRow(/^\S+@\S+\.\S+$/.test(email)
-        ? '<a class="flow-inn-side-contact" href="mailto:' + escHtml(email) + '">' + escHtml(email) + '</a>'
+        ? '<a class="flow-inn-side-contact" href="mailto:' + escHtml(email) + '" title="' + escHtml(email) + '">' + escHtml(email) + '</a>'
         : '<span class="flow-inn-side-contact">' + escHtml(email) + '</span>'));
     }
     var networks = [
@@ -850,8 +850,48 @@
       rows.push(contactRow(domain ? externalLink(href, domain) : '<span class="flow-inn-side-contact">' + escHtml(website) + '</span>'));
     }
     if (!rows.length) return '';
+    /* Duas colunas (09/12/2026): metade de cada lado, com um traço
+       extra-fino no meio — a lateral fica mais curta no desktop e a
+       tela desce menos no mobile. Ímpar: o esquerdo leva um a mais.
+       Com 1 contato só, sem divisor órfão: uma coluna, como antes. */
+    var listInner;
+    if (rows.length === 1) {
+      listInner = rows.join('');
+    } else {
+      var mid = Math.ceil(rows.length / 2);
+      listInner =
+        '<div class="flow-inn-side-contacts-col">' + rows.slice(0, mid).join('') + '</div>' +
+        '<div class="flow-inn-side-contacts-divider" aria-hidden="true"></div>' +
+        '<div class="flow-inn-side-contacts-col">' + rows.slice(mid).join('') + '</div>';
+    }
     return '<div class="flow-inn-side-contacts"><h3 class="flow-inn-side-contacts-title">Contatos</h3>' +
-      '<div class="flow-inn-side-contacts-list">' + rows.join('') + '</div></div>';
+      '<div class="flow-inn-side-contacts-list' + (rows.length === 1 ? '' : ' flow-inn-side-contacts-list--two-col') + '">' + listInner + '</div></div>';
+  }
+
+  /* Check-in / check-out (09/12/2026): a view pública expõe checkin_time
+     e checkout_time (tipo `time`, ex. "11:00:00"). Exibe só "HH:MM", sem
+     inventar nada: campo vazio (NULL) não mostra nada — nem o item, nem
+     um horário padrão. Se só um dos dois existir, mostra só o que existe. */
+  function formatInnTime(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    var parts = s.split(':');
+    if (parts.length < 2) return '';
+    if (!/^\d{1,2}$/.test(parts[0]) || !/^\d{1,2}$/.test(parts[1])) return '';
+    var h = Number(parts[0]);
+    var m = Number(parts[1]);
+    if (h < 0 || h > 23 || m < 0 || m > 59) return '';
+    return (h < 10 ? '0' + h : '' + h) + ':' + (m < 10 ? '0' + m : '' + m);
+  }
+  function innScheduleHtml(inn) {
+    if (!inn) return '';
+    var ci = formatInnTime(inn.checkin_time);
+    var co = formatInnTime(inn.checkout_time);
+    if (!ci && !co) return '';
+    var items = '';
+    if (ci) items += '<div class="flow-inn-side-schedule-item"><span class="flow-inn-side-schedule-label">Check-in</span><span class="flow-inn-side-schedule-time">' + escHtml(ci) + '</span></div>';
+    if (co) items += '<div class="flow-inn-side-schedule-item"><span class="flow-inn-side-schedule-label">Check-out</span><span class="flow-inn-side-schedule-time">' + escHtml(co) + '</span></div>';
+    return '<div class="flow-inn-side-schedule">' + items + '</div>';
   }
 
   function bedLabel(bed) {
@@ -1061,6 +1101,10 @@
        antes do card do mapa): abaixo do mosaico ficam só os quartos em
        grade. Ordem da lateral: Descrição → Comodidades → Contatos →
        Maps → Selecionar. */
+    /* Check-in / check-out ANTES da descrição (09/12/2026): o bloco só
+       existe quando a pousada tem ao menos um dos horários no cadastro. */
+    var sideScheduleHtml = innScheduleHtml(inn);
+
     var sideDescHtml = '<p class="flow-inn-side-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>';
 
     var sideAmenitiesHtml = amenities.length
@@ -1309,7 +1353,13 @@
     var mapCardHtml =
       '<h3 class="flow-detail-section-title">Onde fica</h3>' +
       (embedUrl
-        ? '<iframe class="flow-inn-map-frame" src="' + escHtml(embedUrl) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>'
+        ? '<iframe class="flow-inn-map-frame" src="' + escHtml(embedUrl) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
+          /* Gatilho do mapa (09/12/2026): o iframe engole o toque (os
+             gestos são do próprio mapa), então o botão abaixo dele — e o
+             link "visualizar mapa" do topo — abrem o mapa grande num
+             modal dentro do site. Sem link válido, não há botão: o
+             placeholder honesto continua no lugar. */
+          '<button type="button" class="btn flow-inn-map-open-btn">Abrir mapa em tamanho grande</button>'
         : '<div class="flow-inn-map-empty">' +
             '<span class="flow-inn-map-empty-title">' + PIN_SVG + '<strong>Localização no mapa em breve</strong></span>' +
             '<span>O mapa desta pousada ainda não foi cadastrado. Assim que o endereço for confirmado, ele aparece aqui.</span>' +
@@ -1338,6 +1388,7 @@
             mosaicHtml +
           '</div>' +
           '<aside class="flow-detail-side" aria-label="Sobre a pousada, localização e tarifa">' +
+            sideScheduleHtml +
             sideDescHtml +
             sideAmenitiesHtml +
             sideContactsHtml +
@@ -1413,6 +1464,38 @@
       selectBtn.addEventListener('click', function () {
         if (!currentDetailInn) return;
         selectInn(currentDetailInn, currentDetailPrice, currentDetailGuests);
+      });
+    }
+
+    /* Mapa e links externos abrem DENTRO do site (09/12/2026): o botão
+       "Abrir mapa" e o link "visualizar mapa" abrem o mapa grande num
+       modal; os links de contato abrem o modal do destino com o botão
+       Abrir. Delegado no container (uma só ligação, guardada como a do
+       botão de seleção): os links são <a>, o detalhe re-renderiza na
+       volta da disponibilidade e o clique no iframe do mapa não borbulha
+       — por isso o gatilho é o botão/link, não o mapa em si. mailto: e
+       tel: seguem o comportamento normal (não são página web). O
+       target="_blank" dos links continua no HTML como fallback se o JS
+       falhar; o interceptor global do soft-nav não é tocado. */
+    if (!containerEl._pousadaSiteLinksBound) {
+      containerEl._pousadaSiteLinksBound = true;
+      containerEl.addEventListener('click', function (ev) {
+        var t = ev && ev.target;
+        if (!t || typeof t.closest !== 'function') return;
+        var mapTarget = t.closest('.flow-inn-map-open-btn') || t.closest('.flow-inn-map-link');
+        if (mapTarget) {
+          if (ev.preventDefault) ev.preventDefault();
+          if (ev.stopPropagation) ev.stopPropagation();
+          openInnMapModal();
+          return;
+        }
+        var ext = t.closest('a.flow-inn-side-contact');
+        if (!ext) return;
+        var href = (typeof ext.getAttribute === 'function') ? ext.getAttribute('href') : '';
+        if (!href || href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0 || href.charAt(0) === '#') return;
+        if (ev.preventDefault) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        openExternalLinkModal(href, (ext.textContent || href));
       });
     }
 
@@ -1602,6 +1685,79 @@
   function openInnGalleryLightbox(startIdx) {
     if (!currentDetailInn) return;
     openGalleryLightbox(innAllPhotos(currentDetailInn), currentDetailInn.name || 'Pousada', '', startIdx || 0);
+  }
+
+  /* Modal dentro do site (09/12/2026): o mesmo .flow-lightbox da galeria
+     — backdrop, botão X e Esc (onLightboxKeydown / closeRoomLightbox) —
+     mas com conteúdo livre em vez de fotos: o mapa grande ou o aviso de
+     link externo. O iframe do Google Maps funciona embutido (é o mesmo
+     embed sem chave do card); WhatsApp, Instagram, Facebook e TikTok
+     NÃO funcionam embutidos — todos devolvem X-Frame-Options e o iframe
+     nasceria em branco — por isso o modal de link externo NÃO tenta
+     embutir o destino: mostra a rede, o endereço e um botão "Abrir" para
+     o cliente decidir sair. O mailto: não passa por aqui (não é página). */
+  function openSiteModal(titleText, cardClass, innerHtml) {
+    closeRoomLightbox();
+    lightboxPhotos = [];
+    lightboxIndex = 0;
+    var el = document.createElement('div');
+    el.className = 'flow-lightbox';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', titleText || '');
+    el.innerHTML =
+      '<div class="flow-lightbox-backdrop" data-lightbox-close></div>' +
+      '<div class="flow-lightbox-card ' + (cardClass || '') + '">' +
+        '<button type="button" class="flow-lightbox-close" data-lightbox-close aria-label="Fechar">✕</button>' +
+        innerHtml +
+      '</div>';
+    if (document.body && typeof document.body.appendChild === 'function') document.body.appendChild(el);
+    lightboxEl = el;
+    var closeEls = (typeof el.querySelectorAll === 'function') ? el.querySelectorAll('[data-lightbox-close]') : [];
+    closeEls.forEach(function (c) { c.addEventListener('click', function () { closeRoomLightbox(); }); });
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('keydown', onLightboxKeydown);
+    }
+  }
+
+  /* Mapa grande dentro do site: o embed do Google Maps em tamanho grande.
+     Sem link válido no cadastro não há mapa para mostrar — o modal diz
+     isso honestamente, sem inventar localização. */
+  function openInnMapModal() {
+    if (!currentDetailInn) return;
+    var inn = currentDetailInn;
+    var embed = mapsEmbedUrl(innMapsUrl(inn), inn);
+    if (!embed) {
+      openSiteModal('Mapa — ' + (inn.name || 'Pousada'), 'flow-lightbox-card--map',
+        '<div class="flow-lightbox-caption"><strong>Mapa — ' + escHtml(inn.name || 'Pousada') + '</strong></div>' +
+        '<div class="flow-inn-map-empty">' +
+          '<span class="flow-inn-map-empty-title">' + PIN_SVG + '<strong>Localização no mapa em breve</strong></span>' +
+          '<span>O mapa desta pousada ainda não foi cadastrado. Assim que o endereço for confirmado, ele aparece aqui.</span>' +
+        '</div>');
+      return;
+    }
+    var mapsLink = innMapsUrl(inn);
+    openSiteModal('Mapa — ' + (inn.name || 'Pousada'), 'flow-lightbox-card--map',
+      '<div class="flow-lightbox-caption"><strong>Mapa — ' + escHtml(inn.name || 'Pousada') + '</strong></div>' +
+      '<iframe class="flow-inn-map-frame flow-lightbox-map-frame" src="' + escHtml(embed) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
+      (mapsLink
+        ? '<div class="flow-lightbox-actions"><a class="flow-lightbox-open-link" href="' + escHtml(mapsLink) + '" target="_blank" rel="noopener">Abrir no Google Maps</a></div>'
+        : ''));
+  }
+
+  /* Link externo dentro do site: identifica o destino (rótulo + URL) e
+     deixa o cliente decidir — "Abrir" sai do site (nova aba, como o
+     fallback do link), "Ficar no site" fecha o modal. */
+  function openExternalLinkModal(href, label) {
+    var safeHref = String(href || '');
+    var safeLabel = String(label || safeHref);
+    openSiteModal(safeLabel, 'flow-lightbox-card--external',
+      '<div class="flow-lightbox-caption"><strong>' + escHtml(safeLabel) + '</strong></div>' +
+      '<p class="flow-lightbox-external-note">Este destino abre fora do site. Você continua aqui até decidir abrir.</p>' +
+      '<div class="flow-lightbox-external-url">' + escHtml(safeHref) + '</div>' +
+      '<div class="flow-lightbox-actions">' +
+        '<a class="btn flow-lightbox-open-btn" href="' + escHtml(safeHref) + '" target="_blank" rel="noopener">Abrir</a>' +
+        '<button type="button" class="btn flow-lightbox-stay-btn" data-lightbox-close>Ficar no site</button>' +
+      '</div>');
   }
 
   /* Lightbox genérico: mesmas setas, contador, miniaturas, Esc e fechar do
