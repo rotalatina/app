@@ -371,7 +371,10 @@ body[data-page="hospedagem"] {
   border: 0;
   border-radius: 0;
   padding: 0;
-  margin-bottom: 1.5rem;
+  /* Respiro entre o filtro e a secao das pousadas (09/12/2026): o titulo
+     "Pousadas Oficiais Homologadas" estava muito encostado do bloco do
+     filtro, no mobile e no desktop. */
+  margin-bottom: 2.5rem;
   box-shadow: none;
 }
 
