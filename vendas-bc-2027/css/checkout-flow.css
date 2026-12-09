@@ -2061,7 +2061,7 @@ body[data-page="hospedagem"] {
   .flow-modalities-head p {
     text-shadow: none;
   }
-  .flow-modalities-head { margin-bottom: 1.15rem; max-width: 42rem; text-align: left; }
+  .flow-modalities-head { margin-bottom: 1.15rem; max-width: 42rem; }
   /* Frase numa so linha no mobile (09/12/2026, a pedido do Max):
      1.3rem quebrava em duas linhas; 1rem cabe. */
   .flow-modalities-head h2 { font-size: 1rem; }
