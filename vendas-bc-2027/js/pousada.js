@@ -1258,7 +1258,7 @@
         var note = roomTaken
           ? (roomBlocked
             ? ('Bloqueado' + (avail.blockReason ? ' — ' + escHtml(avail.blockReason) : ''))
-            : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra' : 'Quarto já vendido'))
+            : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra. Se não concluir, libera em 10 min.' : 'Quarto já vendido'))
           : price == null
           ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
           : (!fitsGroup ? 'Não comporta ' + lodgingPeople() + (lodgingPeople() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
