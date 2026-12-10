@@ -1111,6 +1111,125 @@
     });
   }
 
+  /* Chip do usuário logado no fluxo (10/12/2026): igual à Minha Conta —
+     foto (ou iniciais quando não há foto) + apelido ou primeiro nome do
+     cadastro, nunca o início do e-mail; sair é um ícone, não a palavra
+     "Sair"; sem moldura em pílula. O perfil vem do mesmo RPC da Minha
+     Conta (bdc2027_customer_get_profile). */
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function flowUserInitials(name) {
+    var clean = String(name || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return '?';
+    var parts = clean.split(' ').filter(function (p) { return p.length > 0; });
+    if (!parts.length) return '?';
+    var first = parts[0].charAt(0);
+    var second = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+    return (first + second).toUpperCase();
+  }
+
+  var flowUserProfilePromise = null;
+  function loadFlowUserProfile() {
+    if (flowUserProfilePromise) return flowUserProfilePromise;
+    var client = getAuthClient();
+    if (!client || typeof client.rpc !== 'function') {
+      flowUserProfilePromise = Promise.resolve(null);
+      return flowUserProfilePromise;
+    }
+    flowUserProfilePromise = client.rpc('bdc2027_customer_get_profile').then(function (res) {
+      if (res.error || !res.data || !res.data.success) return null;
+      var prof = res.data;
+      if (prof.avatar_url) return prof;
+      if (prof.avatar_path && client.storage) {
+        return client.storage.from('customer-avatars').createSignedUrl(String(prof.avatar_path), 3600).then(function (signed) {
+          if (signed && !signed.error && signed.data && signed.data.signedUrl) prof.avatar_url = signed.data.signedUrl;
+          return prof;
+        }).catch(function () { return prof; });
+      }
+      return prof;
+    }).catch(function () { return null; });
+    return flowUserProfilePromise;
+  }
+
+  function flowUserChipHtml(email, displayName, fullName, avatarUrl) {
+    var avatarHtml = avatarUrl
+      ? '<img class="flow-user-avatar flow-user-avatar-img" src="' + escHtml(avatarUrl) + '" alt="Foto do perfil">'
+      : '<span class="flow-user-avatar" aria-hidden="true">' + escHtml(flowUserInitials(fullName)) + '</span>';
+    return (
+      '<div class="flow-user-chip" title="' + escHtml(email) + '">' +
+        avatarHtml +
+        '<span class="flow-user-name">' + escHtml(displayName) + '</span>' +
+        '<button type="button" id="btn-flow-signout" class="flow-user-logout-icon" title="Sair da conta" aria-label="Sair da conta">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>' +
+        '</button>' +
+      '</div>'
+    );
+  }
+
+  function bindFlowSignout() {
+    var logoutBtn = document.getElementById('btn-flow-signout');
+    if (logoutBtn) {
+      logoutBtn.onclick = async function () {
+        await signOutUser();
+        location.reload();
+      };
+    }
+  }
+
+  /* Preenche o bloco do usuário no topo do drawer global (mobile): foto +
+     nome, com o traço fino do cabeçalho do drawer separando do menu. O
+     drawer é injetado pelo nav-global.js depois deste arquivo, então tenta
+     de novo por até ~2s quando ele ainda não existe. */
+  function fillFlowDrawerUser(displayName, avatarUrl, fullName) {
+    var tries = 0;
+    (function attempt() {
+      var drawerUser = document.getElementById('drawer-user');
+      if (!drawerUser) {
+        tries += 1;
+        if (tries < 10) setTimeout(attempt, 200);
+        return;
+      }
+      var avatarEl = document.getElementById('drawer-user-avatar');
+      var nameEl = document.getElementById('drawer-user-name');
+      if (avatarEl) {
+        if (avatarUrl) {
+          avatarEl.innerHTML = '<img src="' + escHtml(avatarUrl) + '" alt="Foto do perfil" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+        } else {
+          avatarEl.textContent = flowUserInitials(fullName);
+        }
+      }
+      if (nameEl) nameEl.textContent = displayName;
+      drawerUser.hidden = false;
+      var brand = drawerUser.parentElement ? drawerUser.parentElement.querySelector('.drawer-brand') : null;
+      if (brand) brand.style.display = 'none';
+    })();
+  }
+
+  /* Carrega o perfil uma vez por página e preenche o drawer global; o chip
+     do cabeçalho do fluxo usa a mesma promessa dentro de renderFlowHeader.
+     Roda no carregamento deste arquivo (vale para a home, que não tem o
+     cabeçalho do fluxo mas tem o drawer global no mobile). */
+  function initFlowUser() {
+    getCurrentUser().then(function (user) {
+      if (!user) return;
+      var emailPrefix = (user.email || 'Comprador').split('@')[0];
+      loadFlowUserProfile().then(function (prof) {
+        var displayName = (prof && prof.display_name) || emailPrefix;
+        var fullName = (prof && (prof.full_name || prof.display_name)) || emailPrefix;
+        var avatarUrl = (prof && prof.avatar_url) || null;
+        fillFlowDrawerUser(displayName, avatarUrl, fullName);
+      });
+    }).catch(function () {});
+  }
+  initFlowUser();
+
   function renderFlowHeader(containerId, activeStep, backUrl, options) {
     var opts = options || {};
     var c = document.getElementById(containerId);
@@ -1180,28 +1299,25 @@
       });
     }
 
-    // Atualiza badge discreto apenas quando o usuário já estiver autenticado
+    // Chip do usuário logado (10/12/2026): foto + apelido/primeiro nome,
+    // sair como ícone, sem pílula — ver helpers acima de renderFlowHeader.
     getCurrentUser().then(function (user) {
       var wrap = document.getElementById('flow-user-badge-wrap');
       if (!wrap) return;
-      if (user) {
-        var email = user.email || 'Comprador';
-        wrap.innerHTML =
-          '<div class="flow-user-pill" title="' + email + '">' +
-            '<span class="flow-user-icon">👤</span>' +
-            '<span class="flow-user-email">' + (email.split('@')[0]) + '</span>' +
-            '<button type="button" id="btn-flow-signout" class="flow-user-logout" title="Sair da conta">Sair</button>' +
-          '</div>';
-        var logoutBtn = document.getElementById('btn-flow-signout');
-        if (logoutBtn) {
-          logoutBtn.onclick = async function () {
-            await signOutUser();
-            location.reload();
-          };
-        }
-      } else {
-        wrap.innerHTML = '';
-      }
+      if (!user) { wrap.innerHTML = ''; return; }
+      var email = user.email || 'Comprador';
+      var emailPrefix = email.split('@')[0];
+      loadFlowUserProfile().then(function (prof) {
+        var displayName = (prof && prof.display_name) || emailPrefix;
+        var fullName = (prof && (prof.full_name || prof.display_name)) || emailPrefix;
+        var avatarUrl = (prof && prof.avatar_url) || null;
+        wrap.innerHTML = flowUserChipHtml(email, displayName, fullName, avatarUrl);
+        bindFlowSignout();
+        fillFlowDrawerUser(displayName, avatarUrl, fullName);
+      });
+    }).catch(function () {
+      var wrap = document.getElementById('flow-user-badge-wrap');
+      if (wrap) wrap.innerHTML = '';
     });
   }
 

@@ -474,8 +474,15 @@
       display: flex; flex-direction: column; box-sizing: border-box; padding: 24px 20px;
     }
     .drawer-overlay.is-open .drawer-content { transform: translateX(0); }
-    .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 16px; }
+    .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid rgba(148, 163, 184, 0.4); margin-bottom: 16px; }
     .drawer-brand { color: #FFFFFF; font-size: 0.95rem; font-weight: 900; }
+    /* Bloco do usuário logado no topo do drawer (10/12/2026): foto + nome,
+       com o traço fino cinza do cabeçalho separando do menu. Preenchido
+       pelo fluxo (auth-state.js); escondido quando não há login. */
+    .drawer-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .drawer-user[hidden] { display: none; }
+    .drawer-user-avatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--rl-yellow); background: linear-gradient(135deg, rgba(244, 196, 0, 0.35), rgba(63, 184, 176, 0.35)); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; flex-shrink: 0; overflow: hidden; }
+    .drawer-user-name { color: #FFFFFF; font-size: 0.95rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .drawer-brand span { color: var(--rl-yellow); }
     .drawer-close-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18); color: #CBD5E1; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .drawer-scroll-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
@@ -695,6 +702,10 @@
       <div class="drawer-content" onclick="event.stopPropagation()">
         <div class="drawer-header">
           <div class="drawer-brand">ROTA LATINA <span>BC</span></div>
+          <div class="drawer-user" id="drawer-user" hidden>
+            <div class="drawer-user-avatar" id="drawer-user-avatar"></div>
+            <span class="drawer-user-name" id="drawer-user-name"></span>
+          </div>
           <button type="button" class="drawer-close-btn" onclick="window.toggleDrawer(false)" aria-label="Fechar Menu">✕</button>
         </div>
         <div class="drawer-scroll-body">

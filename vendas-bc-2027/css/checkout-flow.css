@@ -273,39 +273,61 @@ body[data-page="hospedagem"] {
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* User pill no header */
-.flow-user-pill {
+/* Chip do usuário logado no header do fluxo (10/12/2026): sem moldura em
+   pílula — foto + nome + ícone de sair direto sobre o cabeçalho, igual à
+   Minha Conta (avatar com borda dourada, iniciais quando não há foto). */
+.flow-user-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  background: rgba(11, 27, 79, 0.5);
-  border: 1px solid rgba(63, 184, 176, 0.3);
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
+  gap: 0.55rem;
+  font-size: 0.85rem;
   color: #FFF;
 }
 
-.flow-user-email {
-  max-width: 130px;
+.flow-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #F4C400;
+  background: linear-gradient(135deg, rgba(244, 196, 0, 0.35), rgba(63, 184, 176, 0.35));
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.flow-user-avatar-img {
+  display: block;
+  object-fit: cover;
+}
+
+.flow-user-name {
+  font-weight: 700;
   white-space: nowrap;
+  max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 600;
 }
 
-.flow-user-logout {
-  color: #F87171;
-  font-size: 0.75rem;
-  background: none;
+.flow-user-logout-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
   border: none;
+  color: #94A3B8;
   cursor: pointer;
-  padding: 0 0 0 4px;
-  font-weight: 700;
+  padding: 0.25rem;
+  border-radius: 6px;
+  line-height: 0;
 }
 
-.flow-user-logout:hover {
-  text-decoration: underline;
+.flow-user-logout-icon:hover {
+  color: #F87171;
 }
 
 /* --- BANNER RESUMO DO PACOTE --- */
