@@ -44,6 +44,18 @@
       .replace(/'/g, '&#39;');
   }
 
+  // Nome em duas partes para a coluna fixa no mobile: "nome + 1o sobrenome"
+  // na primeira linha e o restante na segunda (ex.: "Maximiliano Salvador" /
+  // "Ximenes De Freitas"). No desktop as partes ficam inline, sem quebra.
+  // Replica de admin-customers.js (cada arquivo é um IIFE próprio).
+  function splitNameForMobile(name) {
+    var parts = String(name || '—').split(/\s+/).filter(function (w) { return w; });
+    if (!parts.length) return escapeHtml('—');
+    if (parts.length <= 2) return escapeHtml(parts.join(' '));
+    return '<span class="customer-name-first">' + escapeHtml(parts.slice(0, 2).join(' ')) + '</span> ' +
+      '<span class="customer-name-rest">' + escapeHtml(parts.slice(2).join(' ')) + '</span>';
+  }
+
   function getClient() {
     if (!global.AdminAuth || typeof global.AdminAuth.getClient !== 'function') return null;
     try { return global.AdminAuth.getClient(); } catch (e) { return null; }
@@ -234,7 +246,7 @@
     tbody.innerHTML = state.items.map(function (item) {
       var credits = (item.credits_used || 0) + ' / ' + (item.credits_total || 0);
       return '<tr>' +
-        '<td><strong>' + escapeHtml(item.participant_name || '—') + '</strong>' +
+        '<td><strong class="customer-name">' + splitNameForMobile(item.participant_name) + '</strong>' +
           '<span class="customer-row-meta">' + escapeHtml(item.participant_email || '') + '</span></td>' +
         '<td>' + escapeHtml(item.order_code || '—') +
           '<span class="customer-row-meta">' + escapeHtml(orderStatusLabel(item.order_status)) + '</span></td>' +
