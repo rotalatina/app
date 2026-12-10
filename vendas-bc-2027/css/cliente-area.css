@@ -1245,6 +1245,348 @@ h1, h2, h3,
   letter-spacing: 1px;
 }
 
+/* Voucher real (10/12/2026) — cartão aprovado na prévia: logo, selo
+   amarelo, grade do evento, detalhes e créditos abaixo do cartão. */
+.ca-voucher-main {
+  min-width: 0;
+}
+
+.ca-voucher-seal {
+  display: inline-block;
+  background: var(--gold);
+  color: #0a2636;
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+
+.ca-voucher-logo {
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.ca-voucher-logo-img {
+  width: min(348px, 100%);
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.ca-voucher-logo-place {
+  display: block;
+  margin-top: 0.75rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.26em;
+  color: #f5d67a;
+  font-weight: 700;
+}
+
+.ca-voucher-name {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #fff;
+  margin: 0 0 0.5rem 0;
+  font-family: "Bricolage Grotesque", sans-serif;
+}
+
+.ca-voucher-sub {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0 0 1.25rem 0;
+  line-height: 1.5;
+}
+
+.ca-voucher-event-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  background: rgba(4, 9, 21, 0.6);
+  border-radius: 12px;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+}
+
+.ca-voucher-event-val {
+  font-weight: 700;
+  color: #fff;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.ca-voucher-event-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+
+.ca-voucher-footer {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ca-voucher-phrase {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.4;
+}
+
+.ca-voucher-order {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.ca-voucher-shared {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ca-voucher-actions {
+  margin-top: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ca-voucher-shortcode {
+  color: #040915;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  margin-top: 0.25rem;
+}
+
+.ca-voucher-qr-hint {
+  font-size: 0.7rem;
+  color: #64748b;
+  margin-top: 0.35rem;
+  line-height: 1.4;
+}
+
+.ca-voucher-qr-missing {
+  font-size: 0.82rem;
+  color: #64748b;
+  padding: 1rem 0.5rem;
+  line-height: 1.5;
+}
+
+/* Detalhes da compra — fora do cartão, abaixo dele. */
+.ca-voucher-details {
+  background: rgba(4, 9, 21, 0.6);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.ca-voucher-details-block + .ca-voucher-details-block {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ca-voucher-details-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0 0 0.75rem 0;
+  font-family: "Bricolage Grotesque", sans-serif;
+}
+
+.ca-voucher-dl {
+  margin: 0;
+}
+
+.ca-voucher-dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.9rem;
+}
+
+.ca-voucher-dl > div:last-child {
+  border-bottom: 0;
+}
+
+.ca-voucher-dl dt {
+  color: var(--muted);
+}
+
+.ca-voucher-dl dd {
+  margin: 0;
+  font-weight: 600;
+  color: #fff;
+  text-align: right;
+}
+
+.ca-voucher-note {
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0.5rem 0 0;
+}
+
+.ca-voucher-inclusions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ca-voucher-inclusions li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #e6eef1;
+}
+
+.ca-voucher-inclusions li:last-child {
+  border-bottom: 0;
+}
+
+.ca-voucher-check {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--turq);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.1rem;
+}
+
+.ca-voucher-check svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Créditos por serviço, agrupados por dia. */
+.ca-voucher-credits {
+  background: rgba(4, 9, 21, 0.6);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.ca-voucher-credits-note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0 0 1rem 0;
+}
+
+.ca-voucher-credit-day {
+  margin-top: 1rem;
+}
+
+.ca-voucher-credit-day:first-of-type {
+  margin-top: 0;
+}
+
+.ca-voucher-credit-day-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fff;
+  margin-bottom: 0.4rem;
+}
+
+.ca-voucher-credit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ca-voucher-credit {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.9rem;
+}
+
+.ca-voucher-credit:last-child {
+  border-bottom: 0;
+}
+
+.ca-voucher-credit-label {
+  color: #e6eef1;
+}
+
+.ca-voucher-credit.is-used .ca-voucher-credit-label {
+  color: var(--muted);
+}
+
+.ca-voucher-credit-state {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--turq);
+}
+
+.ca-voucher-credit.is-used .ca-voucher-credit-state {
+  color: var(--muted);
+}
+
+.ca-voucher-credit-used-at {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Resgate do voucher pelo código curto. */
+.ca-voucher-claim-form {
+  margin-top: 0.5rem;
+}
+
+.ca-voucher-claim-row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ca-voucher-claim-input {
+  flex: 1;
+  min-width: 180px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  letter-spacing: 1px;
+}
+
+.ca-voucher-claim-msg {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin-top: 0.75rem;
+  min-height: 1.2em;
+}
+
+@media (max-width: 900px) {
+  .ca-voucher-event-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Responsividade Mobile (390px e abaixo de 900px) */
 @media (max-width: 900px) {
   .ca-dashboard-grid {

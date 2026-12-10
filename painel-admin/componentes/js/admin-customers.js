@@ -1313,6 +1313,7 @@
           });
           if (target === 'subtab-customers-accounts') loadList();
           if (target === 'subtab-customers-form') loadForms();
+          if (target === 'subtab-customers-ticket' && global.AdminTicket && typeof global.AdminTicket.load === 'function') global.AdminTicket.load();
         });
       });
     }

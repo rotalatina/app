@@ -339,63 +339,29 @@
       .replace(/'/g, '&#039;');
   }
 
-  // Gerador vetorial SVG de QR Code canônico para credencial
-  function generateQrSvg(payload) {
-    var str = payload || 'BDC2027';
-    var size = 21;
-    var hash = 0;
-    for (var i = 0; i < str.length; i++) {
-      hash = ((hash << 5) - hash) + str.charCodeAt(i);
-      hash |= 0;
+  // QR real (10/12/2026): a biblioteca qrcode-generator, vendada em
+  // js/qrcode.js, desenha o QR a partir do código CURTO. O QR codifica
+  // só o curto (ex.: BDC-482913); o sistema confere no longo interno.
+  // O QR falso anterior (desenho pseudoaleatório a partir de um hash)
+  // não era lido por nenhum leitor e foi removido. Sem a biblioteca
+  // carregada, não há QR — nunca um desenho inventado.
+  function generateQrSvg(shortCode) {
+    var code = String(shortCode || '').trim().toUpperCase();
+    if (!code) return '';
+    if (typeof window.qrcode !== 'function') {
+      console.warn('Biblioteca de QR (qrcode.js) não carregada.');
+      return '';
     }
-
-    var grid = [];
-    for (var r = 0; r < size; r++) {
-      grid[r] = [];
-      for (var c = 0; c < size; c++) {
-        grid[r][c] = false;
-      }
+    try {
+      var qr = window.qrcode(0, 'M');
+      qr.addData(code);
+      qr.make();
+      var svg = qr.createSvgTag({ cellSize: 4, margin: 4, alt: 'QR code da credencial ' + code });
+      return svg.replace('<svg ', '<svg class="ca-qr-svg" ');
+    } catch (e) {
+      console.warn('Falha ao gerar o QR:', e);
+      return '';
     }
-
-    function drawCorner(r0, c0) {
-      for (var r = 0; r < 7; r++) {
-        for (var c = 0; c < 7; c++) {
-          if (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) {
-            grid[r0 + r][c0 + c] = true;
-          }
-        }
-      }
-    }
-
-    drawCorner(0, 0);
-    drawCorner(0, size - 7);
-    drawCorner(size - 7, 0);
-
-    for (var r = 0; r < size; r++) {
-      for (var c = 0; c < size; c++) {
-        var inTL = r < 8 && c < 8;
-        var inTR = r < 8 && c >= size - 8;
-        var inBL = r >= size - 8 && c < 8;
-        if (!inTL && !inTR && !inBL) {
-          var pseudo = Math.abs(Math.sin((r * size + c) ^ hash) * 10000);
-          grid[r][c] = (pseudo - Math.floor(pseudo)) > 0.45;
-        }
-      }
-    }
-
-    var rects = [];
-    for (var r = 0; r < size; r++) {
-      for (var c = 0; c < size; c++) {
-        if (grid[r][c]) {
-          rects.push('<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#040915" />');
-        }
-      }
-    }
-
-    return '<svg viewBox="0 0 21 21" class="ca-qr-svg" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">' +
-           '<rect width="21" height="21" fill="#FFFFFF"/>' +
-           rects.join('') +
-           '</svg>';
   }
 
   // -----------------------------------------------------------
@@ -2108,10 +2074,10 @@
       if (badgeCount) badgeCount.textContent = String(readyList.length);
       if (metricCount) metricCount.textContent = isReady ? String(readyList.length) : (state.orders.length > 0 ? 'Pendente' : '0');
 
-      state.voucherCreds = readyList.length ? readyList : (primaryCred ? [primaryCred] : []);
+      state.voucherCreds = list;
       state.voucherReady = isReady;
       state.vouchersLoaded = true;
-      renderVouchers(readyList.length ? readyList : (primaryCred ? [primaryCred] : []), isReady);
+      renderVouchers(list, isReady);
     } catch (err) {
       console.warn('Consulta à credencial oficial:', err);
       state.voucherCreds = [];
@@ -2121,29 +2087,375 @@
     }
   }
 
-  /* OS 84707: o QR Code é exibido somente durante o período oficial do
-     evento. As datas vêm do catálogo institucional (data.js), não de valor
-     inventado; a elegibilidade financeira continua vinda de bdc2027_my_credential. */
-  function eventWindow() {
-    var raw = window.BC_CATALOG && window.BC_CATALOG.evento && window.BC_CATALOG.evento.datas;
-    var match = String(raw || '').match(/(\d{1,2})\s+a\s+(\d{1,2})\s+de\s+([a-zà-ú]+)\s+de\s+(\d{4})/i);
-    if (!match) return null;
-    var months = {
-      janeiro: 0, fevereiro: 1, março: 2, marco: 2, abril: 3, maio: 4, junho: 5,
-      julho: 6, agosto: 7, setembro: 8, outubro: 9, novembro: 10, dezembro: 11
-    };
-    var month = months[match[3].toLowerCase()];
-    if (month == null) return null;
-    var year = Number(match[4]);
-    var start = new Date(year, month, Number(match[1]), 0, 0, 0, 0);
-    var end = new Date(year, month, Number(match[2]), 23, 59, 59, 999);
-    return { start: start, end: end, label: String(raw) };
+  // -----------------------------------------------------------
+  // VOUCHER REAL (10/12/2026) — cartão aprovado, QR real do código
+  // curto, detalhes da compra e créditos por serviço abaixo do cartão.
+  // O voucher aparece sempre que a credencial está pronta (paga); não
+  // há mais trava por janela do evento na tela — a RPC já não filtra
+  // por data, e é o scanner que recusa a leitura fora do evento.
+  // Só aparece na tela o que existe no backend: pacote, inclusões e
+  // créditos vêm do pedido e do catálogo; o almoço de domingo é um
+  // crédito só ("Almoço na escuna"), como o backend devolve.
+  // -----------------------------------------------------------
+
+  // Pedido do voucher (só existe para o comprador; o acompanhante não
+  // tem o pedido do comprador em state.orders).
+  function voucherOrder(cred) {
+    if (!cred || !Array.isArray(state.orders)) return null;
+    for (var i = 0; i < state.orders.length; i++) {
+      var o = state.orders[i];
+      if (!o) continue;
+      if (cred.order_id && o.order_id && String(o.order_id) === String(cred.order_id)) return o;
+      if (cred.order_code && o.order_code && String(o.order_code) === String(cred.order_code)) return o;
+    }
+    return null;
   }
 
-  function isVoucherWindowOpen(win) {
-    if (!win) return true;
-    var now = new Date();
-    return now >= win.start && now <= win.end;
+  // Chaves canônicas dos itens inclusos (dos créditos do backend).
+  function voucherCreditItemKeys(cred) {
+    var out = [];
+    var credits = (cred && Array.isArray(cred.credits)) ? cred.credits : [];
+    credits.forEach(function (c) {
+      if (c && c.item_key && out.indexOf(c.item_key) === -1) out.push(c.item_key);
+    });
+    return out;
+  }
+
+  // Nome do pacote do voucher. Primeiro o pedido (comprador); sem pedido
+  // (acompanhante), deriva dos créditos pelo catálogo: o pacote é o de
+  // maior conjunto de itens inclusos contido nos créditos. Os pacotes
+  // são aninhados (Monte ⊂ Essencial ⊂ Confort ⊂ Experience), então o
+  // maior subconjunto é o pacote certo mesmo com adicionais.
+  function voucherPackageName(cred) {
+    var order = voucherOrder(cred);
+    if (order && Array.isArray(order.items)) {
+      for (var i = 0; i < order.items.length; i++) {
+        var it = order.items[i];
+        if (it && it.item_type === 'package' && it.description) return String(it.description);
+      }
+    }
+    var keys = voucherCreditItemKeys(cred);
+    if (!keys.length || !window.BC_CATALOG || !Array.isArray(window.BC_CATALOG.itens) || !Array.isArray(window.BC_CATALOG.formatos)) return '';
+    var best = null;
+    var bestCount = 0;
+    window.BC_CATALOG.formatos.forEach(function (fmt) {
+      if (!fmt || !fmt.codigo) return;
+      var included = window.BC_CATALOG.itens.filter(function (item) {
+        return item && item.incluso && item.incluso.indexOf(fmt.codigo) !== -1;
+      }).map(function (item) { return item.chave; });
+      if (!included.length) return;
+      var allIn = included.every(function (k) { return keys.indexOf(k) !== -1; });
+      if (allIn && included.length > bestCount) { best = fmt; bestCount = included.length; }
+    });
+    return best ? (best.nome || best.codigo) : '';
+  }
+
+  // Quantidade de ingressos do pedido (só para o comprador).
+  function voucherTicketCount(cred) {
+    var order = voucherOrder(cred);
+    if (!order) return null;
+    if (typeof order.participants_count === 'number' && order.participants_count > 0) return order.participants_count;
+    if (Array.isArray(order.items)) {
+      for (var i = 0; i < order.items.length; i++) {
+        var it = order.items[i];
+        if (it && it.item_type === 'package' && it.quantity) return Number(it.quantity);
+      }
+    }
+    return null;
+  }
+
+  // Rótulos reais das inclusões, do catálogo ao vivo. Sem catálogo, usa
+  // os rótulos do cadastro (fallback só para não ficar vazio).
+  var VOUCHER_ITEM_LABELS = {
+    onibus: 'Ônibus Semi-Leito (ida e volta)',
+    flexboat: 'Flexboat (ida e volta)',
+    hospedagem: 'Hospedagem',
+    refeicoes: 'Almoço e jantar',
+    escuna: 'Passeio de escuna',
+    agua: 'Water bike OU caiaque',
+    aulas: 'Aulas de bachata (sexta e no sábado)',
+    festas: 'Bailes (sexta e no sábado)'
+  };
+
+  function voucherInclusionLabels(cred) {
+    var keys = voucherCreditItemKeys(cred);
+    var catalog = (window.BC_CATALOG && Array.isArray(window.BC_CATALOG.itens)) ? window.BC_CATALOG.itens : [];
+    var byKey = {};
+    catalog.forEach(function (item) { if (item && item.chave) byKey[item.chave] = item.rotulo || item.label || item.chave; });
+    // Ordem do catálogo quando disponível; senão, a ordem dos créditos.
+    var ordered = [];
+    catalog.forEach(function (item) {
+      if (item && item.chave && keys.indexOf(item.chave) !== -1 && ordered.indexOf(item.chave) === -1) ordered.push(item.chave);
+    });
+    keys.forEach(function (k) { if (ordered.indexOf(k) === -1) ordered.push(k); });
+    return ordered.map(function (k) { return byKey[k] || VOUCHER_ITEM_LABELS[k] || k; });
+  }
+
+  // Hospedagem do voucher: reserva do pedido (comprador) ou o quarto da
+  // compradora (acompanhante). Sem reserva e sem quarto, null.
+  function voucherLodging(cred) {
+    var res = null;
+    if (Array.isArray(state.reservations)) {
+      for (var i = 0; i < state.reservations.length; i++) {
+        var r = state.reservations[i];
+        if (!r) continue;
+        if (cred.order_code && r.order_code && String(r.order_code) === String(cred.order_code)) { res = r; break; }
+        if (cred.order_id && r.order_id && String(r.order_id) === String(cred.order_id)) { res = r; break; }
+      }
+      if (!res && state.reservations.length === 1) res = state.reservations[0];
+    }
+    if (res) {
+      return {
+        inn: res.inn_name || '',
+        mode: res.booking_mode === 'private' ? 'Privativo' : 'Coletivo',
+        room: res.room_name || '',
+        unit: res.unit_label || '',
+        profile: res.profile || res.lodging_profile || '',
+        checkIn: res.check_in_date || '',
+        checkOut: res.check_out_date || '',
+        sharedWith: ''
+      };
+    }
+    var share = singleCompanionShare();
+    if (share) {
+      return {
+        inn: share.inn_name || '',
+        mode: 'Privativo',
+        room: share.room_name || '',
+        unit: '',
+        profile: '',
+        checkIn: '',
+        checkOut: '',
+        sharedWith: share.buyer_name || 'a compradora'
+      };
+    }
+    return null;
+  }
+
+  // Créditos agrupados por dia, na ordem do fim de semana. O almoço de
+  // domingo vem uma só vez do backend ("Almoço na escuna"); aqui só
+  // agrupamos, sem duplicar nem inventar.
+  var VOUCHER_DAY_ORDER = ['sexta', 'sabado', 'domingo', 'flexivel'];
+  var VOUCHER_DAY_LABELS = {
+    sexta: 'Sexta-feira',
+    sabado: 'Sábado',
+    domingo: 'Domingo',
+    flexivel: 'Pode usar sexta ou sábado'
+  };
+
+  function groupVoucherCredits(credits) {
+    var groups = { sexta: [], sabado: [], domingo: [], flexivel: [] };
+    (Array.isArray(credits) ? credits : []).forEach(function (c) {
+      var day = (c && c.day) || 'flexivel';
+      if (!groups[day]) groups[day] = [];
+      groups[day].push(c);
+    });
+    return VOUCHER_DAY_ORDER.filter(function (d) { return groups[d].length > 0; }).map(function (d) {
+      return { day: d, label: VOUCHER_DAY_LABELS[d] || d, credits: groups[d] };
+    });
+  }
+
+  function renderVoucherCreditsHtml(credits) {
+    var groups = groupVoucherCredits(credits);
+    if (!groups.length) return '';
+    return (
+      '<div class="ca-voucher-credits">' +
+        '<h4 class="ca-voucher-details-title">Créditos por serviço</h4>' +
+        '<p class="ca-voucher-credits-note">Cada crédito vale um uso. Quando usado, o sistema risca e impede novo uso.</p>' +
+        groups.map(function (g) {
+          return (
+            '<div class="ca-voucher-credit-day">' +
+              '<div class="ca-voucher-credit-day-label">' + escapeHtml(g.label) + '</div>' +
+              '<ul class="ca-voucher-credit-list">' +
+                g.credits.map(function (c) {
+                  var used = c && c.status === 'usado';
+                  var label = escapeHtml((c && c.label) || '');
+                  var when = used && c.used_at ? ' <span class="ca-voucher-credit-used-at">Usado em ' + escapeHtml(formatDateBR(c.used_at)) + '</span>' : '';
+                  var stateLabel = used ? 'Usado' : 'Disponível';
+                  return (
+                    '<li class="ca-voucher-credit' + (used ? ' is-used' : '') + '">' +
+                      '<span class="ca-voucher-credit-label">' + (used ? '<s>' + label + '</s>' : label) + '</span>' +
+                      '<span class="ca-voucher-credit-state">' + stateLabel + '</span>' +
+                      when +
+                    '</li>'
+                  );
+                }).join('') +
+              '</ul>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>'
+    );
+  }
+
+  function renderVoucherDetailsHtml(cred) {
+    var orderCode = cred.order_code || '';
+    var pkgName = voucherPackageName(cred);
+    var tickets = voucherTicketCount(cred);
+    var inclusions = voucherInclusionLabels(cred);
+    var lodging = voucherLodging(cred);
+    var hasLodgingCredit = voucherCreditItemKeys(cred).indexOf('hospedagem') !== -1;
+    var statusLabel = cred.credential_state === 'ready' ? 'Credencial pronta'
+      : (cred.credential_state === 'cancelled' ? 'Cancelada' : 'Aguardando pagamento');
+    var statusClass = cred.credential_state === 'ready' ? 'confirmed'
+      : (cred.credential_state === 'cancelled' ? 'cancelled' : 'pending');
+
+    var lodgingHtml = '';
+    if (lodging) {
+      lodgingHtml =
+        '<div class="ca-voucher-details-block">' +
+          '<h4 class="ca-voucher-details-title">Hospedagem</h4>' +
+          '<dl class="ca-voucher-dl">' +
+            '<div><dt>Pousada</dt><dd>' + escapeHtml(lodging.inn || 'Pousada oficial') + '</dd></div>' +
+            '<div><dt>Modo</dt><dd>' + escapeHtml(lodging.mode) + '</dd></div>' +
+            (lodging.room ? '<div><dt>Quarto</dt><dd>' + escapeHtml(lodging.room) + '</dd></div>' : '') +
+            (lodging.unit ? '<div><dt>Unidade</dt><dd>' + escapeHtml(lodging.unit) + '</dd></div>' : '') +
+            (lodging.mode === 'Coletivo' && lodging.profile ? '<div><dt>Perfil</dt><dd>' + escapeHtml(lodging.profile) + '</dd></div>' : '') +
+            (lodging.checkIn ? '<div><dt>Check-in</dt><dd>' + escapeHtml(formatDateBR(lodging.checkIn)) + '</dd></div>' : '') +
+            (lodging.checkOut ? '<div><dt>Check-out</dt><dd>' + escapeHtml(formatDateBR(lodging.checkOut)) + '</dd></div>' : '') +
+          '</dl>' +
+          (lodging.sharedWith ? '<p class="ca-voucher-note">Quarto compartilhado com ' + escapeHtml(lodging.sharedWith) + '.</p>' : '') +
+        '</div>';
+    } else if (hasLodgingCredit) {
+      lodgingHtml =
+        '<div class="ca-voucher-details-block">' +
+          '<h4 class="ca-voucher-details-title">Hospedagem</h4>' +
+          '<p class="ca-voucher-note">Hospedagem incluída. Os detalhes estão na aba Hospedagem.</p>' +
+        '</div>';
+    } else {
+      lodgingHtml =
+        '<div class="ca-voucher-details-block">' +
+          '<h4 class="ca-voucher-details-title">Hospedagem</h4>' +
+          '<p class="ca-voucher-note">Sem hospedagem incluída.</p>' +
+        '</div>';
+    }
+
+    var inclusionsHtml = '';
+    if (inclusions.length) {
+      inclusionsHtml =
+        '<div class="ca-voucher-details-block">' +
+          '<h4 class="ca-voucher-details-title">Serviços inclusos' + (pkgName ? ' no pacote ' + escapeHtml(pkgName) : '') + '</h4>' +
+          '<ul class="ca-voucher-inclusions">' +
+            inclusions.map(function (label) {
+              return '<li><span class="ca-voucher-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.8 9 10 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' + escapeHtml(label) + '</li>';
+            }).join('') +
+          '</ul>' +
+        '</div>';
+    }
+
+    return (
+      '<div class="ca-voucher-details">' +
+        '<div class="ca-voucher-details-block">' +
+          '<h4 class="ca-voucher-details-title">Detalhes da compra</h4>' +
+          '<dl class="ca-voucher-dl">' +
+            '<div><dt>Pedido</dt><dd>' + escapeHtml(orderCode || '—') + '</dd></div>' +
+            (pkgName ? '<div><dt>Pacote</dt><dd>' + escapeHtml(pkgName) + (tickets ? ' × ' + tickets + (tickets === 1 ? ' ingresso' : ' ingressos') : '') + '</dd></div>' : '') +
+            '<div><dt>Status</dt><dd><span class="ca-badge ca-badge--' + statusClass + '">' + statusLabel + '</span></dd></div>' +
+          '</dl>' +
+        '</div>' +
+        lodgingHtml +
+        inclusionsHtml +
+      '</div>'
+    );
+  }
+
+  // Resgate por código curto (camada de proteção, 10/12/2026): só
+  // funciona logado e só na conta do e-mail cadastrado pelo comprador.
+  // Sem login, a aba mostra o pedido de login em vez do formulário.
+  function renderVoucherClaimHtml() {
+    if (!state.user) {
+      return (
+        '<div class="ca-card ca-voucher-claim" style="margin-bottom:1.25rem;">' +
+          '<div class="ca-card-header"><div>' +
+            '<div class="ca-eyebrow">TEM UM CÓDIGO DE VOUCHER?</div>' +
+            '<h3 class="ca-card-title" style="font-size:1.05rem;">Entre na sua conta para usar o código</h3>' +
+          '</div></div>' +
+          '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.5rem 0 1rem;">' +
+            'Para usar um código, você precisa estar logado na sua conta — e a conta tem que ser a do e-mail que o comprador cadastrou para você. Se ainda não tem conta, crie uma com esse mesmo e-mail.' +
+          '</p>' +
+          '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" id="ca-voucher-claim-login-btn">Entrar na Minha Conta</button>' +
+        '</div>'
+      );
+    }
+    return (
+      '<div class="ca-card ca-voucher-claim" style="margin-bottom:1.25rem;">' +
+        '<div class="ca-card-header"><div>' +
+          '<div class="ca-eyebrow">TEM UM CÓDIGO DE VOUCHER?</div>' +
+          '<h3 class="ca-card-title" style="font-size:1.05rem;">Resgatar voucher pelo código</h3>' +
+        '</div></div>' +
+        '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.5rem 0 1rem;">' +
+          'Digite o código curto que você recebeu (ex.: BDC-482913) e aperte Enviar. O código só funciona na conta do e-mail cadastrado pelo comprador para você.' +
+        '</p>' +
+        '<form id="ca-voucher-claim-form" class="ca-voucher-claim-form" novalidate>' +
+          '<label class="ca-label" for="ca-voucher-claim-code">Código do voucher</label>' +
+          '<div class="ca-voucher-claim-row">' +
+            '<input type="text" id="ca-voucher-claim-code" class="ca-input ca-voucher-claim-input" placeholder="BDC-000000" autocomplete="off" maxlength="12" style="text-transform:uppercase;">' +
+            '<button type="submit" class="btn-ca btn-ca-gold" id="ca-voucher-claim-submit">Enviar</button>' +
+          '</div>' +
+          '<div id="ca-voucher-claim-msg" class="ca-voucher-claim-msg" role="status" aria-live="polite"></div>' +
+        '</form>' +
+      '</div>'
+    );
+  }
+
+  function bindVoucherClaimForm() {
+    var loginBtn = document.getElementById('ca-voucher-claim-login-btn');
+    if (loginBtn) {
+      loginBtn.addEventListener('click', function () { showUnauthScreen(); });
+      return;
+    }
+    var form = document.getElementById('ca-voucher-claim-form');
+    if (!form) return;
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var input = document.getElementById('ca-voucher-claim-code');
+      claimVoucherByCode(input ? input.value : '');
+    });
+  }
+
+  async function claimVoucherByCode(code) {
+    var msgEl = document.getElementById('ca-voucher-claim-msg');
+    var submitBtn = document.getElementById('ca-voucher-claim-submit');
+    function say(text, isError) {
+      if (!msgEl) return;
+      msgEl.textContent = text;
+      msgEl.style.color = isError ? '#F87171' : '#34D399';
+    }
+    if (!state.user) {
+      say('Para usar um código, entre na sua conta primeiro.', true);
+      return;
+    }
+    var clean = String(code || '').trim().toUpperCase();
+    if (!clean) {
+      say('Digite o código curto que você recebeu.', true);
+      return;
+    }
+    if (submitBtn) submitBtn.disabled = true;
+    say('Conferindo o código…', false);
+    try {
+      var client = getClient();
+      var res = await client.rpc('bdc2027_claim_voucher_by_code', { p_short_code: clean });
+      if (res && res.error) {
+        if (res.error.code === '42501') {
+          say('Para usar um código, entre na sua conta primeiro.', true);
+          return;
+        }
+        throw new Error(res.error.message || 'Não foi possível conferir o código.');
+      }
+      var data = (res && res.data) || {};
+      if (data.ok === true) {
+        say('Voucher vinculado à sua conta. Ele aparece abaixo.', false);
+        showToast('Voucher resgatado.', 'success');
+        await loadVouchers();
+        return;
+      }
+      say('Código inválido ou não pertence a esta conta.', true);
+    } catch (err) {
+      console.warn('Resgate do voucher falhou:', err);
+      say('Código inválido ou não pertence a esta conta.', true);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   }
 
   function renderVouchers(creds, isReady) {
@@ -2152,126 +2464,111 @@
 
     var list = Array.isArray(creds) ? creds : (creds ? [creds] : []);
     var readyCreds = list.filter(function (cr) { return cr && cr.credential_state === 'ready'; });
-
-    var win = eventWindow();
-    var voucherWindowOpen = isVoucherWindowOpen(win);
+    var pendingCreds = list.filter(function (cr) { return cr && cr.credential_state !== 'ready'; });
 
     // Quarto compartilhado (§6.5): o acompanhante não tem reserva própria —
     // a pousada e o quarto do voucher dele são os da compradora.
     var companionBanner = roomShareCompanionBanner();
     var singleCompanion = singleCompanionShare();
 
-    if (isReady && readyCreds.length > 0 && voucherWindowOpen) {
-      c.innerHTML = companionBanner + readyCreds.map(function (cred) {
-        var ticketCode = cred.credential_code || cred.ticket_code || cred.credential_hash || '';
-        var buyerName = cred.participant_name || cred.full_name || (state.profile && state.profile.full_name) || 'Participante Titular';
-        var innName = cred.inn_name || (singleCompanion && singleCompanion.inn_name) || (state.reservations[0] && state.reservations[0].inn_name) || 'Pousada Oficial';
-        var unitLabel = cred.unit_label || (singleCompanion && singleCompanion.room_name) || (state.reservations[0] && (state.reservations[0].unit_label || state.reservations[0].room_name)) || 'Acomodação Oficial';
+    // Resgate por código (camada de proteção): sempre no topo da aba.
+    var html = companionBanner + renderVoucherClaimHtml();
+
+    if (readyCreds.length > 0) {
+      html += readyCreds.map(function (cred) {
+        var shortCode = String(cred.short_code || '').toUpperCase();
+        var participantName = cred.participant_name || cred.full_name || (state.profile && state.profile.full_name) || 'Participante Titular';
+        var qrSvg = shortCode ? generateQrSvg(shortCode) : '';
+        var detailsHtml = renderVoucherDetailsHtml(cred);
+        var creditsHtml = (Array.isArray(cred.credits) && cred.credits.length)
+          ? renderVoucherCreditsHtml(cred.credits) : '';
 
         return (
-          '<div class="ca-voucher-card" style="margin-bottom:1.25rem;">' +
+          '<article class="ca-voucher-card" style="margin-bottom:1.25rem;">' +
             '<div class="ca-voucher-grid">' +
-              '<div>' +
-                '<div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem;flex-wrap:wrap;">' +
-                  '<span class="ca-eyebrow">CREDENCIAL OFICIAL DO PARTICIPANTE</span>' +
-                  '<span class="ca-badge ca-badge--confirmed" style="background:linear-gradient(90deg, #10b981, #059669);font-weight:800;">✓ CREDENCIAL PRONTA</span>' +
+              '<div class="ca-voucher-main">' +
+                '<span class="ca-voucher-seal">CREDENCIAL PRONTA</span>' +
+                '<div class="ca-voucher-logo">' +
+                  '<img class="ca-voucher-logo-img" src="./img/logo-bachatas-do-caribe.png" alt="Logo oficial do Bachatas do Caribe — caveira com bandana vermelha e espadas cruzadas sobre pergaminho, com o slogan Navegando em águas misteriosas" width="1393" height="464">' +
+                  '<span class="ca-voucher-logo-place">2027 • ILHA GRANDE</span>' +
                 '</div>' +
-                '<h2 style="font-size:1.6rem;font-weight:900;color:#FFF;margin:0 0 0.5rem 0;">' + escapeHtml(buyerName) + '</h2>' +
-                '<p style="color:var(--muted);font-size:0.88rem;margin:0 0 1.25rem 0;">' +
-                  'Apresente este QR Code no embarque marítimo em Angra dos Reis e no check-in da pousada em Araçatiba.' +
-                '</p>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:1rem;background:rgba(4,9,21,0.6);border-radius:12px;padding:1rem;border:1px solid var(--border-subtle);">' +
-                  '<div>' +
-                    '<span class="ca-canonical-label">Evento</span>' +
-                    '<div style="font-weight:700;color:#FFF;">Bachatas do Caribe 2027</div>' +
-                  '</div>' +
-                  '<div>' +
-                    '<span class="ca-canonical-label">Período</span>' +
-                    '<div style="font-weight:700;color:var(--gold);">14 a 16/05/2027</div>' +
-                  '</div>' +
-                  '<div>' +
-                    '<span class="ca-canonical-label">Hospedagem</span>' +
-                    '<div style="font-weight:700;color:var(--turq);">' + escapeHtml(innName) + '</div>' +
-                  '</div>' +
-                  '<div>' +
-                    '<span class="ca-canonical-label">Unidade</span>' +
-                    '<div style="font-weight:700;color:#FFF;">' + escapeHtml(unitLabel) + '</div>' +
-                  '</div>' +
+                '<span class="ca-canonical-label">PARTICIPANTE</span>' +
+                '<h2 class="ca-voucher-name">' + escapeHtml(participantName) + '</h2>' +
+                '<p class="ca-voucher-sub">Credencial individual deste participante. Cada participante tem o seu próprio voucher e o seu próprio código.</p>' +
+                '<div class="ca-voucher-event-grid">' +
+                  '<div><span class="ca-canonical-label">Evento</span><div class="ca-voucher-event-val">Bachatas do Caribe 2027</div></div>' +
+                  '<div><span class="ca-canonical-label">Datas</span><div class="ca-voucher-event-val">14–16 de maio de 2027</div><div class="ca-voucher-event-sub">Sexta a domingo</div></div>' +
+                  '<div><span class="ca-canonical-label">Local</span><div class="ca-voucher-event-val">Ilha Grande — Araçatiba</div><div class="ca-voucher-event-sub">Costa Verde • RJ</div></div>' +
+                '</div>' +
+                '<div class="ca-voucher-footer">' +
+                  '<p class="ca-voucher-phrase">Apresente este voucher na entrada do evento.</p>' +
+                  '<p class="ca-voucher-order">Pedido <strong>' + escapeHtml(cred.order_code || '') + '</strong></p>' +
                 '</div>' +
                 (singleCompanion
-                  ? '<div style="margin-top:0.75rem;font-size:0.85rem;color:var(--muted);">Quarto compartilhado com <strong style="color:#FFF;">' + escapeHtml(singleCompanion.buyer_name || 'a compradora') + '</strong></div>'
+                  ? '<div class="ca-voucher-shared">Quarto compartilhado com <strong>' + escapeHtml(singleCompanion.buyer_name || 'a compradora') + '</strong></div>'
                   : '') +
-                '<div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;">' +
-                  '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.print()">🖨️ Imprimir / Salvar Voucher PDF</button>' +
+                '<div class="ca-voucher-actions">' +
+                  '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.print()">Imprimir / Salvar Voucher PDF</button>' +
                 '</div>' +
               '</div>' +
               '<div class="ca-qr-box">' +
-                generateQrSvg(ticketCode) +
-                '<div class="ca-qr-code-label">' + escapeHtml(ticketCode) + '</div>' +
-                '<div style="font-size:0.65rem;color:#64748b;margin-top:0.25rem;">Autenticação Digital Criptográfica</div>' +
+                (qrSvg || '<div class="ca-voucher-qr-missing">QR indisponível no momento. Recarregue a página.</div>') +
+                '<div class="ca-qr-code-label">CÓDIGO DA CREDENCIAL</div>' +
+                '<div class="ca-voucher-shortcode">' + escapeHtml(shortCode) + '</div>' +
+                '<div class="ca-voucher-qr-hint">Mostre o QR na entrada ou digite o código curto.</div>' +
               '</div>' +
             '</div>' +
+          '</article>' +
+          detailsHtml +
+          creditsHtml
+        );
+      }).join('');
+    }
+
+    if (pendingCreds.length > 0) {
+      html += pendingCreds.map(function (cred) {
+        var stateLabel = cred.credential_state === 'cancelled' ? 'Cancelada' : 'Aguardando pagamento';
+        var stateClass = cred.credential_state === 'cancelled' ? 'cancelled' : 'pending';
+        var reasonText = (cred && cred.eligibility_reason)
+          ? cred.eligibility_reason
+          : 'Aguardando quitação financeira';
+        return (
+          '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.35);margin-bottom:1.25rem;">' +
+            '<div class="ca-card-header">' +
+              '<div>' +
+                '<div class="ca-eyebrow">CREDENCIAL E ACESSO AO FESTIVAL</div>' +
+                '<h3 class="ca-card-title" style="font-size:1.05rem;">' + escapeHtml(cred.participant_name || 'Participante') + '</h3>' +
+                '<div style="font-size:0.82rem;color:var(--muted);margin-top:0.25rem;">Pedido ' + escapeHtml(cred.order_code || '') + '</div>' +
+              '</div>' +
+              '<div><span class="ca-badge ca-badge--' + stateClass + '">' + stateLabel + '</span></div>' +
+            '</div>' +
+            '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.75rem 0 0;">' + escapeHtml(reasonText) + '</p>' +
+            '<p style="font-size:0.85rem;color:var(--muted);line-height:1.5;margin:0.5rem 0 0;">Assim que o pagamento for confirmado, o voucher e os créditos aparecem aqui.</p>' +
           '</div>'
         );
       }).join('');
-      return;
     }
 
-    /* Credencial já elegível, mas fora do período do evento: não expõe QR,
-       código nem dados de embarque antes da liberação oficial. */
-    if (isReady && readyCreds.length > 0 && !voucherWindowOpen) {
-      var periodLabel = win ? win.label : 'período oficial do evento';
-      c.innerHTML = companionBanner +
-        '<div class="ca-card" style="border:1px solid rgba(63,184,176,0.35);">' +
+    if (readyCreds.length === 0 && pendingCreds.length === 0) {
+      var hasOrders = state.orders.length > 0;
+      html +=
+        '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.35);">' +
           '<div class="ca-card-header">' +
             '<div>' +
               '<div class="ca-eyebrow">CREDENCIAL E ACESSO AO FESTIVAL</div>' +
-              '<h3 class="ca-card-title">Vouchers & Credencial Oficial</h3>' +
-            '</div>' +
-            '<div><span class="ca-badge ca-badge--pending" style="font-size:0.85rem;">🎫 Disponível no evento</span></div>' +
-          '</div>' +
-          '<div style="background:rgba(4,9,21,0.6);border-radius:14px;padding:1.5rem;margin:1rem 0;border:1px solid var(--border-subtle);display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">' +
-            '<div style="width:70px;height:70px;border-radius:50%;background:rgba(63,184,176,0.15);border:1px solid rgba(63,184,176,0.4);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0;">' +
-              '📅' +
-            '</div>' +
-            '<div style="flex:1;min-width:260px;">' +
-              '<h4 style="font-size:1.1rem;color:#FFF;margin:0 0 0.35rem 0;">Liberação durante o evento</h4>' +
-              '<p style="color:var(--muted);font-size:0.88rem;margin:0;line-height:1.5;">' +
-                'Sua elegibilidade financeira já foi validada nos registros oficiais. O QR Code e o voucher serão exibidos somente no período de ' +
-                escapeHtml(periodLabel) + '.' +
-              '</p>' +
+              '<h3 class="ca-card-title" style="font-size:1.05rem;">Liberação de QR Code e Embarque</h3>' +
             '</div>' +
           '</div>' +
-          '<div style="font-size:0.82rem;color:var(--muted);line-height:1.5;">' +
-            '📌 <strong>Regra Oficial:</strong> o QR Code individual é a credencial única e intransferível para conferência no embarque e no check-in.' +
-          '</div>' +
+          '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.75rem 0 0;">' +
+            (hasOrders
+              ? 'Aguardando quitação financeira. Assim que o pagamento for confirmado, o voucher aparece aqui.'
+              : 'Você ainda não possui pedidos ou credenciais ativas para o evento Bachatas do Caribe 2027. Se recebeu um código de voucher, use o formulário acima para resgatá-lo.') +
+          '</p>' +
         '</div>';
-      return;
     }
 
-    // Estado com Trava Financeira / Voucher em Processamento (zero códigos fictícios)
-    var hasOrders = state.orders.length > 0;
-    var firstCred = list[0] || null;
-    var reasonText = (firstCred && firstCred.eligibility_reason)
-      ? firstCred.eligibility_reason
-      : (hasOrders ? 'Aguardando quitação financeira' : 'Você ainda não possui pedidos ou credenciais ativas para o evento Bachatas do Caribe 2027.');
-
-    c.innerHTML = companionBanner +
-      '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.35);">' +
-        '<div class="ca-card-header">' +
-          '<div>' +
-            '<div class="ca-eyebrow">CREDENCIAL E ACESSO AO FESTIVAL</div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="background:rgba(4,9,21,0.6);border-radius:14px;padding:1.5rem;margin:1rem 0 0 0;border:1px solid var(--border-subtle);display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">' +
-          '<div style="width:70px;height:70px;border-radius:50%;background:rgba(244,196,0,0.15);border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0;">' +
-            '🎫' +
-          '</div>' +
-          '<div style="flex:1;min-width:260px;">' +
-            '<h4 style="font-size:1.1rem;color:#FFF;margin:0;">Liberação de QR Code e Embarque</h4>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+    c.innerHTML = html;
+    bindVoucherClaimForm();
   }
 
   // -----------------------------------------------------------

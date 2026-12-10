@@ -751,7 +751,137 @@
               </div>
             </div>
           </div>
-          <div id="subtab-customers-ticket" class="partners-subtab-panel" role="tabpanel" hidden></div>
+          <div id="subtab-customers-ticket" class="partners-subtab-panel" role="tabpanel" hidden>
+            <!-- LISTA DE INGRESSOS -->
+            <div id="customer-ticket-list-view">
+              <div class="customer-head">
+                <div class="customer-head-text">
+                  <span class="gp-eyebrow">INGRESSOS E VOUCHERS — BACHATAS DO CARIBE 2027</span>
+                  <h3 class="customer-heading">Ingressos</h3>
+                  <p class="customer-head-sub">Os mesmos dados do voucher da Minha Conta, por cliente: pedido, pacote, hospedagem, código curto, QR e créditos por serviço.</p>
+                </div>
+                <div class="customer-head-actions">
+                  <button type="button" id="btn-customer-ticket-export" class="btn btn--primary btn--sm customer-export-btn">EXPORTAR EXCEL</button>
+                  <button type="button" id="btn-customer-ticket-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+                </div>
+              </div>
+
+              <div class="customer-metrics" aria-label="Resumo dos ingressos">
+                <div class="customer-metric">
+                  <span class="customer-metric-label">Total no filtro</span>
+                  <strong class="customer-metric-value" id="customer-ticket-metric-total">0</strong>
+                </div>
+                <div class="customer-metric">
+                  <span class="customer-metric-label">Prontos</span>
+                  <strong class="customer-metric-value" id="customer-ticket-metric-ready">0</strong>
+                </div>
+                <div class="customer-metric">
+                  <span class="customer-metric-label">Aguardando pagamento</span>
+                  <strong class="customer-metric-value" id="customer-ticket-metric-not-ready">0</strong>
+                </div>
+                <div class="customer-metric">
+                  <span class="customer-metric-label">Revogados</span>
+                  <strong class="customer-metric-value" id="customer-ticket-metric-revoked">0</strong>
+                </div>
+              </div>
+
+              <div class="partners-filters customer-filters">
+                <input type="search" id="customer-ticket-search" class="form-input" placeholder="Buscar por nome, e-mail, código curto ou pedido..." autocomplete="off">
+                <select id="customer-ticket-status" class="form-input" style="max-width:240px;">
+                  <option value="">Todos os estados</option>
+                  <option value="ready">Pronto</option>
+                  <option value="not_ready">Aguardando pagamento</option>
+                  <option value="cancelled">Cancelado</option>
+                  <option value="revoked">Revogado</option>
+                </select>
+              </div>
+
+              <div id="customer-ticket-list-feedback" class="customer-feedback" hidden></div>
+
+              <div class="partners-table-wrap">
+                <table class="partners-table customer-table">
+                  <thead>
+                    <tr>
+                      <th>Participante</th>
+                      <th>Pedido</th>
+                      <th>Pacote</th>
+                      <th>Código curto</th>
+                      <th>Status</th>
+                      <th>Créditos</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="customer-ticket-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- FICHA DO INGRESSO -->
+            <div id="customer-ticket-detail-view" class="partners-detail-view" hidden>
+              <div class="partners-detail-topbar">
+                <button type="button" class="btn btn--secondary btn-back-to-partners" id="btn-back-customer-ticket-list">← Voltar à lista de ingressos</button>
+                <div class="partners-detail-title-wrap">
+                  <span class="partners-detail-badge">Ingresso / Voucher</span>
+                  <h3 id="customer-ticket-detail-title" class="partners-detail-heading">Ficha do ingresso</h3>
+                </div>
+              </div>
+
+              <div id="customer-ticket-detail-feedback" class="customer-feedback" hidden></div>
+
+              <div class="customer-ticket-toolbar" id="customer-ticket-toolbar">
+                <button type="button" id="btn-ticket-edit" class="btn btn--secondary btn--sm">Editar</button>
+                <button type="button" id="btn-ticket-delete" class="btn btn--danger btn--sm">Excluir</button>
+                <button type="button" id="btn-ticket-reissue" class="btn btn--secondary btn--sm">Reemitir</button>
+                <button type="button" id="btn-ticket-resend" class="btn btn--secondary btn--sm">Reenviar</button>
+                <button type="button" id="btn-ticket-revoke" class="btn btn--danger btn--sm">Revogar</button>
+                <button type="button" id="btn-ticket-mark-used" class="btn btn--primary btn--sm">Marcar como usado</button>
+                <button type="button" id="btn-ticket-history" class="btn btn--secondary btn--sm">Ver histórico</button>
+              </div>
+
+              <div class="customer-detail-grid">
+                <div class="partners-detail-card">
+                  <div id="customer-ticket-detail-summary" class="partners-detail-summary-box"></div>
+                  <div id="customer-ticket-credits"></div>
+                  <div id="customer-ticket-items"></div>
+                </div>
+                <aside class="customer-msg-panel" aria-label="Voucher do participante">
+                  <div id="customer-ticket-voucher"></div>
+                </aside>
+              </div>
+
+              <div id="customer-ticket-history-view" class="partners-detail-card" hidden>
+                <h4 class="partners-detail-subheading">Histórico de validações e auditoria</h4>
+                <div id="customer-ticket-history-list" class="customer-msg-list"></div>
+                <div id="customer-ticket-audit-list" class="customer-msg-list"></div>
+              </div>
+            </div>
+
+            <!-- MODAL DE AÇÃO (motivo + crédito, para Reemitir / Revogar / Marcar como usado) -->
+            <div id="customer-ticket-action-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-ticket-action-modal-title">
+              <div class="customer-modal-box">
+                <h4 id="customer-ticket-action-modal-title">Confirmar ação</h4>
+                <p id="customer-ticket-action-modal-desc"></p>
+                <div class="form-group" id="customer-ticket-action-credit-wrap" hidden>
+                  <label class="form-label" for="customer-ticket-action-credit">Crédito</label>
+                  <select id="customer-ticket-action-credit" class="form-input"></select>
+                </div>
+                <div class="form-group" id="customer-ticket-action-establishment-wrap" hidden>
+                  <label class="form-label" for="customer-ticket-action-establishment">Onde o serviço foi usado</label>
+                  <select id="customer-ticket-action-establishment" class="form-input"></select>
+                  <span class="customer-row-meta">O resgate precisa de um estabelecimento. Quando o participante tem hospedagem, a pousada dele já vem selecionada.</span>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="customer-ticket-action-reason">Motivo (mínimo 5 caracteres) *</label>
+                  <input type="text" id="customer-ticket-action-reason" class="form-input" maxlength="200" placeholder="Ex.: Código impresso foi perdido">
+                </div>
+                <div id="customer-ticket-action-feedback" class="customer-feedback" hidden></div>
+                <div class="customer-modal-actions">
+                  <button type="button" id="btn-customer-ticket-action-cancel" class="btn btn--secondary btn--sm">Cancelar</button>
+                  <button type="button" id="btn-customer-ticket-action-confirm" class="btn btn--primary btn--sm">Confirmar</button>
+                </div>
+              </div>
+            </div>
+          </div>
           <div id="subtab-customers-lodging" class="partners-subtab-panel" role="tabpanel" hidden></div>
 
           <!-- TELA DEDICADA: Gestão da Conta do Cliente (OS 84761-B) -->
@@ -1316,7 +1446,9 @@
   <script src="gestao-parceiros/cadastro-estabelecimento/js/cadastro-estabelecimento.js?v=3.1"></script>
   <script src="componentes/js/admin-partners.js?v=2.3"></script>
   <script src="componentes/js/xlsx-lite.js?v=1.0"></script>
-  <script src="componentes/js/admin-customers.js?v=2.0"></script>
+  <script src="componentes/js/admin-customers.js?v=2.1"></script>
+  <script src="componentes/js/qrcode.js?v=1.0"></script>
+  <script src="componentes/js/admin-ticket.js?v=1.0"></script>
   <script src="componentes/js/admin-lodging.js"></script>
   <script src="js/app.js"></script>
 
