@@ -3130,3 +3130,21 @@ a.flow-inn-side-contact:hover {
     margin: 0;
   }
 }
+
+/* Contagem de 10 min do resumo (10/12/2026): o resumo só registra a ação
+   do momento — sem finalizar em 10 min, volta ao index e zera tudo. */
+.resumo-countdown {
+  background: rgba(244, 196, 0, 0.08);
+  border: 1px solid rgba(244, 196, 0, 0.35);
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.resumo-countdown strong {
+  color: var(--gold);
+  font-weight: 800;
+}

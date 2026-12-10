@@ -66,6 +66,61 @@
         if (modal) modal.style.display = 'none';
       });
     }
+
+    // 5. Contagem de 10 min do resumo (10/12/2026, regra de Max)
+    startResumoCountdown();
+  }
+
+  /* Retorno automático em 10 min (10/12/2026, regra de Max): o resumo só
+     registra a ação do momento — sem finalizar em 10 min, a página volta
+     ao index e zera tudo. O prazo é contado a partir da entrada no resumo
+     (deadline, não contador, para não parar em aba em segundo plano). Se o
+     usuário sair do resumo (voltar), o intervalo se encerra sozinho ao não
+     achar mais o elemento na página; ao voltar ao resumo, recomeça. */
+  var RESUMO_TIMEOUT_MS = 10 * 60 * 1000;
+  function startResumoCountdown() {
+    if (typeof window !== 'undefined' && window.__resumoCountdownTimer) {
+      clearInterval(window.__resumoCountdownTimer);
+      window.__resumoCountdownTimer = null;
+    }
+    var deadline = Date.now() + RESUMO_TIMEOUT_MS;
+    function tick() {
+      var node = document.getElementById('resumo-countdown');
+      if (!node) {
+        /* Saiu do resumo (voltar/navegação): para o intervalo. */
+        if (window.__resumoCountdownTimer) {
+          clearInterval(window.__resumoCountdownTimer);
+          window.__resumoCountdownTimer = null;
+        }
+        return;
+      }
+      var remaining = Math.max(0, deadline - Date.now());
+      var timeNode = document.getElementById('resumo-countdown-time');
+      if (timeNode) {
+        var s = Math.ceil(remaining / 1000);
+        timeNode.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      }
+      if (remaining <= 0) {
+        if (window.__resumoCountdownTimer) {
+          clearInterval(window.__resumoCountdownTimer);
+          window.__resumoCountdownTimer = null;
+        }
+        resetResumoAndGoHome();
+      }
+    }
+    window.__resumoCountdownTimer = setInterval(tick, 1000);
+    tick();
+  }
+
+  function resetResumoAndGoHome() {
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.clearState === 'function') {
+      window.BC_SALE_STATE.clearState();
+    }
+    if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
+      window.BC_SOFT_NAV.navigate('./index.html#formatos');
+    } else {
+      window.location.href = './index.html#formatos';
+    }
   }
 
   /* Nome do titular para a leitura "Quem vai" (só existe depois do

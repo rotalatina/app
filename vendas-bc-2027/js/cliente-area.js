@@ -1011,8 +1011,12 @@
     // Status do evento na visão geral
     var statusWrap = document.getElementById('ca-overview-status-wrap');
     if (statusWrap) {
-      if (state.reservations.length > 0) {
-        var res = state.reservations[0];
+      /* Só mostra "Hospedagem Confirmada" para estadia confirmada (10/12/2026):
+         'hold' é trava temporária do checkout e nunca é reserva confirmada.
+         O RPC já filtra, isto é só uma garantia na tela. */
+      var firstRes = state.reservations.length > 0 ? state.reservations[0] : null;
+      if (firstRes && (firstRes.status === 'confirmed' || firstRes.status === 'checked_in')) {
+        var res = firstRes;
         statusWrap.innerHTML =
           '<div class="ca-status-card ca-status-card--confirmed">' +
             '<div class="ca-status-card-body">' +
