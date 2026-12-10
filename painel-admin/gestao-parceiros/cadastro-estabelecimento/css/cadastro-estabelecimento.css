@@ -2352,6 +2352,22 @@ select.gp-input.gp-is-invalid {
   gap: 0.75rem;
 }
 
+/* Motivo da alteração (Decisão 40, Fase 5): campo cheio, acima dos botões. */
+.gp-change-reason {
+  margin-top: 1.25rem;
+}
+.gp-change-reason textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 3.5rem;
+}
+.gp-change-reason .gp-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: #94A3B8;
+}
+
 /* ============================================================
    RESPONSIVIDADE MOBILE COMPLETA (320px, 360px, 375px, 390px, 430px)
    ============================================================ */

@@ -876,6 +876,12 @@
 
       loadedInns = Array.isArray(res.data) ? res.data : [];
 
+      // Contagem de vagas (Fase 4, 10/12/2026 — Decisões 23/24): uma
+      // chamada por pousada à RPC do backend; o card mostra "Restam N
+      // vagas" ou "Esgotado". Se a RPC falhar, o card aparece sem o
+      // selo (nunca um número inventado).
+      await loadRemainingSeats();
+
       if (loadedInns.length === 0) {
         // Estado Vazio Honesto Canônico
         if (emptyEl) emptyEl.style.display = 'block';
@@ -980,6 +986,26 @@
     } else {
       window.location.href = url;
     }
+  }
+
+  // Contagem de vagas (Fase 4, 10/12/2026 — Decisões 23/24): uma chamada
+  // por pousada à RPC do backend (bdc2027_inn_remaining_seats). O número
+  // é o mesmo que o admin vê — total da pousada menos o vendido
+  // (confirmado + trava de 10 min), sem divisão por sexo.
+  async function loadRemainingSeats() {
+    var client = window.BC_SALE_STATE ? window.BC_SALE_STATE.getAuthClient() : null;
+    if (!client || !loadedInns.length) return;
+    await Promise.all(loadedInns.map(async function (inn) {
+      try {
+        var res = await client.rpc('bdc2027_inn_remaining_seats', { p_inn_id: inn.id });
+        if (!res.error && res.data) {
+          inn.remaining_seats = Number(res.data.remaining_seats);
+          inn.sold_out = res.data.sold_out === true;
+        }
+      } catch (e) {
+        console.warn('Contagem de vagas indisponível para ' + (inn.name || inn.id) + ':', e);
+      }
+    }));
   }
 
   function renderInnsList() {
@@ -1098,11 +1124,21 @@
       var selectedBadgeHtml = (selectedInnId && String(selectedInnId) === String(inn.id))
         ? ' <span class="flow-inn-selected-badge">Selecionada</span>'
         : '';
+      var isSelectedInn = !!(selectedInnId && String(selectedInnId) === String(inn.id));
+      // Decisão 24: "Restam N vagas" no card; no 0, "Esgotado" com o
+      // botão desativado. A pousada continua na lista. A pousada já
+      // escolhida pelo cliente não é bloqueada (ele já segura a vaga).
+      var soldOut = inn.sold_out === true && !isSelectedInn;
+      var seatsBadgeHtml = soldOut
+        ? '<span class="flow-seats-badge flow-seats-badge--soldout">Esgotado</span>'
+        : (typeof inn.remaining_seats === 'number'
+          ? '<span class="flow-seats-badge">Restam ' + inn.remaining_seats + (inn.remaining_seats === 1 ? ' vaga' : ' vagas') + '</span>'
+          : '');
       var removeBtnHtml = (selectedInnId && String(selectedInnId) === String(inn.id))
         ? '<button type="button" class="btn flow-remove-inn-btn" data-inn-id="' + inn.id + '">Remover</button>'
         : '';
 
-      return '<article class="flow-inn-card" data-inn-id="' + inn.id + '" tabindex="0" role="button" aria-label="Ver pousada ' + escHtml(inn.name || 'Pousada') + '">' +
+      return '<article class="flow-inn-card' + (soldOut ? ' flow-inn-card--soldout' : '') + '" data-inn-id="' + inn.id + '" tabindex="0" role="button" aria-label="Ver pousada ' + escHtml(inn.name || 'Pousada') + '">' +
         '<div class="flow-inn-media">' +
           '<img class="flow-inn-img" src="' + escHtml(photoUrl) + '" alt="' + escHtml(inn.name || 'Pousada') + '" loading="lazy">' +
           blueSealHtml +
@@ -1110,12 +1146,13 @@
         '<div class="flow-inn-body">' +
           '<div class="flow-inn-head">' +
             '<h3>' + escHtml(inn.name || 'Pousada Parceira') + selectedBadgeHtml + '</h3>' +
+            (seatsBadgeHtml ? '<div style="margin:0.2rem 0 0.1rem;">' + seatsBadgeHtml + '</div>' : '') +
             '<div class="flow-inn-location">📍 ' + escHtml(inn.address || 'Enseada de Araçatiba') + ', Ilha Grande • RJ</div>' +
           '</div>' +
           '<p class="flow-inn-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
           '<div class="flow-inn-foot">' +
             priceBlockHtml +
-            '<button type="button" class="btn flow-view-inn-btn" data-inn-id="' + inn.id + '">Ver pousada</button>' +
+            '<button type="button" class="btn flow-view-inn-btn" data-inn-id="' + inn.id + '"' + (soldOut ? ' disabled' : '') + '>' + (soldOut ? 'Esgotado' : 'Ver pousada') + '</button>' +
             removeBtnHtml +
           '</div>' +
         '</div>' +
@@ -1123,12 +1160,15 @@
     }).join('');
 
     // O card inteiro (e o botão "Ver pousada") navega para a página da
-    // pousada (fotos, detalhes e escolha em largura total).
+    // pousada (fotos, detalhes e escolha em largura total). Card
+    // esgotado não navega (Decisão 24).
     containerEl.querySelectorAll('.flow-inn-card').forEach(function (card) {
       card.addEventListener('click', function () {
+        if (card.classList && card.classList.contains('flow-inn-card--soldout')) return;
         navigateToInn(card.getAttribute('data-inn-id'));
       });
       card.addEventListener('keydown', function (e) {
+        if (card.classList && card.classList.contains('flow-inn-card--soldout')) return;
         /* Enter/Espaço no botão Remover desclica; não navega. */
         if (e.target && e.target.classList && typeof e.target.classList.contains === 'function' && e.target.classList.contains('flow-remove-inn-btn')) return;
         if (e.key === 'Enter' || e.key === ' ') {

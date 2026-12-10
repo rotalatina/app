@@ -436,6 +436,92 @@
     return messages;
   }
 
+  // Hospedagens vendidas, Fase 3a (10/12/2026) — 1º aviso "vendeu" ao dono.
+  // A Caixa de Entrada e o sino passam a ler também a fila de
+  // notificações (app_bdc2027_notifications), onde o gatilho
+  // bdc2027_notify_lodging_event enfileira 'lodging_sold_to_owner'
+  // quando a reserva é confirmada. O aviso NÃO revela o nome nem o
+  // e-mail de quem comprou (Decisões 9/10): só pousada, quarto,
+  // unidade, datas e pedido. Os nomes só aparecem para a pousada
+  // depois do 2º aviso manual do Max. Não depende do provedor de
+  // e-mail: o painel lê a fila direto; o e-mail sai quando o
+  // provedor ligar. O "lido" fica no aparelho (localStorage), como
+  // o sino do admin.
+  var LODGING_SOLD_READ_KEY = 'gp_partner_read_lodging_notifs';
+
+  function getReadLodgingSoldIds() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(LODGING_SOLD_READ_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function markLodgingSoldAsRead(notificationId) {
+    try {
+      var ids = getReadLodgingSoldIds();
+      if (ids.indexOf(String(notificationId)) === -1) {
+        ids.push(String(notificationId));
+        global.localStorage.setItem(LODGING_SOLD_READ_KEY, JSON.stringify(ids));
+      }
+    } catch (e) {}
+  }
+
+  async function loadLodgingSoldNotifications(client, establishments) {
+    if (!client || !Array.isArray(establishments) || !establishments.length) return [];
+    var innIds = establishments.map(function (e) { return e && e.inn_id; }).filter(function (id) { return !!id; });
+    if (!innIds.length) return [];
+    try {
+      var res = await client
+        .from('app_bdc2027_notifications')
+        .select('id, event_type, subject, body, variables, order_id, registration_id, inn_id, created_at, status')
+        .eq('event_type', 'lodging_sold_to_owner')
+        .in('inn_id', innIds)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (res.error || !Array.isArray(res.data)) return [];
+      return res.data;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function extractLodgingSoldMessages(notifications, establishments) {
+    var readIds = getReadLodgingSoldIds();
+    var estByReg = {};
+    var estByInn = {};
+    (Array.isArray(establishments) ? establishments : []).forEach(function (est) {
+      if (est.id) estByReg[String(est.id)] = est;
+      if (est.inn_id) estByInn[String(est.inn_id)] = est;
+    });
+    return (Array.isArray(notifications) ? notifications : []).map(function (n) {
+      var est = (n.registration_id && estByReg[String(n.registration_id)]) ||
+        (n.inn_id && estByInn[String(n.inn_id)]) || null;
+      var isRead = readIds.indexOf(String(n.id)) !== -1;
+      return {
+        id: 'lodging-sold-' + n.id,
+        notificationId: n.id,
+        rawItem: null,
+        establishment: est,
+        establishmentId: est ? est.id : (n.registration_id || null),
+        establishmentName: est ? (est.display_name || est.name || 'Pousada') : 'Pousada',
+        action: 'lodging_sold',
+        type: 'lodging_sold',
+        senderLabel: 'Rota Latina',
+        reason: '',
+        correctionsMessage: n.body || n.subject || 'Um quarto foi vendido.',
+        date: n.created_at,
+        read: isRead,
+        isUnread: !isRead,
+        // Conta no selo do sino até ser lido, como as mensagens da
+        // curadoria não lidas — é informativo, não é uma ação.
+        isActionRequired: !isRead
+      };
+    });
+  }
+
   function renderInbox(inboxEl, emptyEl, messages) {
     if (!inboxEl || !emptyEl) return;
     if (!messages.length) {
@@ -455,7 +541,8 @@
       suspended: { label: '⏸ Cadastro Suspenso', cls: 'gp-inbox-badge--suspended' },
       notice: { label: 'Comunicado da Curadoria', cls: 'gp-inbox-badge--notice' },
       message: { label: 'Comunicado da Curadoria', cls: 'gp-inbox-badge--notice' },
-      admin_message: { label: 'Comunicado da Curadoria', cls: 'gp-inbox-badge--notice' }
+      admin_message: { label: 'Comunicado da Curadoria', cls: 'gp-inbox-badge--notice' },
+      lodging_sold: { label: 'Quarto vendido', cls: 'gp-inbox-badge--approved' }
     };
 
     inboxEl.innerHTML = messages.map(function (msg) {
@@ -501,7 +588,7 @@
           msgHtml +
           parecerHtml +
           '<footer class="gp-inbox-card-footer">' +
-            (msg.isActionRequired && msg.establishment && msg.establishment.can_edit_establishment === true && (msg.establishment.partner_is_owner === true || msg.establishment.is_admin_view === true)
+            (msg.type !== 'lodging_sold' && msg.isActionRequired && msg.establishment && msg.establishment.can_edit_establishment === true && (msg.establishment.partner_is_owner === true || msg.establishment.is_admin_view === true)
               ? '<a href="../cadastro-estabelecimento/index.html?id=' + estId + '" class="gp-btn gp-btn-primary gp-btn-sm gp-inbox-action-primary">✏️ Abrir Cadastro e Reenviar Correções</a>'
               : ''
             ) +
@@ -1002,6 +1089,26 @@
           var targetMsg = inboxMessages[idx];
           if (!targetMsg) return;
 
+          if (!targetMsg.read && targetMsg.type === 'lodging_sold' && targetMsg.notificationId) {
+            // Hospedagens vendidas, Fase 3a: o "lido" do aviso de quarto
+            // vendido fica no aparelho (localStorage), como o sino do
+            // admin — a fila não tem coluna de lido.
+            markLodgingSoldAsRead(targetMsg.notificationId);
+            targetMsg.read = true;
+            targetMsg.isUnread = false;
+            targetMsg.isActionRequired = false;
+            var soldPendingCount = inboxMessages.filter(function (m) { return m.isActionRequired; }).length;
+            if (bellBadge) {
+              if (soldPendingCount > 0) {
+                bellBadge.textContent = soldPendingCount > 9 ? '9+' : soldPendingCount;
+                bellBadge.style.display = 'inline-block';
+              } else {
+                bellBadge.style.display = 'none';
+              }
+            }
+            renderBellDropdown();
+          }
+
           if (!targetMsg.read && targetMsg.rawItem && targetMsg.establishment) {
             targetMsg.rawItem.read = true;
             targetMsg.rawItem.read_at = new Date().toISOString();
@@ -1076,6 +1183,11 @@
   }
 
     var inboxMessages = extractInboxMessages(establishments);
+    // Hospedagens vendidas, Fase 3a: junta o 1º aviso "vendeu" da fila
+    // de notificações aos pareceres da curadoria, ordenado por data.
+    var lodgingSoldNotifs = await loadLodgingSoldNotifications(client, establishments);
+    inboxMessages = inboxMessages.concat(extractLodgingSoldMessages(lodgingSoldNotifs, establishments));
+    inboxMessages.sort(function (a, b) { return new Date(b.date || 0) - new Date(a.date || 0); });
     renderInbox(inboxEl, inboxEmptyEl, inboxMessages);
     setupPartnerBell(client, establishments, inboxMessages);
 
@@ -1316,6 +1428,9 @@
         applyFilters();
         updateTrashUI();
         inboxMessages = extractInboxMessages(establishments);
+        var refreshNotifs = await loadLodgingSoldNotifications(client, establishments);
+        inboxMessages = inboxMessages.concat(extractLodgingSoldMessages(refreshNotifs, establishments));
+        inboxMessages.sort(function (a, b) { return new Date(b.date || 0) - new Date(a.date || 0); });
         renderInbox(inboxEl, inboxEmptyEl, inboxMessages);
       } catch (_) {
       } finally {

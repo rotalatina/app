@@ -840,6 +840,39 @@ body[data-page="hospedagem"] {
   border-radius: 999px;
 }
 
+/* Contagem de vagas (Fase 4, 10/12/2026 — Decisão 24): "Restam N vagas"
+   no card da pousada; no 0, "Esgotado" com o botão desativado. A pousada
+   continua na lista. */
+.flow-seats-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.flow-seats-badge--soldout {
+  color: #F87171;
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.flow-inn-card--soldout {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.flow-view-inn-btn:disabled {
+  color: #94A3B8;
+  border-color: rgba(148, 163, 184, 0.4);
+  cursor: not-allowed;
+  background: transparent;
+}
+
 .flow-inn-pricing-col {
   padding: 1.5rem;
   background: rgba(4, 9, 21, 0.5);

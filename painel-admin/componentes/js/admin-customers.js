@@ -1314,6 +1314,16 @@
           if (target === 'subtab-customers-accounts') loadList();
           if (target === 'subtab-customers-form') loadForms();
           if (target === 'subtab-customers-ticket' && global.AdminTicket && typeof global.AdminTicket.load === 'function') global.AdminTicket.load();
+          if (target === 'subtab-customers-lodging') {
+            // Decisão 29 (10/12/2026): Clientes > Hospedagens virou um
+            // atalho para a Central — clicar nela leva para a Hospedagens
+            // vendidas na Central (a sub-aba era vazia, sem renderizador).
+            var lodgingTab = document.querySelector('.nav-tab[data-tab="tab-lodging"]');
+            if (lodgingTab) lodgingTab.click();
+            if (global.AdminLodging && typeof global.AdminLodging.openSoldSubtab === 'function') {
+              global.AdminLodging.openSoldSubtab();
+            }
+          }
         });
       });
     }

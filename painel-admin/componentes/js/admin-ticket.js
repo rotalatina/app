@@ -584,7 +584,9 @@
     }
   }
 
-  async function openActionModal(action, title, desc, showCredit) {
+  // Fase 7 (10/12/2026, Decisão 11): usedOnly lista os créditos JÁ
+  // usados, para desmarcar um uso feito por engano.
+  async function openActionModal(action, title, desc, showCredit, usedOnly) {
     state.action = action;
     var modal = $('customer-ticket-action-modal');
     var titleEl = $('customer-ticket-action-modal-title');
@@ -595,19 +597,23 @@
     if (titleEl) titleEl.textContent = title;
     if (descEl) descEl.textContent = desc;
     if (creditWrap) creditWrap.hidden = !showCredit;
-    if (estWrap) estWrap.hidden = !showCredit;
+    // Decisão 11: desmarcar não precisa de estabelecimento — só do
+    // crédito já usado e do motivo.
+    if (estWrap) estWrap.hidden = !showCredit || !!usedOnly;
     if (reason) reason.value = '';
     renderActionFeedback('', false);
     if (showCredit && state.selected) {
       var select = $('customer-ticket-action-credit');
-      var credits = (state.selected.credits || []).filter(function (c) { return c.status !== 'usado'; });
+      var credits = (state.selected.credits || []).filter(function (c) {
+        return usedOnly ? c.status === 'usado' : c.status !== 'usado';
+      });
       if (select) {
         select.innerHTML = credits.map(function (c) {
-          return '<option value="' + escapeHtml(c.service_code) + '">' + escapeHtml(c.label || c.service_code) + ' — ' + escapeHtml(dayLabel(c.day)) + '</option>';
-        }).join('') || '<option value="">Nenhum crédito disponível</option>';
+          return '<option value="' + escapeHtml(c.service_code) + '">' + escapeHtml(c.label || c.service_code) + ' — ' + escapeHtml(dayLabel(c.day)) + (usedOnly && c.used_at ? ' (usado em ' + escapeHtml(formatDateTime(c.used_at)) + ')' : '') + '</option>';
+        }).join('') || '<option value="">' + (usedOnly ? 'Nenhum crédito usado' : 'Nenhum crédito disponível') + '</option>';
       }
       var estSelect = $('customer-ticket-action-establishment');
-      if (estSelect) {
+      if (estSelect && !usedOnly) {
         estSelect.innerHTML = '<option value="">Carregando estabelecimentos…</option>';
         try {
           var establishments = await callRpc('bdc2027_admin_ticket_establishments', {});
@@ -674,6 +680,24 @@
           return;
         }
         renderDetailFeedback('Crédito marcado como usado: ' + ((result && result.service_label) || serviceCode) + '.', false);
+      } else if (action === 'void-used') {
+        // Decisão 11 (Fase 7): desmarcar um crédito usado por engano.
+        // O resgate é anulado (não apagado) e o crédito volta a ficar
+        // disponível.
+        var voidSelect = $('customer-ticket-action-credit');
+        var voidServiceCode = voidSelect ? voidSelect.value : '';
+        if (!voidServiceCode) {
+          renderActionFeedback('Escolha um crédito usado para desmarcar.', true);
+          return;
+        }
+        result = await callRpc('bdc2027_admin_void_redemption', {
+          p_participant_id: state.selected.participant_id, p_service_code: voidServiceCode, p_reason: reason
+        });
+        if (result && result.ok === false) {
+          renderActionFeedback(result.error === 'credito_nao_usado' ? 'Este crédito não está marcado como usado (ou já foi desmarcado).' : 'Não foi possível desmarcar o crédito.', true);
+          return;
+        }
+        renderDetailFeedback('Uso desmarcado: ' + ((result && result.service_label) || voidServiceCode) + ' voltou a ficar disponível. O registro do uso anterior continua na auditoria, marcado como anulado.', false);
       }
       closeActionModal();
       await openDetail(state.selected.participant_id);
@@ -755,6 +779,14 @@
     if (btnMarkUsed) btnMarkUsed.addEventListener('click', function () {
       openActionModal('mark-used', 'Marcar crédito como usado',
         'Registra o uso manualmente, quando a leitura falhou no local (sem câmera, sem internet). O crédito passa a aparecer riscado no admin, na pousada e no voucher do cliente.', true);
+    });
+    // Fase 7 (10/12/2026, Decisão 11): desmarcar um uso feito por
+    // engano — só o admin, com motivo; o crédito volta a ficar
+    // disponível e a anulação fica na auditoria.
+    var btnVoidUsed = $('btn-ticket-void-used');
+    if (btnVoidUsed) btnVoidUsed.addEventListener('click', function () {
+      openActionModal('void-used', 'Desmarcar crédito usado por engano',
+        'Anula o registro de uso deste crédito (ele volta a ficar disponível). O registro anterior não é apagado — fica marcado como anulado, com quem fez, quando e por quê.', true, true);
     });
     var btnResend = $('btn-ticket-resend');
     if (btnResend) btnResend.addEventListener('click', resendVoucher);

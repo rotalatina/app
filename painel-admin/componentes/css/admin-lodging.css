@@ -412,3 +412,83 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   HOSPEDAGENS VENDIDAS (10/12/2026 — Decisões 1, 28, 9.1)
+   Mesmas caixas padronizadas de Formulário/Ingresso no mobile
+   (auto-fit, 2 colunas) e coluna Participante fixa (sticky)
+   enquanto as demais rolam para o lado — replica o padrão de
+   admin-customers.css ("ADMIN V2 — Listas com coluna fixa no
+   mobile"), com escopo da Central (#tab-lodging), conforme o
+   §12.3.5 do desenho. O nome usa splitNameForMobile +
+   <strong class="customer-name"> na primeira coluna.
+   ============================================================ */
+.customer-metrics--lodging {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.lodging-sold-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.lodging-sold-table th {
+  background: rgba(11, 19, 43, 0.9);
+  color: #94A3B8;
+  font-weight: 700;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  white-space: nowrap;
+}
+
+.lodging-sold-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: #E2E8F0;
+  vertical-align: middle;
+}
+
+.lodging-sold-table tr:hover td {
+  background: rgba(30, 41, 59, 0.4);
+}
+
+@media (max-width: 720px) {
+  #tab-lodging .lodging-sold-table {
+    min-width: 680px;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  #tab-lodging .lodging-sold-table th:first-child,
+  #tab-lodging .lodging-sold-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--bg-card, #111A2E);
+    box-shadow: 1px 0 0 var(--border-subtle, rgba(255, 255, 255, 0.08));
+  }
+  #tab-lodging .lodging-sold-table th:first-child {
+    z-index: 3;
+  }
+  #tab-lodging .lodging-sold-table td:first-child {
+    width: 132px;
+    min-width: 132px;
+    max-width: 132px;
+  }
+  #tab-lodging .lodging-sold-table td:first-child .customer-name {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  #tab-lodging .lodging-sold-table td:first-child .customer-name-rest {
+    display: block;
+  }
+  #tab-lodging .lodging-sold-table td:first-child .customer-row-meta {
+    font-size: 0.7rem;
+    overflow-wrap: anywhere;
+  }
+  #tab-lodging .lodging-sold-table td:nth-child(5) {
+    white-space: nowrap;
+  }
+}

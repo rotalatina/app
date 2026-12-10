@@ -672,6 +672,17 @@
 
       <div id="est-form-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
 
+      <!-- Motivo da alteração (Decisão 40, Fase 5): só aparece quando o
+           cadastro já foi enviado/aprovado e o dono está atualizando.
+           O motivo vai para o histórico do cadastro e para o sino do
+           admin, junto com as seções alteradas. -->
+      <div class="gp-field gp-change-reason" id="gp-change-reason-wrap" hidden>
+        <label class="gp-label" for="est-change-reason">Motivo da alteração *</label>
+        <textarea class="gp-input" id="est-change-reason" rows="2" maxlength="500"
+          placeholder="Ex.: troquei o preço do quarto Matinho e adicionei uma cama de solteiro."></textarea>
+        <small class="gp-hint">O Max recebe esse motivo junto com o que mudou no cadastro.</small>
+      </div>
+
       <!-- Barra de Ações: Salvar Rascunho & Enviar -->
       <div class="gp-form-actions">
         <button type="button" class="gp-btn gp-btn-ghost" id="btn-save-draft">

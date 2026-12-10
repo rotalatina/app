@@ -9,6 +9,7 @@
   var state = {
     accounts: [],
     establishments: [],
+    adminBlockNotifs: [],
     accountsLoading: false,
     accountsError: null,
     establishmentsError: null,
@@ -828,6 +829,27 @@
     } catch(e) { return []; }
   }
 
+  // Decisões 40–43, Fase 5: bloqueios de quarto do dono (ou do admin)
+  // ficam gravados em app_bdc2027_admin_audit (action unit_block_create)
+  // e aparecem no sino. O admin tem leitura na tabela (política
+  // bdc2027_admin_audit_read). Nunca quebra o sino se a leitura falhar.
+  async function loadAdminBlockNotifs() {
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    if (!client) return;
+    try {
+      var res = await client
+        .from('app_bdc2027_admin_audit')
+        .select('id, entity_id, action, reason, new_value, created_at, actor_label')
+        .eq('entity_type', 'inn')
+        .eq('action', 'unit_block_create')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (!res.error && Array.isArray(res.data)) state.adminBlockNotifs = res.data;
+    } catch (e) {
+      console.warn('Sino: não foi possível carregar os bloqueios de quarto.', e);
+    }
+  }
+
   function setAdminReadNotif(id) {
     var list = getAdminReadNotifs();
     if (!list.includes(id)) {
@@ -847,6 +869,9 @@
       hist.forEach(function(h) {
         if (h.id) allIds.push(h.id);
       });
+    });
+    (state.adminBlockNotifs || []).forEach(function(b) {
+      if (b.id) allIds.push('block-' + b.id);
     });
     localStorage.setItem('bdc2027_admin_read_notifs', JSON.stringify(allIds));
     renderAdminNotifications();
@@ -880,6 +905,29 @@
             responsible: est.responsible_name || 'Proprietário',
             eventType: (h.action === 'resubmission' || h.event_type === 'reenvio') ? 'Reenvio para análise' : 'Novo envio para análise',
             isResubmission: (h.action === 'resubmission' || h.event_type === 'reenvio'),
+            kind: 'submission',
+            date: h.submitted_at || h.date || h.created_at || est.created_at,
+            status: est.status || 'submitted',
+            read: readList.includes(h.id)
+          });
+        }
+        // Decisão 40, Fase 5: atualização de cadastro já enviado/aprovado
+        // — motivo do dono + seções alteradas, no sino (sem lista separada,
+        // Decisão 43).
+        if (h.action === 'registration_updated' || h.event_type === 'registration_updated') {
+          var changesText = '';
+          if (Array.isArray(h.changes)) changesText = h.changes.join(', ');
+          else if (h.changes_text) changesText = h.changes_text;
+          notifications.push({
+            id: h.id || ('reg-upd-' + est.id + '-' + (h.submitted_at || h.date)),
+            estId: est.id,
+            estName: est.display_name || est.name || 'Estabelecimento',
+            estType: est.establishment_type || 'pousada',
+            responsible: h.actor || est.responsible_name || 'Proprietário',
+            eventType: 'Cadastro atualizado',
+            isResubmission: false,
+            kind: 'registration_updated',
+            detail: (h.reason ? 'Motivo: ' + h.reason : '') + (changesText ? ' — ' + changesText : ''),
             date: h.submitted_at || h.date || h.created_at || est.created_at,
             status: est.status || 'submitted',
             read: readList.includes(h.id)
@@ -905,6 +953,37 @@
       }
     });
 
+    // Decisões 40–43, Fase 5: bloqueios de quarto (audit) no sino.
+    (state.adminBlockNotifs || []).forEach(function(b) {
+      var nv = b.new_value || {};
+      var estForBlock = null;
+      state.establishments.forEach(function(est) {
+        if (String(est.inn_id) === String(b.entity_id) || String(est.id) === String(b.entity_id)) estForBlock = est;
+      });
+      var fmtDate = function(d) {
+        if (!d) return '';
+        var parts = String(d).split('-');
+        return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : d;
+      };
+      notifications.push({
+        id: 'block-' + b.id,
+        estId: estForBlock ? estForBlock.id : null,
+        innId: b.entity_id,
+        estName: estForBlock ? (estForBlock.display_name || estForBlock.name || 'Estabelecimento') : 'Pousada',
+        estType: estForBlock ? (estForBlock.establishment_type || 'pousada') : 'pousada',
+        responsible: b.actor_label || 'Proprietário',
+        eventType: 'Quarto bloqueado',
+        isResubmission: false,
+        kind: 'unit_block',
+        detail: (nv.unit_label ? 'Quarto ' + nv.unit_label : 'Quarto') +
+          (nv.start_date ? ' — ' + fmtDate(nv.start_date) + ' a ' + fmtDate(nv.end_date) : '') +
+          (b.reason ? ' — Motivo: ' + b.reason : ''),
+        date: b.created_at,
+        status: 'submitted',
+        read: readList.includes('block-' + b.id)
+      });
+    });
+
     // Ordena do mais recente para o mais antigo
     notifications.sort(function(a, b) {
       return new Date(b.date || 0) - new Date(a.date || 0);
@@ -926,20 +1005,23 @@
     listEl.innerHTML = notifications.map(function(n) {
       var dateFormatted = n.date ? new Date(n.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
       var bgStyle = n.read ? 'background: rgba(30,41,59,0.3); border: 1px solid rgba(255,255,255,0.06);' : 'background: rgba(14,165,233,0.12); border: 1px solid rgba(56,189,248,0.4);';
-      var tagColor = n.isResubmission ? '#FBBF24' : '#34D399';
-      var tagBg = n.isResubmission ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)';
+      var tagColor = n.kind === 'unit_block' ? '#F87171' : (n.isResubmission ? '#FBBF24' : '#34D399');
+      var tagBg = n.kind === 'unit_block' ? 'rgba(239,68,68,0.2)' : (n.isResubmission ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)');
+      var detailLine = n.detail ? '<div style="font-size:0.78rem;color:#CBD5E1;margin-top:0.15rem;">' + escapeHtml(n.detail) + '</div>' : '';
+      var actionLabel = n.kind === 'unit_block' ? 'Ver pousada na Central →' : 'Auditar estabelecimento →';
 
       return (
-        '<div class="admin-notif-item" data-notif-id="' + n.id + '" data-est-id="' + n.estId + '" style="' + bgStyle + 'border-radius:6px;padding:0.65rem 0.75rem;cursor:pointer;transition:all 0.15s ease;">' +
+        '<div class="admin-notif-item" data-notif-id="' + n.id + '" data-est-id="' + (n.estId || '') + '" data-kind="' + (n.kind || 'submission') + '" data-inn-id="' + (n.innId || '') + '" style="' + bgStyle + 'border-radius:6px;padding:0.65rem 0.75rem;cursor:pointer;transition:all 0.15s ease;">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">' +
             '<span style="font-size:0.75rem;font-weight:700;color:' + tagColor + ';background:' + tagBg + ';padding:2px 6px;border-radius:4px;">' + n.eventType + '</span>' +
             '<span style="font-size:0.72rem;color:#94A3B8;">' + dateFormatted + '</span>' +
           '</div>' +
           '<div style="margin-top:0.35rem;font-size:0.88rem;font-weight:700;color:#F8FAFC;">' + n.estName + ' <span style="font-size:0.75rem;font-weight:400;color:#38BDF8;">(' + n.estType + ')</span></div>' +
           '<div style="font-size:0.78rem;color:#CBD5E1;margin-top:0.15rem;">Responsável: <strong>' + n.responsible + '</strong></div>' +
+          detailLine +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">' +
             '<span style="font-size:0.72rem;color:#94A3B8;">Situação: <strong style="color:#F8FAFC;">' + (n.status === 'submitted' ? 'Aguardando Análise' : n.status) + '</strong></span>' +
-            '<span style="font-size:0.72rem;color:#38BDF8;text-decoration:underline;">Auditar estabelecimento →</span>' +
+            '<span style="font-size:0.72rem;color:#38BDF8;text-decoration:underline;">' + actionLabel + '</span>' +
           '</div>' +
         '</div>'
       );
@@ -950,9 +1032,29 @@
       item.onclick = function() {
         var notifId = item.getAttribute('data-notif-id');
         var estId = item.getAttribute('data-est-id');
+        var kind = item.getAttribute('data-kind');
+        var innId = item.getAttribute('data-inn-id');
         if (notifId) setAdminReadNotif(notifId);
         var dd = document.getElementById('admin-notifications-dropdown');
         if (dd) dd.hidden = true;
+        // Quarto bloqueado: abre o detalhe da pousada na Central de
+        // Hospedagens (é lá que o bloqueio vive), não a auditoria.
+        if (kind === 'unit_block' && innId) {
+          var lodgingTab = document.querySelector('[data-tab="tab-lodging"]');
+          if (lodgingTab && !lodgingTab.classList.contains('active')) lodgingTab.click();
+          var innsSub = document.querySelector('[data-lodging-subtab="inns"]');
+          if (innsSub) innsSub.click();
+          if (global.AdminLodging && typeof global.AdminLodging.loadInnsFromSupabase === 'function') {
+            global.AdminLodging.loadInnsFromSupabase().then(function() {
+              if (typeof global.AdminLodging.openInnDetailView === 'function') global.AdminLodging.openInnDetailView(innId);
+            }).catch(function() {
+              if (typeof global.AdminLodging.openInnDetailView === 'function') global.AdminLodging.openInnDetailView(innId);
+            });
+          } else if (global.AdminLodging && typeof global.AdminLodging.openInnDetailView === 'function') {
+            global.AdminLodging.openInnDetailView(innId);
+          }
+          return;
+        }
         // Navega diretamente para a auditoria do estabelecimento na subaba Estabelecimentos
         var partTab = document.querySelector('[data-tab="tab-partners"]');
         if (partTab && !partTab.classList.contains('active')) partTab.click();
@@ -969,10 +1071,15 @@
     var markAllBtn = document.getElementById('btn-admin-mark-all-read');
 
     if (bellBtn && dropdown) {
-      bellBtn.onclick = function(e) {
+      bellBtn.onclick = async function(e) {
         e.stopPropagation();
         dropdown.hidden = !dropdown.hidden;
-        renderAdminNotifications();
+        if (!dropdown.hidden) {
+          await loadAdminBlockNotifs();
+          renderAdminNotifications();
+        } else {
+          renderAdminNotifications();
+        }
       };
       document.addEventListener('click', function(e) {
         if (!e.target.closest('#admin-notifications-wrap')) {
@@ -1366,6 +1473,8 @@
     renderEstablishmentsTable();
     loadFromSupabase();
     initAdminNotificationsUI();
+    // Fase 5: o sino conta os bloqueios de quarto desde o carregamento.
+    loadAdminBlockNotifs().then(function() { renderAdminNotifications(); });
   }
 
   if (typeof document !== 'undefined') {

@@ -2076,6 +2076,16 @@
     var editLoaded = !editId;
     var originalDetails = {};
     var currentRecordStatus = null;
+
+    // Decisão 40, Fase 5: o campo "Motivo da alteração" só aparece quando
+    // o dono está atualizando um cadastro já enviado/aprovado. O admin
+    // (Max) não precisa informar motivo para a própria edição.
+    function updateChangeReasonVisibility() {
+      var wrap = document.getElementById('gp-change-reason-wrap');
+      if (!wrap) return;
+      var alreadyBeyond = Boolean(editId && currentRecordStatus && currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress');
+      wrap.hidden = !alreadyBeyond || isAdmin;
+    }
     var busy = false;
     if (!found && editId && client) {
       try {
@@ -2113,6 +2123,7 @@
     try {
       if (found) {
           currentRecordStatus = String(found.status || '').toLowerCase() || null;
+          updateChangeReasonVisibility();
           updateCategoryView(found.establishment_type || 'pousada');
           var setVal = function (id, v) { var el = document.getElementById(id); if (el && v != null) el.value = v; };
 
@@ -2867,6 +2878,77 @@
       } else if (estType === 'outros') {
         opDetails.service_type = ((document.getElementById('outros-service-type') || {}).value || '').trim();
         opDetails.hours = ((document.getElementById('outros-hours') || {}).value || '').trim();
+      }
+
+      // Decisão 40, Fase 5: quando o dono atualiza um cadastro já enviado
+      // ou aprovado (salvamento final, não rascunho), o motivo é
+      // obrigatório e o que mudou vai para o histórico do cadastro, por
+      // seção — o sino do admin e o e-mail enfileirado leem daqui. O
+      // rascunho não avisa (nada muda no site até o envio final) e o
+      // admin não precisa informar motivo para a própria edição.
+      var updatingApproved = Boolean(
+        !isAdmin && !isDraft && editId && currentRecordStatus &&
+        currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress'
+      );
+      if (updatingApproved) {
+        var changeReasonEl = document.getElementById('est-change-reason');
+        var changeReason = ((changeReasonEl || {}).value || '').trim();
+        if (changeReason.length < 5) {
+          if (submitBtn) submitBtn.disabled = false;
+          if (draftBtn) draftBtn.disabled = false;
+          if (changeReasonEl) markFieldError(changeReasonEl, 'Informe o motivo da alteração (mínimo 5 caracteres).');
+          renderValidationSummary(statusEl, [{
+            el: changeReasonEl,
+            label: 'Motivo da alteração',
+            message: 'Informe o motivo da alteração (mínimo 5 caracteres).'
+          }]);
+          focusFieldSmoothly(changeReasonEl);
+          return;
+        }
+        var changedSections = [];
+        var sameJson = function (a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); };
+        var origOp = originalDetails || {};
+        var origRec = found || {};
+        if (estName !== (origRec.display_name || '') || desc !== (origRec.description || '') ||
+            mapsUrl !== (origRec.maps_url || origRec.google_maps_url || '') ||
+            street !== (origRec.address || '') || city !== (origRec.city || '') || state !== (origRec.state || '') ||
+            bizPhone !== (origRec.whatsapp || '') || bizEmail !== (origRec.contact_email || '') ||
+            instagram !== (origRec.instagram || '') || website !== (origRec.website || '') ||
+            facebook !== (origRec.facebook || '') || tiktok !== (origRec.tiktok || '')) {
+          changedSections.push('Informações gerais');
+        }
+        if (checkinTime !== String(origRec.checkin_time || '').slice(0, 5) ||
+            checkoutTime !== String(origRec.checkout_time || '').slice(0, 5)) {
+          changedSections.push('Horários de check-in/check-out');
+        }
+        if (!sameJson(roomsData, origOp.rooms)) changedSections.push('Quartos');
+        if (!sameJson(priceCollective, origOp.pricing_collective) || !sameJson(priceTiers, origOp.pricing_private_tiers)) {
+          changedSections.push('Preços');
+        }
+        if (generalAmenities !== (origOp.general_amenities || '')) changedSections.push('Comodidades');
+        if (cnpj !== (origRec.cnpj || origOp.cnpj || '') || cadastur !== (origRec.cadastur || origOp.cadastur || '')) {
+          changedSections.push('Dados legais');
+        }
+        if (!sameJson(selectedPhotos, origRec.photos || [])) changedSections.push('Fotos');
+        if (changedSections.length === 0) changedSections.push('Dados do cadastro');
+        var changeActor = ((document.getElementById('est-owner-name') || {}).value || '').trim() || 'Proprietário';
+        var changeNowIso = new Date().toISOString();
+        opDetails.curation = Object.assign({}, origOp.curation || {}, {
+          history: (Array.isArray(origOp.curation && origOp.curation.history) ? origOp.curation.history.slice() : [])
+        });
+        opDetails.curation.history.push({
+          id: 'reg-upd-' + editId + '-' + Date.now(),
+          type: 'registration_updated',
+          event_type: 'registration_updated',
+          action: 'registration_updated',
+          actor: changeActor,
+          submitted_at: changeNowIso,
+          created_at: changeNowIso,
+          reason: changeReason,
+          changes: changedSections,
+          changes_text: changedSections.join(', '),
+          text: 'Cadastro atualizado. Motivo: ' + changeReason
+        });
       }
 
       if (!client || !client.auth) throw new Error('Conexão autenticada obrigatória.');

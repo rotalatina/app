@@ -835,6 +835,7 @@
                 <button type="button" id="btn-ticket-resend" class="btn btn--secondary btn--sm">Reenviar</button>
                 <button type="button" id="btn-ticket-revoke" class="btn btn--danger btn--sm">Revogar</button>
                 <button type="button" id="btn-ticket-mark-used" class="btn btn--primary btn--sm">Marcar como usado</button>
+                <button type="button" id="btn-ticket-void-used" class="btn btn--secondary btn--sm">Desmarcar uso</button>
                 <button type="button" id="btn-ticket-history" class="btn btn--secondary btn--sm">Ver histórico</button>
               </div>
 
@@ -983,6 +984,10 @@
                 <span>🏨</span>
                 <span>Pousadas & Inventário</span>
               </button>
+              <button type="button" class="lodging-subtab-btn" data-lodging-subtab="sold">
+                <span>🛏️</span>
+                <span>Hospedagens vendidas</span>
+              </button>
               <button type="button" class="lodging-subtab-btn" data-lodging-subtab="allocation">
                 <span>👥</span>
                 <span>Interface de Alocação de Hóspedes</span>
@@ -1061,8 +1066,16 @@
                    Preenchida via admin-lodging.js (botão "Ver ocupantes do quarto"). -->
               <div id="room-share-detail" style="margin-bottom:1.5rem;"></div>
 
-              <!-- Reservas e Hóspedes Associados (Estado Vazio Honesto) -->
-              <div>
+              <!-- Quartos (Fase 7, 10/12/2026, Decisões 48–52): um botão
+                   "Apagar e realocar" por tipo de quarto (só do Max).
+                   Preenchido via admin-lodging.js (renderInnDetailRooms). -->
+              <div id="inn-detail-rooms" style="margin-bottom:1.5rem;"></div>
+
+              <!-- Reservas e Hóspedes Associados (Fase 3, 10/12/2026) — preenchido
+                   via admin-lodging.js (loadInnDetailReservations) com as
+                   reservas confirmed/checked_in desta pousada. Sem o gateway,
+                   mostra o estado vazio honesto. -->
+              <div id="inn-detail-reservations">
                 <h4 style="margin:0 0 0.75rem 0;font-size:1.1rem;color:#F8FAFC;font-weight:700;">Reservas e Hóspedes Associados</h4>
                 <div class="gp-empty-state" style="padding: 2rem 1rem; background: rgba(11,19,43,0.5); border: 1px dashed rgba(255,255,255,0.1); border-radius: 8px;">
                   <div class="gp-empty-icon" aria-hidden="true">📅</div>
@@ -1074,7 +1087,89 @@
               </div>
             </div>
 
-            <!-- SUB-ÁREA 2: INTERFACE DE ALOCAÇÃO DE HÓSPEDES (ETAPA 6) -->
+            <!-- SUB-ÁREA 2: HOSPEDAGENS VENDIDAS (10/12/2026 — Decisões 1, 28)
+                 Lista de compras confirmadas COM hospedagem, só leitura.
+                 Filtro: pedidos confirmed/partially_paid + reservas
+                 confirmed/checked_in. Sem o gateway, mostra 0 linhas — e
+                 isso é o correto: a lista só enche quando o gateway
+                 confirmar a primeira compra. O crédito interno de R$ 350
+                 nunca aparece aqui. -->
+            <div id="lodging-panel-sold" class="lodging-panel" hidden>
+              <div class="section-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+                <div>
+                  <h3 style="font-size:1.15rem;font-weight:700;color:#F8FAFC;margin:0;">Hospedagens vendidas</h3>
+                  <p style="color:#94A3B8;font-size:0.85rem;margin:0.25rem 0 0 0;">Compras confirmadas com hospedagem — comprador, pousada, quarto, datas e status. Só aparece quem pagou.</p>
+                </div>
+                <div class="customer-head-actions">
+                  <button type="button" id="btn-lodging-sold-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+                </div>
+              </div>
+
+              <div class="customer-metrics customer-metrics--lodging" aria-label="Resumo das hospedagens vendidas">
+                <div class="customer-metric">
+                  <span class="customer-metric-label">Total no filtro</span>
+                  <strong class="customer-metric-value" id="lodging-sold-metric-total">0</strong>
+                </div>
+                <div class="customer-metric">
+                  <span class="customer-metric-label">Confirmadas</span>
+                  <strong class="customer-metric-value" id="lodging-sold-metric-confirmed">0</strong>
+                </div>
+                <div class="customer-metric">
+                  <span class="customer-metric-label">Check-in feito</span>
+                  <strong class="customer-metric-value" id="lodging-sold-metric-checked-in">0</strong>
+                </div>
+                <div class="customer-metric">
+                  <span class="customer-metric-label">Aguardando alocação</span>
+                  <strong class="customer-metric-value" id="lodging-sold-metric-pending">0</strong>
+                </div>
+              </div>
+
+              <div class="partners-filters customer-filters">
+                <input type="search" id="lodging-sold-search" class="form-input" placeholder="Buscar por nome, e-mail, pedido ou pousada..." autocomplete="off">
+                <select id="lodging-sold-mode" class="form-input" style="max-width:220px;">
+                  <option value="">Todos os modos</option>
+                  <option value="privativo">Privativo</option>
+                  <option value="coletivo">Coletivo</option>
+                </select>
+                <select id="lodging-sold-status" class="form-input" style="max-width:220px;">
+                  <option value="">Todos os estados</option>
+                  <option value="confirmed">Confirmada</option>
+                  <option value="checked_in">Check-in feito</option>
+                  <option value="pending">Aguardando alocação</option>
+                </select>
+              </div>
+
+              <div class="allocations-table-wrap">
+                <table class="lodging-sold-table">
+                  <thead>
+                    <tr>
+                      <th>Participante</th>
+                      <th>Pousada / Quarto</th>
+                      <th>Datas</th>
+                      <th>Modo</th>
+                      <th>Pedido</th>
+                      <th>Status</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lodging-sold-tbody"></tbody>
+                </table>
+                <div id="lodging-sold-empty" class="gp-empty-state" style="padding:2.5rem 1rem;">
+                  <div class="gp-empty-icon" aria-hidden="true">🛏️</div>
+                  <h4 style="margin:0.25rem 0;color:#F8FAFC;">Nenhuma hospedagem vendida até o momento</h4>
+                  <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
+                    As compras confirmadas com hospedagem aparecem aqui quando o gateway confirmar o primeiro pagamento.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Ficha da reserva (expandir a linha): pedido, pacote,
+                   hospedagem, ocupantes com nome e e-mail, código do quarto
+                   compartilhado e acompanhantes com o estado do vínculo. -->
+              <div id="lodging-sold-detail"></div>
+            </div>
+
+            <!-- SUB-ÁREA 3: INTERFACE DE ALOCAÇÃO DE HÓSPEDES (ETAPA 6) -->
             <div id="lodging-panel-allocation" class="lodging-panel" hidden>
               <!-- Banner de Governança sobre a RPC Congelada -->
               <div style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9)); border: 1.5px solid rgba(56, 189, 248, 0.4); border-radius: 10px; padding: 1rem 1.25rem;">
@@ -1450,6 +1545,7 @@
   <script src="componentes/js/qrcode.js?v=1.0"></script>
   <script src="componentes/js/admin-ticket.js?v=e263de2"></script>
   <script src="componentes/js/admin-lodging.js"></script>
+  <script src="componentes/js/admin-lodging-sold.js"></script>
   <script src="js/app.js"></script>
 
   <!-- Service Worker PWA -->
