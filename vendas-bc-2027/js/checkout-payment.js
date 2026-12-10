@@ -415,6 +415,13 @@
   }
 
   async function ensureOrder(payload, user) {
+    /* Regra de Max (10/12/2026): nada é registrado sem o gateway confirmar
+       o pagamento. Enquanto o gateway estiver desligado (ENABLED=false),
+       nenhum pedido pode ser criado — nem na prévia do resumo, nem no
+       Prosseguir. Quando o gateway for ligado, a criação do pedido tem
+       que acontecer DEPOIS da confirmação do pagamento (webhook), e não
+       voltar para antes da cobrança. */
+    if (!ENABLED) throw new Error(PROVISIONAL_MESSAGE);
     var existing = readCheckout();
     var fingerprint = cartFingerprint(payload, user.id);
     if (existing && existing.orderId && existing.fingerprint === fingerprint) {
@@ -729,6 +736,13 @@
   }
 
   async function refreshPreview(existingOrder) {
+    /* Gateway desligado (10/12/2026): sem pedido e sem prévia do servidor —
+       só a mensagem provisória. A prévia precisa de um pedido (p_order_id)
+       e o pedido só nasce depois da confirmação do pagamento. */
+    if (!ENABLED) {
+      setPreviewText(PROVISIONAL_MESSAGE, false);
+      return null;
+    }
     var plan = currentPlan();
     setPreviewText('Consultando valores oficiais no servidor…', false);
     var st = global.BC_SALE_STATE ? global.BC_SALE_STATE.getState() : {};
@@ -1013,6 +1027,16 @@
   async function confirmFinalStep(button) {
     if (HOLD.busy) return false;
     HOLD.busy = true;
+    /* Regra de Max (10/12/2026): com o gateway desligado, o Prosseguir só
+       informa que o pagamento online ainda não está liberado — não cria
+       pedido, reserva nem bloqueio. A trava de seleção de quarto (10 min)
+       continua valendo e expira sozinha. */
+    if (!ENABLED) {
+      HOLD.busy = false;
+      openModal();
+      showStatus(PROVISIONAL_MESSAGE, false, false);
+      return false;
+    }
     if (button) {
       setBusy(button, true);
       button.textContent = 'Reservando hospedagem…';
