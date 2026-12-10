@@ -296,6 +296,168 @@
     }).map(function (it) { return String(it.rotulo || it.curto || ''); }).filter(Boolean);
   }
 
+  /* Bloco compacto "Por dia" (10/12/2026): reagrupa os serviços já
+     escolhidos por dia, para o cliente ver o que usa em cada dia.
+     A fonte é o catálogo do backend (BC_CATALOG.itens, com a chave
+     canônica e os pacotes que incluem cada item) + os adicionais
+     escolhidos (state.addons, pelo código) + a hospedagem do estado.
+     Nada é fixo por pacote: se o Max mudar um item na sub-aba Itens e
+     Serviços, o bloco acompanha. O desdobramento por dia é a mesma tabela
+     dos créditos (creditos-por-servico-mapeamento.md). Reversível: basta
+     remover o container #review-por-dia e esta função — o resto do resumo
+     não muda. */
+  var POR_DIA_ENTRADAS = {
+    onibus: [
+      { dia: 'sexta', ordem: 1, rotulo: 'Ônibus · ida' },
+      { dia: 'domingo', ordem: 4, rotulo: 'Ônibus · volta' }
+    ],
+    flexboat: [
+      { dia: 'sexta', ordem: 2, rotulo: 'Flexboat · ida' },
+      { dia: 'domingo', ordem: 5, rotulo: 'Flexboat · volta' }
+    ],
+    hospedagem: [
+      { dia: 'sexta', ordem: 3, rotulo: 'Check-in na pousada' },
+      { dia: 'domingo', ordem: 1, rotulo: 'Check-out na pousada' }
+    ],
+    refeicoes: [
+      { dia: 'sexta', ordem: 4, rotulo: 'Almoço' },
+      { dia: 'sexta', ordem: 6, rotulo: 'Jantar' },
+      { dia: 'sabado', ordem: 1, rotulo: 'Almoço' },
+      { dia: 'sabado', ordem: 3, rotulo: 'Jantar' },
+      { dia: 'domingo', ordem: 3, rotulo: 'Almoço na escuna' }
+    ],
+    almocoEscuna: [
+      { dia: 'domingo', ordem: 3, rotulo: 'Almoço na escuna' }
+    ],
+    aulas: [
+      { dia: 'flexivel', ordem: 1, rotulo: 'Aulas de bachata' }
+    ],
+    festas: [
+      { dia: 'sexta', ordem: 7, rotulo: 'Baile' },
+      { dia: 'sabado', ordem: 4, rotulo: 'Baile' }
+    ],
+    escuna: [
+      { dia: 'domingo', ordem: 2, rotulo: 'Passeio de escuna' }
+    ],
+    agua: [
+      { dia: 'flexivel', ordem: 2, rotulo: 'Water bike ou caiaque' }
+    ]
+  };
+
+  /* Código ou nome do item -> chave canônica (mesma lógica do catálogo).
+     Usado só para os adicionais escolhidos e para o fallback das linhas
+     do pacote; as inclusões do pacote vêm de BC_CATALOG.itens.chave.
+     O nome passa por semAcento, como o slug do catálogo: "Ônibus" e
+     "Almoço" têm que casar com /onibus/ e /almoco/. */
+  function semAcento(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  function chaveCanonicaServico(code, name) {
+    var c = semAcento(String(code || '').toLowerCase().trim());
+    var mapa = {
+      'transporte-rodoviario': 'onibus', 'onibus': 'onibus',
+      'traslado-maritimo': 'flexboat', 'flexboat': 'flexboat',
+      'hospedagem': 'hospedagem',
+      'refeicoes': 'refeicoes', 'refeicao': 'refeicoes',
+      'passeio-escuna': 'escuna', 'escuna': 'escuna',
+      'almoco-escuna': 'almocoEscuna',
+      'aquaticas': 'agua', 'agua': 'agua',
+      'aulas': 'aulas', 'aula': 'aulas',
+      'festas': 'festas', 'festa': 'festas', 'bailes': 'festas', 'baile': 'festas'
+    };
+    if (mapa[c]) return mapa[c];
+    var n = semAcento(String(name || '').toLowerCase());
+    if (/onibus/.test(n)) return 'onibus';
+    if (/flexboat|traslado/.test(n)) return 'flexboat';
+    if (/hospedagem/.test(n)) return 'hospedagem';
+    if (/almoco-durante/.test(n)) return 'almocoEscuna';
+    if (/refeic|almoco/.test(n)) return 'refeicoes';
+    if (/aula/.test(n)) return 'aulas';
+    if (/festa|baile/.test(n)) return 'festas';
+    if (/escuna/.test(n)) return 'escuna';
+    if (/water|caiaque|aquatica/.test(n)) return 'agua';
+    return null;
+  }
+
+  /* Chaves canônicas dos serviços da compra: inclusões do pacote (do
+     catálogo do backend) + adicionais escolhidos + hospedagem do estado. */
+  function chavesServicosCompra(state) {
+    var chaves = {};
+    var cat = (typeof window !== 'undefined' && window.BC_CATALOG) || {};
+    var itens = Array.isArray(cat.itens) ? cat.itens : [];
+    var achouPacote = false;
+    itens.forEach(function (it) {
+      if (Array.isArray(it.incluso) && it.incluso.indexOf(String(state.packageCode || '')) >= 0) {
+        if (it.chave) { chaves[String(it.chave)] = true; achouPacote = true; }
+      }
+    });
+    if (!achouPacote) {
+      /* Fallback: linhas do pacote (rótulos do catálogo) -> chave. */
+      var fmt = packageFormato(state.packageCode);
+      var linhas = (fmt && Array.isArray(fmt.inclusoes)) ? fmt.inclusoes : [];
+      linhas.forEach(function (rotulo) {
+        var k = chaveCanonicaServico(null, rotulo);
+        if (k) chaves[k] = true;
+      });
+    }
+    var addons = Array.isArray(state.addons) ? state.addons : [];
+    addons.forEach(function (item) {
+      var k = chaveCanonicaServico(item.code || item.key, item.name || item.label);
+      if (k) chaves[k] = true;
+    });
+    if ((state.lodging && state.lodging.innName) || validatedRoomShare(state)) {
+      chaves['hospedagem'] = true;
+    }
+    return chaves;
+  }
+
+  /* Expande as chaves nas entradas por dia, em ordem cronológica dentro
+     de cada dia e sem repetir o rótulo no dia. */
+  function servicosPorDia(state) {
+    var chaves = chavesServicosCompra(state);
+    var dias = { sexta: [], sabado: [], domingo: [], flexivel: [] };
+    Object.keys(chaves).forEach(function (k) {
+      var entradas = POR_DIA_ENTRADAS[k] || [];
+      entradas.forEach(function (e) {
+        dias[e.dia].push(e);
+      });
+    });
+    Object.keys(dias).forEach(function (d) {
+      var vistos = {};
+      dias[d] = dias[d]
+        .sort(function (a, b) { return (a.ordem || 0) - (b.ordem || 0); })
+        .filter(function (e) {
+          if (vistos[e.rotulo]) return false;
+          vistos[e.rotulo] = true;
+          return true;
+        })
+        .map(function (e) { return e.rotulo; });
+    });
+    return dias;
+  }
+
+  function renderPorDia(state) {
+    var el = document.getElementById('review-por-dia');
+    if (!el) return;
+    var dias = servicosPorDia(state);
+    var nomes = { sexta: 'Sexta-feira', sabado: 'Sábado', domingo: 'Domingo' };
+    var html = '';
+    ['sexta', 'sabado', 'domingo'].forEach(function (d) {
+      if (!dias[d].length) return;
+      html += '<div style="display:flex;gap:0.75rem;padding:0.35rem 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.88rem;">' +
+        '<strong style="color:#FFF;min-width:92px;font-weight:700;">' + nomes[d] + '</strong>' +
+        '<span style="color:var(--muted);">' + dias[d].map(escapeHtml).join(' · ') + '</span></div>';
+    });
+    if (dias.flexivel.length) {
+      html += '<div style="padding:0.35rem 0;font-size:0.85rem;color:var(--muted);font-style:italic;">' +
+        'Pode usar sexta ou sábado: ' + dias.flexivel.map(escapeHtml).join(' · ') + '</div>';
+    }
+    if (!html) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div style="margin-bottom:0.25rem;">' +
+      '<span class="flow-mod-tag">Seu fim de semana, dia a dia</span>' +
+      '<div style="margin-top:0.5rem;">' + html + '</div></div>';
+  }
+
   function renderOrderBreakdown(state) {
     var pkgNameEl = document.getElementById('review-pkg-name');
     var pkgPriceEl = document.getElementById('review-pkg-price');
@@ -489,6 +651,9 @@
 
     // Leitura consolidada de quem vai (comprador + demais participantes).
     renderParticipantsRead(state);
+
+    // Bloco compacto "Por dia" (10/12/2026): os mesmos serviços, por dia.
+    renderPorDia(state);
   }
 
   /* "Quem vai": leitura consolidada fora dos inputs — o formulário
