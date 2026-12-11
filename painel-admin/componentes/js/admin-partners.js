@@ -770,10 +770,24 @@
       updateEstablishmentFromDecision(est, data, cleanCorrections);
       var notification = data.notification || null;
       var feedback = notificationFeedback(notification);
+      // 11/12/2026: a aprovação publica o catálogo junto (quartos + tarifas).
+      // Mostra o resumo da publicação no aviso, para ficar visível que a
+      // aprovação foi completa — sem ele, a pousada nascia "Esgotado".
+      var catalog = data.catalog || null;
+      var catalogFeedback = '';
+      if (catalog && catalog.error) {
+        catalogFeedback = ' Atenção: a publicação no site falhou (' + catalog.error + ').';
+      } else if (catalog && data.establishment_type === 'pousada') {
+        var roomsPub = (catalog.rooms_created || 0) + (catalog.rooms_updated || 0);
+        var tariffsPub = (catalog.tariffs && typeof catalog.tariffs.tariffs_written === 'number') ? catalog.tariffs.tariffs_written : 0;
+        catalogFeedback = ' Publicado no site: ' + roomsPub + (roomsPub === 1 ? ' quarto, ' : ' quartos, ') + tariffsPub + (tariffsPub === 1 ? ' tarifa.' : ' tarifas.');
+      } else if (catalog) {
+        catalogFeedback = ' Publicado no site.';
+      }
       var isMessage = contractAction === 'send_message';
       var message = isMessage
         ? 'Mensagem registrada no sistema. ' + feedback
-        : 'Decisão persistida com sucesso' + (data.status ? ': ' + data.status : '') + '. ' + feedback;
+        : 'Decisão persistida com sucesso' + (data.status ? ': ' + data.status : '') + '. ' + feedback + catalogFeedback;
       return {
         ok: true,
         status: data.status,
