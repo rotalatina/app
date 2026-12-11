@@ -10,10 +10,16 @@
    - bdc2027_admin_revoke_credential (Revogar, já existia)
    - bdc2027_admin_mark_credit_used (Marcar como usado)
    - bdc2027_admin_resend_voucher (Reenviar; só enfileira o e-mail)
-   Botões Editar e Excluir: o comportamento exato ainda não foi
-   definido por Max — a tela avisa isso e não inventa ação destrutiva.
-   Não há atalho de cancelamento nesta aba (decisão 4 do quarto
-   compartilhado: liberar a unidade mataria o código). O crédito
+   Editar (decisão de Max, 11/12/2026): corrige os dados cadastrais do
+   participante (nome, telefone, cidade, UF) pela RPC
+   bdc2027_admin_update_participant, com motivo e auditoria; o e-mail
+   não é editável aqui (o código do quarto e o voucher são validados
+   pelo e-mail cadastrado). Excluir (mesma decisão): cancela o ingresso
+   pela RPC bdc2027_admin_cancel_ticket — comprador com código vivo vai
+   pelo cancelamento certo (Decisão 4: reserva e código mantidos);
+   demais casos revogam a credencial e, sendo o único participante do
+   pedido, cancelam o pedido e liberam a reserva. Nada é apagado: o
+   cancelamento fica no histórico. O crédito
    interno de R$ 350 nunca aparece aqui. O QR guarda só o código
    curto (biblioteca qrcode-generator vendada em componentes/js/).
    ============================================================ */
@@ -614,10 +620,12 @@
     var descEl = $('customer-ticket-action-modal-desc');
     var creditWrap = $('customer-ticket-action-credit-wrap');
     var estWrap = $('customer-ticket-action-establishment-wrap');
+    var editWrap = $('customer-ticket-edit-wrap');
     var reason = $('customer-ticket-action-reason');
     if (titleEl) titleEl.textContent = title;
     if (descEl) descEl.textContent = desc;
     if (creditWrap) creditWrap.hidden = !showCredit;
+    if (editWrap) editWrap.hidden = true;
     // Decisão 11: desmarcar não precisa de estabelecimento — só do
     // crédito já usado e do motivo.
     if (estWrap) estWrap.hidden = !showCredit || !!usedOnly;
@@ -655,7 +663,46 @@
   function closeActionModal() {
     var modal = $('customer-ticket-action-modal');
     if (modal) modal.hidden = true;
+    var editWrap = $('customer-ticket-edit-wrap');
+    if (editWrap) editWrap.hidden = true;
     state.action = null;
+  }
+
+  // Editar (decisão de Max, 11/12/2026): corrige os dados cadastrais do
+  // participante — nome, telefone, cidade, UF — pela RPC
+  // bdc2027_admin_update_participant (motivo + auditoria). O e-mail fica
+  // só leitura: o código do quarto e o voucher são validados pelo e-mail
+  // cadastrado (a RPC até aceitaria trocar, mas a troca quebraria a
+  // resolução da compradora por e-mail e o vínculo do acompanhante).
+  function openEditModal() {
+    if (!state.selected) return;
+    state.action = 'edit';
+    var modal = $('customer-ticket-action-modal');
+    var titleEl = $('customer-ticket-action-modal-title');
+    var descEl = $('customer-ticket-action-modal-desc');
+    var creditWrap = $('customer-ticket-action-credit-wrap');
+    var estWrap = $('customer-ticket-action-establishment-wrap');
+    var editWrap = $('customer-ticket-edit-wrap');
+    var reason = $('customer-ticket-action-reason');
+    if (titleEl) titleEl.textContent = 'Editar dados do participante';
+    if (descEl) descEl.textContent = 'Corrige os dados cadastrais deste participante. O pedido, o pagamento e a credencial não mudam.';
+    if (creditWrap) creditWrap.hidden = true;
+    if (estWrap) estWrap.hidden = true;
+    if (editWrap) editWrap.hidden = false;
+    var nameEl = $('customer-ticket-edit-name');
+    if (nameEl) nameEl.value = state.selected.participant_name || '';
+    var phoneEl = $('customer-ticket-edit-phone');
+    if (phoneEl) phoneEl.value = state.selected.participant_phone || '';
+    var cityEl = $('customer-ticket-edit-city');
+    if (cityEl) cityEl.value = state.selected.participant_city || '';
+    var stateEl = $('customer-ticket-edit-state');
+    if (stateEl) stateEl.value = state.selected.participant_state || '';
+    var emailEl = $('customer-ticket-edit-email');
+    if (emailEl) emailEl.value = state.selected.participant_email || '';
+    if (reason) reason.value = '';
+    renderActionFeedback('', false);
+    if (modal) modal.hidden = false;
+    if (nameEl) nameEl.focus();
   }
 
   async function confirmAction() {
@@ -719,6 +766,40 @@
           return;
         }
         renderDetailFeedback('Uso desmarcado: ' + ((result && result.service_label) || voidServiceCode) + ' voltou a ficar disponível. O registro do uso anterior continua na auditoria, marcado como anulado.', false);
+      } else if (action === 'edit') {
+        var nameEl = $('customer-ticket-edit-name');
+        var phoneEl = $('customer-ticket-edit-phone');
+        var cityEl = $('customer-ticket-edit-city');
+        var stateEl = $('customer-ticket-edit-state');
+        var newName = nameEl ? nameEl.value.trim() : '';
+        if (!newName) {
+          renderActionFeedback('Informe o nome do participante.', true);
+          return;
+        }
+        result = await callRpc('bdc2027_admin_update_participant', {
+          p_participant_id: state.selected.participant_id,
+          p_payload: {
+            full_name: newName,
+            phone: phoneEl ? phoneEl.value.trim() : '',
+            city: cityEl ? cityEl.value.trim() : '',
+            state: stateEl ? stateEl.value.trim() : ''
+          },
+          p_reason: reason
+        });
+        renderDetailFeedback('Dados do participante atualizados.', false);
+      } else if (action === 'cancel-ticket') {
+        result = await callRpc('bdc2027_admin_cancel_ticket', {
+          p_participant_id: state.selected.participant_id, p_reason: reason
+        });
+        if (result && result.ok === false) {
+          renderActionFeedback(result.error === 'already_cancelled' ? 'Este ingresso já está cancelado.' : 'Não foi possível cancelar o ingresso.', true);
+          return;
+        }
+        var cancelParts = [];
+        if (result && result.kept_code) cancelParts.push('o quarto continua reservado e o código continua vivo para os acompanhantes');
+        if (result && result.reservation_cancelled) cancelParts.push('o quarto foi liberado para venda');
+        if (result && result.other_participants > 0) cancelParts.push('o pedido continua válido para os outros ' + result.other_participants + ' participante(s)');
+        renderDetailFeedback('Ingresso cancelado: o voucher não valida mais.' + (cancelParts.length ? ' ' + cancelParts.join('; ') + '.' : '') + ' O cancelamento fica no histórico.', false);
       }
       closeActionModal();
       await openDetail(state.selected.participant_id);
@@ -753,10 +834,6 @@
     }
   }
 
-  function pendingDefinition(actionName) {
-    renderDetailFeedback('O comportamento exato de "' + actionName + '" ainda será definido por Max. Por enquanto, nada foi alterado — a ação fica registrada aqui para ser ligada depois da definição.', true);
-  }
-
   /* ------------------------- bind/init ------------------------- */
 
   function bind() {
@@ -783,9 +860,22 @@
     });
 
     var btnEdit = $('btn-ticket-edit');
-    if (btnEdit) btnEdit.addEventListener('click', function () { pendingDefinition('Editar'); });
+    if (btnEdit) btnEdit.addEventListener('click', openEditModal);
     var btnDelete = $('btn-ticket-delete');
-    if (btnDelete) btnDelete.addEventListener('click', function () { pendingDefinition('Excluir'); });
+    if (btnDelete) btnDelete.addEventListener('click', function () {
+      var d = state.selected;
+      var desc = 'Cancela este ingresso: o pedido é cancelado e o voucher deixa de valer. Nada é apagado — o cancelamento fica no histórico.';
+      if (d) {
+        if (d.is_buyer && d.room_share && d.room_share.code) {
+          desc = 'Cancela este ingresso: o pedido é cancelado e o voucher deixa de valer. O quarto continua reservado e o código do quarto compartilhado continua vivo para os acompanhantes. Nada é apagado — o cancelamento fica no histórico.';
+        } else if ((d.tickets_count || 1) > 1) {
+          desc = 'Cancela este ingresso: o voucher deste participante deixa de valer. O pedido continua válido para os outros participantes e o quarto continua reservado. Nada é apagado — o cancelamento fica no histórico.';
+        } else if (d.lodging && d.lodging.inn_name) {
+          desc = 'Cancela este ingresso: o pedido é cancelado, o voucher deixa de valer e o quarto é liberado para venda. Nada é apagado — o cancelamento fica no histórico.';
+        }
+      }
+      openActionModal('cancel-ticket', 'Excluir (cancelar) ingresso?', desc, false);
+    });
     var btnReissue = $('btn-ticket-reissue');
     if (btnReissue) btnReissue.addEventListener('click', function () {
       openActionModal('reissue', 'Reemitir credencial?',

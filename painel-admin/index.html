@@ -891,6 +891,29 @@
                   <select id="customer-ticket-action-establishment" class="form-input"></select>
                   <span class="customer-row-meta">O resgate precisa de um estabelecimento. Quando o participante tem hospedagem, a pousada dele já vem selecionada.</span>
                 </div>
+                <div id="customer-ticket-edit-wrap" hidden>
+                  <div class="form-group">
+                    <label class="form-label" for="customer-ticket-edit-name">Nome do participante *</label>
+                    <input type="text" id="customer-ticket-edit-name" class="form-input" maxlength="200">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="customer-ticket-edit-phone">Telefone</label>
+                    <input type="text" id="customer-ticket-edit-phone" class="form-input" maxlength="40">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="customer-ticket-edit-city">Cidade</label>
+                    <input type="text" id="customer-ticket-edit-city" class="form-input" maxlength="120">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="customer-ticket-edit-state">UF</label>
+                    <input type="text" id="customer-ticket-edit-state" class="form-input" maxlength="2">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="customer-ticket-edit-email">E-mail (não pode ser alterado)</label>
+                    <input type="text" id="customer-ticket-edit-email" class="form-input" readonly>
+                    <span class="customer-row-meta">O e-mail não pode ser alterado aqui: o código do quarto e o voucher são validados pelo e-mail cadastrado.</span>
+                  </div>
+                </div>
                 <div class="form-group">
                   <label class="form-label" for="customer-ticket-action-reason">Motivo (mínimo 5 caracteres) *</label>
                   <input type="text" id="customer-ticket-action-reason" class="form-input" maxlength="200" placeholder="Ex.: Código impresso foi perdido">
