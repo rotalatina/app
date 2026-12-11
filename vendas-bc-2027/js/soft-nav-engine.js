@@ -58,6 +58,10 @@
     var initialInfo = resolvePageInfo(global.location.href);
     lastPageType = initialInfo ? initialInfo.pageType : null;
   } catch (e) {}
+  /* URL completa da etapa atual (11/12/2026, pergunta 13): o popstate já
+     moveu o histórico quando dispara, então o intercept da hospedagem
+     precisa dela para devolver a entrada com pushState. */
+  var lastFullUrl = (typeof initialInfo !== 'undefined' && initialInfo) ? initialInfo.fullUrl : null;
 
   function ensureStageRoot() {
     var root = document.getElementById('flow-page-root');
@@ -181,6 +185,7 @@
       if (opts.pushState !== false) {
         history.pushState({ bcSoftNav: true, url: info.fullUrl }, document.title, info.fullUrl);
       }
+      lastFullUrl = info.fullUrl;
       try {
         var anchorEl = document.querySelector(info.urlObj.hash);
         if (anchorEl) anchorEl.scrollIntoView({ behavior: 'smooth' });
@@ -227,6 +232,7 @@
         history.pushState({ bcSoftNav: true, pageType: info.pageType, url: info.fullUrl }, doc.title || document.title, info.fullUrl);
       }
       lastPageType = info.pageType;
+      lastFullUrl = info.fullUrl;
 
       document.title = doc.title || document.title;
       document.body.dataset.page = info.pageType;
@@ -299,6 +305,30 @@
   // Suporte ao botão Voltar / Avançar nativo do navegador
   global.addEventListener('popstate', function () {
     var info = resolvePageInfo(global.location.href);
+    /* Seta Voltar na hospedagem (11/12/2026, pergunta 13 — decisão do Max):
+       a seta abre o MESMO modal do botão Voltar da página, em vez de voltar
+       sem avisar e zerar a escolha. O popstate já moveu o histórico para a
+       entrada anterior quando dispara, então o primeiro passo é devolver a
+       entrada da hospedagem (pushState da URL em que estávamos) para o
+       usuário ficar na tela; o "Sim" do modal faz o voltar de verdade
+       (clearState + index, via confirmResetAndGoHome) e o "Não"/X/fundo/Esc
+       só fecha o modal, com tudo intacto. Vale SÓ saindo da hospedagem:
+       voltar PARA a hospedagem (ex.: de adicionais) e as outras etapas
+       seguem o caminho normal. Se o modal não estiver disponível, o voltar
+       segue normal para não travar a navegação. Sem beforeunload: o aviso
+       genérico do navegador não é o modal. */
+    if (lastPageType === 'hospedagem' && (!info || info.pageType !== 'hospedagem')) {
+      var canConfirm = global.BC_SALE_STATE && typeof global.BC_SALE_STATE.confirmResetAndGoHome === 'function';
+      if (canConfirm && lastFullUrl) {
+        try {
+          history.pushState({ bcSoftNav: true, pageType: 'hospedagem', url: lastFullUrl }, document.title, lastFullUrl);
+        } catch (e) {}
+        if (!document.getElementById('sale-reset-confirm-modal')) {
+          global.BC_SALE_STATE.confirmResetAndGoHome();
+        }
+        return;
+      }
+    }
     if (!info) return;
     telemetry.popstateEvents++;
     /* Voltar em adicionais (09/12/2026, regra do Max): no Essencial/Monte
