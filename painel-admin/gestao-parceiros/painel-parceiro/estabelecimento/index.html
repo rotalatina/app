@@ -757,6 +757,53 @@
         </section>
 
       </details>
+
+      <details class="gp-card" id="panel-checkin-list"><summary>Lista de Check-in / Check-out</summary>
+        <!-- Decisao 53 (Max, 11/12/2026): a caixinha marca o resgate do
+             voucher por pessoa (hospedagem_checkin / hospedagem_checkout).
+             NAO ha check-in por reserva: o unico mecanismo de check e o
+             leitor/validador de voucher acima. Tocar na linha do hospede
+             abre o validador ja preenchido com o codigo e o servico. -->
+        <div class="gp-checkin-head">
+          <div>
+            <span class="gp-eyebrow">Recepção</span>
+            <h2>Check-in / Check-out por Quarto</h2>
+            <p class="gp-muted">
+              Hóspedes com hospedagem vendida, por quarto. Toque na linha do hóspede para validar o voucher dele no leitor acima — validou, o check aparece aqui.
+            </p>
+          </div>
+          <div class="gp-checkin-actions">
+            <button type="button" id="btn-export-checkin-csv" class="gp-btn gp-btn-secondary gp-btn-sm">Exportar Excel (CSV)</button>
+            <button type="button" id="btn-retry-checkin-list" class="gp-btn gp-btn-secondary gp-btn-sm" hidden>Tentar novamente</button>
+          </div>
+        </div>
+
+        <div id="checkin-list-loading" class="gp-muted" style="padding: 0.75rem 0;">Carregando lista de check-in...</div>
+        <div id="checkin-list-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;">
+          <strong>Falha ao carregar a lista de check-in</strong>
+          <span id="checkin-list-error-msg" style="display: block; font-size: 0.85rem; margin-top: 0.25rem;">Não foi possível consultar a lista.</span>
+        </div>
+        <div id="checkin-list-empty" class="gp-empty-state" hidden style="padding: 2rem 1rem;">
+          <h3>Nenhuma reserva com hospedagem para check-in/check-out</h3>
+          <p>Quando uma venda com hospedagem chegar, os hóspedes aparecem aqui por quarto.</p>
+        </div>
+
+        <div id="checkin-list-content" hidden>
+          <section class="gp-checkin-group" id="checkin-group-in" aria-label="Check-in">
+            <h3 class="gp-checkin-group-title" id="checkin-group-in-title">Check-in</h3>
+            <div id="checkin-grid-in" class="gp-map-unit-grid gp-checkin-grid" aria-live="polite"></div>
+          </section>
+          <section class="gp-checkin-group" id="checkin-group-out" aria-label="Check-out">
+            <h3 class="gp-checkin-group-title" id="checkin-group-out-title">Check-out</h3>
+            <div id="checkin-grid-out" class="gp-map-unit-grid gp-checkin-grid" aria-live="polite"></div>
+          </section>
+          <section class="gp-checkin-group" id="checkin-group-awaiting" aria-label="Aguardando alocação" hidden>
+            <h3 class="gp-checkin-group-title">Aguardando alocação</h3>
+            <p class="gp-muted" style="font-size: 0.85rem; margin: 0 0 0.75rem 0;">Reservas coletivas sem quarto designado. Aloque na Central de Hospedagens do painel do administrador.</p>
+            <div id="checkin-grid-awaiting" class="gp-map-unit-grid gp-checkin-grid" aria-live="polite"></div>
+          </section>
+        </div>
+      </details>
       </section>
 
       <!-- ============================================================
@@ -826,82 +873,6 @@
       <div style="margin-top: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
         <div id="unit-modal-block-action-container"></div>
         <button type="button" class="gp-btn gp-btn-secondary gp-btn-sm" data-close-modal="true">Fechar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. Modal de Confirmação de Check-in -->
-  <div id="modal-checkin-confirm" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="checkin-modal-title">
-    <div class="gp-modal-backdrop" data-close-modal="true"></div>
-    <div class="gp-modal-content gp-card" style="max-width: 520px; width: 92%; position: relative; z-index: 1001; margin: auto; border: 1.5px solid rgba(16,185,129,0.4);">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
-        <div>
-          <span class="gp-eyebrow" style="color: #34D399;">Operação de Recepção</span>
-          <h2 id="checkin-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">🛎️ Confirmar Check-in de Hóspede</h2>
-        </div>
-        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
-      </div>
-
-      <p class="gp-muted" style="font-size: 0.86rem; margin: 0 0 1rem 0; line-height: 1.45;">
-        Esta ação registra a entrada efetiva do hóspede na unidade física canônica alocada e atualiza o estado operacional no sistema.
-      </p>
-
-      <div class="gp-info-box" style="margin-bottom: 1rem; font-size: 0.88rem; line-height: 1.5;">
-        <div>Hóspede(s): <strong id="checkin-guest-name" style="color: #F8FAFC;">—</strong></div>
-        <div style="margin-top: 0.25rem;">Unidade / Quarto: <strong id="checkin-unit-name" style="color: #38BDF8;">—</strong></div>
-        <div style="margin-top: 0.25rem;">Período Previsto: <span id="checkin-dates-preview" class="gp-muted">—</span></div>
-      </div>
-
-      <div class="gp-field" style="margin-bottom: 1rem;">
-        <label class="gp-label" for="checkin-notes-input" style="font-size: 0.82rem;">Observações da Entrada (opcional)</label>
-        <input type="text" id="checkin-notes-input" class="gp-input" placeholder="Ex.: Entrada autorizada na recepção, chaves entregues" style="font-size: 0.85rem;">
-      </div>
-
-      <div id="checkin-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
-
-      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
-        <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Cancelar</button>
-        <button type="button" id="btn-confirm-checkin-exec" class="gp-btn gp-btn-primary gp-btn-sm" style="background: #059669; border-color: #059669; color: #fff;">
-          ✓ Confirmar Entrada (Check-in)
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. Modal de Confirmação de Check-out -->
-  <div id="modal-checkout-confirm" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
-    <div class="gp-modal-backdrop" data-close-modal="true"></div>
-    <div class="gp-modal-content gp-card" style="max-width: 520px; width: 92%; position: relative; z-index: 1001; margin: auto; border: 1.5px solid rgba(239,68,68,0.4);">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.65rem;">
-        <div>
-          <span class="gp-eyebrow" style="color: #F87171;">Operação de Recepção</span>
-          <h2 id="checkout-modal-title" style="font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0 0 0; color: #F8FAFC;">🚪 Confirmar Check-out de Hóspede</h2>
-        </div>
-        <button type="button" class="gp-modal-close" data-close-modal="true" aria-label="Fechar" style="background: none; border: none; font-size: 1.5rem; color: #94A3B8; cursor: pointer; line-height: 1;">&times;</button>
-      </div>
-
-      <p class="gp-muted" style="font-size: 0.86rem; margin: 0 0 1rem 0; line-height: 1.45;">
-        Esta ação registra o encerramento operacional da hospedagem, a devolução das chaves e a liberação da unidade física para vistoria.
-      </p>
-
-      <div class="gp-info-box" style="margin-bottom: 1rem; font-size: 0.88rem; line-height: 1.5;">
-        <div>Hóspede(s): <strong id="checkout-guest-name" style="color: #F8FAFC;">—</strong></div>
-        <div style="margin-top: 0.25rem;">Unidade / Quarto: <strong id="checkout-unit-name" style="color: #38BDF8;">—</strong></div>
-        <div style="margin-top: 0.25rem;">Período da Estada: <span id="checkout-dates-preview" class="gp-muted">—</span></div>
-      </div>
-
-      <div class="gp-field" style="margin-bottom: 1rem;">
-        <label class="gp-label" for="checkout-notes-input" style="font-size: 0.82rem;">Observações da Saída (opcional)</label>
-        <input type="text" id="checkout-notes-input" class="gp-input" placeholder="Ex.: Vistoria concluída, frigobar ok, chaves devolvidas" style="font-size: 0.85rem;">
-      </div>
-
-      <div id="checkout-feedback-box" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;"></div>
-
-      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
-        <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-close-modal="true">Cancelar</button>
-        <button type="button" id="btn-confirm-checkout-exec" class="gp-btn gp-btn-danger gp-btn-sm" style="background: #DC2626; border-color: #DC2626; color: #fff;">
-          ✓ Confirmar Saída (Check-out)
-        </button>
       </div>
     </div>
   </div>

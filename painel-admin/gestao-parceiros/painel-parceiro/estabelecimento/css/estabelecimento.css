@@ -3500,3 +3500,312 @@ body.gp-cselect-mobile-open {
 .gp-map-unit-drag-handle:active {
   cursor: grabbing;
 }
+
+/* ============================================================
+   LISTA DE CHECK-IN / CHECK-OUT (Decisao 53 — Max, 11/12/2026)
+   Reaproveita o grid do mapa (.gp-map-unit-grid, 3 colunas;
+   2 colunas ate 767px). A caixinha marca o resgate do voucher
+   por pessoa; nao ha check-in por reserva.
+   ============================================================ */
+.gp-checkin-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.gp-checkin-head h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0.2rem 0 0.25rem;
+  color: #F8FAFC;
+}
+
+.gp-checkin-head .gp-muted {
+  margin: 0;
+  font-size: 0.875rem;
+  max-width: 46rem;
+}
+
+.gp-checkin-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+.gp-checkin-group {
+  margin-top: 1.25rem;
+}
+
+.gp-checkin-group:first-of-type {
+  margin-top: 0.25rem;
+}
+
+.gp-checkin-group-title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
+.gp-checkin-unit-card {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 12px;
+  padding: 0.9rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.gp-checkin-unit-card.is-awaiting {
+  border-style: dashed;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.gp-checkin-unit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.gp-checkin-unit-titles {
+  min-width: 0;
+}
+
+.gp-checkin-unit-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  overflow-wrap: anywhere;
+}
+
+.gp-checkin-unit-meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: #94A3B8;
+}
+
+.gp-checkin-unit-pills {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
+
+.gp-checkin-unit-pills .gp-status-pill {
+  white-space: nowrap;
+}
+
+.gp-checkin-unit-order {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.8rem;
+  color: #94A3B8;
+}
+
+.gp-checkin-guests {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.gp-checkin-guest {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(2, 6, 23, 0.45);
+  color: #F8FAFC;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.gp-checkin-guest.is-clickable:hover,
+.gp-checkin-guest.is-clickable:focus-visible {
+  border-color: rgba(56, 189, 248, 0.65);
+  outline: none;
+}
+
+.gp-checkin-guest.is-done {
+  cursor: default;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.gp-checkin-guest.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.gp-checkin-box {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(148, 163, 184, 0.7);
+  background: transparent;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.gp-checkin-guest.is-done .gp-checkin-box {
+  background: #059669;
+  border-color: #059669;
+}
+
+.gp-checkin-guest-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gp-checkin-guest-role {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #38BDF8;
+}
+
+.gp-checkin-guest-state {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  color: #94A3B8;
+  white-space: nowrap;
+}
+
+.gp-checkin-guest.is-done .gp-checkin-guest-state {
+  color: #6EE7B7;
+}
+
+.gp-checkin-empty-guests {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #94A3B8;
+}
+
+.gp-checkin-awaiting-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.gp-checkin-awaiting-names li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(2, 6, 23, 0.45);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #F8FAFC;
+  box-sizing: border-box;
+}
+
+@media (max-width: 767px) {
+  .gp-checkin-unit-card {
+    padding: 0.7rem 0.75rem 0.8rem;
+  }
+
+  .gp-checkin-unit-name {
+    font-size: 0.92rem;
+  }
+
+  .gp-checkin-unit-meta {
+    font-size: 0.76rem;
+  }
+
+  .gp-checkin-guest-name {
+    font-size: 0.8rem;
+  }
+
+  .gp-checkin-guest-state {
+    font-size: 0.78rem;
+  }
+
+  .gp-checkin-guest-role {
+    display: none;
+  }
+
+  .gp-checkin-awaiting-names li {
+    font-size: 0.8rem;
+  }
+}
+
+/* Impressao: so a caixa de check-in/out sai no papel. O details e
+   aberto pelo hook beforeprint em estabelecimento.js. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #panel-checkin-list,
+  #panel-checkin-list * {
+    visibility: visible;
+  }
+
+  #panel-checkin-list {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff;
+    color: #000;
+    border: none;
+  }
+
+  /* A aba de check-in pode estar inativa (display:none) na hora de
+     imprimir; sem isso nada da caixa sai no papel. */
+  #panel-checkin-checkout {
+    display: block !important;
+  }
+
+  #panel-checkin-list .gp-checkin-actions,
+  #panel-checkin-list #btn-retry-checkin-list {
+    display: none !important;
+  }
+
+  #panel-checkin-list .gp-checkin-unit-card,
+  #panel-checkin-list .gp-checkin-guest,
+  #panel-checkin-list .gp-checkin-awaiting-names li {
+    border-color: #999;
+    background: #fff;
+    color: #000;
+    break-inside: avoid;
+  }
+
+  #panel-checkin-list h2,
+  #panel-checkin-list h3,
+  #panel-checkin-list h4,
+  #panel-checkin-list .gp-checkin-unit-name,
+  #panel-checkin-list .gp-checkin-guest-name {
+    color: #000;
+  }
+}

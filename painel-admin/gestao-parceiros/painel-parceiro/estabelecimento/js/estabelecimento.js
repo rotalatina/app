@@ -13,8 +13,8 @@
   var gpUnitMapPeriodFilters = { startDate: null, endDate: null };
   var currentBlocksData = [];
   var currentExchangesData = [];
-  var pendingCheckinData = null;
-  var pendingCheckoutData = null;
+  var currentCheckinListData = null;
+  var checkinListRequest = 0;
   var pendingBlockActionData = null;
   var pendingExchangeActionData = null;
   var currentClient = null;
@@ -715,6 +715,9 @@
             '<span class="gp-muted" style="font-size:0.8125rem;">Horário: ' + new Date(resultRow.redeemed_at || Date.now()).toLocaleTimeString('pt-BR') + '</span>';
           codeInput.value = '';
           stopCameraStream();
+          // Decisao 53: validou, a lista de check-in/out e relida
+          // para o check aparecer na linha do hospede.
+          loadCheckinList(client, estId);
         } else if (st === 'duplicate' || st === 'already_redeemed') {
           feedbackBox.className = 'gp-alert gp-alert-warning';
           feedbackBox.innerHTML =
@@ -1457,6 +1460,40 @@
         });
       }
     });
+
+    // Fonte unica do periodo sem filtro: o backend ja consolida a
+    // ocupacao do evento em period_availability / seats_taken /
+    // guest_names (bdc2027_partner_get_lodging_reservations). O
+    // periodo padrao do mapa era "hoje" e a reserva de 14-16/05/2027
+    // nao caia nele — o card mentia "Disponivel" com "0 de 5
+    // ocupadas" mesmo com a venda no banco (Max, 11/12/2026, prints
+    // 3 e 4: Piraputanga vendida aparecia disponivel e sem ocupante).
+    // Com filtro de periodo do usuario, vale o calculo local acima;
+    // sem filtro, vale o consolidado do backend.
+    var backendPeriodAvailability = (!period.filtered && unit && typeof unit.period_availability === 'string')
+      ? unit.period_availability
+      : '';
+    if (backendPeriodAvailability === 'occupied' || backendPeriodAvailability === 'partially_available') {
+      hasPeriodReservation = true;
+      if (backendPeriodAvailability === 'occupied' && periodModes.indexOf('private') === -1) periodModes.push('private');
+      if (backendPeriodAvailability === 'partially_available' && periodModes.indexOf('shared') === -1) periodModes.push('shared');
+      var backendTaken = Number(unit.seats_taken);
+      if (isFinite(backendTaken) && backendTaken > occupiedPeriodSeats) occupiedPeriodSeats = backendTaken;
+      var backendNames = Array.isArray(unit.guest_names) ? unit.guest_names : [];
+      backendNames.forEach(function (n) {
+        var name = String(n || '').trim();
+        if (name) gpPushUnique(periodNames, periodSeen, name);
+      });
+      if (backendNames.length > periodGuestCount) periodGuestCount = backendNames.length;
+      // O genero da reserva coletiva vem da reserva, nao da unidade.
+      reservations.forEach(function (r) {
+        if (!r || r.canonical_unit_id !== unit.canonical_unit_id || r.is_blocking === false) return;
+        if (['cancelled', 'expired'].indexOf(r.status) !== -1) return;
+        gpReservationGenderLabels(r).forEach(function (label) {
+          if (periodGenders.indexOf(label) === -1) periodGenders.push(label);
+        });
+      });
+    }
 
     var hasPrivatePeriod = periodModes.indexOf('private') !== -1;
     var periodOnlyNames = [];
@@ -2249,7 +2286,7 @@
             '</div>' +
             '<p class="gp-map-unit-summary">' + gpEscapeHtml(cardCapacityLine) + '</p>' +
             '<p class="gp-map-unit-summary">' + gpEscapeHtml(cardOccupiedLine) + '</p>' +
-            '<p class="gp-map-unit-summary gp-map-unit-sale">Venda:</p>' +
+            '<p class="gp-map-unit-summary gp-map-unit-sale">Venda:' + (state.modalityLabel ? ' ' + gpEscapeHtml(state.modalityLabel) + (state.genderLabel ? ' • ' + gpEscapeHtml(state.genderLabel) : '') : '') + '</p>' +
             '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm gp-map-unit-toggle">Ver detalhes</button>' +
           '</div>' +
         '</article>'
@@ -2554,173 +2591,6 @@
     modal.hidden = false;
   }
 
-  function openCheckinModal(resId, guestName, unitLabel, datesPreview) {
-    setupModalDismissals();
-    var modal = document.getElementById('modal-checkin-confirm');
-    if (!modal) return;
-
-    pendingCheckinData = { reservationId: resId, guestName: guestName, unitLabel: unitLabel };
-
-    var gEl = document.getElementById('checkin-guest-name');
-    var uEl = document.getElementById('checkin-unit-name');
-    var dEl = document.getElementById('checkin-dates-preview');
-    var notesInput = document.getElementById('checkin-notes-input');
-    var fbBox = document.getElementById('checkin-feedback-box');
-    var execBtn = document.getElementById('btn-confirm-checkin-exec');
-
-    if (gEl) gEl.textContent = guestName || 'Participante';
-    if (uEl) uEl.textContent = unitLabel || 'Quarto';
-    if (dEl) dEl.textContent = datesPreview || 'Período oficial do evento';
-    if (notesInput) notesInput.value = '';
-    if (fbBox) fbBox.hidden = true;
-    if (execBtn) {
-      execBtn.disabled = false;
-      execBtn.textContent = '✓ Confirmar Entrada (Check-in)';
-    }
-    modal.hidden = false;
-  }
-
-  function openCheckoutModal(resId, guestName, unitLabel, datesPreview) {
-    setupModalDismissals();
-    var modal = document.getElementById('modal-checkout-confirm');
-    if (!modal) return;
-
-    pendingCheckoutData = { reservationId: resId, guestName: guestName, unitLabel: unitLabel };
-
-    var gEl = document.getElementById('checkout-guest-name');
-    var uEl = document.getElementById('checkout-unit-name');
-    var dEl = document.getElementById('checkout-dates-preview');
-    var notesInput = document.getElementById('checkout-notes-input');
-    var fbBox = document.getElementById('checkout-feedback-box');
-    var execBtn = document.getElementById('btn-confirm-checkout-exec');
-
-    if (gEl) gEl.textContent = guestName || 'Participante';
-    if (uEl) uEl.textContent = unitLabel || 'Quarto';
-    if (dEl) dEl.textContent = datesPreview || 'Horário atual de encerramento';
-    if (notesInput) notesInput.value = '';
-    if (fbBox) fbBox.hidden = true;
-    if (execBtn) {
-      execBtn.disabled = false;
-      execBtn.textContent = '✓ Confirmar Saída (Check-out)';
-    }
-    modal.hidden = false;
-  }
-
-  async function executeCheckinOperation() {
-    if (!pendingCheckinData || !pendingCheckinData.reservationId) return;
-    var client = currentClient || (global.GPAuth && global.GPAuth.getClient());
-    if (!client) {
-      alert('Cliente de autenticação não inicializado.');
-      return;
-    }
-
-    var execBtn = document.getElementById('btn-confirm-checkin-exec');
-    var fbBox = document.getElementById('checkin-feedback-box');
-    var notesInput = document.getElementById('checkin-notes-input');
-    var notes = notesInput ? notesInput.value.trim() : '';
-
-    if (execBtn) {
-      execBtn.disabled = true;
-      execBtn.textContent = 'Processando Check-in...';
-    }
-
-    try {
-      var res = await client.rpc('bdc2027_partner_checkin', {
-        p_reservation_id: pendingCheckinData.reservationId,
-        p_inn_id: currentEstId || null,
-        p_notes: notes || null
-      });
-
-      if (res.error) {
-        throw res.error;
-      }
-
-      if (!res.data || res.data.success !== true) {
-        throw new Error((res.data && res.data.message) ? res.data.message : 'Falha na confirmação de check-in pelo servidor.');
-      }
-
-      var modal = document.getElementById('modal-checkin-confirm');
-      if (modal) modal.hidden = true;
-
-      // Fecha modal de detalhes da unidade se estiver aberto
-      var uModal = document.getElementById('modal-unit-details');
-      if (uModal) uModal.hidden = true;
-
-      gpShowToast('Check-in realizado com sucesso!', 'success');
-
-      // Recarrega dados e sincroniza mapa de quartos e lista
-      refreshOpenSummary();
-      await loadEstablishmentReservations(client, currentEstId);
-    } catch (err) {
-      console.warn('Erro ao executar check-in:', err);
-      if (fbBox) {
-        fbBox.hidden = false;
-        fbBox.textContent = err.message || 'Falha ao registrar check-in no servidor.';
-      }
-      if (execBtn) {
-        execBtn.disabled = false;
-        execBtn.textContent = '✓ Confirmar Entrada (Check-in)';
-      }
-    }
-  }
-
-  async function executeCheckoutOperation() {
-    if (!pendingCheckoutData || !pendingCheckoutData.reservationId) return;
-    var client = currentClient || (global.GPAuth && global.GPAuth.getClient());
-    if (!client) {
-      alert('Cliente de autenticação não inicializado.');
-      return;
-    }
-
-    var execBtn = document.getElementById('btn-confirm-checkout-exec');
-    var fbBox = document.getElementById('checkout-feedback-box');
-    var notesInput = document.getElementById('checkout-notes-input');
-    var notes = notesInput ? notesInput.value.trim() : '';
-
-    if (execBtn) {
-      execBtn.disabled = true;
-      execBtn.textContent = 'Processando Check-out...';
-    }
-
-    try {
-      var res = await client.rpc('bdc2027_partner_checkout', {
-        p_reservation_id: pendingCheckoutData.reservationId,
-        p_inn_id: currentEstId || null,
-        p_notes: notes || null
-      });
-
-      if (res.error) {
-        throw res.error;
-      }
-
-      if (!res.data || res.data.success !== true) {
-        throw new Error((res.data && res.data.message) ? res.data.message : 'Falha na confirmação de check-out pelo servidor.');
-      }
-
-      var modal = document.getElementById('modal-checkout-confirm');
-      if (modal) modal.hidden = true;
-
-      // Fecha modal de detalhes da unidade se estiver aberto
-      var uModal = document.getElementById('modal-unit-details');
-      if (uModal) uModal.hidden = true;
-
-      gpShowToast('Check-out realizado com sucesso!', 'success');
-
-      // Recarrega dados e sincroniza mapa de quartos e lista
-      refreshOpenSummary();
-      await loadEstablishmentReservations(client, currentEstId);
-    } catch (err) {
-      console.warn('Erro ao executar check-out:', err);
-      if (fbBox) {
-        fbBox.hidden = false;
-        fbBox.textContent = err.message || 'Falha ao registrar check-out no servidor.';
-      }
-      if (execBtn) {
-        execBtn.disabled = false;
-        execBtn.textContent = '✓ Confirmar Saída (Check-out)';
-      }
-    }
-  }
 
   // ============================================================
   // OS 84639 (FASE 3C) — GESTÃO DE BLOQUEIOS DE UNIDADES FÍSICAS
@@ -4668,6 +4538,333 @@
     scope.querySelectorAll('input[type="date"].gp-input').forEach(gpEnhanceCustomDate);
   }
 
+  // ============================================================
+  // LISTA DE CHECK-IN / CHECK-OUT (Decisao 53 — Max, 11/12/2026)
+  // A caixinha marca o resgate do voucher por pessoa
+  // (hospedagem_checkin / hospedagem_checkout em
+  // app_bdc2027_voucher_redemptions). NAO ha check-in por reserva:
+  // o unico mecanismo de check e o leitor/validador de voucher
+  // (setupVoucherValidation). Tocar na linha do hospede preenche o
+  // validador com o codigo curto dele e o servico; validou, a lista
+  // e relida e o check aparece na linha. Fonte unica:
+  // bdc2027_partner_get_checkin_list (nomes desde a venda, sem
+  // trava — regra geral de Max, 11/12/2026; o voucher/codigo so e
+  // liberado apos a quitacao, mas a pousada nao tem trava).
+  // ============================================================
+  var GP_CHECKIN_NAME_PARTICLES = ['da', 'de', 'do', 'das', 'dos', 'e'];
+
+  // Decisao 60 (Max, 11/12/2026): nome curto = primeiro nome +
+  // ULTIMO sobrenome; o nome completo fica no title da linha.
+  function gpShortGuestName(fullName) {
+    var parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'Hóspede';
+    if (parts.length === 1) return parts[0];
+    var i = parts.length - 1;
+    var last = parts[i];
+    while (i > 1 && GP_CHECKIN_NAME_PARTICLES.indexOf(last.toLowerCase()) !== -1) {
+      i -= 1;
+      last = parts[i];
+    }
+    if (last === parts[0]) return parts[0];
+    return parts[0] + ' ' + last;
+  }
+
+  function gpIsUuidLike(value) {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || '').trim());
+  }
+
+  function gpFormatRedemptionTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function gpCheckinGuestRowHtml(guest, kind) {
+    var isIn = kind === 'in';
+    var at = isIn ? guest.checkin_at : guest.checkout_at;
+    var by = isIn ? guest.checkin_by : guest.checkout_by;
+    var done = !!at;
+    var fullName = String(guest.full_name || 'Hóspede').trim() || 'Hóspede';
+    var shortName = gpShortGuestName(fullName);
+    var roleLabel = guest.is_companion ? 'Acompanhante' : 'Comprador';
+    var code = String(guest.short_code || '').trim().toUpperCase();
+    var hasCode = !!(guest.participant_id && code);
+    var stateText = done ? '✓ ' + gpFormatRedemptionTime(at) : '—';
+    var byText = (done && by && !gpIsUuidLike(by)) ? ' por ' + String(by).trim() : '';
+    var clickable = hasCode && !done;
+    var cls = 'gp-checkin-guest' + (done ? ' is-done' : '') + (clickable ? ' is-clickable' : ' is-disabled');
+    var title = done
+      ? (isIn ? 'Check-in' : 'Check-out') + ' validado às ' + gpFormatRedemptionTime(at) + byText
+      : hasCode
+        ? 'Toque para validar o voucher de ' + fullName + ' no leitor acima'
+        : 'Sem código de voucher para este hóspede';
+    return (
+      '<button type="button" class="' + cls + '" title="' + gpEscapeHtml(title) + '"' +
+        (clickable
+          ? ' data-gp-checkin-code="' + gpEscapeHtml(code) + '" data-gp-checkin-kind="' + (isIn ? 'hospedagem_checkin' : 'hospedagem_checkout') + '"'
+          : ' disabled') + '>' +
+        '<span class="gp-checkin-box" aria-hidden="true">' + (done ? '✓' : '') + '</span>' +
+        '<span class="gp-checkin-guest-name" title="' + gpEscapeHtml(fullName) + '">' + gpEscapeHtml(shortName) + '</span>' +
+        '<span class="gp-checkin-guest-role">' + roleLabel + '</span>' +
+        '<span class="gp-checkin-guest-state">' + gpEscapeHtml(stateText + byText) + '</span>' +
+      '</button>'
+    );
+  }
+
+  function gpCheckinUnitCardHtml(unit, kind) {
+    var isPrivate = gpNormalizeBookingMode(unit.booking_mode) === 'private';
+    var modeLabel = isPrivate ? 'Privativo' : 'Coletivo';
+    var statusLabel = unit.status === 'checked_out' ? 'Check-out realizado'
+      : unit.status === 'checked_in' ? 'Check-in realizado'
+      : unit.status === 'hold' ? 'Aguardando quitação'
+      : unit.status === 'confirmed' ? 'Confirmado'
+      : (unit.status || 'Confirmado');
+    var statusCls = unit.status === 'hold' ? 'gp-status--review'
+      : unit.status === 'checked_in' ? 'gp-status--approved'
+      : unit.status === 'checked_out' ? 'gp-status--archived'
+      : 'gp-status--reserved-future';
+    var roomName = String(unit.room_name || 'Quarto').trim();
+    var unitLabel = String(unit.unit_label || roomName).trim();
+    var dates = gpFormatShortDate(unit.check_in_date) + ' a ' + gpFormatShortDate(unit.check_out_date);
+    var capacity = Number(unit.capacity) || (Array.isArray(unit.guests) ? unit.guests.length : 0);
+    var guests = Array.isArray(unit.guests) ? unit.guests.slice() : [];
+    // Comprador primeiro; depois acompanhantes por nome.
+    guests.sort(function (a, b) {
+      if (!!b.is_buyer !== !!a.is_buyer) return b.is_buyer ? 1 : -1;
+      return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'pt-BR');
+    });
+    var rows = guests.length
+      ? guests.map(function (g) { return gpCheckinGuestRowHtml(g, kind); }).join('')
+      : '<p class="gp-checkin-empty-guests">Sem hóspedes vinculados a esta reserva.</p>';
+    return (
+      '<article class="gp-checkin-unit-card">' +
+        '<div class="gp-checkin-unit-head">' +
+          '<div class="gp-checkin-unit-titles">' +
+            '<h4 class="gp-checkin-unit-name">' + gpEscapeHtml(roomName) + ' — ' + gpEscapeHtml(unitLabel) + '</h4>' +
+            '<p class="gp-checkin-unit-meta">' + gpEscapeHtml(dates) + ' • ' + capacity + (capacity === 1 ? ' vaga' : ' vagas') + '</p>' +
+          '</div>' +
+          '<div class="gp-checkin-unit-pills">' +
+            '<span class="gp-status-pill gp-status--reserved-future">' + modeLabel + '</span>' +
+            '<span class="gp-status-pill ' + statusCls + '">' + gpEscapeHtml(statusLabel) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<p class="gp-checkin-unit-order">Pedido ' + gpEscapeHtml(unit.order_code || '') + '</p>' +
+        '<div class="gp-checkin-guests">' + rows + '</div>' +
+      '</article>'
+    );
+  }
+
+  // Reserva coletiva sem unidade: sem caixinha, so nomes — a
+  // alocacao e feita na Central de Hospedagens do admin.
+  function gpCheckinAwaitingCardHtml(res) {
+    var roomName = String(res.room_name || 'Quarto').trim();
+    var dates = gpFormatShortDate(res.check_in_date) + ' a ' + gpFormatShortDate(res.check_out_date);
+    var guests = Array.isArray(res.guests) ? res.guests : [];
+    var names = guests.length
+      ? guests.map(function (g) {
+          return '<li><span title="' + gpEscapeHtml(String(g.full_name || 'Hóspede')) + '">' + gpEscapeHtml(gpShortGuestName(g.full_name)) + '</span> <span class="gp-checkin-guest-role">' + (g.is_companion ? 'Acompanhante' : 'Comprador') + '</span></li>';
+        }).join('')
+      : '<li>Sem hóspedes vinculados a esta reserva.</li>';
+    return (
+      '<article class="gp-checkin-unit-card is-awaiting">' +
+        '<div class="gp-checkin-unit-head">' +
+          '<div class="gp-checkin-unit-titles">' +
+            '<h4 class="gp-checkin-unit-name">' + gpEscapeHtml(roomName) + '</h4>' +
+            '<p class="gp-checkin-unit-meta">' + gpEscapeHtml(dates) + ' • Sem unidade — alocar na Central</p>' +
+          '</div>' +
+          '<span class="gp-status-pill gp-status--review">Aguardando alocação</span>' +
+        '</div>' +
+        '<p class="gp-checkin-unit-order">Pedido ' + gpEscapeHtml(res.order_code || '') + '</p>' +
+        '<ul class="gp-checkin-awaiting-names">' + names + '</ul>' +
+      '</article>'
+    );
+  }
+
+  function gpRenderCheckinList() {
+    var data = currentCheckinListData;
+    var contentEl = document.getElementById('checkin-list-content');
+    var emptyEl = document.getElementById('checkin-list-empty');
+    var loadingEl = document.getElementById('checkin-list-loading');
+    var errorEl = document.getElementById('checkin-list-error');
+    var retryBtn = document.getElementById('btn-retry-checkin-list');
+    if (loadingEl) loadingEl.hidden = true;
+    if (errorEl) errorEl.hidden = true;
+    if (retryBtn) retryBtn.hidden = true;
+    if (!contentEl || !data) return;
+    var units = Array.isArray(data.units) ? data.units : [];
+    var awaiting = Array.isArray(data.awaiting_allocation) ? data.awaiting_allocation : [];
+    if (!units.length && !awaiting.length) {
+      contentEl.hidden = true;
+      if (emptyEl) emptyEl.hidden = false;
+      return;
+    }
+    if (emptyEl) emptyEl.hidden = true;
+    contentEl.hidden = false;
+    // Titulos com a data e o horario do cadastro da pousada.
+    var inTitle = document.getElementById('checkin-group-in-title');
+    var outTitle = document.getElementById('checkin-group-out-title');
+    var firstIn = units.length ? units[0].check_in_date : null;
+    var firstOut = units.length ? units[0].check_out_date : null;
+    if (inTitle) inTitle.textContent = 'Check-in' + (firstIn ? ' — ' + gpFormatShortDate(firstIn) + (data.checkin_time ? ' às ' + String(data.checkin_time).slice(0, 5) : '') : '');
+    if (outTitle) outTitle.textContent = 'Check-out' + (firstOut ? ' — ' + gpFormatShortDate(firstOut) + (data.checkout_time ? ' às ' + String(data.checkout_time).slice(0, 5) : '') : '');
+    var gridIn = document.getElementById('checkin-grid-in');
+    var gridOut = document.getElementById('checkin-grid-out');
+    var gridAwaiting = document.getElementById('checkin-grid-awaiting');
+    var awaitingSection = document.getElementById('checkin-group-awaiting');
+    if (gridIn) gridIn.innerHTML = units.map(function (u) { return gpCheckinUnitCardHtml(u, 'in'); }).join('');
+    if (gridOut) gridOut.innerHTML = units.map(function (u) { return gpCheckinUnitCardHtml(u, 'out'); }).join('');
+    if (awaitingSection) awaitingSection.hidden = !awaiting.length;
+    if (gridAwaiting) gridAwaiting.innerHTML = awaiting.map(gpCheckinAwaitingCardHtml).join('');
+  }
+
+  function gpBindCheckinListClicks() {
+    var contentEl = document.getElementById('checkin-list-content');
+    if (!contentEl || contentEl.dataset.checkinBound === 'true') return;
+    contentEl.dataset.checkinBound = 'true';
+    contentEl.addEventListener('click', function (e) {
+      var row = e.target && e.target.closest ? e.target.closest('[data-gp-checkin-code]') : null;
+      if (!row || row.disabled) return;
+      var code = row.getAttribute('data-gp-checkin-code');
+      var service = row.getAttribute('data-gp-checkin-kind') || 'hospedagem_checkin';
+      var codeInput = document.getElementById('voucher-code-input');
+      var serviceSelect = document.getElementById('voucher-service-select');
+      if (codeInput) codeInput.value = code;
+      if (serviceSelect) {
+        serviceSelect.value = service;
+        // O select e customizado; sincroniza o rotulo visivel.
+        if (typeof gpSyncAllCustomControls === 'function') gpSyncAllCustomControls();
+      }
+      var slot = document.getElementById('gp-qr-scanner-slot');
+      if (slot && slot.scrollIntoView) slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (codeInput) codeInput.focus();
+    });
+  }
+
+  function gpCheckinCsvCell(value) {
+    return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+  }
+
+  // Exportacao local a partir da lista ja carregada: a RPC de CSV
+  // existente (bdc2027_partner_export_lodging_csv) nao tem o tipo
+  // checkin_list — ela so devolve a rooming list sem codigo curto,
+  // sem horarios de resgate e sem acompanhantes, e so de reservas
+  // liberadas. A lista da caixa ja e a fonte unica, com os nomes
+  // liberados desde a venda.
+  function gpExportCheckinListCsv() {
+    var data = currentCheckinListData;
+    if (!data) {
+      alert('A lista de check-in ainda não foi carregada.');
+      return;
+    }
+    var rows = [];
+    rows.push(['Quarto', 'Unidade', 'Hóspede', 'Código curto', 'Check-in', 'Check-out', 'Data'].map(gpCheckinCsvCell).join(','));
+    var pushUnit = function (unit, unitLabel) {
+      var guests = Array.isArray(unit.guests) ? unit.guests : [];
+      var room = unit.room_name || 'Quarto';
+      var date = gpFormatShortDate(unit.check_in_date);
+      if (!guests.length) {
+        rows.push([room, unitLabel, 'Sem hóspedes vinculados', '', '', '', date].map(gpCheckinCsvCell).join(','));
+        return;
+      }
+      guests.forEach(function (g) {
+        rows.push([
+          room,
+          unitLabel,
+          g.full_name || 'Hóspede',
+          String(g.short_code || '').toUpperCase(),
+          gpFormatRedemptionTime(g.checkin_at),
+          gpFormatRedemptionTime(g.checkout_at),
+          date
+        ].map(gpCheckinCsvCell).join(','));
+      });
+    };
+    (Array.isArray(data.units) ? data.units : []).forEach(function (u) {
+      pushUnit(u, u.unit_label || u.room_name || 'Quarto');
+    });
+    (Array.isArray(data.awaiting_allocation) ? data.awaiting_allocation : []).forEach(function (u) {
+      pushUnit(u, 'Aguardando alocação');
+    });
+    var now = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '_' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    var csv = '\uFEFF' + rows.join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'checkin_checkout_' + stamp + '.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  async function loadCheckinList(client, estId) {
+    var c = client || currentClient;
+    var id = estId || currentEstId;
+    var loadingEl = document.getElementById('checkin-list-loading');
+    var errorEl = document.getElementById('checkin-list-error');
+    var errorMsgEl = document.getElementById('checkin-list-error-msg');
+    var emptyEl = document.getElementById('checkin-list-empty');
+    var contentEl = document.getElementById('checkin-list-content');
+    var retryBtn = document.getElementById('btn-retry-checkin-list');
+    var exportBtn = document.getElementById('btn-export-checkin-csv');
+
+    if (exportBtn && !exportBtn.dataset.bound) {
+      exportBtn.dataset.bound = 'true';
+      exportBtn.addEventListener('click', gpExportCheckinListCsv);
+    }
+    if (retryBtn && !retryBtn.dataset.bound) {
+      retryBtn.dataset.bound = 'true';
+      retryBtn.addEventListener('click', function () { loadCheckinList(); });
+    }
+    gpBindCheckinListClicks();
+    if (!window._gpCheckinPrintHook) {
+      window._gpCheckinPrintHook = true;
+      window.addEventListener('beforeprint', function () {
+        var box = document.getElementById('panel-checkin-list');
+        if (box) box.open = true;
+      });
+    }
+
+    if (!c || !id) return;
+    var request = ++checkinListRequest;
+    if (loadingEl) loadingEl.hidden = false;
+    if (errorEl) errorEl.hidden = true;
+    if (emptyEl) emptyEl.hidden = true;
+    if (contentEl) contentEl.hidden = true;
+    if (retryBtn) retryBtn.hidden = true;
+    try {
+      var res = await c.rpc('bdc2027_partner_get_checkin_list', {
+        p_inn_id: gpResolveOperationalInnId(currentEstablishmentData, id)
+      });
+      if (request !== checkinListRequest) return;
+      if (loadingEl) loadingEl.hidden = true;
+      if (res.error || !res.data || res.data.success === false) {
+        console.warn('Erro retornado pela RPC bdc2027_partner_get_checkin_list:', res.error || (res.data && res.data.error));
+        if (errorEl) {
+          errorEl.hidden = false;
+          if (errorMsgEl) errorMsgEl.textContent = (res.error && res.error.message) || (res.data && res.data.error) || 'Falha ao consultar a lista de check-in.';
+        }
+        if (retryBtn) retryBtn.hidden = false;
+        return;
+      }
+      currentCheckinListData = res.data;
+      gpRenderCheckinList();
+    } catch (err) {
+      if (request !== checkinListRequest) return;
+      console.warn('Erro ao carregar lista de check-in:', err);
+      if (loadingEl) loadingEl.hidden = true;
+      if (errorEl) {
+        errorEl.hidden = false;
+        if (errorMsgEl) errorMsgEl.textContent = (err && err.message) || 'Falha ao consultar a lista de check-in.';
+      }
+      if (retryBtn) retryBtn.hidden = false;
+    }
+  }
+
   async function loadEstablishmentReservations(client, estId, filters) {
     currentClient = client;
     currentEstId = estId;
@@ -4694,9 +4891,6 @@
     var filterBtn = document.getElementById('btn-filter-reservas');
     var clearBtn = document.getElementById('btn-clear-filter-reservas');
 
-    var btnExecCheckin = document.getElementById('btn-confirm-checkin-exec');
-    var btnExecCheckout = document.getElementById('btn-confirm-checkout-exec');
-
     if (!listEl) return;
 
     if (!client || !estId) {
@@ -4706,20 +4900,14 @@
       return;
     }
 
-    // Configura botões de execução de check-in / check-out uma única vez
-    if (btnExecCheckin && !btnExecCheckin.dataset.bound) {
-      btnExecCheckin.dataset.bound = 'true';
-      btnExecCheckin.addEventListener('click', executeCheckinOperation);
-    }
-    if (btnExecCheckout && !btnExecCheckout.dataset.bound) {
-      btnExecCheckout.dataset.bound = 'true';
-      btnExecCheckout.addEventListener('click', executeCheckoutOperation);
-    }
-
-    // Decisao 53 (Max, 11/12/2026): sem check-in por reserva — a
-    // delegacao dos botoes de check-in/check-out por reserva foi
-    // removida junto com os botoes. O unico mecanismo de check e
-    // o leitor/validador de voucher.
+    // Decisao 53 (Max, 11/12/2026): sem check-in por reserva — os
+    // botoes de check-in/check-out por reserva, os modais de
+    // confirmacao (modal-checkin-confirm / modal-checkout-confirm) e
+    // as funcoes openCheckinModal / openCheckoutModal /
+    // executeCheckinOperation / executeCheckoutOperation foram
+    // removidos. O unico mecanismo de check e o leitor/validador de
+    // voucher; a caixinha da lista de check-in/out marca o resgate
+    // por pessoa.
 
     // Filtro instantâneo no cliente ao digitar ou alterar status
     function applyClientFilters() {
@@ -5707,6 +5895,7 @@
     if (isScannerOnlyUser) {
       // OS 84741 / OS 84752: Scanner acessa exclusivamente o leitor/validador de voucher
       setupVoucherValidation(client, found.id);
+      loadCheckinList(client, found.id);
       applyEffectiveAccessToUI(effectiveAccess);
       setupAreaNavigation();
       return;
@@ -5732,6 +5921,7 @@
       loadStaffList(client, found.id);
     }
     loadEstablishmentReservations(client, found.id);
+    loadCheckinList(client, found.id);
 
     // OS 84639: Subabas e Ações de Bloqueio e Troca de Acomodação
     setupSubtabNavigation();
