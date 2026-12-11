@@ -1089,6 +1089,9 @@
         e.stopPropagation();
         dropdown.hidden = !dropdown.hidden;
         if (!dropdown.hidden) {
+          // Clicar no sino busca dados frescos (11/12/2026): antes, ele
+          // só redesenhava o que já estava carregado.
+          await loadFromSupabase();
           await loadAdminBlockNotifs();
           renderAdminNotifications();
         } else {
@@ -1107,6 +1110,39 @@
         e.stopPropagation();
         markAllAdminNotifsRead();
       };
+    }
+  }
+
+  // Sino: atualização automática (11/12/2026). Antes, o sino era
+  // desenhado uma vez no carregamento — antes dos estabelecimentos
+  // terminarem de carregar — e nunca mais: um envio novo (gestão de
+  // parceiros) ou bloqueio novo só aparecia depois de clicar no sino.
+  // Agora ele recarrega sozinho de 60 em 60 s e ao voltar para a aba.
+  // Não recarrega com a ficha aberta, para não trocar os dados debaixo
+  // de uma auditoria em andamento.
+  function isAdminDetailOpen() {
+    var estDetail = document.getElementById('partner-establishments-detail-view');
+    if (estDetail && !estDetail.hidden) return true;
+    var accDetail = document.getElementById('partner-accounts-detail-view');
+    if (accDetail && !accDetail.hidden) return true;
+    return false;
+  }
+
+  function refreshAdminBell() {
+    if (document.hidden || isAdminDetailOpen()) return;
+    loadFromSupabase().then(function() {
+      return loadAdminBlockNotifs();
+    }).then(function() {
+      renderAdminNotifications();
+    }).catch(function() { /* o sino nunca quebra o painel */ });
+  }
+
+  function startAdminBellAutoRefresh() {
+    if (typeof setInterval === 'function') setInterval(refreshAdminBell, 60000);
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) refreshAdminBell();
+      });
     }
   }
 
@@ -1207,6 +1243,10 @@
 
     renderAccountsTable();
     renderEstablishmentsTable();
+    // Sino (11/12/2026): o sino lê state.establishments — sem isto, ele
+    // ficava com os dados do carregamento inicial e um envio novo só
+    // aparecia depois de clicar no sino.
+    renderAdminNotifications();
   }
 
   function initCustomersSubtabs() {
@@ -1489,6 +1529,8 @@
     initAdminNotificationsUI();
     // Fase 5: o sino conta os bloqueios de quarto desde o carregamento.
     loadAdminBlockNotifs().then(function() { renderAdminNotifications(); });
+    // Sino: atualização automática a cada 60 s + ao voltar para a aba.
+    startAdminBellAutoRefresh();
   }
 
   if (typeof document !== 'undefined') {
