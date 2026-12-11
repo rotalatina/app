@@ -45,11 +45,12 @@
      antigo estava errado nas funções separadas; aqui o slug já era o
      certo — o que estava errado era o corpo (sem NSU, sem kind) e o
      fato de a resposta ser descartada sem redirecionar.
-     GATEWAY_CHARGES_ENABLED continua false até a prova ponta a ponta
-     com pagamento real (mesma regra do ENABLED do checkout): Edge
-     Function publicada + handle configurado + Checkout Integrado
-     habilitado + fluxo publicado. NÃO ligar antes. */
-  var GATEWAY_CHARGES_ENABLED = false;
+     GATEWAY_CHARGES_ENABLED liberado para teste em 11/12/2026 por
+     decisão expressa de Max (a prova ponta a ponta): Edge Function
+     publicada + handle configurado; Checkout Integrado e fluxo
+     publicado na Hostinger ainda pendentes — o retorno vai dar 404,
+     mas o pagamento confirma pelo webhook. */
+  var GATEWAY_CHARGES_ENABLED = true; // liberado para teste por decisão de Max em 11/12/2026
   var PAYMENT_ACTION_BUSY = false;
   /* Retorno do gateway (Decisão 75): quando o cliente volta do
      pagamento para a Minha Conta, a URL traz order_nsu (+ slug,

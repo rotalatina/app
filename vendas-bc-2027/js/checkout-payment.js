@@ -33,11 +33,15 @@
       precisa existir no ar);
    4) prova ponta a ponta com pagamento real (Pix e cartão).
    Só depois disso o gateway pode ser ligado. NÃO ligar antes.
+   LIBERADO PARA TESTE em 11/12/2026 por decisão expressa de Max
+   (a prova ponta a ponta): itens 1 e 2 prontos; item 3 (Hostinger)
+   pendente — o retorno vai dar 404, mas pedido/voucher nascem no
+   banco pelo webhook e a Minha Conta local mostra o voucher.
    ============================================================ */
 (function (global, doc) {
   'use strict';
 
-  var ENABLED = false;
+  var ENABLED = true; // liberado para teste por decisão de Max em 11/12/2026 (prova ponta a ponta)
   var IN_FLIGHT = false;
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
