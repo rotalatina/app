@@ -637,7 +637,15 @@
      Serviços, o bloco acompanha. O desdobramento por dia é a mesma tabela
      dos créditos (creditos-por-servico-mapeamento.md). Reversível: basta
      remover o container #review-por-dia e esta função — o resto do resumo
-     não muda. */
+     não muda.
+     Correção de Max (11/12/2026): em TODOS os pacotes os bailes E as
+     aulas acontecem na sexta e no sábado — as aulas saíram da linha
+     flexível ("Pode usar sexta ou sábado") e passaram a aparecer nos
+     dois dias, como os bailes. AGENDA ≠ CRÉDITO: o crédito de aula
+     continua sendo 1 só no catálogo (app_bdc2027_service_catalog,
+     day='flexivel') — o cliente usa a aula num dos dois dias; só a
+     exibição da agenda mudou. A linha flexível fica só com a aquática
+     (Water bike ou caiaque), 1 crédito, sexta OU sábado. */
   var POR_DIA_ENTRADAS = {
     onibus: [
       { dia: 'sexta', ordem: 1, rotulo: 'Ônibus · ida' },
@@ -662,7 +670,8 @@
       { dia: 'domingo', ordem: 3, rotulo: 'Almoço na escuna' }
     ],
     aulas: [
-      { dia: 'flexivel', ordem: 1, rotulo: 'Aulas de bachata' }
+      { dia: 'sexta', ordem: 5, rotulo: 'Aulas de bachata' },
+      { dia: 'sabado', ordem: 2, rotulo: 'Aulas de bachata' }
     ],
     festas: [
       { dia: 'sexta', ordem: 7, rotulo: 'Baile' },
@@ -1544,6 +1553,14 @@
           if (!validateParticipants()) return;
           if (!validateRoomCompanions()) return;
           if (!validateRoomShareGate()) return;
+          /* Caminho morto com o gateway desligado: o clique é
+             interceptado por checkout-payment.js em fase de captura,
+             então este handler nunca roda quando aquele módulo
+             carregou. Se ele NÃO carregou, este handler rodaria — e
+             nunca pode afirmar registro: sem gateway ligado, não abrir
+             o modal "Reserva Pronta para Pagamento!" (correção de Max,
+             11/12/2026 — nada é registrado antes do pagamento). */
+          if (!window.BC_CHECKOUT_PAYMENT || typeof window.BC_CHECKOUT_PAYMENT.isEnabled !== 'function' || !window.BC_CHECKOUT_PAYMENT.isEnabled()) return;
           var modal = document.getElementById('payment-redirect-modal');
           var nameSpan = document.getElementById('modal-buyer-name');
           var emailSpan = document.getElementById('modal-buyer-email');

@@ -8,8 +8,10 @@
 
    IMPORTANTE: ENABLED começa como false. Enquanto as Edge Functions
    do contrato não existirem e a calculadora OS 84695 não for
-   homologada, o botão mantém o comportamento atual (modal de
-   confirmação). Não há cobrança real neste estado.
+   homologada, o Prosseguir NÃO abre o modal nem cobra nada: só mostra
+   a mensagem provisória na página (correção de Max, 11/12/2026 — o
+   modal "Reserva Pronta para Pagamento!" afirmava um pedido registrado
+   que não existia). Não há cobrança real neste estado.
 
    FLUXO PÓS-PAGAMENTO (Decisões 67–78, 10–11/12/2026): NADA é
    registrado antes do gateway confirmar o pagamento — pedido, reserva,
@@ -1103,15 +1105,27 @@
      monta a cobrança ({ nsu, payload, payment, session_token, lock }) e
      redireciona para o gateway. O pedido só nasce depois que o gateway
      confirmar (Edge Function, service role). Com ENABLED=false não há
-     cobrança nem redirecionamento: só a mensagem provisória. A trava
+     cobrança nem redirecionamento: só a mensagem provisória, na página
+     (sem abrir o modal). A trava
      de seleção de quarto (10 min) continua valendo e expira sozinha. */
   async function confirmFinalStep(button) {
     if (HOLD.busy) return false;
     HOLD.busy = true;
     if (!ENABLED) {
       HOLD.busy = false;
-      openModal();
-      showStatus(PROVISIONAL_MESSAGE, false, false);
+      /* Gateway desligado (regra dura, 10/12/2026: nada é registrado
+         antes da confirmação do pagamento): NÃO abrir o modal
+         "Reserva Pronta para Pagamento!" — ele afirmaria que o pedido
+         foi registrado ("vinculados com sucesso") sem nenhum pagamento
+         ter acontecido. A mensagem provisória fica na página, no
+         painel de pagamento (a prévia já a carrega): garantir o texto
+         e rolar até ele, para deixar claro. O modal só abre no caminho
+         com o gateway ligado (redirecionamento real ao pagamento). */
+      setPreviewText(PROVISIONAL_MESSAGE, false);
+      var panel = paymentPanel();
+      if (panel && typeof panel.scrollIntoView === 'function') {
+        try { panel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      }
       return false;
     }
     if (button) {
