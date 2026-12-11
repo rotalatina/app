@@ -257,9 +257,15 @@
     return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
+  /* Correção 11/12/2026: data só com dia (YYYY-MM-DD, como due_date das
+     parcelas) NÃO pode passar por new Date() — meia-noite UTC vira o dia
+     anterior em -03 (11/05 virava 10/05 na tela). Data sem hora é exibida
+     como está; com hora, segue o caminho normal. */
   function formatDateBR(dateStr) {
     if (!dateStr) return '—';
     try {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+      if (m) return m[3] + '/' + m[2] + '/' + m[1];
       var d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
       return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -1232,12 +1238,17 @@
        parcela" por parcela, o cliente escolhe quantas pagar de uma vez
        (1, 2, 3... até as que faltam) e o sistema gera UM link com a
        soma dessas parcelas. "Quitar saldo integral" = todas as que
-       faltam. */
+       faltam.
+       Correção 11/12/2026: pagar NÃO depende de elig.eligible — a
+       elegibilidade é sobre LIBERAR O VOUCHER/entrada (só depois de
+       quitar tudo), não sobre poder pagar. Antes, com parcelas
+       pendentes, elig.eligible era false e os botões de pagar sumiam:
+       o cliente não conseguia pagar justamente porque ainda devia. */
     var quantityOptions = '';
     for (var qi = 1; qi <= pendingCount; qi++) {
       quantityOptions += '<option value="' + qi + '">' + qi + (qi === 1 ? ' parcela' : ' parcelas') + '</option>';
     }
-    var quantityBlock = (pendingCount > 0 && elig.eligible !== false) ? (
+    var quantityBlock = (pendingCount > 0) ? (
       '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-top:0.9rem;">' +
         '<label for="ca-pay-qty-' + escapeHtml(String(order.order_id)) + '" style="font-size:0.82rem;color:var(--muted);">Quantas parcelas pagar agora?</label>' +
         '<select id="ca-pay-qty-' + escapeHtml(String(order.order_id)) + '" style="background:#040915;color:#FFF;border:1px solid rgba(63,184,176,0.4);border-radius:8px;padding:0.4rem 0.5rem;">' + quantityOptions + '</select>' +
@@ -1267,7 +1278,7 @@
         '</div>' +
         (rows || '<div style="font-size:0.8rem;color:var(--muted);">Nenhuma parcela pendente.</div>') +
         quantityBlock +
-        (elig.eligible !== false ? (
+        (pendingCount > 0 ? (
           '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem;">' +
             '<button type="button" class="btn-ca btn-ca-danger-outline btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', null, true)">Quitar saldo integral</button>' +
           '</div>'

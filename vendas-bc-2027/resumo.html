@@ -148,21 +148,23 @@
   </main>
 
   <!-- Modal de Confirmação Final de Envio -->
+  <!-- Conteúdo neutro (11/12/2026): o modal NÃO pode afirmar registro ou
+       pagamento antes de acontecer — ele só abre se a criação da cobrança
+       falhar (para mostrar o erro) ou enquanto o link é gerado. -->
   <div id="payment-redirect-modal" class="flow-modal-backdrop" style="display:none;">
     <div class="flow-modal-card" style="text-align:center;">
-      <div style="font-size:3rem;margin-bottom:1rem;">🎉</div>
-      <h2 class="flow-modal-title">Reserva Pronta para Pagamento!</h2>
+      <h2 class="flow-modal-title">Pagamento seguro</h2>
       <p class="flow-modal-desc" style="margin-bottom:1.5rem;">
-        Seus dados e escolhas de pacote foram vinculados com sucesso.
+        Estamos gerando o link de pagamento com a InfinitePay. Você será levado para pagar e, depois de pagar, verá sua compra em Minha Conta.
         <br><br>
-        O fluxo de checkout e integração de pagamentos segura será acionado na próxima etapa.
+        Nada é registrado antes da confirmação do pagamento.
       </p>
       <div style="background:rgba(4,9,21,0.6);border-radius:10px;padding:1rem;margin-bottom:1.5rem;text-align:left;font-size:0.85rem;">
         <div><strong>Titular:</strong> <span id="modal-buyer-name">—</span></div>
         <div><strong>E-mail:</strong> <span id="modal-buyer-email">—</span></div>
         <div><strong>Total do Pedido:</strong> <span id="modal-buyer-total" style="color:var(--gold);font-weight:800;">R$ 0</span></div>
       </div>
-      <button type="button" class="btn btn-gold btn-block" id="btn-close-pay-modal">Concluir e Voltar</button>
+      <button type="button" class="btn btn-gold btn-block" id="btn-close-pay-modal">Fechar</button>
     </div>
   </div>
   </div>

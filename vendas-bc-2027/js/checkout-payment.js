@@ -1171,8 +1171,13 @@
       setBusy(button, true);
       button.textContent = 'Gerando cobrança segura…';
     }
-    openModal();
-    showStatus('Aguardando confirmação do pagamento. Você será levado ao pagamento seguro e, depois de pagar, verá sua compra em Minha Conta.', false, false);
+    /* Regra dura (11/12/2026): o modal NÃO abre antes do pagamento.
+       Antes ele abria aqui com "Reserva Pronta para Pagamento!" e
+       "vinculados com sucesso" no clique do Prosseguir, sem nada pago.
+       Agora só o botão fica ocupado ("Gerando cobrança segura…")
+       enquanto a cobrança é criada; o modal só abre se a criação
+       falhar (para mostrar o erro) — startCheckout já abre o modal
+       na falha dele. */
     try {
       var state = global.BC_SALE_STATE ? global.BC_SALE_STATE.getState() : {};
       var user = global.BC_SALE_STATE && typeof global.BC_SALE_STATE.getCurrentUser === 'function'
@@ -1217,6 +1222,7 @@
       await startCheckout(button, chargeBody);
       return true;
     } catch (err) {
+      openModal();
       showStatus(err && err.message ? err.message : 'Não foi possível iniciar o pagamento.', true, false);
       return false;
     } finally {

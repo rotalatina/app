@@ -102,6 +102,7 @@
     if (!item) return '—';
     if (item.status === 'checked_in') return '<span class="partner-status-badge partner-status-badge--active">Check-in feito</span>';
     if (item.status === 'confirmed') return '<span class="partner-status-badge partner-status-badge--active">Confirmada</span>';
+    if (item.status === 'hold') return '<span class="partner-status-badge partner-status-badge--pending">Aguardando quitação</span>';
     return '<span class="partner-status-badge partner-status-badge--pending">' + escapeHtml(item.status || '—') + '</span>';
   }
 
