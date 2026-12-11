@@ -761,6 +761,18 @@
     var node = doc.getElementById('checkout-plan-preview');
     if (!node || !view) return;
     PREVIEW_RENDERED = true;
+    /* Correção de Max (11/12/2026): no cartão, a caixa com o valor das
+       parcelas some. Os juros e o valor de cada parcela do cartão são
+       os que a InfinitePay mostra na tela de pagamento — a prévia
+       divide o total sem juros e mentiria o valor. Só Pix à vista e
+       Pix parcelado mostram valores; no cartão aparece só o aviso. */
+    if (view.method === 'card') {
+      node.innerHTML = '<div style="margin-top:1rem;padding:1rem;border-radius:12px;background:rgba(4,9,21,0.7);border:1px solid rgba(244,196,0,0.25);font-size:0.82rem;color:var(--muted);line-height:1.7;">' +
+        '<div style="font-weight:800;color:var(--gold);margin-bottom:0.4rem;">Cartão de crédito</div>' +
+        'As parcelas e os juros aparecem na tela de pagamento da InfinitePay, no momento de pagar.' +
+        '</div>';
+      return;
+    }
     var deadline = String(view.deadline || '—');
     var iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(deadline);
     if (iso) deadline = iso[3] + '/' + iso[2] + '/' + iso[1];

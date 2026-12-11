@@ -8,6 +8,7 @@
 
   var state = {
     inns: [],
+    innsError: null,
     selectedInn: null,
     guests: [],
     selectedGuestIds: [],
@@ -22,6 +23,12 @@
     catalogRooms: {},
     catalogUnits: {}
   };
+
+  function escapeHtml(raw) {
+    return String(raw == null ? '' : raw)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
 
   function resolvePhotoUrl(raw) {
     if (!raw) return '../img-videos/logos/logo-rota-latina-emblema.png';
@@ -329,8 +336,17 @@
     state.isLoading = true;
     var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
 
+    /* Correção 11/12/2026 (print 8): a tela mentia "Nenhuma pousada
+       encontrada" quando a leitura falhava — o erro era engolido em
+       silêncio (só console.warn) e o estado vazio aparecia no lugar.
+       O banco está certo: como admin (rotalatina86) a mesma consulta
+       retorna as 6 pousadas. Agora a falha aparece na tela, com o
+       motivo e um botão para tentar de novo, em vez do vazio. */
     var innsFound = [];
-    if (client) {
+    var innsError = null;
+    if (!client) {
+      innsError = 'Cliente Supabase indisponível (sessão não iniciada).';
+    } else {
       try {
         var res = await client
           .from('app_bdc2027_owner_registrations')
@@ -338,10 +354,13 @@
           .eq('establishment_type', 'pousada')
           .order('created_at', { ascending: false });
 
-        if (!res.error && Array.isArray(res.data) && res.data.length > 0) {
+        if (res.error) {
+          innsError = (res.error && res.error.message) || 'Falha ao carregar pousadas.';
+        } else if (Array.isArray(res.data)) {
           innsFound = res.data;
         }
       } catch (err) {
+        innsError = (err && err.message) || 'Falha ao carregar pousadas.';
         console.warn('Erro ao carregar pousadas via Supabase:', err);
       }
     }
@@ -351,6 +370,7 @@
     // pousada inventada. O princípio é o mesmo do site: só aparece na
     // tela o que realmente existe no backend.
     state.inns = innsFound;
+    state.innsError = innsError;
     state.isLoading = false;
     renderInnsCentral();
     populateAllocationInnsSelect();
@@ -575,9 +595,32 @@
     var emptyEl = document.getElementById('lodging-inns-empty');
     if (!gridEl || !emptyEl) return;
 
+    /* Erro de leitura (11/12/2026): mostra o motivo e o botão de
+       tentar de novo — nunca o "Nenhuma pousada encontrada" no lugar
+       de uma falha. O conteúdo do estado vazio é reescrito aqui nos
+       dois casos, porque o innerHTML é trocado pelo erro. */
+    if (state.innsError) {
+      gridEl.hidden = true;
+      emptyEl.hidden = false;
+      emptyEl.innerHTML =
+        '<div class="gp-empty-icon" aria-hidden="true">⚠️</div>' +
+        '<h3>Não foi possível carregar as pousadas</h3>' +
+        '<p>' + escapeHtml(state.innsError) + '</p>' +
+        '<button type="button" class="btn btn--secondary btn--sm" id="btn-retry-load-inns">Tentar novamente</button>';
+      var retryBtn = document.getElementById('btn-retry-load-inns');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function () { loadInnsFromSupabase(); });
+      }
+      return;
+    }
+
     if (!state.inns.length) {
       gridEl.hidden = true;
       emptyEl.hidden = false;
+      emptyEl.innerHTML =
+        '<div class="gp-empty-icon" aria-hidden="true">🏨</div>' +
+        '<h3>Nenhuma pousada encontrada</h3>' +
+        '<p>Não há pousadas cadastradas no evento no momento.</p>';
       return;
     }
 
