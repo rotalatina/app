@@ -708,7 +708,7 @@
     try {
       var client = getClient();
       var innsRes = await client.from('app_bdc2027_owner_registrations')
-        .select('inn_id, display_name').eq('status', 'approved').order('display_name');
+        .select('inn_id, display_name').eq('status', 'approved').eq('establishment_type', 'pousada').not('inn_id', 'is', null).order('display_name');
       if (innsRes.error) throw innsRes.error;
       var inns = (innsRes.data || []).filter(function (i) { return String(i.inn_id) !== String(data.inn_id); });
       innSel.innerHTML = inns.length

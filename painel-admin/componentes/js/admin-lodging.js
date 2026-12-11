@@ -419,7 +419,7 @@
             reservationId: r.id,
             name: guestInfo.name || guestInfo.full_name || ('Reserva ' + r.id.slice(0, 8)),
             email: guestInfo.email || '—',
-            modalidade: r.booking_mode === 'privativo' ? 'Privativa (Quarto Inteiro)' : 'Coletiva (' + (r.seats || 1) + ' vaga(s))',
+            modalidade: isPrivateBookingMode(r.booking_mode) ? 'Privativa (Quarto Inteiro)' : 'Coletiva (' + (r.seats || 1) + ' vaga(s))',
             bookingMode: r.booking_mode,
             seats: r.seats || 1,
             orderId: r.order_id
@@ -1438,7 +1438,7 @@
       return (
         '<tr>' +
           '<td><strong>' + a.guestName + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + a.guestEmail + '</span></td>' +
-          '<td><span class="gp-status-pill ' + (a.bookingMode === 'privativo' ? 'gp-status--review' : 'gp-status--approved') + '">' + (a.bookingMode === 'privativo' ? 'Privativo' : 'Coletivo') + '</span></td>' +
+          '<td><span class="gp-status-pill ' + (isPrivateBookingMode(a.bookingMode) ? 'gp-status--review' : 'gp-status--approved') + '">' + (isPrivateBookingMode(a.bookingMode) ? 'Privativo' : 'Coletivo') + '</span></td>' +
           '<td>' + a.innName + '</td>' +
           '<td><strong style="color:#38BDF8;">' + a.unitName + '</strong><br><span style="font-family:monospace;font-size:0.72rem;color:#94A3B8;">ID: ' + a.unitId + '</span></td>' +
           '<td>' + dt + '</td>' +

@@ -1238,8 +1238,21 @@
     return false;
   }
 
+  // Correção 11/12/2026 (print 3): com a ficha aberta, o refresh não
+  // pode recarregar os estabelecimentos (não trocar os dados debaixo de
+  // uma auditoria), mas vendas e bloqueios não tocam na ficha — então o
+  // sino recarrega só eles e redesenha o distintivo. Antes, qualquer
+  // ficha aberta congelava o distintivo até o clique no sino.
   function refreshAdminBell() {
-    if (document.hidden || isAdminDetailOpen()) return;
+    if (document.hidden) return;
+    if (isAdminDetailOpen()) {
+      loadAdminBlockNotifs().then(function() {
+        return loadAdminSaleNotifs();
+      }).then(function() {
+        renderAdminNotifications();
+      }).catch(function() { /* o sino nunca quebra o painel */ });
+      return;
+    }
     loadFromSupabase().then(function() {
       return loadAdminBlockNotifs();
     }).then(function() {
