@@ -1,0 +1,8 @@
+# Configuração do projeto Supabase (CLI) — Bachatas do Caribe 2027.
+# Criado em 10/12/2026 para a Edge Function send-notifications (Decisões 53–56, 65).
+# O deploy pode ser feito pela CLI ou pela API de gerenciamento — ver
+# supabase/functions/send-notifications/README.md.
+
+[functions.send-notifications]
+verify_jwt = false
+entrypoint = "./index.ts"

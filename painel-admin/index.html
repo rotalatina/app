@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="componentes/css/admin-partners.css">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
+  <link rel="stylesheet" href="componentes/css/admin-communications.css">
   <link rel="stylesheet" href="gestao-parceiros/cadastro-estabelecimento/css/cadastro-estabelecimento.css">
 
   <!-- Supabase JS Client v2 (CDN Oficial) -->
@@ -151,6 +152,12 @@
         <button class="nav-tab" data-tab="tab-customers" type="button">
           <span class="nav-icon">👥</span>
           <span>Clientes</span>
+        </button>
+
+        <!-- Item 6: Comunicações (10/12/2026, Decisões 57 e 66) -->
+        <button class="nav-tab" data-tab="tab-communications" type="button">
+          <span class="nav-icon">✉️</span>
+          <span>Comunicações</span>
         </button>
       </nav>
 
@@ -1277,6 +1284,127 @@
           </div>
         </section>
 
+        <!-- ========================================================
+             COMUNICAÇÕES (10/12/2026, Decisões 57 e 66)
+             Fila de e-mails do evento: resumo por status, estado do
+             provedor, lista com filtros e Reprocessar. Só leitura,
+             fora o Reprocessar do item falhado. O template
+             notification_failed continua inativo — as falhas
+             aparecem aqui. Sem o provedor e o consumidor ligados,
+             mostra 0 enviados — e isso é o correto: nada foi
+             enviado até aqui (0 tentativas na vida do sistema).
+             ======================================================== -->
+        <section id="tab-communications" class="tab-content">
+          <div class="customer-head">
+            <div class="customer-head-text">
+              <span class="gp-eyebrow">E-MAILS DO EVENTO — BACHATAS DO CARIBE 2027</span>
+              <h3 class="customer-heading">Comunicações</h3>
+              <p class="customer-head-sub">A fila de e-mails do sistema: o que foi enviado, o que falhou e o que está na fila. Nada é enviado por aqui — o envio depende do provedor e do consumidor, ainda desligados.</p>
+            </div>
+            <div class="customer-head-actions">
+              <button type="button" id="btn-comm-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+            </div>
+          </div>
+
+          <div id="comm-provider-card" class="comm-provider-card" aria-label="Estado do provedor de e-mail">
+            <p class="gp-muted">Carregando estado do provedor…</p>
+          </div>
+
+          <div class="customer-metrics customer-metrics--communications" aria-label="Resumo das comunicações">
+            <div class="customer-metric">
+              <span class="customer-metric-label">Total</span>
+              <strong class="customer-metric-value" id="comm-metric-total">0</strong>
+            </div>
+            <div class="customer-metric">
+              <span class="customer-metric-label">Pendentes (na fila)</span>
+              <strong class="customer-metric-value" id="comm-metric-pending">0</strong>
+            </div>
+            <div class="customer-metric">
+              <span class="customer-metric-label">Enviadas</span>
+              <strong class="customer-metric-value" id="comm-metric-sent">0</strong>
+            </div>
+            <div class="customer-metric">
+              <span class="customer-metric-label">Falhadas</span>
+              <strong class="customer-metric-value" id="comm-metric-failed">0</strong>
+            </div>
+            <div class="customer-metric">
+              <span class="customer-metric-label">Canceladas</span>
+              <strong class="customer-metric-value" id="comm-metric-cancelled">0</strong>
+            </div>
+          </div>
+
+          <div class="partners-filters customer-filters">
+            <input type="search" id="comm-search" class="form-input" placeholder="Buscar por e-mail do destinatário..." autocomplete="off">
+            <select id="comm-status" class="form-input" style="max-width:240px;">
+              <option value="">Todos os estados</option>
+              <option value="pending">Pendente</option>
+              <option value="awaiting_provider">Aguardando provedor</option>
+              <option value="processing">Enviando</option>
+              <option value="sent">Enviado</option>
+              <option value="failed">Falhou</option>
+              <option value="cancelled">Cancelado</option>
+            </select>
+            <select id="comm-type" class="form-input" style="max-width:280px;">
+              <option value="">Todos os tipos</option>
+              <optgroup label="E-mail (14 tipos da política)">
+                <option value="order_payment_confirmed">Pagamento confirmado</option>
+                <option value="order_cancelled">Pedido cancelado</option>
+                <option value="order_action_required">Ação necessária no pedido</option>
+                <option value="order_payment_failed">Falha no pagamento</option>
+                <option value="owner_corrections_requested">Correções solicitadas</option>
+                <option value="owner_registration_approved">Cadastro aprovado</option>
+                <option value="owner_registration_rejected">Cadastro rejeitado</option>
+                <option value="participant_invite">Convite do voucher</option>
+                <option value="room_companion_invite">Convite do quarto compartilhado</option>
+                <option value="lodging_sold_to_owner">Quarto vendido (aviso à pousada)</option>
+                <option value="owner_registration_updated">Cadastro atualizado</option>
+                <option value="unit_blocked">Quarto bloqueado</option>
+                <option value="inn_changed_to_participant">Troca de pousada</option>
+                <option value="lodging_room_changed">Troca de quarto</option>
+              </optgroup>
+              <optgroup label="Tipos antigos (só no site/painel)">
+                <option value="order_created">Pedido criado</option>
+                <option value="order_pending_payment">Aguardando pagamento</option>
+                <option value="admin_order_attention">Atenção do admin</option>
+                <option value="lodging_requested">Reserva criada</option>
+                <option value="lodging_unit_pending">Unidade pendente</option>
+                <option value="admin_lodging_unit_pending">Unidade pendente (admin)</option>
+                <option value="admin_owner_corrections">Cópia de correções (admin)</option>
+                <option value="notification_failed">Falha de notificação</option>
+                <option value="partner_establishment_trashed">Estabelecimento na lixeira</option>
+                <option value="partner_establishment_restored">Estabelecimento restaurado</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div id="comm-list-feedback" class="customer-feedback" hidden></div>
+
+          <div class="partners-table-wrap">
+            <table class="partners-table customer-table">
+              <thead>
+                <tr>
+                  <th>Destinatário</th>
+                  <th>Tipo</th>
+                  <th>Assunto</th>
+                  <th>Status</th>
+                  <th>Tentativas</th>
+                  <th>Criado em</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="comm-list-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="comm-detail-feedback" class="customer-feedback" hidden></div>
+
+          <!-- Ficha da comunicação (assunto, destinatário, tipo,
+               status, tentativas, último erro, prévia do e-mail e
+               histórico de tentativas). Preenchida via
+               admin-communications.js (bdc2027_notification_detail). -->
+          <div id="comm-detail"></div>
+        </section>
+
       </div>
     </main>
   </div>
@@ -1546,6 +1674,7 @@
   <script src="componentes/js/admin-ticket.js?v=54ed7d5"></script>
   <script src="componentes/js/admin-lodging.js"></script>
   <script src="componentes/js/admin-lodging-sold.js"></script>
+  <script src="componentes/js/admin-communications.js"></script>
   <script src="js/app.js"></script>
 
   <!-- Service Worker PWA -->
