@@ -836,31 +836,44 @@
               <div id="customer-ticket-detail-feedback" class="customer-feedback" hidden></div>
 
               <div class="customer-ticket-toolbar" id="customer-ticket-toolbar">
-                <button type="button" id="btn-ticket-edit" class="btn btn--secondary btn--sm">Editar</button>
-                <button type="button" id="btn-ticket-delete" class="btn btn--danger btn--sm">Excluir</button>
-                <button type="button" id="btn-ticket-reissue" class="btn btn--secondary btn--sm">Reemitir</button>
-                <button type="button" id="btn-ticket-resend" class="btn btn--secondary btn--sm">Reenviar</button>
-                <button type="button" id="btn-ticket-revoke" class="btn btn--danger btn--sm">Revogar</button>
-                <button type="button" id="btn-ticket-mark-used" class="btn btn--primary btn--sm">Marcar como usado</button>
-                <button type="button" id="btn-ticket-void-used" class="btn btn--secondary btn--sm">Desmarcar uso</button>
-                <button type="button" id="btn-ticket-history" class="btn btn--secondary btn--sm">Ver histórico</button>
-              </div>
-
-              <div class="customer-detail-grid">
-                <div class="partners-detail-card">
-                  <div id="customer-ticket-detail-summary" class="partners-detail-summary-box"></div>
-                  <div id="customer-ticket-credits"></div>
-                  <div id="customer-ticket-items"></div>
+                <div class="customer-ticket-toolbar-group customer-ticket-toolbar-group--primary" role="group" aria-label="Ações principais">
+                  <button type="button" id="btn-ticket-mark-used" class="btn btn--primary btn--sm">Marcar como usado</button>
+                  <button type="button" id="btn-ticket-reissue" class="btn btn--secondary btn--sm">Reemitir</button>
+                  <button type="button" id="btn-ticket-revoke" class="btn btn--danger btn--sm">Revogar</button>
                 </div>
-                <aside class="customer-msg-panel" aria-label="Voucher do participante">
-                  <div id="customer-ticket-voucher"></div>
-                </aside>
+                <div class="customer-ticket-toolbar-group customer-ticket-toolbar-group--secondary" role="group" aria-label="Outras ações">
+                  <button type="button" id="btn-ticket-edit" class="btn btn--secondary btn--sm">Editar</button>
+                  <button type="button" id="btn-ticket-delete" class="btn btn--danger btn--sm">Excluir</button>
+                  <button type="button" id="btn-ticket-resend" class="btn btn--secondary btn--sm">Reenviar</button>
+                  <button type="button" id="btn-ticket-void-used" class="btn btn--secondary btn--sm">Desmarcar uso</button>
+                  <button type="button" id="btn-ticket-history" class="btn btn--secondary btn--sm">Ver histórico</button>
+                </div>
               </div>
 
-              <div id="customer-ticket-history-view" class="partners-detail-card" hidden>
-                <h4 class="partners-detail-subheading">Histórico de validações e auditoria</h4>
-                <div id="customer-ticket-history-list" class="customer-msg-list"></div>
-                <div id="customer-ticket-audit-list" class="customer-msg-list"></div>
+              <div class="customer-detail-grid customer-detail-grid--ticket">
+                <section class="ticket-section ticket-section--participant" aria-label="Participante">
+                  <h4 class="ticket-section-title"><span class="ticket-section-num">1</span> Participante</h4>
+                  <div id="customer-ticket-detail-summary" class="ticket-summary"></div>
+                </section>
+                <section class="ticket-section ticket-section--order" aria-label="Pedido">
+                  <h4 class="ticket-section-title"><span class="ticket-section-num">2</span> Pedido</h4>
+                  <div id="customer-ticket-order-summary" class="ticket-summary"></div>
+                </section>
+                <section class="ticket-section ticket-section--voucher" aria-label="Voucher">
+                  <h4 class="ticket-section-title"><span class="ticket-section-num">3</span> Voucher</h4>
+                  <div id="customer-ticket-voucher"></div>
+                </section>
+                <section class="ticket-section ticket-section--credits" aria-label="Créditos">
+                  <div id="customer-ticket-credits"></div>
+                </section>
+                <section class="ticket-section ticket-section--items" aria-label="Itens do pedido">
+                  <div id="customer-ticket-items"></div>
+                </section>
+                <section id="customer-ticket-history-view" class="ticket-section ticket-section--history" aria-label="Histórico" hidden>
+                  <h4 class="ticket-section-title"><span class="ticket-section-num">6</span> Histórico de validações e auditoria</h4>
+                  <div id="customer-ticket-history-list" class="customer-msg-list"></div>
+                  <div id="customer-ticket-audit-list" class="customer-msg-list"></div>
+                </section>
               </div>
             </div>
 

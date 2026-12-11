@@ -854,3 +854,192 @@
   margin: 0.75rem 0 0;
   font-size: 0.9rem;
 }
+
+/* ============================================================
+   Ficha do Ingresso — reorganização (11/12/2026, decisão de Max)
+   6 seções numeradas, voucher no fluxo principal, toolbar com
+   3 primários em destaque + 5 secundários compactos, e o ajuste
+   mobile da FICHA (o ajuste anterior só tocou a LISTA).
+   Só visual: nenhum ID, lógica ou RPC tocado.
+   ============================================================ */
+
+/* --- seções numeradas --- */
+.ticket-section {
+  background: rgba(10, 15, 29, 0.55);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
+  border-radius: var(--radius-md, 10px);
+  padding: 1.25rem;
+  min-width: 0;
+}
+
+.ticket-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary, #F8FAFC);
+}
+
+.ticket-section-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  background: rgba(14, 165, 233, 0.16);
+  color: var(--cyan-primary, #0EA5E9);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+/* --- grade da ficha: voucher no fluxo principal, por áreas --- */
+.customer-detail-grid--ticket {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-areas:
+    "participant voucher"
+    "order voucher"
+    "credits credits"
+    "items items"
+    "history history";
+}
+
+.customer-detail-grid--ticket > * {
+  min-width: 0;
+}
+
+.ticket-section--participant { grid-area: participant; }
+.ticket-section--order { grid-area: order; }
+.ticket-section--voucher { grid-area: voucher; }
+.ticket-section--credits { grid-area: credits; }
+.ticket-section--items { grid-area: items; }
+.ticket-section--history { grid-area: history; }
+
+/* --- resumo rótulo → valor (um dado por linha) --- */
+.ticket-summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-summary-row {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.3rem 0.9rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
+}
+
+.ticket-summary-row:last-child {
+  border-bottom: none;
+}
+
+.ticket-summary-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary, #94A3B8);
+  padding-top: 0.15rem;
+}
+
+.ticket-summary-value {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary, #F8FAFC);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* --- toolbar: 3 primários em destaque + 5 secundários compactos --- */
+.customer-ticket-toolbar {
+  align-items: center;
+}
+
+.customer-ticket-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.customer-ticket-toolbar-group--secondary {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+/* Secundários com fonte menor que o .btn--sm (0.8rem) para os 8
+   botões caberem sem empilhar no desktop. */
+.customer-ticket-toolbar-group--secondary .btn {
+  font-size: 0.74rem;
+  padding: 0.34rem 0.55rem;
+}
+
+/* --- voucher: QR limitado, sem estourar a seção --- */
+.ticket-qr-box svg {
+  max-width: 220px;
+}
+
+/* --- linhas de crédito: podem quebrar (o status era nowrap) --- */
+.ticket-credit {
+  flex-wrap: wrap;
+}
+
+.ticket-credit > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ticket-credit-status {
+  white-space: normal;
+}
+
+/* --- topo da ficha: título pode quebrar em telas estreitas --- */
+#customer-ticket-detail-view .partners-detail-title-wrap {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+#customer-ticket-detail-view .partners-detail-heading {
+  overflow-wrap: anywhere;
+}
+
+/* --- mobile: 1 coluna na ordem numerada (1 a 6) --- */
+@media (max-width: 1080px) {
+  .customer-detail-grid--ticket {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "participant"
+      "order"
+      "voucher"
+      "credits"
+      "items"
+      "history";
+  }
+}
+
+@media (max-width: 720px) {
+  .ticket-section {
+    padding: 1rem;
+  }
+
+  .ticket-summary-row {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+
+  .customer-ticket-toolbar-group--secondary {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  /* Coluna "Unitário" escondida no mobile (o total por linha fica). */
+  #customer-ticket-items th:nth-child(3),
+  #customer-ticket-items td:nth-child(3) {
+    display: none;
+  }
+}

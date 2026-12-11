@@ -31,7 +31,6 @@
   };
 
   var PAGE_LIMIT = 100;
-  var EVENT_LABEL = 'Bachatas do Caribe 2027 · 14 a 16/05/2027';
 
   function $(id) { return document.getElementById(id); }
 
@@ -139,13 +138,12 @@
     return status || '—';
   }
 
-  function lodgingLabel(lodging) {
-    if (!lodging || !lodging.inn_name) return 'Sem hospedagem confirmada';
-    var parts = [lodging.inn_name];
-    if (lodging.room_name) parts.push(lodging.room_name);
-    if (lodging.unit_label) parts.push(lodging.unit_label);
-    if (lodging.booking_mode) parts.push(lodging.booking_mode === 'private' ? 'Privativo' : 'Coletivo');
-    return parts.join(' · ');
+  // Modalidade da reserva, sem concatenar com pousada/quarto: cada
+  // dado tem a própria linha no resumo (reorganização 11/12/2026).
+  function lodgingModeLabel(mode) {
+    if (mode === 'private') return 'Privativo';
+    if (mode === 'shared') return 'Coletivo';
+    return mode || '—';
   }
 
   function dayLabel(day) {
@@ -299,8 +297,17 @@
 
   /* ------------------------- ficha ------------------------- */
 
+  // Linha rótulo → valor do resumo da ficha (reorganização
+  // 11/12/2026): um dado por linha, sem concatenar valores com " · ".
   function summaryRow(label, value) {
-    return '<div><span class="customer-summary-label">' + escapeHtml(label) + '</span><strong>' + value + '</strong></div>';
+    return '<div class="ticket-summary-row"><span class="ticket-summary-label">' + escapeHtml(label) + '</span><span class="ticket-summary-value">' + value + '</span></div>';
+  }
+
+  // Título numerado das seções 4 e 5, renderizadas pelo JS (o
+  // título traz a contagem de créditos). Seções 1, 2, 3 e 6 têm o
+  // título estático no HTML.
+  function ticketSectionTitle(num, text) {
+    return '<h4 class="ticket-section-title"><span class="ticket-section-num">' + num + '</span> ' + escapeHtml(text) + '</h4>';
   }
 
   function renderQrInto(el, shortCode) {
@@ -331,10 +338,10 @@
     if (d.revoked) note = 'Este voucher foi revogado e não valida mais.';
     else if (d.credential_state === 'cancelled') note = 'Pedido cancelado — voucher sem validade.';
     else if (d.credential_state !== 'ready') note = 'Voucher disponível após a confirmação do pagamento.';
+    // O nome do participante e o selo de status não se repetem aqui:
+    // o nome já está no título da ficha e na seção 1, e o status é
+    // o selo do próprio cartão (reorganização 11/12/2026).
     box.innerHTML =
-      '<div class="customer-msg-panel-head"><span class="gp-eyebrow">VOUCHER DO PARTICIPANTE</span>' +
-      '<h4>' + escapeHtml(d.participant_name || '—') + '</h4>' +
-      '<p>' + escapeHtml(EVENT_LABEL) + '</p></div>' +
       '<div class="ticket-voucher-card">' +
         '<div class="ticket-qr-box" id="customer-ticket-qr"></div>' +
         (note ? '<p class="gp-muted ticket-voucher-note">' + escapeHtml(note) + '</p>' : '') +
@@ -394,7 +401,7 @@
     if (!box) return;
     var credits = Array.isArray(d.credits) ? d.credits : [];
     if (!credits.length) {
-      box.innerHTML = '<h4 class="partners-detail-subheading">Créditos por serviço</h4><p class="gp-muted">Nenhum crédito para este participante.</p>';
+      box.innerHTML = ticketSectionTitle(4, 'Créditos por serviço') + '<p class="gp-muted">Nenhum crédito para este participante.</p>';
       return;
     }
     var groups = {};
@@ -404,7 +411,7 @@
       groups[day].push(c);
     });
     var days = Object.keys(groups).sort(function (a, b) { return dayOrder(a) - dayOrder(b); });
-    var html = '<h4 class="partners-detail-subheading">Créditos por serviço (' + (d.credits_used || 0) + ' de ' + (d.credits_total || 0) + ' usados)</h4>';
+    var html = ticketSectionTitle(4, 'Créditos por serviço (' + (d.credits_used || 0) + ' de ' + (d.credits_total || 0) + ' usados)');
     days.forEach(function (day) {
       html += '<div class="ticket-credit-day"><strong>' + escapeHtml(dayLabel(day)) + '</strong><ul class="ticket-credit-list">';
       groups[day].forEach(function (c) {
@@ -423,10 +430,10 @@
     if (!box) return;
     var items = Array.isArray(d.order_items) ? d.order_items : [];
     if (!items.length) {
-      box.innerHTML = '<h4 class="partners-detail-subheading">Itens do pedido</h4><p class="gp-muted">Sem itens registrados.</p>';
+      box.innerHTML = ticketSectionTitle(5, 'Itens do pedido') + '<p class="gp-muted">Sem itens registrados.</p>';
       return;
     }
-    var html = '<h4 class="partners-detail-subheading">Itens do pedido</h4>' +
+    var html = ticketSectionTitle(5, 'Itens do pedido') +
       '<div class="partners-table-wrap"><table class="partners-table customer-table"><thead><tr>' +
       '<th>Item</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr></thead><tbody>';
     items.forEach(function (it) {
@@ -477,28 +484,42 @@
   function renderDetail(d) {
     var title = $('customer-ticket-detail-title');
     if (title) title.textContent = 'Ficha do ingresso — ' + (d.participant_name || '');
-    var summary = $('customer-ticket-detail-summary');
-    if (summary) {
-      var lodging = lodgingLabel(d.lodging);
-      var share = '';
-      if (d.room_share) {
-        share = summaryRow('Quarto compartilhado',
-          escapeHtml(d.room_share.buyer_name || '—') + ' · ' +
-          escapeHtml(d.room_share.inn_name || '') + ' · ' +
-          escapeHtml(d.room_share.room_name || '') + ' · código ' +
-          escapeHtml(d.room_share.code || '—'));
-      }
-      summary.innerHTML =
+    // Seção 1 — Participante: só os dados da pessoa.
+    var participant = $('customer-ticket-detail-summary');
+    if (participant) {
+      participant.innerHTML =
         summaryRow('Participante', escapeHtml(d.participant_name || '—') + (d.is_buyer ? ' (comprador)' : '')) +
         summaryRow('E-mail', escapeHtml(d.participant_email || '—')) +
-        summaryRow('Telefone', escapeHtml(d.participant_phone || '—')) +
-        summaryRow('Pedido', escapeHtml(d.order_code || '—') + ' · ' + escapeHtml(orderStatusLabel(d.order_status)) + ' · ' + escapeHtml(formatDateTime(d.order_created_at))) +
-        summaryRow('Comprador', escapeHtml(d.buyer_name || '—') + ' · ' + escapeHtml(d.buyer_email || '')) +
-        summaryRow('Pacote', escapeHtml(d.package_name || '—') + ' · ' + escapeHtml(String(d.tickets_count || 1)) + ' ingresso(s)') +
-        summaryRow('Hospedagem', escapeHtml(lodging)) +
-        summaryRow('Status do voucher', statusBadge(d)) +
-        (d.eligibility_reason ? summaryRow('Motivo', escapeHtml(d.eligibility_reason)) : '') +
-        share;
+        summaryRow('Telefone', escapeHtml(d.participant_phone || '—'));
+    }
+    // Seção 2 — Pedido: um dado por linha, sem concatenar valores;
+    // o status do voucher não se repete aqui — ele é o selo do
+    // cartão da seção 3.
+    var order = $('customer-ticket-order-summary');
+    if (order) {
+      var lodging = d.lodging || {};
+      var html =
+        summaryRow('Pedido', escapeHtml(d.order_code || '—')) +
+        summaryRow('Status do pedido', escapeHtml(orderStatusLabel(d.order_status))) +
+        summaryRow('Data do pedido', escapeHtml(formatDateTime(d.order_created_at))) +
+        summaryRow('Comprador', escapeHtml(d.buyer_name || '—')) +
+        summaryRow('E-mail do comprador', escapeHtml(d.buyer_email || '—')) +
+        summaryRow('Pacote', escapeHtml(d.package_name || '—')) +
+        summaryRow('Ingressos', escapeHtml(String(d.tickets_count || 1)) + ' ingresso(s)');
+      if (lodging.inn_name) {
+        html += summaryRow('Pousada', escapeHtml(lodging.inn_name));
+        if (lodging.room_name) html += summaryRow('Quarto', escapeHtml(lodging.room_name));
+        if (lodging.unit_label) html += summaryRow('Unidade', escapeHtml(lodging.unit_label));
+        if (lodging.booking_mode) html += summaryRow('Modalidade', escapeHtml(lodgingModeLabel(lodging.booking_mode)));
+      } else {
+        html += summaryRow('Hospedagem', 'Sem hospedagem confirmada');
+      }
+      if (d.eligibility_reason) html += summaryRow('Motivo', escapeHtml(d.eligibility_reason));
+      if (d.room_share) {
+        html += summaryRow('Quarto compartilhado', escapeHtml(d.room_share.buyer_name || '—'));
+        if (d.room_share.code) html += summaryRow('Código do quarto', escapeHtml(d.room_share.code));
+      }
+      order.innerHTML = html;
     }
     renderVoucher(d);
     renderCredits(d);
