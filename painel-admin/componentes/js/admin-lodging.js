@@ -331,10 +331,27 @@
     });
   }
 
+  // Espera o cliente do AdminAuth ficar pronto (11/12/2026, print 6):
+  // o init da Central roda no DOMContentLoaded ANTES do AdminAuth.init()
+  // do app.js criar o cliente — sem esperar, a tela nascia no erro e as
+  // pousadas so apareciam no "Tentar novamente". Espera ate 15 s; so
+  // mostra o erro se o cliente nunca aparecer.
+  async function waitForAdminClient(timeoutMs) {
+    var waited = 0;
+    var limit = timeoutMs || 15000;
+    while (waited < limit) {
+      var c = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+      if (c) return c;
+      await new Promise(function (resolve) { setTimeout(resolve, 300); });
+      waited += 300;
+    }
+    return null;
+  }
+
   // Carrega Pousadas Cadastradas e Aprovadas via Supabase Auth Client
   async function loadInnsFromSupabase() {
     state.isLoading = true;
-    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    var client = await waitForAdminClient(15000);
 
     /* Correção 11/12/2026 (print 8): a tela mentia "Nenhuma pousada
        encontrada" quando a leitura falhava — o erro era engolido em

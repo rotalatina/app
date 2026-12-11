@@ -232,16 +232,17 @@
     var items = Array.isArray(data.order_items) ? data.order_items : [];
     var history = Array.isArray(data.history) ? data.history : [];
 
-    // Fase 2 — botões de ação (Decisões 6/7, 8, 9/10). "Trocar de quarto"
+    // Fase 2 — botões de ação (Decisões 6/7, 8). "Trocar de quarto"
     // move a reserva inteira e atualiza o código junto; "Bloquear quarto"
-    // só vale para quarto livre; "Avisar pousada" é o 2º aviso manual
-    // (libera os nomes). Não há botão de cancelamento aqui: a decisão 4
+    // só vale para quarto livre. O "Avisar pousada" (2º aviso manual,
+    // Decisões 9 e 10) não existe mais: desde 11/12/2026 os nomes vão
+    // para a pousada sozinhos na venda (regra geral de Max) — o botão
+    // era mais uma ilha. Não há botão de cancelamento aqui: a decisão 4
     // do quarto compartilhado continua valendo.
     var actionsHtml = '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">' +
       '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-move">Trocar de quarto</button>' +
       '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-change-inn">Trocar de pousada</button>' +
       (data.unit_id ? '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-block">Bloquear quarto</button>' : '') +
-      (data.partner_visible ? '' : '<button type="button" class="btn btn--primary btn--sm" id="btn-sold-notify">Avisar pousada (liberar nomes)</button>') +
     '</div>' +
     '<div id="lodging-sold-action"></div>';
 
@@ -286,7 +287,7 @@
           '<span>Datas: <strong style="color:#F8FAFC;">' + formatDate(data.check_in_date) + ' → ' + formatDate(data.check_out_date) + '</strong></span>' +
           '<span>Horários: <strong style="color:#F8FAFC;">' + escapeHtml(data.checkin_time || '—') + ' / ' + escapeHtml(data.checkout_time || '—') + '</strong></span>' +
           '<span>Vagas: <strong style="color:#F8FAFC;">' + Number(data.seats || 1) + '</strong></span>' +
-          '<span>Nomes liberados para a pousada: <strong style="color:#F8FAFC;">' + (data.partner_visible ? 'Sim' : 'Não') + '</strong></span>' +
+          '<span>Nomes visíveis para a pousada: <strong style="color:#F8FAFC;">desde a venda</strong></span>' +
         '</div>' +
         actionsHtml +
         '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Ocupantes (nome e e-mail)</h4>' +
@@ -310,8 +311,6 @@
     if (changeInnBtn) changeInnBtn.addEventListener('click', function () { openInnChangeModal(); });
     var blockBtn = $('btn-sold-block');
     if (blockBtn) blockBtn.addEventListener('click', function () { openBlockModal(); });
-    var notifyBtn = $('btn-sold-notify');
-    if (notifyBtn) notifyBtn.addEventListener('click', function () { openNotifyModal(); });
 
     // Quarto compartilhado: reaproveita a ficha que a Central já tem.
     if (global.AdminLodging && typeof global.AdminLodging.loadRoomShareDetail === 'function') {
@@ -430,31 +429,6 @@
         reloadDetailAndList();
       } catch (err) {
         showActionError(errorText(err, 'Não foi possível bloquear o quarto.'));
-      }
-    });
-  }
-
-  // Avisar pousada — 2º aviso (Decisões 9 e 10): libera os nomes dos
-  // hóspedes para a pousada. O 1º aviso ("vendeu") é automático, pelo
-  // gateway; este é manual, do Max.
-  function openNotifyModal() {
-    var data = state.detail;
-    if (!data) return;
-    var box = actionBox('Avisar a pousada — liberar os nomes', '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">Depois deste aviso, a pousada passa a ver quem são os hóspedes do quarto ' + escapeHtml(data.unit_label || data.room_name || '—') + ' (' + escapeHtml(data.buyer_name || '') + ').</p>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="lodging-sold-notify-reason" type="text" placeholder="Ex.: check-in próximo, pousada pode ver os hóspedes" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
-    if (!box) return;
-    $('lodging-sold-action-confirm').addEventListener('click', async function () {
-      var reason = ($('lodging-sold-notify-reason') || {}).value || '';
-      if (reason.trim().length < 5) { showActionError('Informe o motivo (mínimo 5 caracteres).'); return; }
-      try {
-        await callRpc('bdc2027_admin_set_partner_visibility', {
-          p_reservation_id: data.reservation_id,
-          p_visible: true,
-          p_reason: reason.trim()
-        });
-        reloadDetailAndList();
-      } catch (err) {
-        showActionError(errorText(err, 'Não foi possível avisar a pousada.'));
       }
     });
   }

@@ -2500,12 +2500,12 @@
           var cin = formatReservaDate(r.check_in_date) + (r.check_in_time ? ' às ' + formatReservaTime(r.check_in_time) : '');
           var cout = formatReservaDate(r.check_out_date) + (r.check_out_time ? ' às ' + formatReservaTime(r.check_out_time) : '');
 
+          // Decisao 53 (Max, 11/12/2026): sem check-in por reserva. O unico
+          // mecanismo de check e o leitor/validador de voucher; a caixinha
+          // da lista de check-in/out marca o resgate por pessoa. So o selo
+          // de checkout concluido permanece (indicacao de estado, nao acao).
           var actionBtn = '';
-          if (r.operational_state === 'checked_in') {
-            actionBtn = '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm btn-action-checkout" data-res-id="' + r.id + '" data-guest="' + gNames + '" data-unit="' + uName + '" style="border-color:#EF4444;color:#FCA5A5;">🚪 Realizar Check-out</button>';
-          } else if (r.operational_state !== 'checked_in' && r.operational_state !== 'checked_out' && r.status !== 'cancelled' && r.status !== 'expired') {
-            actionBtn = '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm btn-action-checkin" data-res-id="' + r.id + '" data-guest="' + gNames + '" data-unit="' + uName + '" style="background:#059669;border-color:#059669;color:#fff;">🛎️ Realizar Check-in</button>';
-          } else if (r.operational_state === 'checked_out') {
+          if (r.operational_state === 'checked_out') {
             actionBtn = '<span class="gp-status-pill gp-status--archived">✓ Checkout Concluído</span>';
           }
 
@@ -4074,19 +4074,23 @@
       var checkinStr = formatReservaDate(r.check_in_date) + (r.check_in_time ? ' às ' + formatReservaTime(r.check_in_time) : '');
       var checkoutStr = formatReservaDate(r.check_out_date) + (r.check_out_time ? ' às ' + formatReservaTime(r.check_out_time) : '');
 
-      var modeLabel = r.booking_mode === 'exclusive' ? 'Privativo (Quarto Inteiro)' : 'Compartilhado';
-      if (r.sharing_mode) {
-        var modeNames = { casal: 'Casal', solteiro_m: 'Solteiro Masc.', solteiro_f: 'Solteiro Fem.' };
-        modeLabel += ' — ' + (modeNames[r.sharing_mode] || r.sharing_mode);
+      // Modalidade vem de booking_mode ('private'/'shared'), nao de
+      // sharing_mode (preferencia de genero: feminino/masculino/misto).
+      // 'exclusive' nao existe no banco — por isso tudo caia em
+      // "Compartilhado". O sufixo de genero so vale no coletivo.
+      var modeLabel = gpReservationMode(r) === 'private' ? 'Privativo (Quarto Inteiro)' : 'Compartilhado';
+      var genderLabels = gpReservationGenderLabels(r);
+      if (genderLabels.length) {
+        modeLabel += ' — ' + genderLabels.join(' · ');
       }
 
       // Botões de Ação Operacional (Check-in / Check-out reais)
+      // Decisao 53 (Max, 11/12/2026): sem check-in por reserva. O unico
+      // mecanismo de check e o leitor/validador de voucher; a caixinha
+      // da lista de check-in/out marca o resgate por pessoa. So o selo
+      // de checkout concluido permanece (indicacao de estado, nao acao).
       var actionBtn = '';
-      if (r.operational_state === 'checked_in') {
-        actionBtn = '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm btn-action-checkout" data-res-id="' + r.id + '" data-guest="' + guestNames + '" data-unit="' + unitLabel + '" data-inn-id="' + (r.inn_id || estId) + '" data-dates="' + checkinStr + ' — ' + checkoutStr + '" style="border-color:#EF4444;color:#FCA5A5;">🚪 Realizar Check-out</button>';
-      } else if (r.operational_state !== 'checked_in' && r.operational_state !== 'checked_out' && r.status !== 'cancelled' && r.status !== 'expired') {
-        actionBtn = '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm btn-action-checkin" data-res-id="' + r.id + '" data-guest="' + guestNames + '" data-unit="' + unitLabel + '" data-inn-id="' + (r.inn_id || estId) + '" data-dates="' + checkinStr + ' — ' + checkoutStr + '" style="background:#059669;border-color:#059669;color:#fff;">🛎️ Realizar Check-in</button>';
-      } else if (r.operational_state === 'checked_out') {
+      if (r.operational_state === 'checked_out') {
         actionBtn = '<span class="gp-status-pill gp-status--archived">✓ Checkout Concluído</span>';
       }
 
@@ -4712,33 +4716,10 @@
       btnExecCheckout.addEventListener('click', executeCheckoutOperation);
     }
 
-    // Delegação de cliques nos botões de checkin/checkout da lista e do modal
-    if (!document._gpActionDelegationBound) {
-      document._gpActionDelegationBound = true;
-      document.addEventListener('click', function (e) {
-        var cinBtn = e.target.closest('.btn-action-checkin');
-        if (cinBtn) {
-          e.preventDefault();
-          var resId = cinBtn.getAttribute('data-res-id');
-          var gName = cinBtn.getAttribute('data-guest');
-          var uLbl = cinBtn.getAttribute('data-unit');
-          var dPrev = cinBtn.getAttribute('data-dates');
-          openCheckinModal(resId, gName, uLbl, dPrev);
-          return;
-        }
-
-        var coutBtn = e.target.closest('.btn-action-checkout');
-        if (coutBtn) {
-          e.preventDefault();
-          var resIdC = coutBtn.getAttribute('data-res-id');
-          var gNameC = coutBtn.getAttribute('data-guest');
-          var uLblC = coutBtn.getAttribute('data-unit');
-          var dPrevC = coutBtn.getAttribute('data-dates');
-          openCheckoutModal(resIdC, gNameC, uLblC, dPrevC);
-          return;
-        }
-      });
-    }
+    // Decisao 53 (Max, 11/12/2026): sem check-in por reserva — a
+    // delegacao dos botoes de check-in/check-out por reserva foi
+    // removida junto com os botoes. O unico mecanismo de check e
+    // o leitor/validador de voucher.
 
     // Filtro instantâneo no cliente ao digitar ou alterar status
     function applyClientFilters() {

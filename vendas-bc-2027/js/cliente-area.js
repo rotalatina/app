@@ -1705,9 +1705,13 @@
       );
     }).join('');
 
+    // Titulo pela modalidade real (11/12/2026, print 1): o cartao existe
+    // para o codigo do quarto PRIVATIVO — o titulo estava fixo em
+    // "Quarto compartilhado" para todo pedido com codigo.
+    var shareTitle = String(share.booking_mode || '').toLowerCase() === 'shared' ? 'Quarto compartilhado' : 'Quarto privativo';
     return (
       '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
-        '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;">Quarto compartilhado</div>' +
+        '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;">' + shareTitle + '</div>' +
         '<div style="background:rgba(4,9,21,0.5);border-radius:12px;padding:1rem 1.25rem;border:1px solid var(--border-subtle);">' +
           '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start;">' +
             '<div>' +
