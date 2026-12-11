@@ -908,20 +908,22 @@
     return out;
   }
 
-  /* Contatos comerciais (08/12/2026): a view pública expõe whatsapp,
-     contact_email, instagram e social_links (facebook/tiktok/website).
-     O banco guarda texto cru — a exibição normaliza, sem inventar nada:
-     - link de site/rede mostra o NOME ("WhatsApp", "Instagram · @handle";
-       site mostra o domínio, ex. "pousadaacquabella.com.br"), clicável;
+  /* Contatos comerciais (08/12/2026; redes 11/12/2026): a view pública
+     expõe whatsapp, contact_email, instagram e social_links
+     (facebook/tiktok/website). O banco guarda texto cru — a exibição
+     normaliza, sem inventar nada:
+     - rede social mostra SÓ o nome ("Instagram"), clicável para o
+       perfil — o endereço nunca aparece na tela. O campo aceita o link
+       colado (extrai o perfil) ou só o nome/handle (monta o link pela
+       base da rede, ex. https://www.instagram.com/<nome>);
      - WhatsApp: só dígitos, DDI 55 se faltar, link wa.me, rótulo
        "WhatsApp";
-     - handle de rede: "Rede · @handle", clicável para o perfil;
+     - site mostra o domínio, ex. "pousadaacquabella.com.br", clicável;
      - telefone e e-mail: links tel:/mailto: com o valor;
      - links externos abrem em nova aba;
-     - handle inválido (ex. "rota do sol", com espaços — dado de teste):
-       tira o @ e os espaços das pontas; se o resultado ainda tiver espaço
-       ou outro caractere inválido, mostra o texto como está, SEM link —
-       nunca inventa um link para um perfil que pode não ser o da pousada.
+     - nome inválido (ex. "rota do sol", com espaços — dado de teste):
+       mostra só o nome da rede, SEM link — nunca inventa um link para
+       um perfil que pode não ser o da pousada.
      Só campos realmente preenchidos aparecem. Google Maps NÃO entra aqui
      (já tem o card "Onde fica"). */
   function cleanHandle(raw) {
@@ -929,6 +931,31 @@
     if (!s || /\s/.test(s)) return null;
     if (!/^[A-Za-z0-9._]+$/.test(s)) return null;
     return s;
+  }
+  /* Link da rede (11/12/2026): resolve o valor do campo para um href —
+     link colado ou só o nome/handle — ou null quando não dá para montar
+     um link confiável. */
+  function networkHref(net, value) {
+    var s = String(value == null ? '' : value).trim().replace(/^@+/, '').trim();
+    if (!s) return null;
+    var domRe = new RegExp('^(?:https?://)?(?:www\\.)?' + net.domain.replace(/\./g, '\\.') + '(?:[/?#]|$)', 'i');
+    if (domRe.test(s)) {
+      var after = s.replace(/^(?:https?:\/\/)?(?:www\.)?/i, '').slice(net.domain.length);
+      var path = after.replace(/^\/+/, '').split(/[?#]/)[0];
+      var seg = (path.split('/').filter(function (p) { return p; })[0] || '');
+      if (seg === 'profile.php' || seg.indexOf('=') !== -1) {
+        return /^https?:\/\//i.test(s) ? s : 'https://' + s;
+      }
+      var handle = cleanHandle(seg);
+      if (handle) return net.base + handle;
+      return /^https?:\/\//i.test(s) ? s : 'https://' + s;
+    }
+    if (/^https?:\/\//i.test(s) || /^www\./i.test(s)) {
+      return /^https?:\/\//i.test(s) ? s : 'https://' + s;
+    }
+    var handle = cleanHandle(s);
+    if (handle) return net.base + handle;
+    return null;
   }
   function whatsappDigits(raw) {
     var d = String(raw == null ? '' : raw).replace(/\D/g, '');
@@ -969,20 +996,20 @@
         : '<span class="flow-inn-side-contact">' + escHtml(email) + '</span>'));
     }
     var networks = [
-      { key: 'instagram', label: 'Instagram', base: 'https://www.instagram.com/' },
-      { key: 'facebook', label: 'Facebook', base: 'https://www.facebook.com/' },
-      { key: 'tiktok', label: 'TikTok', base: 'https://www.tiktok.com/@' }
+      { key: 'instagram', label: 'Instagram', base: 'https://www.instagram.com/', domain: 'instagram.com' },
+      { key: 'facebook', label: 'Facebook', base: 'https://www.facebook.com/', domain: 'facebook.com' },
+      { key: 'tiktok', label: 'TikTok', base: 'https://www.tiktok.com/@', domain: 'tiktok.com' }
     ];
     networks.forEach(function (net) {
       var raw = net.key === 'instagram' ? inn.instagram : social[net.key];
       var value = String(raw == null ? '' : raw).trim();
       if (!value) return;
-      var handle = cleanHandle(value);
-      if (handle) {
-        rows.push(contactRow(externalLink(net.base + handle, net.label + ' · @' + handle)));
+      var href = networkHref(net, value);
+      if (href) {
+        rows.push(contactRow(externalLink(href, net.label)));
       } else {
-        /* Handle inválido: mostra o texto como está, sem link. */
-        rows.push(contactRow('<span class="flow-inn-side-contact">' + escHtml(net.label + ' · ' + value) + '</span>'));
+        /* Sem link confiável: mostra só o nome, sem link. */
+        rows.push(contactRow('<span class="flow-inn-side-contact">' + escHtml(net.label) + '</span>'));
       }
     });
     var website = String(social.website || '').trim();
