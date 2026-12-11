@@ -237,12 +237,19 @@
     // só vale para quarto livre. O "Avisar pousada" (2º aviso manual,
     // Decisões 9 e 10) não existe mais: desde 11/12/2026 os nomes vão
     // para a pousada sozinhos na venda (regra geral de Max) — o botão
-    // era mais uma ilha. Não há botão de cancelamento aqui: a decisão 4
-    // do quarto compartilhado continua valendo.
+    // era mais uma ilha. "Cancelar compradora (manter código)" só aparece
+    // quando há acompanhantes vinculados (Decisão 4): cancela só ela, o
+    // quarto continua reservado e o código continua vivo. Sem
+    // acompanhantes, não há cancelamento de pedido por aqui — o caminho
+    // normal (bdc2027_admin_cancel_reservation) libera a unidade.
+    var linkedCompanions = (data.room_share && Array.isArray(data.room_share.companions))
+      ? data.room_share.companions.filter(function (c) { return String(c.status || '') === 'linked'; }) : [];
+    var showCancelBuyer = linkedCompanions.length > 0 && String(data.order_status || '') !== 'cancelled';
     var actionsHtml = '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">' +
       '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-move">Trocar de quarto</button>' +
       '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-change-inn">Trocar de pousada</button>' +
       (data.unit_id ? '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-block">Bloquear quarto</button>' : '') +
+      (showCancelBuyer ? '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-cancel-buyer">Cancelar compradora (manter código)</button>' : '') +
     '</div>' +
     '<div id="lodging-sold-action"></div>';
 
@@ -277,7 +284,8 @@
       '<div class="allocation-box" style="margin-top:1rem;">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">' +
           '<div><h3 style="margin:0;">Ficha da reserva — ' + escapeHtml(data.buyer_name || '—') + '</h3>' +
-          '<p style="margin:0.35rem 0 0;color:#94A3B8;font-size:0.85rem;">Pedido ' + escapeHtml(data.order_code || '—') + ' • Pacote ' + escapeHtml(data.package_name || '—') + ' • Hospedagem ' + escapeHtml(data.lodging_source === 'adicional' ? 'comprada como adicional' : 'inclusa no pacote') + '</p></div>' +
+          '<p style="margin:0.35rem 0 0;color:#94A3B8;font-size:0.85rem;">Pedido ' + escapeHtml(data.order_code || '—') + ' • Pacote ' + escapeHtml(data.package_name || '—') + ' • Hospedagem ' + escapeHtml(data.lodging_source === 'adicional' ? 'comprada como adicional' : 'inclusa no pacote') + '</p>' +
+          (String(data.order_status || '') === 'cancelled' ? '<p style="margin:0.35rem 0 0;"><span class="partner-status-badge partner-status-badge--blocked">Compradora cancelada — quarto e código mantidos para os acompanhantes</span></p>' : '') + '</div>' +
           '<button type="button" class="btn btn--secondary btn--sm" id="btn-lodging-sold-detail-close">Fechar ficha</button>' +
         '</div>' +
         '<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.75rem;font-size:0.88rem;">' +
@@ -311,6 +319,8 @@
     if (changeInnBtn) changeInnBtn.addEventListener('click', function () { openInnChangeModal(); });
     var blockBtn = $('btn-sold-block');
     if (blockBtn) blockBtn.addEventListener('click', function () { openBlockModal(); });
+    var cancelBuyerBtn = $('btn-sold-cancel-buyer');
+    if (cancelBuyerBtn) cancelBuyerBtn.addEventListener('click', function () { openCancelBuyerModal(); });
 
     // Quarto compartilhado: reaproveita a ficha que a Central já tem.
     if (global.AdminLodging && typeof global.AdminLodging.loadRoomShareDetail === 'function') {
@@ -392,6 +402,32 @@
         reloadDetailAndList();
       } catch (err) {
         showActionError(errorText(err, 'Não foi possível trocar o quarto.'));
+      }
+    });
+  }
+
+  // Cancelar a compradora mantendo o código vivo (Decisão 4): ela não vai
+  // mais, mas os amigos sim — o quarto continua reservado na mesma unidade
+  // e o código continua valendo para os acompanhantes. Sem reembolso por
+  // aqui. Só aparece quando há acompanhantes vinculados; sem eles, o
+  // cancelamento de pedido não existe nesta tela.
+  async function openCancelBuyerModal() {
+    var data = state.detail;
+    if (!data) return;
+    var box = actionBox('Cancelar compradora (manter código)', '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">A compradora <strong style="color:#F8FAFC;">' + escapeHtml(data.buyer_name || '—') + '</strong> não vai mais ao evento. O quarto continua reservado na mesma unidade e o código do quarto compartilhado continua vivo para os acompanhantes. Os pedidos deles não mudam. Não há reembolso por este caminho.</p>' +
+      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="lodging-sold-cancel-buyer-reason" type="text" placeholder="Ex.: compradora desistiu, amigos mantêm a viagem" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
+    if (!box) return;
+    $('lodging-sold-action-confirm').addEventListener('click', async function () {
+      var reason = ($('lodging-sold-cancel-buyer-reason') || {}).value || '';
+      if (reason.trim().length < 5) { showActionError('Informe o motivo (mínimo 5 caracteres).'); return; }
+      try {
+        await callRpc('bdc2027_admin_cancel_order_keep_code', {
+          p_order_id: data.order_id,
+          p_reason: reason.trim()
+        });
+        reloadDetailAndList();
+      } catch (err) {
+        showActionError(errorText(err, 'Não foi possível cancelar a compradora.'));
       }
     });
   }
