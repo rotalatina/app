@@ -716,16 +716,47 @@
     return plan.installments > 1 ? 'pix-installments' : 'pix-cash';
   }
 
+  /* A prévia já foi renderizada com valores do servidor
+     (renderServerPreview)? A mensagem provisória do Prosseguir
+     desligado não pode apagar os valores: quando já renderizada, ela
+     aparece como aviso acima dos valores (11/12/2026). */
+  var PREVIEW_RENDERED = false;
+
   function setPreviewText(message, isError) {
     var node = doc.getElementById('checkout-plan-preview');
     if (!node) return;
+    PREVIEW_RENDERED = false;
     node.textContent = message || '';
     node.style.color = isError ? '#FCA5A5' : 'var(--muted)';
+  }
+
+  /* Aviso da mensagem provisória sem apagar a prévia (11/12/2026):
+     com valores já renderizados, a provisória aparece acima deles;
+     sem valores (prévia ainda não carregou ou falhou), cai no texto
+     simples da área. Não inventa texto: é o PROVISIONAL_MESSAGE. */
+  function showProvisionalNotice() {
+    var node = doc.getElementById('checkout-plan-preview');
+    if (!node) return;
+    if (!PREVIEW_RENDERED) {
+      setPreviewText(PROVISIONAL_MESSAGE, false);
+      return;
+    }
+    var notice = doc.getElementById('checkout-plan-provisional');
+    if (!notice) {
+      notice = doc.createElement('div');
+      notice.id = 'checkout-plan-provisional';
+      notice.className = 'flow-alert';
+      notice.setAttribute('role', 'status');
+      node.insertBefore(notice, node.firstChild || null);
+    }
+    notice.textContent = PROVISIONAL_MESSAGE;
+    notice.hidden = false;
   }
 
   function renderServerPreview(view) {
     var node = doc.getElementById('checkout-plan-preview');
     if (!node || !view) return;
+    PREVIEW_RENDERED = true;
     var deadline = String(view.deadline || '—');
     var iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(deadline);
     if (iso) deadline = iso[3] + '/' + iso[2] + '/' + iso[1];
@@ -842,11 +873,14 @@
     /* Prévia SEM pedido (Decisão 74): bdc2027_preview_payment_plan_for_cart
        recebe o payload do carrinho — nenhum pedido é criado no
        carregamento do resumo. O parâmetro existingOrder não é mais
-       usado (mantido só para não quebrar chamadores antigos). */
-    if (!ENABLED) {
-      setPreviewText(PROVISIONAL_MESSAGE, false);
-      return null;
-    }
+       usado (mantido só para não quebrar chamadores antigos).
+       Correção de Max (11/12/2026): a prévia é cálculo puro do servidor
+       e NÃO depende do gateway ligado — por isso ela é chamada e
+       renderizada mesmo com ENABLED=false. O que o gateway desligado
+       bloqueia é só a ação de pagar (confirmFinalStep); a mensagem
+       provisória não apaga a prévia. Antes, o retorno cedo com a
+       provisória escondia todos os valores (o Max via o seletor 2x sem
+       nenhum valor por parcela). */
     var plan = currentPlan();
     setPreviewText('Consultando valores oficiais no servidor…', false);
     var st = global.BC_SALE_STATE ? global.BC_SALE_STATE.getState() : {};
@@ -1118,10 +1152,11 @@
          "Reserva Pronta para Pagamento!" — ele afirmaria que o pedido
          foi registrado ("vinculados com sucesso") sem nenhum pagamento
          ter acontecido. A mensagem provisória fica na página, no
-         painel de pagamento (a prévia já a carrega): garantir o texto
-         e rolar até ele, para deixar claro. O modal só abre no caminho
+         painel de pagamento: como aviso acima dos valores da prévia
+         (sem apagá-los — correção de Max, 11/12/2026), com rolagem
+         até ele, para deixar claro. O modal só abre no caminho
          com o gateway ligado (redirecionamento real ao pagamento). */
-      setPreviewText(PROVISIONAL_MESSAGE, false);
+      showProvisionalNotice();
       var panel = paymentPanel();
       if (panel && typeof panel.scrollIntoView === 'function') {
         try { panel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
