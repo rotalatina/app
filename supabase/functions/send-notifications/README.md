@@ -91,12 +91,12 @@ curl -X POST https://dsiyqphktrpjohzpixyx.supabase.co/functions/v1/send-notifica
 
 ## Job pg_cron
 
-`bdc2027_send_notifications`, `*/15 * * * *`, criado **inativo** pela migração
+`bdc2027_send_notifications`, `*/5 * * * *`, criado **inativo** pela migração
 `migration-2026-12-10-email-consumer-cron.sql` (o job chama
 `net.http_post` para a URL da função com o cabeçalho `x-cron-secret`).
 Ativar só depois de configurar a `RESEND_API_KEY` e ativar o provedor
 (`bdc2027_notification_activate_provider`) — antes disso o job só geraria
-uma invocação falha a cada 15 min:
+uma invocação falha a cada 5 min:
 
 ```sql
 select cron.alter_job(jobid, active := true)

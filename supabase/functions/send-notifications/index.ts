@@ -5,7 +5,7 @@
  * - 53: provedor Resend (API HTTP POST /emails, plano Free US$ 0 — 3.000/mês,
  *   100/dia; preço confirmado em resend.com/pricing em 10/12/2026).
  * - 54: Edge Function + pg_cron + pg_net.
- * - 55: o job roda a cada 15 minutos.
+ * - 55: o job roda a cada 5 minutos (revisado por Max em 10/12 — era 15).
  * - 56: falha tenta até 3 vezes (max_attempts=3, já existe no banco) e depois
  *   fica `failed` para o Max reprocessar (retry manual já existe).
  * - 65: remetente `Rota Latina <contato@rotalatina.com.br>`.
