@@ -10,6 +10,7 @@
     accounts: [],
     establishments: [],
     adminBlockNotifs: [],
+    adminSaleNotifs: [],
     accountsLoading: false,
     accountsError: null,
     establishmentsError: null,
@@ -405,6 +406,33 @@
     return true;
   }
 
+  // Telefone do responsável (11/12/2026): o telefone pessoal do
+  // responsável é um prefill da CONTA do parceiro — a gestão preenche
+  // #est-owner-phone a partir da conta logada e o valor nunca é salvo
+  // no cadastro. A RPC bdc2027_owner_admin_detail não devolve
+  // owner_account, por isso a ficha mostrava "Sem valor cadastrado".
+  // O admin já carrega as contas (state.accounts, com phone) — anexa
+  // a conta do dono ao cadastro antes de renderizar a ficha, para o
+  // contrato (form-field-contract.js) resolver owner_account.phone.
+  function attachOwnerAccount(reg) {
+    if (!reg || reg.owner_account) return reg;
+    var ownerId = reg.owner_user_id;
+    if (!ownerId || !Array.isArray(state.accounts)) return reg;
+    var acc = null;
+    for (var i = 0; i < state.accounts.length; i++) {
+      if (String(state.accounts[i].user_id || '') === String(ownerId)) { acc = state.accounts[i]; break; }
+    }
+    if (acc) {
+      reg.owner_account = {
+        phone: acc.phone || null,
+        whatsapp: acc.phone || null,
+        full_name: acc.full_name || null,
+        email: acc.email || null
+      };
+    }
+    return reg;
+  }
+
   async function fetchFullEstablishment(estId) {
     var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
     if (client) {
@@ -419,7 +447,7 @@
           r.owner_account = d.owner_account || r.owner_account || null;
           r.legal = d.legal || r.legal || null;
           r.original_operational_details = r.operational_details || {};
-          return r;
+          return attachOwnerAccount(r);
         }
       } catch (eRpc) {
         console.warn('RPC bdc2027_owner_admin_detail fallback:', eRpc);
@@ -436,7 +464,7 @@
           var s = selRes.data;
           s.rooms = s.app_bdc2027_owner_rooms || s.rooms || [];
           s.room_units = s.room_units || [];
-          return s;
+          return attachOwnerAccount(s);
         }
       } catch (eSel) {
         console.warn('Direct select fallback:', eSel);
@@ -444,7 +472,7 @@
     }
 
     var found = state.establishments.find(function (e) { return String(e.id) === String(estId); });
-    return found || null;
+    return attachOwnerAccount(found || null);
   }
 
   async function saveAdminFullEstablishment(estId) {
@@ -864,6 +892,55 @@
     }
   }
 
+  // Sino: vendas (11/12/2026, pedido de Max — o sino tem que funcionar
+  // para vendas e parceiros). Pedido só nasce com o pagamento confirmado
+  // (regra dura), então venda = pedido 'paid' ou 'partially_paid'
+  // (Pix parcelado). O admin lê pedidos pela política
+  // bdc2027_orders_read (papel admin). O nome do pacote é best-effort
+  // (via order_items → packages); sem ele, o sino mostra comprador +
+  // total. Nunca quebra o sino se a leitura falhar.
+  async function loadAdminSaleNotifs() {
+    try {
+      var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+      if (!client) { state.adminSaleNotifs = []; return; }
+      var res = await client
+        .from('app_bdc2027_orders')
+        .select('id, code, buyer_name, total, status, created_at')
+        .in('status', ['paid', 'partially_paid'])
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (res.error || !Array.isArray(res.data)) { state.adminSaleNotifs = []; return; }
+      var pkgByOrder = {};
+      try {
+        var ids = res.data.map(function (o) { return o.id; });
+        var itemsRes = await client
+          .from('app_bdc2027_order_items')
+          .select('order_id, package_id')
+          .in('order_id', ids)
+          .not('package_id', 'is', null);
+        var pkgIds = [];
+        (itemsRes.data || []).forEach(function (it) {
+          if (!pkgByOrder[it.order_id]) {
+            pkgByOrder[it.order_id] = it.package_id;
+            if (pkgIds.indexOf(it.package_id) === -1) pkgIds.push(it.package_id);
+          }
+        });
+        if (pkgIds.length) {
+          var pkgsRes = await client.from('app_bdc2027_packages').select('id, name').in('id', pkgIds);
+          var pkgName = {};
+          (pkgsRes.data || []).forEach(function (p) { pkgName[p.id] = p.name; });
+          Object.keys(pkgByOrder).forEach(function (oid) { pkgByOrder[oid] = pkgName[pkgByOrder[oid]] || null; });
+        }
+      } catch (ePkg) { /* sem nome do pacote, o sino mostra comprador + total */ }
+      state.adminSaleNotifs = res.data.map(function (o) {
+        return { id: o.id, code: o.code || null, buyer: o.buyer_name || 'Cliente', total: o.total, status: o.status, createdAt: o.created_at, pkg: pkgByOrder[o.id] || null };
+      });
+    } catch (e) {
+      console.warn('Sino: não foi possível carregar as vendas.', e);
+      state.adminSaleNotifs = [];
+    }
+  }
+
   function setAdminReadNotif(id) {
     var list = getAdminReadNotifs();
     if (!list.includes(id)) {
@@ -886,6 +963,9 @@
     });
     (state.adminBlockNotifs || []).forEach(function(b) {
       if (b.id) allIds.push('block-' + b.id);
+    });
+    (state.adminSaleNotifs || []).forEach(function(s) {
+      if (s.id) allIds.push('sale-' + s.id);
     });
     localStorage.setItem('bdc2027_admin_read_notifs', JSON.stringify(allIds));
     renderAdminNotifications();
@@ -998,6 +1078,26 @@
       });
     });
 
+    // Sino: vendas (11/12/2026) — pedido pago ou parcialmente pago.
+    (state.adminSaleNotifs || []).forEach(function(s) {
+      var totalTxt = (s.total == null || isNaN(Number(s.total))) ? '' : 'R$ ' + Number(s.total).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      notifications.push({
+        id: 'sale-' + s.id,
+        estId: null,
+        innId: null,
+        estName: s.pkg || 'Pacote',
+        estType: 'venda',
+        responsible: s.buyer || 'Cliente',
+        eventType: 'Nova venda',
+        isResubmission: false,
+        kind: 'sale',
+        detail: (totalTxt ? totalTxt : '') + (s.status === 'partially_paid' ? ' · 1ª parcela (Pix parcelado)' : ' · Pago') + (s.code ? ' · Pedido ' + s.code : ''),
+        date: s.createdAt,
+        status: s.status === 'partially_paid' ? 'Parcialmente pago' : 'Pago',
+        read: readList.includes('sale-' + s.id)
+      });
+    });
+
     // Ordena do mais recente para o mais antigo
     notifications.sort(function(a, b) {
       return new Date(b.date || 0) - new Date(a.date || 0);
@@ -1019,10 +1119,10 @@
     listEl.innerHTML = notifications.map(function(n) {
       var dateFormatted = n.date ? new Date(n.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
       var bgStyle = n.read ? 'background: rgba(30,41,59,0.3); border: 1px solid rgba(255,255,255,0.06);' : 'background: rgba(14,165,233,0.12); border: 1px solid rgba(56,189,248,0.4);';
-      var tagColor = n.kind === 'unit_block' ? '#F87171' : (n.isResubmission ? '#FBBF24' : '#34D399');
-      var tagBg = n.kind === 'unit_block' ? 'rgba(239,68,68,0.2)' : (n.isResubmission ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)');
+      var tagColor = n.kind === 'unit_block' ? '#F87171' : (n.kind === 'sale' ? '#FACC15' : (n.isResubmission ? '#FBBF24' : '#34D399'));
+      var tagBg = n.kind === 'unit_block' ? 'rgba(239,68,68,0.2)' : (n.kind === 'sale' ? 'rgba(250,204,21,0.2)' : (n.isResubmission ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)'));
       var detailLine = n.detail ? '<div style="font-size:0.78rem;color:#CBD5E1;margin-top:0.15rem;">' + escapeHtml(n.detail) + '</div>' : '';
-      var actionLabel = n.kind === 'unit_block' ? 'Ver pousada na Central →' : 'Auditar estabelecimento →';
+      var actionLabel = n.kind === 'sale' ? 'Ver vendas →' : (n.kind === 'unit_block' ? 'Ver pousada na Central →' : 'Auditar estabelecimento →');
 
       return (
         '<div class="admin-notif-item" data-notif-id="' + n.id + '" data-est-id="' + (n.estId || '') + '" data-kind="' + (n.kind || 'submission') + '" data-inn-id="' + (n.innId || '') + '" style="' + bgStyle + 'border-radius:6px;padding:0.65rem 0.75rem;cursor:pointer;transition:all 0.15s ease;">' +
@@ -1051,6 +1151,15 @@
         if (notifId) setAdminReadNotif(notifId);
         var dd = document.getElementById('admin-notifications-dropdown');
         if (dd) dd.hidden = true;
+        // Nova venda: abre a lista de hospedagens vendidas na Central
+        // de Hospedagens (é lá que a venda aparece para o admin).
+        if (kind === 'sale') {
+          var lodgingTabSale = document.querySelector('[data-tab="tab-lodging"]');
+          if (lodgingTabSale && !lodgingTabSale.classList.contains('active')) lodgingTabSale.click();
+          var soldSub = document.querySelector('[data-lodging-subtab="sold"]');
+          if (soldSub) soldSub.click();
+          return;
+        }
         // Quarto bloqueado: abre o detalhe da pousada na Central de
         // Hospedagens (é lá que o bloqueio vive), não a auditoria.
         if (kind === 'unit_block' && innId) {
@@ -1093,6 +1202,7 @@
           // só redesenhava o que já estava carregado.
           await loadFromSupabase();
           await loadAdminBlockNotifs();
+          await loadAdminSaleNotifs();
           renderAdminNotifications();
         } else {
           renderAdminNotifications();
@@ -1132,6 +1242,8 @@
     if (document.hidden || isAdminDetailOpen()) return;
     loadFromSupabase().then(function() {
       return loadAdminBlockNotifs();
+    }).then(function() {
+      return loadAdminSaleNotifs();
     }).then(function() {
       renderAdminNotifications();
     }).catch(function() { /* o sino nunca quebra o painel */ });
@@ -1528,7 +1640,10 @@
     loadFromSupabase();
     initAdminNotificationsUI();
     // Fase 5: o sino conta os bloqueios de quarto desde o carregamento.
-    loadAdminBlockNotifs().then(function() { renderAdminNotifications(); });
+    // Vendas (11/12/2026): o sino também conta os pedidos pagos.
+    loadAdminBlockNotifs().then(function() {
+      return loadAdminSaleNotifs();
+    }).then(function() { renderAdminNotifications(); });
     // Sino: atualização automática a cada 60 s + ao voltar para a aba.
     startAdminBellAutoRefresh();
   }
