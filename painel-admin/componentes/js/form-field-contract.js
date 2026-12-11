@@ -316,7 +316,7 @@
   addField('est-cadastur-none', 'cadastur_none', 'shared', ['cadastur_none', 'operational_details.cadastur_none'], 'boolean', 'operational_details', '#est-cadastur-none', { format: 'boolean' });
   addField('est-owner-name', 'responsible_name', 'shared', ['responsible_name', 'operational_details.legal.responsible_name', 'operational_details.legal.legal_responsible_name', 'legal.legal_responsible_name', 'legal.responsible_name'], 'string', 'column', '#est-owner-name', { readOnly: true });
   addField('est-owner-phone', 'owner_phone', 'shared', ['owner_account.phone', 'owner_account.whatsapp', 'operational_details.legal.phone', 'legal.phone', 'legal.personal_phone'], 'string', 'none', '#est-owner-phone', { readOnly: true, writeRules: { destination: 'none' } });
-  addField('est-responsible-role', 'responsible_role', 'shared', ['responsible_role', 'operational_details.legal.responsible_role'], 'string', 'column', '#est-responsible-role', { readOnly: true });
+  addField('est-responsible-role', 'responsible_role', 'shared', ['responsible_role', 'operational_details.legal.responsible_role'], 'string', 'column', '#est-responsible-role');
   addField('est-description', 'description', 'shared', ['description'], 'string', 'column', '#est-description');
   addField('est-biz-phone', 'whatsapp', 'shared', ['whatsapp', 'operational_details.whatsapp'], 'string', 'column', '#est-biz-phone');
   addField('est-biz-email', 'contact_email', 'shared', ['contact_email', 'operational_details.contact_email'], 'string', 'column', '#est-biz-email');

@@ -268,6 +268,15 @@
       var client = options.supabaseClient || (global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null);
       var isStaff = Boolean(options.isStaff || options.context === 'admin');
 
+      // Decisão de Max (11/12/2026, pergunta 8 do jogo): a função do
+      // responsável é editável na ficha do admin. No formulário do
+      // parceiro o campo continua somente leitura (readonly do template).
+      var roleInput = form.querySelector('#est-responsible-role');
+      if (roleInput && isStaff) {
+        roleInput.removeAttribute('readonly');
+        roleInput.placeholder = 'Ex.: Proprietário';
+      }
+
       // Estado local deste formulário
       var roomCounter = 0;
       var generalPhotos = []; // pode conter strings (paths/urls), referências originais ou File objects
@@ -1159,6 +1168,7 @@
           var cadastur = ((form.querySelector('#est-cadastur') || {}).value || '').trim();
           var cadasturSt = ((form.querySelector('#est-cadastur-status') || {}).value || '');
           var responsibleName = ((form.querySelector('#est-owner-name') || {}).value || original.responsible_name || '').trim();
+          var responsibleRole = ((form.querySelector('#est-responsible-role') || {}).value || '').trim();
           var bizPhone = ((form.querySelector('#est-biz-phone') || {}).value || '').trim();
           var bizEmail = ((form.querySelector('#est-biz-email') || {}).value || '').trim();
           var instagram = ((form.querySelector('#est-social-instagram') || {}).value || '').trim();
@@ -1309,6 +1319,7 @@
             establishment_type: estType,
             description: desc,
             responsible_name: responsibleName,
+            responsible_role: responsibleRole || null,
             address: street,
             city: city,
             state: state,
