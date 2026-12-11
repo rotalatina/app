@@ -4593,22 +4593,39 @@
     var stateText = done ? '✓ ' + gpFormatRedemptionTime(at) : '—';
     var byText = (done && by && !gpIsUuidLike(by)) ? ' por ' + String(by).trim() : '';
     var clickable = hasCode && !done;
-    var cls = 'gp-checkin-guest' + (done ? ' is-done' : '') + (clickable ? ' is-clickable' : ' is-disabled');
+    // Linha validada nao e "desabilitada": ela contem o botao Desmarcar
+    // (Decisao 58). So a linha sem codigo fica is-disabled.
+    var cls = 'gp-checkin-guest' + (done ? ' is-done' : '') + (clickable ? ' is-clickable' : (!done ? ' is-disabled' : ''));
     var title = done
       ? (isIn ? 'Check-in' : 'Check-out') + ' validado às ' + gpFormatRedemptionTime(at) + byText
       : hasCode
         ? 'Toque para validar o voucher de ' + fullName + ' no leitor acima'
         : 'Sem código de voucher para este hóspede';
+    var inner =
+        '<span class="gp-checkin-box" aria-hidden="true">' + (done ? '✓' : '') + '</span>' +
+        '<span class="gp-checkin-guest-name" title="' + gpEscapeHtml(fullName) + '">' + gpEscapeHtml(shortName) + '</span>' +
+        '<span class="gp-checkin-guest-role">' + roleLabel + '</span>' +
+        '<span class="gp-checkin-guest-state">' + gpEscapeHtml(stateText + byText) + '</span>';
+    if (done) {
+      // Decisao 58 (Max, 11/12/2026): a recepcao tambem pode desmarcar
+      // um check marcado por engano. A linha validada vira div (botao
+      // nao pode conter botao) com o Desmarcar dentro; o resgate e
+      // desfeito pela RPC, sem criar check novo (Decisao 53).
+      var voidService = isIn ? 'hospedagem_checkin' : 'hospedagem_checkout';
+      return (
+        '<div class="' + cls + '" title="' + gpEscapeHtml(title) + '">' + inner +
+          '<button type="button" class="gp-checkin-unvoid" title="Desmarcar ' + (isIn ? 'check-in' : 'check-out') + ' de ' + gpEscapeHtml(fullName) + '"' +
+            ' data-gp-void-participant="' + gpEscapeHtml(guest.participant_id || '') + '"' +
+            ' data-gp-void-service="' + voidService + '"' +
+            ' data-gp-void-name="' + gpEscapeHtml(fullName) + '">Desmarcar</button>' +
+        '</div>'
+      );
+    }
     return (
       '<button type="button" class="' + cls + '" title="' + gpEscapeHtml(title) + '"' +
         (clickable
           ? ' data-gp-checkin-code="' + gpEscapeHtml(code) + '" data-gp-checkin-kind="' + (isIn ? 'hospedagem_checkin' : 'hospedagem_checkout') + '"'
-          : ' disabled') + '>' +
-        '<span class="gp-checkin-box" aria-hidden="true">' + (done ? '✓' : '') + '</span>' +
-        '<span class="gp-checkin-guest-name" title="' + gpEscapeHtml(fullName) + '">' + gpEscapeHtml(shortName) + '</span>' +
-        '<span class="gp-checkin-guest-role">' + roleLabel + '</span>' +
-        '<span class="gp-checkin-guest-state">' + gpEscapeHtml(stateText + byText) + '</span>' +
-      '</button>'
+          : ' disabled') + '>' + inner + '</button>'
     );
   }
 
@@ -4718,11 +4735,73 @@
     if (gridAwaiting) gridAwaiting.innerHTML = awaiting.map(gpCheckinAwaitingCardHtml).join('');
   }
 
+  // Decisao 58 (Max, 11/12/2026): a recepcao tambem pode desmarcar um
+  // check marcado por engano. Pede confirmacao + motivo (minimo 5
+  // caracteres, mesma regra do admin), chama
+  // bdc2027_partner_void_redemption e rele a lista — o check some da
+  // linha. Erro aparece no mesmo lugar dos erros da lista
+  // (#checkin-list-error). Nao cria check novo (Decisao 53).
+  async function gpVoidCheckinRedemption(btn) {
+    var participantId = btn.getAttribute('data-gp-void-participant');
+    var service = btn.getAttribute('data-gp-void-service') || 'hospedagem_checkin';
+    var guestName = btn.getAttribute('data-gp-void-name') || 'este hóspede';
+    var serviceLabel = service === 'hospedagem_checkout' ? 'check-out' : 'check-in';
+    var errorEl = document.getElementById('checkin-list-error');
+    var errorMsgEl = document.getElementById('checkin-list-error-msg');
+    var showError = function (msg) {
+      if (errorEl) errorEl.hidden = false;
+      if (errorMsgEl) errorMsgEl.textContent = msg;
+    };
+    if (!participantId) {
+      showError('Não foi possível identificar o hóspede.');
+      return;
+    }
+    if (!confirm('Desmarcar o ' + serviceLabel + ' de ' + guestName + '? O crédito volta a ficar disponível.')) return;
+    var reason = prompt('Motivo da anulação (mínimo 5 caracteres):');
+    if (reason === null) return;
+    reason = String(reason).trim();
+    if (reason.length < 5) {
+      showError('Informe o motivo (mínimo 5 caracteres).');
+      return;
+    }
+    var c = currentClient;
+    if (!c) {
+      showError('Cliente Supabase indisponível (sessão não iniciada).');
+      return;
+    }
+    btn.disabled = true;
+    try {
+      var res = await c.rpc('bdc2027_partner_void_redemption', {
+        p_participant_id: participantId,
+        p_service_code: service,
+        p_reason: reason
+      });
+      if (res.error) throw res.error;
+      var data = res.data;
+      if (!data || data.ok === false) {
+        showError((data && data.error === 'credito_nao_usado')
+          ? 'Este crédito não está marcado como usado (ou já foi desmarcado).'
+          : (data && data.error_message) || 'Não foi possível desmarcar o crédito.');
+        return;
+      }
+      loadCheckinList();
+    } catch (err) {
+      showError('Erro ao desmarcar: ' + (err && err.message ? err.message : 'Falha de comunicação.'));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function gpBindCheckinListClicks() {
     var contentEl = document.getElementById('checkin-list-content');
     if (!contentEl || contentEl.dataset.checkinBound === 'true') return;
     contentEl.dataset.checkinBound = 'true';
     contentEl.addEventListener('click', function (e) {
+      var voidBtn = e.target && e.target.closest ? e.target.closest('[data-gp-void-participant]') : null;
+      if (voidBtn && !voidBtn.disabled) {
+        gpVoidCheckinRedemption(voidBtn);
+        return;
+      }
       var row = e.target && e.target.closest ? e.target.closest('[data-gp-checkin-code]') : null;
       if (!row || row.disabled) return;
       var code = row.getAttribute('data-gp-checkin-code');

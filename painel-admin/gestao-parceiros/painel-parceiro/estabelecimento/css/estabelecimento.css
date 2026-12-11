@@ -3699,6 +3699,33 @@ body.gp-cselect-mobile-open {
   color: #6EE7B7;
 }
 
+/* Decisao 58 (Max, 11/12/2026): desmarcar um check marcado por engano.
+   So aparece na linha ja validada. */
+.gp-checkin-unvoid {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: transparent;
+  color: #FCA5A5;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.gp-checkin-unvoid:hover,
+.gp-checkin-unvoid:focus-visible {
+  background: rgba(248, 113, 113, 0.14);
+  outline: none;
+}
+
+.gp-checkin-unvoid:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
 .gp-checkin-empty-guests {
   margin: 0;
   font-size: 0.85rem;
@@ -3788,7 +3815,8 @@ body.gp-cselect-mobile-open {
   }
 
   #panel-checkin-list .gp-checkin-actions,
-  #panel-checkin-list #btn-retry-checkin-list {
+  #panel-checkin-list #btn-retry-checkin-list,
+  #panel-checkin-list .gp-checkin-unvoid {
     display: none !important;
   }
 
