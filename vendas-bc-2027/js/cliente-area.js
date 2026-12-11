@@ -2291,20 +2291,44 @@
         return;
       }
 
-      // Buscar participantes vinculados APENAS a esses pedidos confirmados
+      // Buscar participantes vinculados APENAS a esses pedidos confirmados.
+      // 11/12/2026 — bug latente corrigido: o select pedia colunas que não
+      // existem em app_bdc2027_participants (name, whatsapp,
+      // document_masked, cpf_masked, inn_name, unit_label, room_name) e o
+      // PostgREST devolvia 400; com 0 pedidos confirmados o caminho nem era
+      // alcançado, mas no 1º pedido confirmado (BDC-2026-73035) a lista
+      // caía no fallback. Só colunas reais da tabela (20 colunas,
+      // information_schema); hospedagem vem da reserva, por order_id.
       var participantsRes = await client
         .from('app_bdc2027_participants')
-        .select('id, name, full_name, email, phone, whatsapp, cpf, document_masked, cpf_masked, city, state, inn_name, unit_label, room_name, order_id, user_id, owner_id')
+        .select('id, full_name, email, phone, cpf, city, state, order_id, user_id, owner_id, short_code, credential_code')
         .in('order_id', confirmedOrderIds);
 
       if (participantsRes.error) throw participantsRes.error;
 
       var participants = participantsRes.data || [];
 
+      // Hospedagem por pedido, da reserva já carregada (mesma fonte da
+      // aba Minha Hospedagem). Se as reservas ainda não chegaram, o cartão
+      // mostra a linha genérica — nunca quebra a lista.
+      var lodgingByOrderId = {};
+      (state.reservations || []).forEach(function (r) {
+        if (r && r.order_id && !lodgingByOrderId[r.order_id]) {
+          lodgingByOrderId[r.order_id] = { inn_name: r.inn_name, unit_label: r.unit_label || r.room_name };
+        }
+      });
+      participants.forEach(function (p) {
+        var lod = lodgingByOrderId[p.order_id];
+        if (lod) {
+          p.inn_name = lod.inn_name;
+          p.unit_label = lod.unit_label;
+        }
+      });
+
       // Deduplicar: mesmo participante (nome + documento) não deve aparecer múltiplas vezes
       var seen = new Set();
       var uniqueParticipants = participants.filter(function(p) {
-        var key = (p.full_name || p.name || '') + '|' + (p.cpf || p.document_masked || p.cpf_masked || '');
+        var key = (p.full_name || '') + '|' + (p.cpf || '');
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -2343,6 +2367,14 @@
     }
   }
 
+  // CPF nunca é exibido inteiro: a tabela guarda o número como digitado;
+  // na tela só aparecem os 2 últimos dígitos. 11/12/2026.
+  function maskCpf(cpf) {
+    var digits = String(cpf || '').replace(/\D/g, '');
+    if (digits.length < 2) return '***.***.***-**';
+    return '***.***.***-' + digits.slice(-2);
+  }
+
   function renderParticipantsList(participants) {
     var c = document.getElementById('ca-participants-list');
     if (!c) return;
@@ -2354,9 +2386,9 @@
 
     c.innerHTML = '<div class="ca-participants-grid">' + participants.map(function (p) {
       var name = p.name || p.full_name || 'Participante';
-      var doc = p.document_masked || p.cpf_masked || '***.***.***-**';
+      var doc = p.document_masked || p.cpf_masked || maskCpf(p.cpf);
       var email = p.email || 'Não informado';
-      var phone = p.phone || p.whatsapp || 'Não informado';
+      var phone = p.phone || 'Não informado';
       var lodging = p.inn_name ? (p.inn_name + ' • ' + (p.unit_label || 'Quarto')) : 'Alocação vinculada à reserva do titular';
 
       return (
