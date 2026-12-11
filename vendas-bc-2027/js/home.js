@@ -736,7 +736,7 @@ window.Home = (function () {
         '</div>' : '';
 
       var precoExibido = (f.codigo === 'monte')
-        ? 'A partir de R$ 650'
+        ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR')
         : (esc(C.preco(f)) + (f.precoMinimo ? '' : '<span>/pessoa</span>'));
 
       return '<article class="pkg-card' + (f.destaque ? ' is-destaque' : '') + (f.flexivel ? ' is-flex' : '') + '" data-pkg="' + f.codigo + '" style="--i:' + i + '">' +
@@ -802,7 +802,7 @@ window.Home = (function () {
     }).join('');
 
     var head = d.formatos.map(function (f) {
-      var precoHead = (f.codigo === 'monte') ? 'A partir de R$ 650' : esc(C.preco(f));
+      var precoHead = (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
       return '<th scope="col" class="cmp-th-pkg' + (f.destaque ? ' is-destaque' : '') + '" data-pkg="' + f.codigo + '">' +
         (f.badge ? '<span class="cmp-head-badge">' + esc(f.badge) + '</span>' : '') +
         '<span class="cmp-head-name">' + esc(f.nome) + '</span>' +
@@ -848,7 +848,7 @@ window.Home = (function () {
         '</li>';
       }).join('');
 
-      var precoMobile = (f.codigo === 'monte') ? 'A partir de R$ 650' : esc(C.preco(f));
+      var precoMobile = (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
 
       var headInfoHtml;
       if (f.codigo === 'monte') {
@@ -1110,7 +1110,7 @@ function shell(d) {
             var priceEl = card.querySelector('.pkg-price');
             if (priceEl) {
               var novoPreco = (f.codigo === 'monte')
-                ? 'A partir de R$ 650'
+                ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR')
                 : (esc(C.preco(f)) + (f.precoMinimo ? '' : '<span>/pessoa</span>'));
               if (priceEl.innerHTML !== novoPreco) {
                 priceEl.innerHTML = novoPreco;
@@ -1131,7 +1131,7 @@ function shell(d) {
             }
             var thPriceEl = thPkg.querySelector('.cmp-head-price');
             if (thPriceEl) {
-              var precoHead = (f.codigo === 'monte') ? 'A partir de R$ 650' : esc(C.preco(f));
+              var precoHead = (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
               if (thPriceEl.innerHTML !== precoHead) {
                 thPriceEl.innerHTML = precoHead;
               }
@@ -1147,7 +1147,7 @@ function shell(d) {
             }
             var mPriceEl = mPanel.querySelector('.cmp-m-price');
             if (mPriceEl) {
-              var precoMobile = (f.codigo === 'monte') ? 'A partir de R$ 650' : esc(C.preco(f));
+              var precoMobile = (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
               if (mPriceEl.innerHTML !== precoMobile) {
                 mPriceEl.innerHTML = precoMobile;
               }
