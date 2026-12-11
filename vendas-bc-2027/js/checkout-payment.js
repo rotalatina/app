@@ -10,6 +10,27 @@
    do contrato não existirem e a calculadora OS 84695 não for
    homologada, o botão mantém o comportamento atual (modal de
    confirmação). Não há cobrança real neste estado.
+
+   FLUXO PÓS-PAGAMENTO (Decisões 67–78, 10–11/12/2026): NADA é
+   registrado antes do gateway confirmar o pagamento — pedido, reserva,
+   participantes, preferências e parcelas só nascem depois da
+   confirmação, pela Edge Function (service role) via
+   bdc2027_confirm_order_from_payment. O resumo só mostra a prévia do
+   plano (bdc2027_preview_payment_plan_for_cart, sem pedido) e o
+   Prosseguir só cria a cobrança (Edge Function ?action=charge com NSU
+   + payload + plano) e redireciona para o gateway. O retorno do
+   gateway vai para a Minha Conta (Decisão 75), não para o resumo.
+
+   PARA VIRAR ENABLED = true AINDA FALTA (fora deste arquivo):
+   1) Edge Function app_bdc2027_infinitepay publicada no Supabase com
+      ?action=charge e ?action=status, seguindo o contrato do desenho;
+   2) handle do InfinitePay configurado no servidor (settings
+      infinitepay_handle) + Checkout Integrado habilitado no app
+      InfinitePay;
+   3) fluxo publicado na Hostinger (a redirect_url da Minha Conta
+      precisa existir no ar);
+   4) prova ponta a ponta com pagamento real (Pix e cartão).
+   Só depois disso o gateway pode ser ligado. NÃO ligar antes.
    ============================================================ */
 (function (global, doc) {
   'use strict';
@@ -18,29 +39,42 @@
   var IN_FLIGHT = false;
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+  /* Decisão 68: UMA função só, com o nome certo —
+     app_bdc2027_infinitepay (grafia certa do InfinitePay), com
+     ?action=charge e ?action=status. Os slugs antigos
+     app_bdc2027_infinitepay_create_charge / _get_status não existem. */
   var FUNCTIONS = {
-    createCharge: 'app_bdc2027_infinitepay_create_charge',
-    getStatus: 'app_bdc2027_infinitepay_get_status'
+    charge: 'app_bdc2027_infinitepay',
+    getStatus: 'app_bdc2027_infinitepay'
   };
 
-  /* OS 84707: contrato publicado pelo backend. O bloqueio é criado apenas no
-     clique final; consulta ao voltar usa a mesma ordem. O unit_id da unidade
-     escolhida na pousada vai junto (08/12/2026): sem ele, a atribuição da
-     unidade continua sendo do backend/Admin. */
+  /* O hold pré-pagamento não existe mais no fluxo pós-pagamento: não há
+     pedido nem hold antes do pagamento. A única trava pré-pagamento é a
+     trava de seleção de quarto (10 min), que viaja na cobrança e é
+     adotada na confirmação. As constantes abaixo ficam só como
+     referência histórica — nenhuma chamada a elas é feita. */
   var HOLD_FUNCTIONS = {
     start: 'bdc2027_start_lodging_hold',
     get: 'bdc2027_get_lodging_hold'
   };
 
   /* OS 84719: contratos de plano de pagamento já aplicados no backend.
-     Todo valor comercial vem destas RPCs; o navegador apenas formatada. */
+     Todo valor comercial vem destas RPCs; o navegador apenas formata.
+     A prévia agora é SEM pedido (Decisão 74):
+     bdc2027_preview_payment_plan_for_cart(p_payload, p_method,
+     p_installments) — a variante antiga (bdc2027_preview_payment_plan)
+     exigia p_order_id e só funcionava depois de criar o pedido. */
   var PLAN_FUNCTIONS = {
-    preview: 'bdc2027_preview_payment_plan',
-    configure: 'bdc2027_configure_payment_plan'
+    preview: 'bdc2027_preview_payment_plan_for_cart'
   };
   var CHARGE_FUNCTION = 'app_bdc2027_infinitepay';
 
+  /* ORDER_STORAGE_KEY: NÃO guarda mais orderId ANTES do pagamento (não
+     há pedido). Depois da confirmação, o pedido confirmado pode ser
+     guardado aqui (ver startCheckout). O NSU é a chave de idempotência
+     da cobrança (Decisão 73) e vive em NSU_STORAGE_KEY. */
   var ORDER_STORAGE_KEY = 'bdc2027_checkout_order';
+  var NSU_STORAGE_KEY = 'bdc2027_checkout_nsu';
   var HOLD_STORAGE_KEY = 'bdc2027_lodging_hold';
   var PLAN_STORAGE_KEY = 'bdc2027_checkout_plan';
   var PROVISIONAL_MESSAGE = 'Pagamento online temporariamente indisponível. Estamos finalizando a liberação.';
@@ -234,9 +268,68 @@
     return per * n;
   }
 
-  /* Corpo enviado à criação de cobrança: sem valor, sem e-mail, sem NSU. */
+  /* NSU da cobrança (Decisão 73): gerado NO FRONTEND no Prosseguir,
+     guardado em sessionStorage e enviado como order_nsu. É a chave de
+     idempotência — o InfinitePay não documenta idempotência, então a
+     trava vive do nosso lado: não criar dois links para o mesmo NSU. */
+  function generateNsu() {
+    try {
+      if (global.crypto && typeof global.crypto.randomUUID === 'function') {
+        return global.crypto.randomUUID();
+      }
+    } catch (e) {}
+    return 'nsu-' + Date.now().toString(36) + '-' +
+      Math.random().toString(36).slice(2, 10) + '-' +
+      Math.random().toString(36).slice(2, 10);
+  }
+
+  function readCheckoutNsu() {
+    try { return global.sessionStorage.getItem(NSU_STORAGE_KEY) || null; } catch (e) { return null; }
+  }
+
+  function writeCheckoutNsu(nsu) {
+    try { global.sessionStorage.setItem(NSU_STORAGE_KEY, String(nsu || '')); } catch (e) {}
+    return nsu;
+  }
+
+  /* Corpo da cobrança de NOVO pedido (?action=charge).
+     O valor é calculado NO SERVIDOR — o navegador nunca envia valor:
+     envia o payload completo (o mesmo buildOrderPayload(), sem preços)
+     + a escolha do plano. Pix parcelado (Decisão 82): a 1ª cobrança
+     leva pix_quantity: 1 (o valor é o da 1ª parcela, calculado no
+     servidor); o N total do plano (2–6x) vai em payment.installments. */
+  function buildChargeBody(args) {
+    var a = args || {};
+    var plan = a.payment || currentPlan();
+    var payment = {
+      method: plan.method === 'card' ? 'card' : 'pix',
+      installments: Number(plan.installments) || 1
+    };
+    if (payment.method === 'pix' && payment.installments > 1) payment.pix_quantity = 1;
+    var body = {
+      nsu: String(a.nsu || '').trim(),
+      payload: a.payload || null,
+      payment: payment
+    };
+    if (a.session_token) body.session_token = a.session_token;
+    if (a.lock) body.lock = a.lock;
+    return body;
+  }
+
+  /* Corpo da consulta de status (?action=status). O status agora é por
+     NSU e vive na Minha Conta — o resumo não consulta mais retorno. */
+  function buildStatusBody(nsu, extra) {
+    var body = { nsu: String(nsu || '').trim() };
+    var x = extra || {};
+    if (x.transaction_nsu) body.transaction_nsu = String(x.transaction_nsu);
+    if (x.slug) body.slug = String(x.slug);
+    return body;
+  }
+
+  /* Legado: o corpo antigo { orderId } não existe mais no contrato.
+     Mantido só para não quebrar chamadores externos — sempre lança. */
   function buildChargeRequest(orderId) {
-    return { orderId: String(orderId || '').trim() };
+    throw new Error('buildChargeRequest(orderId) foi removido: a cobrança agora usa buildChargeBody({ nsu, payload, payment, session_token, lock }).');
   }
 
   function cartFingerprint(payload, userId) {
@@ -415,46 +508,26 @@
   }
 
   async function ensureOrder(payload, user) {
-    /* Regra de Max (10/12/2026): nada é registrado sem o gateway confirmar
-       o pagamento. Enquanto o gateway estiver desligado (ENABLED=false),
-       nenhum pedido pode ser criado — nem na prévia do resumo, nem no
-       Prosseguir. Quando o gateway for ligado, a criação do pedido tem
-       que acontecer DEPOIS da confirmação do pagamento (webhook), e não
-       voltar para antes da cobrança. */
-    if (!ENABLED) throw new Error(PROVISIONAL_MESSAGE);
-    var existing = readCheckout();
-    var fingerprint = cartFingerprint(payload, user.id);
-    if (existing && existing.orderId && existing.fingerprint === fingerprint) {
-      return existing;
-    }
-
-    var supa = client();
-    if (!supa) throw new Error('Cliente de acesso indisponível.');
-
-    var res = await supa.rpc('bdc2027_place_order', { p_payload: payload });
-    if (res.error) throw new Error(res.error.message || 'Não foi possível registrar o pedido.');
-    var order = res.data;
-    if (!order || !order.order_id) throw new Error('O pedido não retornou um identificador válido.');
-    if (order.status !== 'pending_payment') throw new Error('O pedido não está pronto para pagamento.');
-
-    /* price_pending não impede a etapa final: a RPC de bloqueio revalida a
-       disponibilidade e devolve PRICE_PENDING quando a tarifa ainda não foi
-       homologada. O carrinho permanece intacto para nova tentativa. */
-    return writeCheckout({
-      orderId: order.order_id,
-      code: order.code,
-      fingerprint: fingerprint,
-      backendTotal: order.total,
-      status: order.status,
-      pricePending: order.price_pending === true,
-      createdAt: new Date().toISOString()
-    });
+    /* REMOVIDO do caminho do resumo e do Prosseguir (Decisão 70/78):
+       nada é registrado antes do gateway confirmar o pagamento. O
+       pedido só nasce depois da confirmação, pela Edge Function
+       (service role) via bdc2027_confirm_order_from_payment — o
+       frontend NUNCA chama bdc2027_place_order no caminho do
+       resumo/Prosseguir. Este stub existe só para falhar alto se algum
+       código antigo ainda tentar criar pedido por aqui. */
+    throw new Error('A criação do pedido só acontece depois da confirmação do pagamento. Nenhum pedido foi criado.');
   }
 
   /* OS 84719: chamada de cobrança pelo contrato real do backend.
      Nenhuma chave secreta é usada: apenas o JWT da sessão e a chave
-     publishable pública, já presente na configuração da vitrine. */
-  async function requestCharge(orderId, method, installments) {
+     publishable pública, já presente na configuração da vitrine.
+     Corpo novo (Decisão 68/73): { nsu, payload, payment, session_token,
+     lock } — sem order_id (não há pedido antes do pagamento). */
+  async function requestCharge(chargeBody) {
+    var body = chargeBody && chargeBody.nsu ? chargeBody : null;
+    if (!body) throw new Error('A cobrança precisa de NSU, payload e plano de pagamento.');
+    if (!body.nsu) throw new Error('A cobrança precisa de um NSU (order_nsu).');
+    if (!body.payload) throw new Error('A cobrança precisa do payload completo do carrinho.');
     var supa = client();
     if (!supa || !supa.auth || typeof supa.auth.getSession !== 'function') {
       throw new Error('Cliente de acesso indisponível para iniciar a cobrança.');
@@ -477,11 +550,7 @@
           apikey: String(global.SUPABASE_ANON_KEY || ''),
           Authorization: 'Bearer ' + token
         },
-        body: JSON.stringify({
-          order_id: String(orderId || '').trim(),
-          method: method === 'card' ? 'card' : 'pix',
-          installments: Number(installments) || 1
-        })
+        body: JSON.stringify(body)
       });
     } catch (e) {
       throw new Error('Não foi possível contatar o serviço de pagamento. Tente novamente.');
@@ -516,14 +585,39 @@
     return null;
   }
 
-  async function requestStatus(orderId) {
+  /* Consulta de status POR NSU (?action=status) — helper para a Minha
+     Conta usar no retorno do gateway (Decisão 75). O status só vale
+     quando vem do servidor (paid: true); os parâmetros da URL nunca
+     liberam o pedido sozinhos. */
+  async function requestStatus(nsu, extra) {
+    if (!nsu) return null;
     var supa = client();
-    if (!supa || !supa.functions || typeof supa.functions.invoke !== 'function') return null;
-    var res = await supa.functions.invoke(FUNCTIONS.getStatus, {
-      body: buildChargeRequest(orderId)
-    });
-    if (res.error) return null;
-    return res.data || null;
+    if (!supa || !supa.auth || typeof supa.auth.getSession !== 'function') return null;
+    var sessionRes = await supa.auth.getSession();
+    var token = sessionRes && sessionRes.data && sessionRes.data.session
+      ? sessionRes.data.session.access_token
+      : null;
+    if (!token) return null;
+    var base = String(global.SUPABASE_URL || '').replace(/\/$/, '');
+    if (!base) return null;
+    try {
+      var response = await fetch(base + '/functions/v1/' + CHARGE_FUNCTION + '?action=status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: String(global.SUPABASE_ANON_KEY || ''),
+          Authorization: 'Bearer ' + token
+        },
+        body: JSON.stringify(buildStatusBody(nsu, extra))
+      });
+      var text = await response.text();
+      var data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+      if (!response.ok) return null;
+      return data || null;
+    } catch (e) {
+      return null;
+    }
   }
 
   function statusNode() {
@@ -587,7 +681,7 @@
     if (totalSpan && global.BC_SALE_STATE && typeof global.BC_SALE_STATE.calculateTotal === 'function') {
       try {
         /* Total exibido com a dedução do código validado (o total final
-           cobrado vem do servidor — place_order). */
+           cobrado vem do servidor — confirmado só depois do pagamento). */
         var shownTotal = global.BC_SALE_STATE.calculateTotal(st) - roomShareDiscount(st);
         totalSpan.textContent = 'R$ ' + shownTotal.toLocaleString('pt-BR');
       } catch (e) {}
@@ -596,7 +690,8 @@
 
   /* ------------------------------------------------------------------
      OS 84719: seletor de modalidade. Nenhum valor é calculado aqui.
-     A prévia é sempre buscada via bdc2027_preview_payment_plan.
+     A prévia é sempre buscada via bdc2027_preview_payment_plan_for_cart
+     (sem pedido).
      ------------------------------------------------------------------ */
   function paymentPanel() {
     var panel = doc.getElementById('checkout-payment-plan');
@@ -643,6 +738,12 @@
       ['Prazo de quitação', deadline],
       ['Limite máximo', String(view.max_installments == null ? '—' : view.max_installments)]
     ];
+    /* Pix parcelado (Decisão 82): a 1ª parcela é o que o cliente paga
+       agora — o link do gateway é criado com esse valor, não com o
+       total. Só aparece quando o servidor devolve o campo. */
+    if (view.first_installment_amount != null && Number(view.installments) > 1) {
+      rows.splice(5, 0, ['1ª parcela (você paga agora)', formatMoney(view.first_installment_amount)]);
+    }
     node.innerHTML = '<div style="margin-top:1rem;padding:1rem;border-radius:12px;background:rgba(4,9,21,0.7);border:1px solid rgba(244,196,0,0.25);font-size:0.82rem;color:var(--muted);line-height:1.7;">' +
       '<div style="font-weight:800;color:var(--gold);margin-bottom:0.4rem;">Valores oficiais do servidor</div>' +
       rows.map(function (row) {
@@ -736,9 +837,10 @@
   }
 
   async function refreshPreview(existingOrder) {
-    /* Gateway desligado (10/12/2026): sem pedido e sem prévia do servidor —
-       só a mensagem provisória. A prévia precisa de um pedido (p_order_id)
-       e o pedido só nasce depois da confirmação do pagamento. */
+    /* Prévia SEM pedido (Decisão 74): bdc2027_preview_payment_plan_for_cart
+       recebe o payload do carrinho — nenhum pedido é criado no
+       carregamento do resumo. O parâmetro existingOrder não é mais
+       usado (mantido só para não quebrar chamadores antigos). */
     if (!ENABLED) {
       setPreviewText(PROVISIONAL_MESSAGE, false);
       return null;
@@ -751,9 +853,8 @@
       : null;
     var payload = buildOrderPayload(st, user);
     assertReady(payload, user);
-    var orderRecord = existingOrder || await ensureOrder(payload, user);
     var preview = await callRpc(PLAN_FUNCTIONS.preview, {
-      p_order_id: orderRecord.orderId,
+      p_payload: payload,
       p_method: plan.method,
       p_installments: plan.installments
     });
@@ -937,46 +1038,33 @@
     }
   }
 
-  async function startCheckout(button, existingOrder) {
+  /* Cria a cobrança e redireciona para o gateway. Recebe o corpo já
+     montado por confirmFinalStep ({ nsu, payload, payment,
+     session_token, lock }) — sem order_id, sem pedido criado. */
+  async function startCheckout(button, chargeBody) {
     if (!ENABLED || IN_FLIGHT) return false;
+    if (!chargeBody || !chargeBody.nsu) return false;
     IN_FLIGHT = true;
     setBusy(button, true);
     try {
-      var orderRecord = existingOrder;
-      if (!orderRecord) {
-        var state = global.BC_SALE_STATE ? global.BC_SALE_STATE.getState() : {};
-        var user = global.BC_SALE_STATE && typeof global.BC_SALE_STATE.getCurrentUser === 'function'
-          ? await global.BC_SALE_STATE.getCurrentUser()
-          : null;
-        var payload = buildOrderPayload(state, user);
-        assertReady(payload, user);
-        orderRecord = await ensureOrder(payload, user);
-      }
-
-      /* Configuração obrigatória: nenhuma chamada ao gateway acontece se a
-         RPC oficial falhar ou não confirmar o plano escolhido. */
-      var plan = currentPlan();
-      var configured = await callRpc(PLAN_FUNCTIONS.configure, {
-        p_order_id: orderRecord.orderId,
-        p_method: plan.method,
-        p_installments: plan.installments
-      });
-      if (configured && configured.ok === false) {
-        throw new Error((configured.message || configured.error) || 'O servidor não confirmou o plano de pagamento.');
-      }
-
-      var charge = await requestCharge(orderRecord.orderId, plan.method, plan.installments);
+      var charge = await requestCharge(chargeBody);
       var url = chargeUrl(charge);
       if (!url) throw new Error('A cobrança não retornou uma URL segura de checkout.');
 
-      writeCheckout(Object.assign({}, orderRecord, {
-        orderNsu: charge.orderNsu || charge.nsu || null,
+      /* Guarda SÓ o NSU + o estado da cobrança (não há pedido ainda).
+         Depois da confirmação, o pedido confirmado pode ser guardado
+         aqui com orderId/orderCode — nunca antes. */
+      writeCheckoutNsu(chargeBody.nsu);
+      writeCheckout({
+        nsu: chargeBody.nsu,
+        orderNsu: charge.nsu || charge.orderNsu || chargeBody.nsu,
         reference: charge.reference || charge.gateway_reference || null,
         amountCents: charge.amountCents || null,
         chargeStatus: charge.status || 'awaiting_payment',
         expiresAt: charge.expiresAt || null,
-        paid: false
-      }));
+        paid: false,
+        createdAt: new Date().toISOString()
+      });
 
       /* Redirecionamento não é confirmação: o status pago só vem do backend. */
       global.location.assign(url);
@@ -1004,33 +1092,22 @@
     };
   }
 
-  async function checkReturnStatus() {
-    if (!ENABLED) return false;
-    var record = readCheckout();
-    if (!record || !record.orderId || record.paid === true) return false;
-    var result = await requestStatus(record.orderId);
-    if (!result) return false;
-    var view = interpretStatus(result);
-    writeCheckout(Object.assign({}, record, {
-      paid: view.paid,
-      lastStatus: result.status || null,
-      checkedAt: result.checkedAt || new Date().toISOString()
-    }));
-    openModal();
-    showStatus(view.message, view.isError, view.isSuccess);
-    return view.paid;
-  }
+  /* O retorno do gateway NÃO volta mais para o resumo (Decisão 75):
+     vai para a Minha Conta, com order_nsu na URL. O checkReturnStatus
+     antigo (que consultava app_bdc2027_infinitepay_get_status com
+     orderId) foi removido — o status agora é por NSU e vive na Minha
+     Conta (cliente-area.js), via requestStatus(nsu). */
 
-  /* OS 84707: o clique final cria/renova o bloqueio no servidor. Com ENABLED
-    =false não há cobrança nem redirecionamento: exibimos o cronômetro e a
-    mensagem provisória exata. Nenhuma escolha do carrinho é alterada. */
+  /* OS 84707 (reescrito 11/12/2026 — fluxo pós-pagamento): o clique
+     final NÃO cria pedido nem hold. Ele valida o carrinho, gera o NSU,
+     monta a cobrança ({ nsu, payload, payment, session_token, lock }) e
+     redireciona para o gateway. O pedido só nasce depois que o gateway
+     confirmar (Edge Function, service role). Com ENABLED=false não há
+     cobrança nem redirecionamento: só a mensagem provisória. A trava
+     de seleção de quarto (10 min) continua valendo e expira sozinha. */
   async function confirmFinalStep(button) {
     if (HOLD.busy) return false;
     HOLD.busy = true;
-    /* Regra de Max (10/12/2026): com o gateway desligado, o Prosseguir só
-       informa que o pagamento online ainda não está liberado — não cria
-       pedido, reserva nem bloqueio. A trava de seleção de quarto (10 min)
-       continua valendo e expira sozinha. */
     if (!ENABLED) {
       HOLD.busy = false;
       openModal();
@@ -1039,10 +1116,10 @@
     }
     if (button) {
       setBusy(button, true);
-      button.textContent = 'Reservando hospedagem…';
+      button.textContent = 'Gerando cobrança segura…';
     }
     openModal();
-    setHoldText('checkout-hold-message', 'Verificando disponibilidade da hospedagem no servidor…');
+    showStatus('Aguardando confirmação do pagamento. Você será levado ao pagamento seguro e, depois de pagar, verá sua compra em Minha Conta.', false, false);
     try {
       var state = global.BC_SALE_STATE ? global.BC_SALE_STATE.getState() : {};
       var user = global.BC_SALE_STATE && typeof global.BC_SALE_STATE.getCurrentUser === 'function'
@@ -1052,50 +1129,42 @@
       var payload = buildOrderPayload(state, user);
       assertReady(payload, user);
 
-      var orderRecord = await ensureOrder(payload, user);
+      /* NSU da cobrança (Decisão 73): gerado aqui, guardado em
+         sessionStorage e enviado como order_nsu — chave de
+         idempotência. Reutiliza o NSU guardado se o carrinho não
+         mudou desde a última tentativa, para não criar dois links. */
+      var nsu = readCheckoutNsu();
+      var fingerprint = cartFingerprint(payload, user && user.id);
+      var stored = readCheckout();
+      if (!nsu || !stored || stored.fingerprint !== fingerprint) {
+        nsu = generateNsu();
+      }
+      writeCheckoutNsu(nsu);
+      writeCheckout({ nsu: nsu, fingerprint: fingerprint, chargeStatus: 'awaiting_payment', paid: false, createdAt: new Date().toISOString() });
+
+      /* Token da sessão + registro da trava de seleção de quarto: a
+         confirmação adota a trava. A unidade escolhida na pousada vai
+         dentro do lock. */
       var sessionToken = null;
       try { sessionToken = sessionStorage.getItem('bdc2027_session_token'); } catch (e) {}
-      /* A unidade escolhida na pousada vai para o bloqueio (08/12/2026):
-         a trava de seleção é daquela unidade, e o hold adota a mesma.
-         Sem unit_id (cadastro antigo, ou coletivo), o backend atribui. */
-      var holdArgs = { p_order_id: orderRecord.orderId, p_session_token: sessionToken };
-      var holdUnitId = (state.lodging && state.lodging.unitId) || null;
-      if (!holdUnitId) {
-        try {
-          var lockRec = JSON.parse(sessionStorage.getItem('bdc2027_room_selection_lock') || 'null');
-          if (lockRec && lockRec.unitId) holdUnitId = lockRec.unitId;
-        } catch (e) {}
-      }
-      if (holdUnitId) holdArgs.p_unit_id = String(holdUnitId);
-      var view = await callRpc(HOLD_FUNCTIONS.start, holdArgs);
-      if (!view) throw new Error('O backend não retornou o estado da reserva.');
+      var lock = null;
+      try { lock = JSON.parse(sessionStorage.getItem('bdc2027_room_selection_lock') || 'null'); } catch (e) { lock = null; }
+      if (lock && state.lodging && state.lodging.unitId && !lock.unitId) lock.unitId = state.lodging.unitId;
+      if (lock && state.lodging && state.lodging.unitId && !lock.unit_id) lock.unit_id = state.lodging.unitId;
 
-      var normalized = Object.assign({}, view, {
-        order_id: view.order_id || orderRecord.orderId,
-        state: view.available === false
-          ? 'draft'
-          : (view.already_confirmed ? 'confirmed' : 'active')
+      var plan = currentPlan();
+      var chargeBody = buildChargeBody({
+        nsu: nsu,
+        payload: payload,
+        payment: plan,
+        session_token: sessionToken,
+        lock: lock
       });
-      renderHold(normalized);
-      if (view.available === false) return false;
 
-      /* O bloqueio real adotou a trava de seleção: ela não vale mais. */
-      try { sessionStorage.removeItem('bdc2027_room_selection_lock'); } catch (e) {}
-
-      if (ENABLED) {
-        await startCheckout(button, orderRecord);
-      }
+      await startCheckout(button, chargeBody);
       return true;
     } catch (err) {
-      renderHold({
-        state: 'draft',
-        order_id: HOLD.orderId,
-        available: false,
-        reason: 'UNAVAILABLE',
-        message: err && err.message ? err.message : 'Não foi possível iniciar a reserva temporária.'
-      });
-      var note = doc.getElementById('checkout-hold-note');
-      if (note) note.hidden = true;
+      showStatus(err && err.message ? err.message : 'Não foi possível iniciar o pagamento.', true, false);
       return false;
     } finally {
       HOLD.busy = false;
@@ -1114,16 +1183,12 @@
   }
 
   function bindHoldSync() {
-    if (typeof doc.addEventListener !== 'function') return;
-    ['visibilitychange', 'focus', 'pageshow'].forEach(function (evt) {
-      doc.addEventListener(evt, function () {
-        if (doc.visibilityState === 'hidden') return;
-        refreshHold(true);
-      });
-    });
-    global.setInterval(function () {
-      if (HOLD.lastState === 'active') refreshHold(true);
-    }, 15000);
+    /* DESATIVADO (11/12/2026 — fluxo pós-pagamento): o polling do hold
+       pré-pagamento não faz mais sentido — não há pedido nem hold antes
+       do pagamento. A trava de seleção de quarto continua sendo gerida
+       por hospedagem.js/auth-state.js e expira sozinha. Função mantida
+       como no-op para não quebrar chamadores; não faz polling nenhum. */
+    return;
   }
 
   function init() {
@@ -1133,15 +1198,9 @@
     refreshPreview().catch(function (err) {
       setPreviewText((err && err.message) ? err.message : 'Não foi possível consultar o plano de pagamento.', true);
     });
-    var record = readHold();
-    if (record && record.orderId) {
-      HOLD.orderId = record.orderId;
-      /* Ao voltar ao resumo, sincroniza em silêncio: o resumo aparece
-         primeiro e o modal de pagamento só abre no clique em Prosseguir.
-         Antes, o refresh abria o modal na hora e o resumo nem aparecia. */
-      refreshHold(true).catch(function () {});
-    }
-    if (ENABLED) checkReturnStatus();
+    /* Sem verificação de retorno aqui: o retorno do gateway vai para a
+       Minha Conta (Decisão 75), com order_nsu na URL — não para o
+       resumo. Sem restauração de hold: não há hold pré-pagamento. */
   }
 
   if (doc.readyState === 'loading') {
@@ -1154,6 +1213,9 @@
     isEnabled: function () { return ENABLED; },
     buildOrderPayload: buildOrderPayload,
     buildChargeRequest: buildChargeRequest,
+    buildChargeBody: buildChargeBody,
+    buildStatusBody: buildStatusBody,
+    generateNsu: generateNsu,
     validatePayload: assertReady,
     interpretStatus: interpretStatus,
     functions: FUNCTIONS,
@@ -1161,7 +1223,10 @@
     planFunctions: PLAN_FUNCTIONS,
     chargeFunction: CHARGE_FUNCTION,
     refreshPreview: refreshPreview,
+    requestStatus: requestStatus,
+    requestCharge: requestCharge,
     storageKey: ORDER_STORAGE_KEY,
+    nsuStorageKey: NSU_STORAGE_KEY,
     holdStorageKey: HOLD_STORAGE_KEY,
     provisionalMessage: PROVISIONAL_MESSAGE,
     startHold: confirmFinalStep,

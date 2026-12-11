@@ -67,23 +67,83 @@
       });
     }
 
-    // 5. Contagem de 10 min do resumo (10/12/2026, regra de Max)
+    // 5. Contagem do resumo (Decisão 94): segue o tempo restante da trava
+    // do quarto quando há uma; sem trava, 10 min e volta ao index zerando.
     startResumoCountdown();
   }
 
-  /* Retorno automático em 10 min (10/12/2026, regra de Max): o resumo só
-     registra a ação do momento — sem finalizar em 10 min, a página volta
-     ao index e zera tudo. O prazo é contado a partir da entrada no resumo
-     (deadline, não contador, para não parar em aba em segundo plano). Se o
-     usuário sair do resumo (voltar), o intervalo se encerra sozinho ao não
-     achar mais o elemento na página; ao voltar ao resumo, recomeça. */
+  /* UM RELÓGIO SÓ (Decisão 94, 10/12/2026): a contagem do resumo segue o
+     tempo restante da TRAVA do quarto (expiresAt do registro em
+     sessionStorage), e não mais o seu próprio prazo de 10 min desde a
+     entrada no resumo. Com quarto privativo travado: ao entrar no resumo
+     a trava ganha +10 min UMA vez (extensão no servidor, via
+     BC_SALE_STATE.extendRoomSelectionLock) e o relógio passa a contar o
+     tempo restante da trava já estendida (15 + 10 = 25 min desde a
+     seleção, no máximo). Sem trava (só ingresso, ou coletivo sem unidade
+     travada): mantém a regra atual — 10 min desde a entrada no resumo e
+     volta ao index zerando tudo ao expirar. Se a trava expirar ENQUANTO
+     o cliente está no resumo, NÃO zera a venda: abre o modal de quarto
+     expirado/vendido (showRoomLockExpiredModal). O prazo é um deadline,
+     não um contador, para não parar em aba em segundo plano. Se o usuário
+     sair do resumo (voltar), o intervalo se encerra sozinho ao não achar
+     mais o elemento na página; ao voltar ao resumo, recomeça. */
   var RESUMO_TIMEOUT_MS = 10 * 60 * 1000;
+  var ROOM_LOCK_KEY = 'bdc2027_room_selection_lock';
+  var SESSION_TOKEN_KEY = 'bdc2027_session_token';
+  /* Trava expirada no resumo (modal aberto ou fechado pelo X): clicar na
+     contagem reabre o modal, para o cliente não ficar preso no 00:00 sem
+     caminho. */
+  var resumoLockExpired = false;
+  var resumoCountdownReopenBound = false;
+  function readRoomLockRecord() {
+    try {
+      var raw = sessionStorage.getItem(ROOM_LOCK_KEY);
+      var lock = raw ? JSON.parse(raw) : null;
+      return (lock && lock.lockId) ? lock : null;
+    } catch (e) { return null; }
+  }
+  /* A trava é da venda atual? Quarto privativo e mesma unidade (ou mesmo
+     tipo, no cadastro antigo sem unidade). Trava de outra venda/quarto
+     não comanda o relógio do resumo. */
+  function roomLockMatchesSale(lock, state) {
+    var lod = state && state.lodging;
+    if (!lock || !lod || !lod.innId || lod.mode !== 'privativo') return false;
+    if (lock.unitId && lod.unitId) return String(lock.unitId) === String(lod.unitId);
+    if (lock.roomId && lod.roomId) return String(lock.roomId) === String(lod.roomId);
+    return false;
+  }
+  function formatResumoMMSS(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
   function startResumoCountdown() {
     if (typeof window !== 'undefined' && window.__resumoCountdownTimer) {
       clearInterval(window.__resumoCountdownTimer);
       window.__resumoCountdownTimer = null;
     }
-    var deadline = Date.now() + RESUMO_TIMEOUT_MS;
+    resumoLockExpired = false;
+    var state = freshState();
+    var lock = readRoomLockRecord();
+    var clock = { deadline: Date.now() + RESUMO_TIMEOUT_MS, lockMode: false };
+    if (lock && lock.expiresAt && roomLockMatchesSale(lock, state)) {
+      var expiresMs = new Date(lock.expiresAt).getTime();
+      clock.lockMode = true;
+      clock.deadline = expiresMs > Date.now() ? expiresMs : Date.now();
+      if (expiresMs > Date.now()) {
+        /* +10 min na tela de pagamento, uma vez por trava: a extensão
+           atualiza o registro local (e o deadline aqui) quando volta do
+           servidor; se falhar, o relógio segue o expiresAt atual. */
+        if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.extendRoomSelectionLock === 'function') {
+          try {
+            window.BC_SALE_STATE.extendRoomSelectionLock().then(function (res) {
+              if (res && res.extended === true && res.expires_at) {
+                clock.deadline = new Date(res.expires_at).getTime();
+              }
+            }).catch(function () {});
+          } catch (e) {}
+        }
+      }
+    }
     function tick() {
       var node = document.getElementById('resumo-countdown');
       if (!node) {
@@ -94,22 +154,294 @@
         }
         return;
       }
-      var remaining = Math.max(0, deadline - Date.now());
-      var timeNode = document.getElementById('resumo-countdown-time');
-      if (timeNode) {
-        var s = Math.ceil(remaining / 1000);
-        timeNode.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      if (!resumoCountdownReopenBound) {
+        resumoCountdownReopenBound = true;
+        node.addEventListener('click', function () {
+          if (resumoLockExpired) showRoomLockExpiredModal();
+        });
       }
+      var remaining = Math.max(0, clock.deadline - Date.now());
+      var timeNode = document.getElementById('resumo-countdown-time');
+      if (timeNode) timeNode.textContent = formatResumoMMSS(remaining);
       if (remaining <= 0) {
         if (window.__resumoCountdownTimer) {
           clearInterval(window.__resumoCountdownTimer);
           window.__resumoCountdownTimer = null;
         }
-        resetResumoAndGoHome();
+        if (clock.lockMode) onRoomLockExpired();
+        else resetResumoAndGoHome();
       }
     }
     window.__resumoCountdownTimer = setInterval(tick, 1000);
     tick();
+  }
+
+  function onRoomLockExpired() {
+    resumoLockExpired = true;
+    var node = document.getElementById('resumo-countdown');
+    if (node) {
+      node.style.cursor = 'pointer';
+      node.title = 'Toque para ver as opções do quarto';
+    }
+    showRoomLockExpiredModal();
+  }
+
+  /* Modal automático quando a trava expira no resumo (Decisão 94):
+     consulta a disponibilidade ATUAL do quarto antes de decidir a
+     mensagem — quarto ainda livre: "O prazo para concluir expirou" +
+     "Travar este quarto novamente"; quarto vendido: "Outra pessoa pagou
+     por este quarto antes de você". Nos dois casos sugere OUTRO quarto da
+     MESMA pousada, mesmo preço/vagas, para escolher ali mesmo — sem
+     perder o pacote e os adicionais já escolhidos (só a hospedagem é
+     trocada; o resto da venda não é tocado). Fechar o modal (X) só fecha:
+     a contagem fica em 00:00 e um toque nela reabre o modal. A
+     confirmação final no servidor continua sendo a rede de segurança —
+     o modal é a experiência antes do pagamento. */
+  var roomLockExpiredModalOpen = false;
+  function closeRoomLockExpiredModal() {
+    roomLockExpiredModalOpen = false;
+    var modal = document.getElementById('resumo-room-lock-modal');
+    if (modal && modal.parentNode) modal.parentNode.removeChild(modal);
+  }
+  function showRoomLockExpiredModal() {
+    if (roomLockExpiredModalOpen) return;
+    var existing = document.getElementById('resumo-room-lock-modal');
+    if (existing) existing.remove();
+    roomLockExpiredModalOpen = true;
+    var modal = document.createElement('div');
+    modal.id = 'resumo-room-lock-modal';
+    modal.className = 'flow-modal-backdrop';
+    modal.innerHTML =
+      '<div class="flow-modal-card" role="dialog" aria-modal="true" aria-labelledby="resumo-room-lock-title">' +
+        '<button type="button" class="flow-modal-close" id="btn-close-resumo-room-lock" aria-label="Fechar">✕</button>' +
+        '<div id="resumo-room-lock-body">' +
+          '<span class="eyebrow">QUARTO RESERVADO</span>' +
+          '<h2 id="resumo-room-lock-title" class="flow-modal-title">Verificando o quarto…</h2>' +
+          '<p class="flow-modal-desc">Conferindo a disponibilidade do quarto antes de mostrar as opções.</p>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    var closeBtn = modal.querySelector('#btn-close-resumo-room-lock');
+    if (closeBtn) closeBtn.addEventListener('click', closeRoomLockExpiredModal);
+    fillRoomLockExpiredModal(modal);
+  }
+  /* Preço da tarifa por vagas (approved_private_tiers): lista ou mapa. */
+  function tierPriceForGuests(tiers, guests) {
+    var g = Number(guests);
+    if (Array.isArray(tiers)) {
+      for (var i = 0; i < tiers.length; i++) {
+        var t = tiers[i] || {};
+        var tg = Number(t.guests != null ? t.guests : (t.occupancy != null ? t.occupancy : t.key));
+        var tp = Number(t.price != null ? t.price : t.value);
+        if (tg === g && isFinite(tp) && tp > 0) return tp;
+      }
+      return null;
+    }
+    if (tiers && typeof tiers === 'object') {
+      var v = tiers[String(g)];
+      var p = (v && typeof v === 'object') ? Number(v.price != null ? v.price : v.value) : Number(v);
+      return (isFinite(p) && p > 0) ? p : null;
+    }
+    return null;
+  }
+  function normalizeUnitLabelResumo(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  }
+  async function fillRoomLockExpiredModal(modal) {
+    var body = modal.querySelector('#resumo-room-lock-body');
+    if (!body) return;
+    var state = freshState();
+    var lod = state.lodging || {};
+    var lock = readRoomLockRecord();
+    var roomLabel = (lod.roomName || 'Quarto privativo') + (lod.guestsCount ? ' · ' + lod.guestsCount + ' vagas' : '');
+    var client = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.getAuthClient === 'function')
+      ? window.BC_SALE_STATE.getAuthClient() : null;
+    var originalFree = null; /* null = não foi possível verificar */
+    var suggestions = [];
+    try {
+      if (!client || typeof client.rpc !== 'function') throw new Error('Cliente indisponível.');
+      var availRes = await client.rpc('bdc2027_lodging_availability_by_registration', { p_registration_id: lod.innId });
+      if (availRes.error || !Array.isArray(availRes.data)) throw new Error('Disponibilidade indisponível.');
+      var rows = availRes.data;
+      var innRes = await client.from('app_bdc2027_public_lodging')
+        .select('id, name, rooms_configuration, approved_private_tiers')
+        .eq('id', lod.innId)
+        .maybeSingle();
+      var inn = (!innRes.error && innRes.data) ? innRes.data : null;
+      var roomsCfg = (inn && Array.isArray(inn.rooms_configuration)) ? inn.rooms_configuration : [];
+      var roomById = {};
+      roomsCfg.forEach(function (r) {
+        if (r && r.catalog_room_id) roomById[String(r.catalog_room_id)] = r;
+      });
+      /* Quarto original: ainda livre? */
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i] || {};
+        var isOriginal = lock && lock.unitId
+          ? String(row.unit_id || '') === String(lock.unitId)
+          : String(row.room_id || '') === String(lod.roomId || '');
+        if (isOriginal) {
+          originalFree = row.private_available === true && row.blocked !== true;
+          break;
+        }
+      }
+      /* Sugestões: mesma pousada, mesmo preço/vagas, livre agora. Outra
+         unidade do mesmo tipo vale (mesmo quarto, outra unidade). */
+      var origPrice = Number(lod.price || 0);
+      var origGuests = Number(lod.guestsCount || 0);
+      rows.forEach(function (r) {
+        if (!r || r.private_available !== true || r.blocked === true) return;
+        if (lock && lock.unitId && String(r.unit_id || '') === String(lock.unitId)) return;
+        var cap = Number(r.effective_capacity || 0);
+        if (origGuests > 0 && cap !== origGuests) return;
+        var price = tierPriceForGuests(inn ? inn.approved_private_tiers : null, cap);
+        if (price == null || (origPrice > 0 && price !== origPrice)) return;
+        var cfg = roomById[String(r.room_id || '')] || null;
+        var unitName = normalizeUnitLabelResumo(r.unit_label || '');
+        if (cfg && Array.isArray(cfg.physical_units)) {
+          cfg.physical_units.forEach(function (u) {
+            if (u && String(u.canonical_unit_id || '') === String(r.unit_id || '')) {
+              unitName = normalizeUnitLabelResumo(u.name || u.label || unitName);
+            }
+          });
+        }
+        suggestions.push({
+          roomId: r.room_id, roomName: (cfg && cfg.name) || (lod.roomName || 'Quarto'),
+          unitId: r.unit_id || null, unitLabel: unitName || null,
+          capacity: cap, price: price
+        });
+      });
+      suggestions = suggestions.slice(0, 3);
+    } catch (e) {
+      originalFree = null;
+      suggestions = [];
+    }
+    var soldOut = originalFree === false;
+    var title = soldOut
+      ? 'Outra pessoa pagou por este quarto antes de você'
+      : (originalFree === true
+        ? 'O prazo para concluir expirou'
+        : 'Não foi possível verificar o quarto agora');
+    var desc = soldOut
+      ? 'O quarto ' + roomLabel + ' não está mais disponível. Escolha outro quarto da mesma pousada — seu pacote e seus adicionais continuam iguais.'
+      : (originalFree === true
+        ? 'O quarto ' + roomLabel + ' ainda está livre — o prazo de 15 minutos acabou, mas ninguém levou ele. Trave de novo para continuar com ele, ou escolha outro quarto da mesma pousada.'
+        : 'Não deu para conferir se o quarto ' + roomLabel + ' ainda está livre. Tente travar de novo — se outra pessoa já tiver pago, o servidor avisa na hora.');
+    var html = '<span class="eyebrow">QUARTO RESERVADO</span>' +
+      '<h2 id="resumo-room-lock-title" class="flow-modal-title">' + escapeHtml(title) + '</h2>' +
+      '<p class="flow-modal-desc">' + escapeHtml(desc) + '</p>';
+    if (suggestions.length) {
+      html += '<div style="text-align:left;margin-bottom:1rem;">' +
+        '<div style="font-size:0.8rem;font-weight:700;color:var(--muted);margin-bottom:0.5rem;">Outros quartos da mesma pousada — mesmo preço e vagas:</div>' +
+        suggestions.map(function (s, idx) {
+          return '<button type="button" class="btn btn-outline btn-block" data-suggest-idx="' + idx + '" style="margin-bottom:0.5rem;text-align:left;">' +
+            escapeHtml(s.unitLabel || s.roomName) + ' · ' + s.capacity + ' vagas — ' + formatBRL(s.price) + '</button>';
+        }).join('') +
+      '</div>';
+    } else {
+      html += '<p class="flow-modal-desc">Nenhum outro quarto com o mesmo preço e vagas está livre nesta pousada agora.</p>';
+    }
+    if (originalFree === true) {
+      html += '<button type="button" class="btn btn-gold btn-block" id="btn-relock-room" style="margin-bottom:0.5rem;">Travar este quarto novamente</button>';
+    } else if (originalFree === null) {
+      html += '<button type="button" class="btn btn-gold btn-block" id="btn-relock-room" style="margin-bottom:0.5rem;">Tentar travar este quarto novamente</button>';
+    }
+    html += '<button type="button" class="btn btn-outline btn-block" id="btn-room-lock-continue-no-lodging">Continuar sem este quarto</button>';
+    body.innerHTML = html;
+    body.querySelectorAll('[data-suggest-idx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = Number(btn.getAttribute('data-suggest-idx'));
+        chooseSuggestedRoom(suggestions[idx], modal);
+      });
+    });
+    var relockBtn = body.querySelector('#btn-relock-room');
+    if (relockBtn) relockBtn.addEventListener('click', function () { relockOriginalRoom(modal); });
+    var noLodgingBtn = body.querySelector('#btn-room-lock-continue-no-lodging');
+    if (noLodgingBtn) noLodgingBtn.addEventListener('click', function () {
+      /* Segue sem o quarto: pacote e adicionais continuam; o relógio
+         volta à regra sem trava (10 min, zerando ao expirar). A trava
+         já expirou, então não há nada para liberar no servidor. */
+      if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.removeLodging === 'function') {
+        window.BC_SALE_STATE.removeLodging();
+      }
+      closeRoomLockExpiredModal();
+      renderOrderBreakdown(freshState());
+      startResumoCountdown();
+    });
+  }
+  /* Trava o quarto sugerido e troca a hospedagem por ele (pacote e
+     adicionais intactos — só lodging muda). Se outro cliente levou o
+     quarto no meio do caminho, o servidor recusa a trava e o modal é
+     remontado com a disponibilidade atual. */
+  async function chooseSuggestedRoom(cand, modal) {
+    if (!cand) return;
+    var client = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.getAuthClient === 'function')
+      ? window.BC_SALE_STATE.getAuthClient() : null;
+    if (!client || typeof client.rpc !== 'function') return;
+    var token = null;
+    try { token = sessionStorage.getItem(SESSION_TOKEN_KEY); } catch (e) {}
+    var args = { p_room_id: cand.roomId, p_session_token: token };
+    if (cand.unitId) args.p_unit_id = cand.unitId;
+    var res = await client.rpc('bdc2027_lock_room_selection', args);
+    if (!res || res.error || !res.data || !res.data.locked) {
+      closeRoomLockExpiredModal();
+      showRoomLockExpiredModal();
+      return;
+    }
+    var st = freshState();
+    var lod = st.lodging || {};
+    try {
+      sessionStorage.setItem(ROOM_LOCK_KEY, JSON.stringify({
+        lockId: res.data.lock_id, roomId: cand.roomId,
+        unitId: res.data.unit_id || cand.unitId || null, expiresAt: res.data.expires_at
+      }));
+    } catch (e) {}
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.setLodging === 'function') {
+      window.BC_SALE_STATE.setLodging({
+        mode: 'privativo', profile: null, bookingMode: 'private',
+        occupancy: cand.capacity, guestsCount: cand.capacity,
+        innId: lod.innId, publicLodgingId: lod.publicLodgingId || lod.innId,
+        innName: lod.innName, isBlueSeal: !!lod.isBlueSeal,
+        price: cand.price, roomId: cand.roomId, roomName: cand.roomName,
+        unitId: cand.unitId || res.data.unit_id || null,
+        unitLabel: cand.unitLabel || null
+      });
+    }
+    closeRoomLockExpiredModal();
+    renderOrderBreakdown(freshState());
+    startResumoCountdown();
+  }
+  /* Trava o quarto original de novo (só quando ele ainda está livre, ou
+     quando a verificação falhou): nova trava, novo prazo. Se o servidor
+     recusar (alguém pagou no meio do caminho), o modal é remontado com
+     a disponibilidade atual. */
+  async function relockOriginalRoom(modal) {
+    var client = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.getAuthClient === 'function')
+      ? window.BC_SALE_STATE.getAuthClient() : null;
+    if (!client || typeof client.rpc !== 'function') return;
+    var st = freshState();
+    var lod = st.lodging || {};
+    var lock = readRoomLockRecord();
+    if (!lod.roomId) return;
+    var token = null;
+    try { token = sessionStorage.getItem(SESSION_TOKEN_KEY); } catch (e) {}
+    var args = { p_room_id: lod.roomId, p_session_token: token };
+    if (lock && lock.unitId) args.p_unit_id = lock.unitId;
+    else if (lod.unitId) args.p_unit_id = lod.unitId;
+    var res = await client.rpc('bdc2027_lock_room_selection', args);
+    if (!res || res.error || !res.data || !res.data.locked) {
+      closeRoomLockExpiredModal();
+      showRoomLockExpiredModal();
+      return;
+    }
+    try {
+      sessionStorage.setItem(ROOM_LOCK_KEY, JSON.stringify({
+        lockId: res.data.lock_id, roomId: lod.roomId,
+        unitId: res.data.unit_id || (lock && lock.unitId) || lod.unitId || null,
+        expiresAt: res.data.expires_at
+      }));
+    } catch (e) {}
+    closeRoomLockExpiredModal();
+    startResumoCountdown();
   }
 
   function resetResumoAndGoHome() {

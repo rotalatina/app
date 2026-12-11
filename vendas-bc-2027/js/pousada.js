@@ -566,9 +566,10 @@
     } catch (e) { return null; }
   }
 
-  /* Trava de seleção (07/12/2026): ao escolher o quarto privativo, o site
-     trava a unidade por 10 minutos no servidor, para outro cliente ver o
-     quarto como "Em reserva". O dono é o token desta sessão do navegador. */
+  /* Trava de seleção (07/12/2026; 15 min desde a Decisão 94, 10/12/2026):
+     ao escolher o quarto privativo, o site trava a unidade por 15 minutos
+     no servidor, para outro cliente ver o quarto como "Em reserva". O dono
+     é o token desta sessão do navegador. */
   function getSessionToken() {
     try {
       var token = sessionStorage.getItem('bdc2027_session_token');
@@ -605,6 +606,81 @@
     if (!note) return;
     note.textContent = text;
     note.hidden = false;
+  }
+  /* Pop-up automático ao travar o quarto (Decisão 94, 10/12/2026): avisa
+     o prazo com CONTAGEM VIVA — "Você tem 14:32 para concluir — depois o
+     quarto volta a ficar disponível para venda" — no padrão visual dos
+     modais do fluxo (.flow-modal-backdrop / .flow-modal-card), com botão
+     Entendi. A contagem lê o registro local da trava a cada segundo
+     (expiresAt do sessionStorage): se a trava for liberada ou expirar
+     com o pop-up aberto, o texto vira o aviso de expiração. Fechar (X /
+     Entendi / fundo / Esc) só fecha o pop-up — não libera a trava. */
+  var roomLockNoticeTimer = null;
+  var roomLockNoticeEscHandler = null;
+  function formatLockMMSS(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function readLocalRoomLockRecord() {
+    try {
+      var raw = sessionStorage.getItem('bdc2027_room_selection_lock');
+      var lock = raw ? JSON.parse(raw) : null;
+      return (lock && lock.lockId) ? lock : null;
+    } catch (e) { return null; }
+  }
+  function showRoomLockNotice(entry) {
+    var existing = document.getElementById('room-lock-notice-modal');
+    if (existing) existing.remove();
+    if (roomLockNoticeTimer) { clearInterval(roomLockNoticeTimer); roomLockNoticeTimer = null; }
+    if (roomLockNoticeEscHandler) {
+      document.removeEventListener('keydown', roomLockNoticeEscHandler);
+      roomLockNoticeEscHandler = null;
+    }
+    var roomLabel = displayRoomName(entry);
+    var modal = document.createElement('div');
+    modal.id = 'room-lock-notice-modal';
+    modal.className = 'flow-modal-backdrop';
+    modal.innerHTML =
+      '<div class="flow-modal-card" role="dialog" aria-modal="true" aria-labelledby="room-lock-notice-title" style="text-align:center;">' +
+        '<button type="button" class="flow-modal-close" id="btn-close-room-lock-notice" aria-label="Fechar">✕</button>' +
+        '<span class="eyebrow">QUARTO RESERVADO</span>' +
+        '<h2 id="room-lock-notice-title" class="flow-modal-title">Quarto reservado para você</h2>' +
+        '<p class="flow-modal-desc" style="margin-bottom:0.5rem;">' + escHtml(roomLabel) + ' está travado só para você.</p>' +
+        '<p class="flow-modal-desc" style="font-size:1rem;color:#FFF;">Você tem <strong id="room-lock-countdown-time" style="color:var(--gold);font-size:1.15rem;">15:00</strong> para concluir — depois o quarto volta a ficar disponível para venda.</p>' +
+        '<button type="button" class="btn btn-gold btn-block" id="btn-room-lock-notice-ok">Entendi</button>' +
+      '</div>';
+    document.body.appendChild(modal);
+    function close() {
+      if (roomLockNoticeTimer) { clearInterval(roomLockNoticeTimer); roomLockNoticeTimer = null; }
+      if (roomLockNoticeEscHandler) {
+        document.removeEventListener('keydown', roomLockNoticeEscHandler);
+        roomLockNoticeEscHandler = null;
+      }
+      if (modal.parentNode) modal.parentNode.removeChild(modal);
+    }
+    function tick() {
+      var timeNode = document.getElementById('room-lock-countdown-time');
+      if (!timeNode) { if (roomLockNoticeTimer) { clearInterval(roomLockNoticeTimer); roomLockNoticeTimer = null; } return; }
+      var lock = readLocalRoomLockRecord();
+      var remaining = lock && lock.expiresAt ? (new Date(lock.expiresAt).getTime() - Date.now()) : 0;
+      if (remaining <= 0) {
+        timeNode.textContent = '00:00';
+        var desc = modal.querySelector('.flow-modal-desc');
+        if (desc) desc.textContent = 'O prazo expirou — o quarto voltou a ficar disponível para venda.';
+        if (roomLockNoticeTimer) { clearInterval(roomLockNoticeTimer); roomLockNoticeTimer = null; }
+        return;
+      }
+      timeNode.textContent = formatLockMMSS(remaining);
+    }
+    roomLockNoticeTimer = setInterval(tick, 1000);
+    tick();
+    roomLockNoticeEscHandler = function (e) { if (e && e.key === 'Escape') close(); };
+    document.addEventListener('keydown', roomLockNoticeEscHandler);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    var closeBtn = modal.querySelector('#btn-close-room-lock-notice');
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    var okBtn = modal.querySelector('#btn-room-lock-notice-ok');
+    if (okBtn) okBtn.addEventListener('click', close);
   }
   async function lockSelectedRoom(entry) {
     var client = window.BC_SALE_STATE.getAuthClient();
@@ -661,9 +737,12 @@
         } else if (data.lock_id && window.BC_SALE_STATE && typeof window.BC_SALE_STATE.releaseRoomSelectionById === 'function') {
           /* A seleção mudou enquanto a RPC voava (desclicou rápido): a trava
              foi criada no servidor mas ninguém vai usá-la — libera na hora,
-             senão o quarto fica órfão por 10 min (09/12/2026). */
+             senão o quarto fica órfão por 15 min (09/12/2026). */
           try { window.BC_SALE_STATE.releaseRoomSelectionById(data.lock_id); } catch (e) {}
         }
+        /* Trava criada e seleção mantida: avisa o prazo com contagem viva
+           (Decisão 94, 10/12/2026). */
+        if (stillSelected) showRoomLockNotice(entry);
         return;
       }
       // Outro cliente levou o quarto entre a consulta e o clique: desfaz a
@@ -970,7 +1049,7 @@
   }
 
   /* Troca de seleção (08/12/2026): antes de ligar o novo item, o anterior
-     é desligado — a trava de 10 min do quarto antigo é liberada e a
+     é desligado — a trava de 15 min do quarto antigo é liberada e a
      hospedagem antiga sai do estado. NÃO é o desclicar completo
      (deselectLodging): trocar de quarto/pousada não é pular a etapa, e o
      adicional Hospedagem do Essencial/Monte continua valendo para o novo
@@ -1219,7 +1298,7 @@
         var isMyLock = !!myRoomLock(entry);
         /* Quarto já escolhido (no estado): vale a escolha, não a
            disponibilidade — a disponibilidade pode contar a MINHA
-           própria trava de 10 min como reserva de outro cliente, e o
+           própria trava de 15 min como reserva de outro cliente, e o
            quarto escolhido não pode nascer como "Em reserva" nem perder
            a seleção no re-render. A checagem final continua no Prosseguir. */
         var isSelected = !!(savedKey && savedKey === entryKey(entry));
@@ -1263,7 +1342,7 @@
         var note = roomTaken
           ? (roomBlocked
             ? ('Bloqueado' + (avail.blockReason ? ' — ' + escHtml(avail.blockReason) : ''))
-            : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra. Se não concluir, libera em 10 min.' : 'Quarto já vendido'))
+            : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra. Se não concluir, libera em 15 min.' : 'Quarto já vendido'))
           : price == null
           ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
           : (!fitsGroup ? 'Não comporta ' + lodgingPeople() + (lodgingPeople() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
@@ -1663,7 +1742,7 @@
      lá embaixo quanto o total subiu — o acréscimo é o valor da tabela
      menos R$ 350 por ingresso da compra. Tocar DE NOVO no mesmo quarto
      desliga: o botão volta a transparente, o quarto sai do resumo e do
-     total e a trava de 10 min é liberada. Tocar em OUTRO quarto TROCA:
+     total e a trava de 15 min é liberada. Tocar em OUTRO quarto TROCA:
      o anterior é desligado primeiro (trava liberada) e o novo é ligado,
      com resumo e total atualizados — sem precisar desligar antes. Quarto com menos vagas que os
      ingressos não pode ser escolhido (o botão nem aparece, mas o toque

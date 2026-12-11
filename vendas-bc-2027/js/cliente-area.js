@@ -40,8 +40,25 @@
     requestPayment: 'bdc2027_request_installment_payment'
   };
   var GATEWAY_CHARGE_FUNCTION = 'app_bdc2027_infinitepay';
+  /* Decisão 68/77: UMA função só, com o nome certo
+     (app_bdc2027_infinitepay), ?action=charge e ?action=status. O slug
+     antigo estava errado nas funções separadas; aqui o slug já era o
+     certo — o que estava errado era o corpo (sem NSU, sem kind) e o
+     fato de a resposta ser descartada sem redirecionar.
+     GATEWAY_CHARGES_ENABLED continua false até a prova ponta a ponta
+     com pagamento real (mesma regra do ENABLED do checkout): Edge
+     Function publicada + handle configurado + Checkout Integrado
+     habilitado + fluxo publicado. NÃO ligar antes. */
   var GATEWAY_CHARGES_ENABLED = false;
   var PAYMENT_ACTION_BUSY = false;
+  /* Retorno do gateway (Decisão 75): quando o cliente volta do
+     pagamento para a Minha Conta, a URL traz order_nsu (+ slug,
+     transaction_nsu, capture_method). Enquanto o status não confirmar,
+     a Minha Conta mostra "aguardando confirmação" — nunca uma conta
+     vazia e nunca libera o pedido só pelos parâmetros da URL. */
+  var GATEWAY_RETURN_STORAGE_KEY = 'bdc2027_pending_gateway_nsu';
+  var GATEWAY_STATUS_POLL_MS = 5000;
+  var GATEWAY_STATUS_MAX_ATTEMPTS = 24;
 
   var state = {
     user: null,
@@ -82,7 +99,11 @@
     ordersLoaded: false,
     voucherCreds: [],
     voucherReady: false,
-    vouchersLoaded: false
+    vouchersLoaded: false,
+    // Retorno do gateway (Decisão 75): { nsu, slug, transaction_nsu,
+    // status: 'awaiting'|'paid'|'failed'|'timeout', attempts } ou null.
+    gatewayReturn: null,
+    gatewayReturnChecked: false
   };
 
   // OS Ficha: URL real dos termos do evento (raiz do projeto: termos.html).
@@ -425,6 +446,12 @@
       } catch (e) {
         console.warn('Resgate de participantes pendentes indisponível:', e);
       }
+
+      // Retorno do gateway (Decisão 75): se a URL traz order_nsu, marca
+      // o estado "aguardando confirmação" ANTES de carregar os dados,
+      // para a Minha Conta nunca parecer vazia enquanto o webhook não
+      // confirma. Não bloqueia o carregamento.
+      try { handleGatewayReturn(); } catch (e) { console.warn('Retorno do gateway indisponível:', e); }
 
       // Carrega dados de todos os módulos em paralelo
       await Promise.all([
@@ -1031,11 +1058,15 @@
       if (res && res.error) throw new Error(res.error.message || 'Não foi possível consultar seus pedidos.');
       if (res.data && res.data.success) {
         var allOrders = res.data.orders || [];
-        // ETAPA 1: Filtrar apenas pedidos concluídos (confirmed/paid)
-        // Backend deve fornecer RPC filtrada; filtro cliente como fallback
+        // Pedidos que aparecem: confirmados + parcialmente pagos
+        // (Decisão 83: bdc2027_customer_get_orders já devolve
+        // partially_paid; o filtro do frontend precisa deixar passar,
+        // senão o cliente que pagou a 1ª parcela do Pix não vê o plano
+        // nem o botão de pagar as próximas). Na Minha Conta só aparece
+        // o que foi comprado de verdade — nunca histórico de tentativas.
         var completedOrders = allOrders.filter(function (o) {
           var status = String(o.status || '').toLowerCase();
-          return status === 'confirmed' || status === 'paid';
+          return status === 'confirmed' || status === 'paid' || status === 'partially_paid';
         });
         state.orders = completedOrders;
         if (badgeCount) badgeCount.textContent = completedOrders.length;
@@ -1079,6 +1110,11 @@
     return labels[String(value || '').toLowerCase()] || String(value || 'Pendente');
   }
 
+  /* Semântica CORRIGIDA (Decisão 82): para Pix, o que viaja na cobrança
+     é a QUANTIDADE / as sequences — nunca `installments = sequence`
+     (o número da parcela não é o número de parcelas da cobrança).
+     Cartão: installments = nº total do plano (o gateway parcela).
+     Pix: sequences = as próximas sequences pendentes a pagar. */
   function chargeDescriptor(plan, intent) {
     var configured = plan && plan.plan ? String(plan.plan.method || '').toLowerCase() : '';
     if (configured === 'card') {
@@ -1086,9 +1122,78 @@
       if (!Number.isInteger(count) || count < 1 || count > 12) count = 1;
       return { method: 'card', installments: count };
     }
-    var sequence = Number(intent && intent.sequence);
-    if (!Number.isInteger(sequence) || sequence < 1) sequence = 1;
-    return { method: 'pix', installments: sequence };
+    var sequences = [];
+    if (Array.isArray(intent)) {
+      sequences = intent.map(function (it) { return Number(it && it.sequence); })
+        .filter(function (n) { return Number.isInteger(n) && n >= 1; });
+    } else {
+      var sequence = Number(intent && intent.sequence);
+      if (Number.isInteger(sequence) && sequence >= 1) sequences = [sequence];
+    }
+    if (!sequences.length) sequences = [1];
+    return { method: 'pix', sequences: sequences };
+  }
+
+  /* Próximas parcelas pendentes do plano, em ordem de sequence. */
+  function pendingInstallmentSequences(plan) {
+    var list = (plan && Array.isArray(plan.installments)) ? plan.installments : [];
+    return list
+      .filter(function (inst) { return inst && inst.status === 'pending' && inst.payable !== false; })
+      .map(function (inst) { return Number(inst.sequence); })
+      .filter(function (n) { return Number.isInteger(n) && n >= 1; })
+      .sort(function (a, b) { return a - b; });
+  }
+
+  /* Seletor de quantidade (Decisão 79/82): o cliente escolhe quantas
+     parcelas pagar de uma vez — as N próximas pendentes. quantity <= 0
+     ou maior que as que faltam = todas as que faltam. */
+  function selectInstallmentSequences(plan, quantity) {
+    var pending = pendingInstallmentSequences(plan);
+    var q = Number(quantity);
+    if (!Number.isInteger(q) || q < 1) return pending.slice();
+    return pending.slice(0, q);
+  }
+
+  /* Corpo da cobrança de parcela posterior (?action=charge, Decisão 77):
+     { nsu (novo, gerado na hora), kind: 'installment', order_id,
+     sequences: [as N próximas pendentes] }. O valor (soma dessas
+     parcelas) é calculado NO SERVIDOR. */
+  function buildInstallmentChargeBody(orderId, sequences, nsu) {
+    return {
+      nsu: String(nsu || '').trim(),
+      kind: 'installment',
+      order_id: String(orderId || '').trim(),
+      sequences: (Array.isArray(sequences) ? sequences : []).map(function (n) { return Number(n); })
+    };
+  }
+
+  function generateInstallmentNsu() {
+    try {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+    } catch (e) {}
+    return 'nsu-' + Date.now().toString(36) + '-' +
+      Math.random().toString(36).slice(2, 10) + '-' +
+      Math.random().toString(36).slice(2, 10);
+  }
+
+  function installmentChargeUrl(charge) {
+    var gateway = charge && charge.gateway ? charge.gateway : {};
+    var candidates = [
+      charge && charge.checkoutUrl,
+      charge && charge.checkout_url,
+      charge && charge.url,
+      gateway.checkoutUrl,
+      gateway.checkout_url,
+      gateway.url,
+      gateway.link
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      var value = String(candidates[i] || '');
+      if (value.indexOf('https://') === 0) return value;
+    }
+    return null;
   }
 
   function paymentPlanBlock(order) {
@@ -1103,12 +1208,12 @@
     var elig = plan.eligibility || {};
     var configured = plan.plan || {};
     var installments = Array.isArray(plan.installments) ? plan.installments : [];
+    var pendingCount = pendingInstallmentSequences(plan).length;
     var rows = installments.map(function (inst) {
-      var payable = inst.status === 'pending' && inst.payable !== false;
       var descriptor = chargeDescriptor(plan, inst);
       var chargeLabel = descriptor.method === 'card'
         ? 'Cartão • ' + descriptor.installments + 'x (contrato do servidor)'
-        : 'Pix • parcela ' + descriptor.installments;
+        : 'Pix • parcela ' + (descriptor.sequences && descriptor.sequences[0] ? descriptor.sequences[0] : Number(inst.sequence || 1));
       return (
         '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;padding:0.55rem 0;border-bottom:1px solid var(--border-subtle);">' +
           '<div style="font-size:0.8rem;color:var(--muted);">' +
@@ -1118,12 +1223,26 @@
             '<br><span style="font-size:0.72rem;">' + chargeLabel +
             (inst.gateway_reference ? ' • ref. ' + escapeHtml(inst.gateway_reference) : '') + '</span>' +
           '</div>' +
-          (payable && elig.eligible !== false ? (
-            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', ' + Number(inst.sequence) + ', false)">Pagar parcela</button>'
-          ) : '') +
         '</div>'
       );
     }).join('');
+
+    /* Seletor de quantidade (Decisão 79/82): em vez de um botão "Pagar
+       parcela" por parcela, o cliente escolhe quantas pagar de uma vez
+       (1, 2, 3... até as que faltam) e o sistema gera UM link com a
+       soma dessas parcelas. "Quitar saldo integral" = todas as que
+       faltam. */
+    var quantityOptions = '';
+    for (var qi = 1; qi <= pendingCount; qi++) {
+      quantityOptions += '<option value="' + qi + '">' + qi + (qi === 1 ? ' parcela' : ' parcelas') + '</option>';
+    }
+    var quantityBlock = (pendingCount > 0 && elig.eligible !== false) ? (
+      '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-top:0.9rem;">' +
+        '<label for="ca-pay-qty-' + escapeHtml(String(order.order_id)) + '" style="font-size:0.82rem;color:var(--muted);">Quantas parcelas pagar agora?</label>' +
+        '<select id="ca-pay-qty-' + escapeHtml(String(order.order_id)) + '" style="background:#040915;color:#FFF;border:1px solid rgba(63,184,176,0.4);border-radius:8px;padding:0.4rem 0.5rem;">' + quantityOptions + '</select>' +
+        '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', Number(document.getElementById(\'ca-pay-qty-' + escapeHtml(String(order.order_id)) + '\').value), false)">Pagar parcelas selecionadas</button>' +
+      '</div>'
+    ) : '';
 
     return (
       '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
@@ -1146,9 +1265,9 @@
             : '') +
         '</div>' +
         (rows || '<div style="font-size:0.8rem;color:var(--muted);">Nenhuma parcela pendente.</div>') +
+        quantityBlock +
         (elig.eligible !== false ? (
           '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem;">' +
-            '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', null, false)">Antecipar próxima parcela</button>' +
             '<button type="button" class="btn-ca btn-ca-danger-outline btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', null, true)">Quitar saldo integral</button>' +
           '</div>'
         ) : '') +
@@ -1156,7 +1275,11 @@
     );
   }
 
-  async function invokeInstallmentCharge(orderId, method, installments) {
+  /* Cobra as próximas parcelas de um pedido existente (Decisão 77).
+     Corpo novo: { nsu (novo, gerado na hora), kind: 'installment',
+     order_id, sequences }. A resposta NÃO é descartada: o chamador
+     redireciona o cliente para a URL devolvida. */
+  async function invokeInstallmentCharge(orderId, sequences) {
     var client = getClient();
     if (!client || !client.auth || typeof client.auth.getSession !== 'function') {
       throw new Error('Cliente de acesso indisponível para gerar a cobrança.');
@@ -1169,6 +1292,7 @@
 
     var base = String(global.SUPABASE_URL || '').replace(/\/$/, '');
     if (!base) throw new Error('Endereço do serviço de pagamento indisponível.');
+    var nsu = generateInstallmentNsu();
     var response;
     try {
       response = await fetch(base + '/functions/v1/' + GATEWAY_CHARGE_FUNCTION + '?action=charge', {
@@ -1178,11 +1302,7 @@
           apikey: String(global.SUPABASE_ANON_KEY || ''),
           Authorization: 'Bearer ' + token
         },
-        body: JSON.stringify({
-          order_id: String(orderId || '').trim(),
-          method: method === 'card' ? 'card' : 'pix',
-          installments: Number(installments) || 1
-        })
+        body: JSON.stringify(buildInstallmentChargeBody(orderId, sequences, nsu))
       });
     } catch (err) {
       throw new Error('Não foi possível contatar o serviço de pagamento. Tente novamente.');
@@ -1199,39 +1319,59 @@
     return data || {};
   }
 
-  async function requestInstallmentPayment(orderId, sequence, payAll) {
+  /* Paga as próximas parcelas por QUANTIDADE (Decisão 79/82).
+     Assinatura nova: requestInstallmentPayment(orderId, quantity, payAll)
+     — quantity = quantas das próximas pendentes pagar de uma vez;
+     payAll = true quita o saldo integral (todas as que faltam).
+     Gera UM link com a soma dessas parcelas e REDIRECIONA o cliente
+     para o gateway (antes a resposta era descartada e nada abria). */
+  async function requestInstallmentPayment(orderId, quantity, payAll) {
     if (PAYMENT_ACTION_BUSY) return false;
     PAYMENT_ACTION_BUSY = true;
     var buttons = document.querySelectorAll('.ca-pay-action');
     Array.prototype.forEach.call(buttons, function (btn) { btn.disabled = true; });
     try {
+      var plan = state.paymentPlans[orderId] || null;
+      var sequences = selectInstallmentSequences(plan, payAll === true ? null : quantity);
+      if (!sequences.length) throw new Error('Não há parcelas pendentes para pagar neste pedido.');
+
       var client = getClient();
       if (!client || typeof client.rpc !== 'function') throw new Error('Cliente de acesso indisponível.');
-      var res = await client.rpc(PAYMENT_FUNCTIONS.requestPayment, {
-        p_order_id: orderId,
-        p_sequence: sequence == null ? null : Number(sequence),
-        p_pay_all: payAll === true
-      });
-      if (res && res.error) throw new Error(res.error.message || 'Não foi possível solicitar o pagamento.');
-      var result = res.data || {};
-      var intents = Array.isArray(result.intents) ? result.intents : [];
-      if (!intents.length) throw new Error('O servidor não retornou intenções de pagamento para esta solicitação.');
-
-      var plan = state.paymentPlans[orderId] || null;
-      var references = intents.map(function (intent) { return intent.reference || ('parcela ' + intent.sequence); }).join(', ');
+      /* Intenção registrada por parcela (a RPC aceita uma sequence por
+         vez); a cobrança única leva todas as sequences juntas. */
+      var references = [];
+      for (var s = 0; s < sequences.length; s++) {
+        var res = await client.rpc(PAYMENT_FUNCTIONS.requestPayment, {
+          p_order_id: orderId,
+          p_sequence: sequences[s],
+          p_pay_all: false
+        });
+        if (res && res.error) throw new Error(res.error.message || 'Não foi possível solicitar o pagamento.');
+        var result = res.data || {};
+        var intents = Array.isArray(result.intents) ? result.intents : [];
+        intents.forEach(function (intent) {
+          references.push(intent.reference || ('parcela ' + intent.sequence));
+        });
+      }
+      if (!references.length) {
+        references = sequences.map(function (n) { return 'parcela ' + n; });
+      }
 
       if (!GATEWAY_CHARGES_ENABLED) {
-        showToast('Solicitação registrada (' + references + '). A geração do link aguarda autorização para cobranças reais; nenhuma cobrança foi criada.', 'info');
+        showToast('Solicitação registrada (' + references.join(', ') + '). A geração do link aguarda autorização para cobranças reais; nenhuma cobrança foi criada.', 'info');
         await loadPaymentPlans(state.orders);
         return false;
       }
 
-      for (var i = 0; i < intents.length; i++) {
-        var descriptor = chargeDescriptor(plan, intents[i]);
-        await invokeInstallmentCharge(orderId, descriptor.method, descriptor.installments);
-      }
-      showToast('Links de pagamento gerados pelo servidor. Confirme apenas no status oficial do pedido.', 'success');
-      await loadPaymentPlans(state.orders);
+      var charge = await invokeInstallmentCharge(orderId, sequences);
+      var url = installmentChargeUrl(charge);
+      if (!url) throw new Error('A cobrança não retornou uma URL segura de pagamento.');
+      try {
+        sessionStorage.setItem(GATEWAY_RETURN_STORAGE_KEY, String(charge.nsu || charge.orderNsu || ''));
+      } catch (e) {}
+      /* Redirecionamento não é confirmação: o status pago só vem do
+         backend — o retorno do gateway volta para cá (Decisão 75). */
+      global.location.assign(url);
       return true;
     } catch (err) {
       showToast((err && err.message) ? err.message : 'Não foi possível solicitar o pagamento.', 'error');
@@ -1242,12 +1382,177 @@
     }
   }
 
+  // -----------------------------------------------------------
+  // 4B. RETORNO DO GATEWAY NA MINHA CONTA (Decisão 75)
+  // O gateway devolve o cliente para cá (redirect_url) com order_nsu,
+  // slug, capture_method e transaction_nsu na URL. Enquanto o webhook
+  // não confirmar, a Minha Conta mostra "aguardando confirmação" —
+  // nunca uma conta vazia. Os parâmetros da URL NUNCA liberam o
+  // pedido sozinhos: só o paid: true do ?action=status (servidor).
+  // -----------------------------------------------------------
+  function parseGatewayReturnParams(search) {
+    var query = String(search || '');
+    if (query.charAt(0) === '?') query = query.slice(1);
+    if (!query) return null;
+    var params = {};
+    query.split('&').forEach(function (pair) {
+      var eq = pair.indexOf('=');
+      if (eq < 0) return;
+      var key = decodeURIComponent(pair.slice(0, eq).replace(/\+/g, ' '));
+      var value = decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, ' '));
+      params[key] = value;
+    });
+    var nsu = String(params.order_nsu || params.nsu || '').trim();
+    if (!nsu) return null;
+    return {
+      nsu: nsu,
+      slug: String(params.slug || '').trim() || null,
+      transaction_nsu: String(params.transaction_nsu || '').trim() || null,
+      capture_method: String(params.capture_method || '').trim() || null
+    };
+  }
+
+  async function requestGatewayStatus(nsu, extra) {
+    if (!nsu) return null;
+    var client = getClient();
+    if (!client || !client.auth || typeof client.auth.getSession !== 'function') return null;
+    var sessionRes = await client.auth.getSession();
+    var token = sessionRes && sessionRes.data && sessionRes.data.session
+      ? sessionRes.data.session.access_token
+      : null;
+    if (!token) return null;
+    var base = String(global.SUPABASE_URL || '').replace(/\/$/, '');
+    if (!base) return null;
+    var body = { nsu: String(nsu) };
+    if (extra) {
+      if (extra.transaction_nsu) body.transaction_nsu = extra.transaction_nsu;
+      if (extra.slug) body.slug = extra.slug;
+    }
+    try {
+      var response = await fetch(base + '/functions/v1/' + GATEWAY_CHARGE_FUNCTION + '?action=status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: String(global.SUPABASE_ANON_KEY || ''),
+          Authorization: 'Bearer ' + token
+        },
+        body: JSON.stringify(body)
+      });
+      var text = await response.text();
+      var data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+      if (!response.ok) return null;
+      return data || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function gatewayReturnBannerHtml() {
+    var ret = state.gatewayReturn;
+    if (!ret) return '';
+    if (ret.status === 'paid') return '';
+    var message = ret.status === 'failed'
+      ? 'O pagamento não foi confirmado pelo gateway. Você pode tentar novamente a partir do resumo da compra.'
+      : (ret.status === 'timeout'
+        ? 'Ainda estamos aguardando a confirmação do pagamento. A confirmação pode levar alguns minutos — recarregue a página para consultar novamente.'
+        : 'Aguardando confirmação do pagamento. Estamos consultando o gateway — assim que o pagamento for confirmado, seu pedido e seu voucher aparecem aqui.');
+    return '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.45);margin-bottom:1.25rem;" role="status" aria-live="polite">' +
+      '<div class="ca-eyebrow">PAGAMENTO EM ANDAMENTO</div>' +
+      '<p style="font-size:0.9rem;color:#FFF;line-height:1.5;margin:0.5rem 0 0;">' + escapeHtml(message) + '</p>' +
+    '</div>';
+  }
+
+  function clearGatewayReturnParams() {
+    try {
+      var url = new URL(window.location.href);
+      ['order_nsu', 'nsu', 'slug', 'transaction_nsu', 'capture_method', 'receipt_url'].forEach(function (k) {
+        url.searchParams.delete(k);
+      });
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    } catch (e) {}
+    try { sessionStorage.removeItem(GATEWAY_RETURN_STORAGE_KEY); } catch (e) {}
+  }
+
+  async function pollGatewayReturn() {
+    var ret = state.gatewayReturn;
+    if (!ret || ret.status !== 'awaiting') return;
+    for (var attempt = 0; attempt < GATEWAY_STATUS_MAX_ATTEMPTS; attempt++) {
+      await new Promise(function (resolve) { setTimeout(resolve, GATEWAY_STATUS_POLL_MS); });
+      ret = state.gatewayReturn;
+      if (!ret || ret.status !== 'awaiting') return;
+      ret.attempts = (ret.attempts || 0) + 1;
+      var result = await requestGatewayStatus(ret.nsu, ret);
+      if (result && result.paid === true) {
+        ret.status = 'paid';
+        state.gatewayReturn = ret;
+        clearGatewayReturnParams();
+        showToast('Pagamento confirmado! Seu pedido e seu voucher já estão disponíveis.', 'success');
+        await Promise.all([loadOrders(), loadVouchers()]);
+        renderOverview();
+        return;
+      }
+      if (result && (result.status === 'payment_failed' || result.status === 'failed' || result.status === 'canceled')) {
+        ret.status = 'failed';
+        state.gatewayReturn = ret;
+        if (state.ordersLoaded) renderOrdersList(state.orders);
+        if (state.vouchersLoaded) renderVouchers(state.voucherCreds, state.voucherReady);
+        return;
+      }
+      /* Sem resposta ou ainda não pago: continua consultando. */
+    }
+    ret = state.gatewayReturn;
+    if (ret && ret.status === 'awaiting') {
+      ret.status = 'timeout';
+      state.gatewayReturn = ret;
+      if (state.ordersLoaded) renderOrdersList(state.orders);
+      if (state.vouchersLoaded) renderVouchers(state.voucherCreds, state.voucherReady);
+    }
+  }
+
+  function handleGatewayReturn() {
+    var fromUrl = null;
+    try { fromUrl = parseGatewayReturnParams(window.location.search); } catch (e) { fromUrl = null; }
+    var storedNsu = null;
+    try { storedNsu = sessionStorage.getItem(GATEWAY_RETURN_STORAGE_KEY) || null; } catch (e) {}
+    var found = fromUrl || (storedNsu ? { nsu: storedNsu, slug: null, transaction_nsu: null, capture_method: null } : null);
+    if (!found) return;
+    state.gatewayReturn = {
+      nsu: found.nsu,
+      slug: found.slug,
+      transaction_nsu: found.transaction_nsu,
+      capture_method: found.capture_method,
+      status: 'awaiting',
+      attempts: 0
+    };
+    state.gatewayReturnChecked = true;
+    try { sessionStorage.setItem(GATEWAY_RETURN_STORAGE_KEY, String(found.nsu)); } catch (e) {}
+    /* Primeira consulta imediata; se ainda não confirmou, o polling
+       continua em intervalos curtos até confirmar ou até o limite. */
+    requestGatewayStatus(found.nsu, found).then(function (result) {
+      var ret = state.gatewayReturn;
+      if (!ret || ret.status !== 'awaiting') return;
+      if (result && result.paid === true) {
+        ret.status = 'paid';
+        state.gatewayReturn = ret;
+        clearGatewayReturnParams();
+        showToast('Pagamento confirmado! Seu pedido e seu voucher já estão disponíveis.', 'success');
+        Promise.all([loadOrders(), loadVouchers()]).then(function () { renderOverview(); });
+        return;
+      }
+      pollGatewayReturn();
+    }).catch(function () {
+      pollGatewayReturn();
+    });
+  }
+
   function renderOrdersList(orders) {
     var c = document.getElementById('ca-orders-list');
     if (!c) return;
 
     if (!orders || orders.length === 0) {
-      c.innerHTML = 
+      c.innerHTML =
+        gatewayReturnBannerHtml() +
         '<div class="ca-empty-box">' +
           '<div class="ca-empty-icon">🛍️</div>' +
           '<h3 class="ca-empty-title" style="margin-bottom:1.25rem;">Você ainda não realizou nenhuma compra.</h3>' +
@@ -1256,10 +1561,11 @@
       return;
     }
 
-    c.innerHTML = orders.map(function (order) {
+    c.innerHTML = gatewayReturnBannerHtml() + orders.map(function (order) {
       var isCompleted = order.status === 'confirmed' || order.status === 'paid';
-      var statusClass = isCompleted ? 'confirmed' : (order.status === 'cancelled' ? 'cancelled' : 'pending');
-      var statusLabel = isCompleted ? 'Confirmado' : (order.status === 'cancelled' ? 'Cancelado' : 'Aguardando Pagamento');
+      var isPartial = order.status === 'partially_paid';
+      var statusClass = isCompleted ? 'confirmed' : (isPartial ? 'pending' : (order.status === 'cancelled' ? 'cancelled' : 'pending'));
+      var statusLabel = isCompleted ? 'Confirmado' : (isPartial ? 'Parcialmente pago' : (order.status === 'cancelled' ? 'Cancelado' : 'Aguardando Pagamento'));
 
       var itemsHtml = (order.items || []).map(function (it) {
         return (
@@ -2474,6 +2780,13 @@
     // Resgate por código (camada de proteção): sempre no topo da aba.
     var html = companionBanner + renderVoucherClaimHtml();
 
+    /* Retorno do gateway (Decisão 75): NSU pendente = "aguardando
+       confirmação do pagamento", nunca "Aguardando quitação
+       financeira" sem contexto e nunca uma aba vazia. */
+    if (state.gatewayReturn && state.gatewayReturn.status === 'awaiting') {
+      html += gatewayReturnBannerHtml();
+    }
+
     if (readyCreds.length > 0) {
       html += readyCreds.map(function (cred) {
         var shortCode = String(cred.short_code || '').toUpperCase();
@@ -2529,9 +2842,11 @@
       html += pendingCreds.map(function (cred) {
         var stateLabel = cred.credential_state === 'cancelled' ? 'Cancelada' : 'Aguardando pagamento';
         var stateClass = cred.credential_state === 'cancelled' ? 'cancelled' : 'pending';
-        var reasonText = (cred && cred.eligibility_reason)
-          ? cred.eligibility_reason
-          : 'Aguardando quitação financeira';
+        var reasonText = (state.gatewayReturn && state.gatewayReturn.status === 'awaiting')
+          ? 'Aguardando confirmação do pagamento — estamos consultando o gateway. Assim que confirmar, o voucher aparece aqui.'
+          : ((cred && cred.eligibility_reason)
+            ? cred.eligibility_reason
+            : 'Aguardando quitação financeira');
         return (
           '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.35);margin-bottom:1.25rem;">' +
             '<div class="ca-card-header">' +
@@ -2560,9 +2875,11 @@
             '</div>' +
           '</div>' +
           '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.75rem 0 0;">' +
-            (hasOrders
-              ? 'Aguardando quitação financeira. Assim que o pagamento for confirmado, o voucher aparece aqui.'
-              : 'Você ainda não possui pedidos ou credenciais ativas para o evento Bachatas do Caribe 2027. Se recebeu um código de voucher, use o formulário acima para resgatá-lo.') +
+            (state.gatewayReturn && state.gatewayReturn.status === 'awaiting'
+              ? 'Aguardando confirmação do pagamento. Estamos consultando o gateway — assim que o pagamento for confirmado, o voucher aparece aqui.'
+              : (hasOrders
+                ? 'Aguardando quitação financeira. Assim que o pagamento for confirmado, o voucher aparece aqui.'
+                : 'Você ainda não possui pedidos ou credenciais ativas para o evento Bachatas do Caribe 2027. Se recebeu um código de voucher, use o formulário acima para resgatá-lo.')) +
           '</p>' +
         '</div>';
     }
@@ -5027,7 +5344,15 @@
     updateDrawerUser: updateDrawerUser,
     loadRoomShares: loadRoomShares,
     updateRoomCompanionEmail: updateRoomCompanionEmail,
-    copyRoomShareCode: copyRoomShareCode
+    copyRoomShareCode: copyRoomShareCode,
+    chargeDescriptor: chargeDescriptor,
+    pendingInstallmentSequences: pendingInstallmentSequences,
+    selectInstallmentSequences: selectInstallmentSequences,
+    buildInstallmentChargeBody: buildInstallmentChargeBody,
+    parseGatewayReturnParams: parseGatewayReturnParams,
+    handleGatewayReturn: handleGatewayReturn,
+    gatewayChargeFunction: GATEWAY_CHARGE_FUNCTION,
+    gatewayChargesEnabled: function () { return GATEWAY_CHARGES_ENABLED; }
   };
 
   if (typeof document !== 'undefined') {

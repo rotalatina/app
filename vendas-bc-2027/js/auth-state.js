@@ -139,7 +139,7 @@
     /* Reset / voltar ao início (09/12/2026): só o registro local da trava
        sai — a trava do servidor FICA, como a poltrona de ônibus (decisão
        do Max): abandonar e recomeçar do zero não libera o quarto antes
-       dos 10 min. */
+       dos 15 min. */
     takeRoomSelectionLockRecord();
     try {
       sessionStorage.removeItem(STORAGE_KEY);
@@ -349,16 +349,17 @@
     });
   }
 
-  /* Trava de seleção de quarto (07/12/2026): o quarto escolhido na hospedagem
-     fica travado por 10 minutos no servidor. A trava é liberada quando o
-     cliente desiste do quarto (desclicar ou trocar de quarto). A expiração
-     de 10 minutos cobre o abandono. */
+  /* Trava de seleção de quarto (07/12/2026; 15 min desde a Decisão 94,
+     10/12/2026): o quarto escolhido na hospedagem fica travado por 15
+     minutos no servidor. A trava é liberada quando o cliente desiste do
+     quarto (desclicar ou trocar de quarto). A expiração de 15 minutos
+     cobre o abandono. */
   var ROOM_LOCK_KEY = 'bdc2027_room_selection_lock';
   var SESSION_TOKEN_KEY = 'bdc2027_session_token';
   /* Tira o registro local da trava e o devolve, sem falar com o servidor.
      Usado no reset e na troca de pacote (09/12/2026, decisão do Max — como
      a poltrona de ônibus, abandonar e recomeçar do zero NÃO libera o quarto
-     antes dos 10 min); só o registro local sai, para o quarto voltar a
+     antes dos 15 min); só o registro local sai, para o quarto voltar a
      aparecer como bloqueado na volta. */
   function takeRoomSelectionLockRecord() {
     var lock = null;
@@ -379,7 +380,7 @@
     var args = { p_lock_id: lockId, p_session_token: token };
     /* Liberação com keepalive: ao desclicar, a liberação é disparada e o
        cliente pode atualizar a página em seguida — sem keepalive o refresh
-       aborta o pedido e a trava fica órfã por 10 min no servidor. O fetch
+       aborta o pedido e a trava fica órfã por 15 min no servidor. O fetch
        direto ao endpoint REST sobrevive ao unload; sem ele, vale a RPC
        normal do cliente. Devolve a promessa (a troca de quarto espera ela
        antes de travar o novo). */
@@ -410,6 +411,63 @@
        espera ela resolver antes de travar o quarto novo, para as duas
        RPCs não voarem juntas. Sem trava, devolve null. */
     return releaseRoomSelectionById(lock.lockId);
+  }
+  /* Lê o registro local da trava sem removê-lo (Decisão 94): o resumo
+     usa ele para seguir o tempo restante da trava (um relógio só). */
+  function getRoomSelectionLock() {
+    try {
+      var raw = sessionStorage.getItem(ROOM_LOCK_KEY);
+      var lock = raw ? JSON.parse(raw) : null;
+      return (lock && lock.lockId) ? lock : null;
+    } catch (e) { return null; }
+  }
+  /* Prorrogação única da trava na tela de pagamento (Decisão 94,
+     10/12/2026): +10 min UMA vez por trava, via RPC
+     bdc2027_extend_room_selection. O servidor recusa a segunda extensão
+     (ALREADY_EXTENDED), a trava expirada e a trava de outro dono — o
+     navegador guarda o lockId já estendido (ROOM_LOCK_EXTENDED_KEY) para
+     nem tentar de novo ao recarregar o resumo. A extensão NÃO ressuscita
+     trava liberada: sem registro local (troca de quarto / remover /
+     voltar ao início), não há o que estender. Devolve uma promessa com o
+     retorno da RPC (ou { extended: false, reason } sem RPC). */
+  var ROOM_LOCK_EXTENDED_KEY = 'bdc2027_room_selection_lock_extended';
+  function extendRoomSelectionLock() {
+    var lock = getRoomSelectionLock();
+    if (!lock || !lock.lockId) return Promise.resolve({ extended: false, reason: 'NO_LOCK' });
+    try {
+      if (sessionStorage.getItem(ROOM_LOCK_EXTENDED_KEY) === String(lock.lockId)) {
+        return Promise.resolve({ extended: false, reason: 'ALREADY_EXTENDED' });
+      }
+    } catch (e) {}
+    var client = getAuthClient();
+    if (!client || typeof client.rpc !== 'function') {
+      return Promise.resolve({ extended: false, reason: 'NO_CLIENT' });
+    }
+    var token = null;
+    try { token = sessionStorage.getItem(SESSION_TOKEN_KEY); } catch (e) {}
+    return client.rpc('bdc2027_extend_room_selection', { p_lock_id: lock.lockId, p_session_token: token })
+      .then(function (res) {
+        if (res && res.error) return { extended: false, reason: 'ERROR', message: res.error.message || '' };
+        var data = (res && res.data) || null;
+        if (!data) return { extended: false, reason: 'ERROR' };
+        if (data.extended === true && data.expires_at) {
+          try {
+            sessionStorage.setItem(ROOM_LOCK_KEY, JSON.stringify({
+              lockId: lock.lockId, roomId: lock.roomId, unitId: lock.unitId || null,
+              expiresAt: data.expires_at
+            }));
+            sessionStorage.setItem(ROOM_LOCK_EXTENDED_KEY, String(lock.lockId));
+          } catch (e) {}
+        } else if (data.reason === 'ALREADY_EXTENDED') {
+          /* O servidor já registrou a extensão (ex.: recarregou o resumo
+             depois de estender): marca local para não tentar de novo. */
+          try { sessionStorage.setItem(ROOM_LOCK_EXTENDED_KEY, String(lock.lockId)); } catch (e) {}
+        }
+        return data;
+      })
+      .catch(function (err) {
+        return { extended: false, reason: 'ERROR', message: (err && err.message) || '' };
+      });
   }
 
   function removeLodging() {
@@ -1100,7 +1158,7 @@
 
   /* Voltar destrutivo da hospedagem (09/12/2026): abre o modal; só o
      "Sim" zera a venda (clearState apaga pacote, ingressos, hospedagem,
-     adicionais e participantes — e a trava do quarto de 10 min FICA no
+     adicionais e participantes — e a trava do quarto de 15 min FICA no
      servidor, como a poltrona de ônibus: recomeçar do zero não libera o
      quarto) e volta para o index — o Home.render chama clearState() de
      novo, idempotente e inofensivo. */
@@ -1358,6 +1416,8 @@
     removeLodging: removeLodging,
     releaseRoomSelectionLock: releaseRoomSelectionLock,
     releaseRoomSelectionById: releaseRoomSelectionById,
+    getRoomSelectionLock: getRoomSelectionLock,
+    extendRoomSelectionLock: extendRoomSelectionLock,
     toggleAddon: toggleAddon,
     adjustAddonQuantity: adjustAddonQuantity,
     changeAddonUnits: changeAddonUnits,
