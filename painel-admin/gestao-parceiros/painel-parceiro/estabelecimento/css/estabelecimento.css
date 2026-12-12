@@ -9611,3 +9611,68 @@ body.gp-cselect-mobile-open {
     padding: 0.45rem 0.85rem;
   }
 }
+
+/* ============================================================
+   METRICAS DA VISAO GERAL COMPACTAS — SO DESKTOP (Max,
+   12/12/2026). Causa dos quadrados grandes: a regra antiga
+   dos "4 quadrados" (#panel-visao-geral.active, min-width
+   900px) tem seletor mais forte que a faixa editorial e
+   ainda impunha aspect-ratio 1/1 + valor pequeno. Aqui a
+   faixa fica enxuta como os contadores de Hospedes:
+   altura so do conteudo e divisoria vertical curta.
+   Mobile intocado.
+   ============================================================ */
+@media (min-width: 769px) {
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    align-content: start;
+    margin-bottom: 2.2rem;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card {
+    position: relative;
+    aspect-ratio: auto;
+    height: auto;
+    min-height: 0;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 0.4rem;
+    padding: 1rem 1.25rem 1.1rem;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card:first-child {
+    padding-left: 0.1rem;
+  }
+
+  /* Divisoria curta: so a altura do conteudo, com respiro
+     em cima e embaixo — nao o quadrado inteiro. */
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card + .gp-metric-card {
+    border-left: none;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card + .gp-metric-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1rem;
+    bottom: 1.1rem;
+    width: 1px;
+    background: var(--rl-line);
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-label {
+    font-size: 0.72rem;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-value {
+    font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+    line-height: 1.08;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] #stat-system {
+    font-size: clamp(1rem, 1.6vw, 1.22rem) !important;
+    line-height: 1.2;
+  }
+}
