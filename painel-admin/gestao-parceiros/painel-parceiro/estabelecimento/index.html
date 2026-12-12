@@ -6,7 +6,7 @@
   <title>Área do Estabelecimento | Gestão de Parceiros — Rota Latina</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../componentes/css/base.css">
   <link rel="stylesheet" href="css/estabelecimento.css">
 </head>
@@ -38,10 +38,10 @@
           <div class="gp-est-area-hero-info">
             <span class="gp-eyebrow" id="est-area-type">Estabelecimento</span>
             <h1 id="est-area-name">—</h1>
-            <p class="gp-muted" style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
-              Status: <span id="est-area-status" class="gp-status-pill gp-status--pending">—</span>
-              <span id="est-access-role-badge" class="gp-status-pill gp-status--review" hidden></span>
-              <span id="est-area-location" style="color:var(--text-secondary);font-size:0.875rem;">📍 Araçatiba, Ilha Grande</span>
+            <p class="gp-est-status-line">
+              <span class="gp-est-status-label">Status</span>
+              <span id="est-area-status" class="gp-status-text gp-status--pending">—</span>
+              <span id="est-access-role-badge" class="gp-status-text gp-status-text--role" hidden></span>
             </p>
           </div>
           <div class="gp-est-area-actions">
@@ -641,81 +641,70 @@
            ÁREA 4: CHECK-IN / CHECK-OUT
            ============================================================ -->
       <section id="panel-checkin-checkout" class="gp-est-panel" role="tabpanel" aria-labelledby="tab-btn-checkin-checkout">
-        <!-- Leitor de Voucher exclusivo deste estabelecimento -->
-        <section id="gp-qr-scanner-slot" class="gp-card gp-qr-slot" aria-label="Leitor de Voucher">
-          <div>
+        <!-- Validador de Voucher exclusivo deste estabelecimento -->
+        <section id="gp-qr-scanner-slot" class="gp-card gp-qr-slot" aria-label="Validador de Voucher">
+          <div class="gp-qr-head">
             <span class="gp-eyebrow">Operação da Recepção</span>
-            <h2>Leitor e Validador de Voucher (QR Code)</h2>
-            <p class="gp-muted">
-              Área exclusiva deste estabelecimento para validação em tempo real de vouchers e check-in de participantes.
-            </p>
+            <h2>Validador de Voucher (QR Code)</h2>
           </div>
 
           <!-- Interface de Câmera / Leitor Óptico (Item 4.1.5 da OS 84629) -->
-          <div id="voucher-camera-container" class="gp-camera-box" style="margin-top: 1.25rem;">
+          <div id="voucher-camera-container" class="gp-camera-box">
             <div id="voucher-camera-viewfinder" class="gp-camera-viewfinder" hidden>
               <video id="voucher-video-stream" class="gp-camera-video" playsinline autoplay muted></video>
               <div class="gp-scanner-overlay">
                 <div class="gp-scanner-laser"></div>
               </div>
-              <button type="button" id="btn-stop-camera" class="gp-btn gp-btn-danger gp-btn-sm" style="position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 10;">
-                ⏹ Parar Câmera
+              <button type="button" id="btn-stop-camera" class="gp-btn gp-btn-danger gp-btn-sm gp-btn-stop-camera">
+                Parar Câmera
               </button>
             </div>
             <div id="voucher-camera-placeholder" class="gp-camera-placeholder">
-              <div class="gp-camera-icon">📷</div>
-              <p style="font-size: 0.9rem; margin: 0.5rem 0 0.25rem; font-weight: 600;">Escanear QR Code com a Câmera</p>
-              <span class="gp-muted" style="font-size: 0.8rem;">Aponte para o voucher digital ou impresso do participante</span>
-              <div style="display: flex; gap: 0.5rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap;">
-                <button type="button" id="btn-start-camera" class="gp-btn gp-btn-primary">
-                  📷 Abrir Câmera do Dispositivo
-                </button>
-                <label class="gp-btn gp-btn-ghost" style="cursor: pointer; margin: 0;">
-                  📁 Carregar Imagem do QR
-                  <input type="file" id="voucher-file-input" accept="image/*" style="display: none;">
-                </label>
-              </div>
+              <span class="gp-camera-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.2l1.5-2.2a1 1 0 0 1 .83-.45h6.04a1 1 0 0 1 .83.45L17.3 6h1.2A2.5 2.5 0 0 1 21 8.5v8A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-8Z"/><circle cx="12" cy="12.5" r="3.6"/></svg>
+              </span>
+              <p class="gp-camera-title">Escanear QR Code com a Câmera</p>
+              <button type="button" id="btn-start-camera" class="gp-btn gp-btn-primary">
+                Abrir Câmera do Dispositivo
+              </button>
             </div>
           </div>
 
-          <div style="margin-top: 1.25rem;">
+          <div class="gp-voucher-form">
             <div class="gp-form-grid-2">
               <div class="gp-field">
-                <label class="gp-label" for="voucher-code-input">Código do Voucher / Credencial *</label>
-                <input type="text" id="voucher-code-input" class="gp-input" placeholder="Ex.: BDC-REF-12345" style="text-transform: uppercase;">
+                <label class="gp-label" for="voucher-code-input">Código do Voucher</label>
+                <input type="text" id="voucher-code-input" class="gp-input gp-voucher-code" placeholder="Ex.: BDC-256340" autocomplete="off" autocapitalize="characters" spellcheck="false">
               </div>
               <div class="gp-field">
-                <label class="gp-label" for="voucher-service-select">Tipo de Serviço / Benefício *</label>
+                <label class="gp-label" for="voucher-service-select">Tipo de Serviço</label>
                 <select id="voucher-service-select" class="gp-input">
                   <option value="hospedagem_checkin" selected>Hospedagem — Check-in Pousada</option>
                   <option value="hospedagem_checkout">Hospedagem — Check-out Pousada</option>
                 </select>
               </div>
             </div>
-            <div style="margin-top: 0.85rem; display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <div class="gp-voucher-actions">
               <button type="button" id="btn-validate-voucher" class="gp-btn gp-btn-primary">Validar Voucher</button>
               <button type="button" id="btn-clear-voucher" class="gp-btn gp-btn-ghost">Limpar</button>
             </div>
-            <div id="voucher-feedback-box" class="gp-alert" hidden style="margin-top: 1rem;"></div>
+            <div id="voucher-feedback-box" class="gp-alert" hidden></div>
           </div>
         </section>
 
       <details class="gp-card" id="panel-cadastro-equipe"><summary>Cadastro e Equipe</summary>
         <!-- Gestão de Operadores / Funcionários (OS 84738: autorização direta por e-mail e permissão) -->
         <section id="gp-establishment-staff-section" class="gp-card" aria-label="Gestão de Funcionários">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+          <div class="gp-staff-head">
             <div>
               <span class="gp-eyebrow">Equipe de Atendimento</span>
-              <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Operadores e Validadores</h2>
-              <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
-                Cadastre nome, e-mail e permissão de quem pode operar este estabelecimento. Ao entrar ou criar conta com o mesmo e-mail, o acesso é vinculado automaticamente.
-              </p>
+              <h2 class="gp-staff-title">Operadores e Validadores</h2>
             </div>
             <button type="button" id="btn-toggle-invite-box" class="gp-btn gp-btn-secondary gp-btn-sm">+ Autorizar Pessoa</button>
           </div>
 
-          <div id="staff-invite-box" class="gp-card" hidden style="background: rgba(15,23,42,0.9); border: 1px solid rgba(56,189,248,0.3); border-radius: 10px; margin-bottom: 1.25rem; padding: 1rem;">
-            <h3 style="font-size: 1rem; margin: 0 0 0.75rem 0; color: #F8FAFC;">Autorizar Operador / Validador</h3>
+          <div id="staff-invite-box" class="gp-card gp-staff-invite" hidden>
+            <h3 class="gp-staff-invite-title">Autorizar Operador / Validador</h3>
             <form id="form-invite-staff" autocomplete="off">
               <div class="gp-form-grid-2">
                 <div class="gp-field">
@@ -726,33 +715,33 @@
                   <label class="gp-label" for="staff-email">E-mail *</label>
                   <input type="email" id="staff-email" class="gp-input" value="" placeholder="Digite o e-mail" autocomplete="off" required>
                 </div>
-                <div class="gp-field" style="grid-column: 1 / -1;">
-                  <span class="gp-label">Funções / Permissões * <span class="gp-muted" style="font-weight:400;">(selecione uma ou mais)</span></span>
-                  <div id="staff-roles-group" class="gp-staff-roles-group" style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.35rem;">
-                    <label style="display:flex;align-items:flex-start;gap:0.55rem;padding:0.55rem 0.7rem;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.6);cursor:pointer;">
-                      <input type="checkbox" name="staff-roles" value="scanner" checked style="margin-top:0.2rem;">
-                      <span><strong style="color:#F8FAFC;font-size:0.88rem;">Validador de Voucher (Scanner)</strong><br><span class="gp-muted" style="font-size:0.78rem;">Acesso exclusivo ao leitor QR Code e confirmação de vouchers.</span></span>
+                <div class="gp-field gp-field-wide">
+                  <span class="gp-label">Funções / Permissões * <span class="gp-muted gp-label-note">(selecione uma ou mais)</span></span>
+                  <div id="staff-roles-group" class="gp-staff-roles-group">
+                    <label class="gp-staff-role-option">
+                      <input type="checkbox" name="staff-roles" value="scanner" checked>
+                      <span><strong>Validador de Voucher (Scanner)</strong><br><span class="gp-muted">Acesso exclusivo ao leitor QR Code e confirmação de vouchers.</span></span>
                     </label>
-                    <label style="display:flex;align-items:flex-start;gap:0.55rem;padding:0.55rem 0.7rem;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.6);cursor:pointer;">
-                      <input type="checkbox" name="staff-roles" value="manager" style="margin-top:0.2rem;">
-                      <span><strong style="color:#F8FAFC;font-size:0.88rem;">Gerente Operacional (Manager)</strong><br><span class="gp-muted" style="font-size:0.78rem;">Visão geral, hóspedes/reservas e relatórios operacionais (sem editar cadastro ou equipe).</span></span>
+                    <label class="gp-staff-role-option">
+                      <input type="checkbox" name="staff-roles" value="manager">
+                      <span><strong>Gerente Operacional (Manager)</strong><br><span class="gp-muted">Visão geral, hóspedes/reservas e relatórios operacionais (sem editar cadastro ou equipe).</span></span>
                     </label>
                   </div>
                 </div>
               </div>
-              <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+              <div class="gp-staff-invite-actions">
                 <button type="submit" id="btn-submit-invite-staff" class="gp-btn gp-btn-primary gp-btn-sm">Autorizar Acesso</button>
                 <button type="button" id="btn-cancel-invite-staff" class="gp-btn gp-btn-ghost gp-btn-sm">Cancelar</button>
               </div>
-              <div id="staff-invite-msg" class="gp-alert" hidden style="margin-top: 0.75rem;"></div>
+              <div id="staff-invite-msg" class="gp-alert" hidden></div>
             </form>
           </div>
 
-          <div id="staff-loading" class="gp-muted" hidden style="padding: 0.75rem 0;">Carregando equipe autorizada...</div>
+          <div id="staff-loading" class="gp-muted gp-staff-note" hidden>Carregando equipe autorizada...</div>
 
           <div id="staff-active-section">
-            <div id="staff-empty" class="gp-muted" hidden style="padding: 0.75rem 0;">Nenhuma pessoa autorizada para este estabelecimento ainda.</div>
-            <div id="staff-list" class="gp-staff-grid" hidden style="display: grid; gap: 0.75rem;"></div>
+            <div id="staff-empty" class="gp-muted gp-staff-note" hidden>Nenhuma pessoa autorizada para este estabelecimento ainda.</div>
+            <div id="staff-list" class="gp-staff-grid" hidden></div>
           </div>
         </section>
 
@@ -768,9 +757,6 @@
           <div>
             <span class="gp-eyebrow">Recepção</span>
             <h2>Check-in / Check-out por Quarto</h2>
-            <p class="gp-muted">
-              Hóspedes com hospedagem vendida, por quarto. Toque na linha do hóspede para validar o voucher dele no leitor acima — validou, o check aparece aqui.
-            </p>
           </div>
           <div class="gp-checkin-actions">
             <button type="button" id="btn-export-checkin-csv" class="gp-btn gp-btn-secondary gp-btn-sm">Exportar Excel (CSV)</button>
@@ -778,28 +764,39 @@
           </div>
         </div>
 
-        <div id="checkin-list-loading" class="gp-muted" style="padding: 0.75rem 0;">Carregando lista de check-in...</div>
-        <div id="checkin-list-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1rem;">
+        <div id="checkin-list-loading" class="gp-muted gp-checkin-note">Carregando lista de check-in...</div>
+        <div id="checkin-list-error" class="gp-alert gp-alert-danger" hidden>
           <strong>Falha ao carregar a lista de check-in</strong>
-          <span id="checkin-list-error-msg" style="display: block; font-size: 0.85rem; margin-top: 0.25rem;">Não foi possível consultar a lista.</span>
+          <span id="checkin-list-error-msg" class="gp-checkin-error-msg">Não foi possível consultar a lista.</span>
         </div>
-        <div id="checkin-list-empty" class="gp-empty-state" hidden style="padding: 2rem 1rem;">
-          <h3>Nenhuma reserva com hospedagem para check-in/check-out</h3>
-          <p>Quando uma venda com hospedagem chegar, os hóspedes aparecem aqui por quarto.</p>
+        <div id="checkin-list-empty" class="gp-empty-state" hidden>
+          <h3>Nenhuma reserva com hospedagem</h3>
         </div>
 
         <div id="checkin-list-content" hidden>
+          <!-- Duas telas lado a lado (Max, 12/12/2026): o seletor
+               alterna entre a lista de check-in e a de check-out,
+               uma de cada vez. -->
+          <div class="gp-checkin-switch" role="tablist" aria-label="Check-in ou check-out">
+            <button type="button" class="gp-checkin-switch-btn is-active" id="checkin-switch-in" data-checkin-view="in" role="tab" aria-selected="true" aria-controls="checkin-group-in">
+              <span class="gp-checkin-switch-label">Check-in</span>
+              <span class="gp-checkin-switch-count" id="checkin-count-in"></span>
+            </button>
+            <button type="button" class="gp-checkin-switch-btn" id="checkin-switch-out" data-checkin-view="out" role="tab" aria-selected="false" aria-controls="checkin-group-out">
+              <span class="gp-checkin-switch-label">Check-out</span>
+              <span class="gp-checkin-switch-count" id="checkin-count-out"></span>
+            </button>
+          </div>
           <section class="gp-checkin-group" id="checkin-group-in" aria-label="Check-in">
-            <h3 class="gp-checkin-group-title" id="checkin-group-in-title">Check-in</h3>
+            <h3 class="gp-checkin-group-title gp-sr-only" id="checkin-group-in-title">Check-in</h3>
             <div id="checkin-grid-in" class="gp-map-unit-grid gp-checkin-grid" aria-live="polite"></div>
           </section>
-          <section class="gp-checkin-group" id="checkin-group-out" aria-label="Check-out">
-            <h3 class="gp-checkin-group-title" id="checkin-group-out-title">Check-out</h3>
+          <section class="gp-checkin-group" id="checkin-group-out" aria-label="Check-out" hidden>
+            <h3 class="gp-checkin-group-title gp-sr-only" id="checkin-group-out-title">Check-out</h3>
             <div id="checkin-grid-out" class="gp-map-unit-grid gp-checkin-grid" aria-live="polite"></div>
           </section>
           <section class="gp-checkin-group" id="checkin-group-awaiting" aria-label="Aguardando alocação" hidden>
             <h3 class="gp-checkin-group-title">Aguardando alocação</h3>
-            <p class="gp-muted" style="font-size: 0.85rem; margin: 0 0 0.75rem 0;">Reservas coletivas sem quarto designado. Aloque na Central de Hospedagens do painel do administrador.</p>
             <div id="checkin-grid-awaiting" class="gp-map-unit-grid gp-checkin-grid" aria-live="polite"></div>
           </section>
         </div>

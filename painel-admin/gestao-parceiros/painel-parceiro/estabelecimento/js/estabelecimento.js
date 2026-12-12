@@ -236,7 +236,7 @@
         ? s.roles.map(function (r) { return String(r || '').toLowerCase(); })
         : (s.role ? [String(s.role).toLowerCase()] : ['scanner']);
       var roleBadgesHtml = rolesArr.map(function (r) {
-        return '<span class="gp-staff-badge" style="background:rgba(56,189,248,0.16);color:#38BDF8;border:1px solid rgba(56,189,248,0.35);">' + gpEscapeHtml(roleLabelsMap[r] || r) + '</span>';
+        return '<span class="gp-staff-badge gp-staff-badge--role">' + gpEscapeHtml(roleLabelsMap[r] || r) + '</span>';
       }).join(' ');
       var accBadge = gpResolveStaffAccountBadge(s);
       var isLinked = String(s.account_status || '').toLowerCase() === 'linked';
@@ -563,7 +563,6 @@
     var cameraViewfinder = document.getElementById('voucher-camera-viewfinder');
     var cameraPlaceholder = document.getElementById('voucher-camera-placeholder');
     var videoStreamEl = document.getElementById('voucher-video-stream');
-    var fileInput = document.getElementById('voucher-file-input');
 
     var activeStream = null;
 
@@ -582,7 +581,7 @@
         if (feedbackBox) {
           feedbackBox.hidden = false;
           feedbackBox.className = 'gp-alert gp-alert-warning';
-          feedbackBox.textContent = 'Acesso à câmera não suportado neste navegador. Digite o código ou anexe o arquivo do QR Code.';
+          feedbackBox.textContent = 'Acesso à câmera não suportado neste navegador. Digite o código do voucher.';
         }
         return;
       }
@@ -610,7 +609,7 @@
         if (feedbackBox) {
           feedbackBox.hidden = false;
           feedbackBox.className = 'gp-alert gp-alert-warning';
-          feedbackBox.textContent = 'Permissão de câmera negada ou dispositivo indisponível. Utilize a digitação manual abaixo ou faça upload da foto do voucher.';
+          feedbackBox.textContent = 'Permissão de câmera negada ou dispositivo indisponível. Utilize a digitação manual abaixo.';
         }
         stopCameraStream();
       }
@@ -618,20 +617,6 @@
 
     if (btnStartCamera) btnStartCamera.addEventListener('click', startCameraScanner);
     if (btnStopCamera) btnStopCamera.addEventListener('click', stopCameraStream);
-
-    if (fileInput) {
-      fileInput.addEventListener('change', function () {
-        var file = fileInput.files && fileInput.files[0];
-        if (file && feedbackBox) {
-          feedbackBox.hidden = false;
-          feedbackBox.className = 'gp-alert gp-alert-info';
-          feedbackBox.textContent = 'Arquivo "' + file.name + '" carregado. Digite ou confirme o código extraído para validar.';
-          if (codeInput && !codeInput.value) {
-            codeInput.focus();
-          }
-        }
-      });
-    }
 
     if (btnClear && codeInput && feedbackBox) {
       btnClear.addEventListener('click', function () {
@@ -4590,7 +4575,7 @@
     var roleLabel = guest.is_companion ? 'Acompanhante' : 'Comprador';
     var code = String(guest.short_code || '').trim().toUpperCase();
     var hasCode = !!(guest.participant_id && code);
-    var stateText = done ? '✓ ' + gpFormatRedemptionTime(at) : '—';
+    var stateText = done ? '✓ ' + gpFormatRedemptionTime(at) : '';
     var byText = (done && by && !gpIsUuidLike(by)) ? ' por ' + String(by).trim() : '';
     var clickable = hasCode && !done;
     // Linha validada nao e "desabilitada": ela contem o botao Desmarcar
@@ -4629,21 +4614,20 @@
     );
   }
 
+  // Card simples (Max, 12/12/2026): nome do quarto UMA vez so,
+  // vagas, hospedes, pedido e modalidade em texto — sem pilulas,
+  // sem repetir a data do evento. O unico selo que resta e o
+  // "Aguardando quitacao" (venda nao quitada nao valida), tambem
+  // em texto com ponto, sem moldura.
   function gpCheckinUnitCardHtml(unit, kind) {
     var isPrivate = gpNormalizeBookingMode(unit.booking_mode) === 'private';
     var modeLabel = isPrivate ? 'Privativo' : 'Coletivo';
-    var statusLabel = unit.status === 'checked_out' ? 'Check-out realizado'
-      : unit.status === 'checked_in' ? 'Check-in realizado'
-      : unit.status === 'hold' ? 'Aguardando quitação'
-      : unit.status === 'confirmed' ? 'Confirmado'
-      : (unit.status || 'Confirmado');
-    var statusCls = unit.status === 'hold' ? 'gp-status--review'
-      : unit.status === 'checked_in' ? 'gp-status--approved'
-      : unit.status === 'checked_out' ? 'gp-status--archived'
-      : 'gp-status--reserved-future';
     var roomName = String(unit.room_name || 'Quarto').trim();
-    var unitLabel = String(unit.unit_label || roomName).trim();
-    var dates = gpFormatShortDate(unit.check_in_date) + ' a ' + gpFormatShortDate(unit.check_out_date);
+    var unitLabel = String(unit.unit_label || '').trim();
+    // Quarto e unidade sao a mesma coisa na tela: mostra um nome so.
+    // A unidade so entra quando difere do quarto (ex.: "Militar –
+    // Quarto 2"), para nao confundir duas unidades do mesmo quarto.
+    var displayName = (unitLabel && unitLabel !== roomName) ? unitLabel : roomName;
     var capacity = Number(unit.capacity) || (Array.isArray(unit.guests) ? unit.guests.length : 0);
     var guests = Array.isArray(unit.guests) ? unit.guests.slice() : [];
     // Comprador primeiro; depois acompanhantes por nome.
@@ -4654,19 +4638,24 @@
     var rows = guests.length
       ? guests.map(function (g) { return gpCheckinGuestRowHtml(g, kind); }).join('')
       : '<p class="gp-checkin-empty-guests">Sem hóspedes vinculados a esta reserva.</p>';
+    var holdHtml = unit.status === 'hold'
+      ? '<span class="gp-checkin-flag gp-checkin-flag--hold">Aguardando quitação</span>'
+      : '';
     return (
       '<article class="gp-checkin-unit-card">' +
         '<div class="gp-checkin-unit-head">' +
           '<div class="gp-checkin-unit-titles">' +
-            '<h4 class="gp-checkin-unit-name">' + gpEscapeHtml(roomName) + ' — ' + gpEscapeHtml(unitLabel) + '</h4>' +
-            '<p class="gp-checkin-unit-meta">' + gpEscapeHtml(dates) + ' • ' + capacity + (capacity === 1 ? ' vaga' : ' vagas') + '</p>' +
+            '<h4 class="gp-checkin-unit-name">' + gpEscapeHtml(displayName) + '</h4>' +
+            '<p class="gp-checkin-unit-meta">' +
+              '<span class="gp-checkin-flag">' + modeLabel + '</span>' + holdHtml +
+            '</p>' +
           '</div>' +
-          '<div class="gp-checkin-unit-pills">' +
-            '<span class="gp-status-pill gp-status--reserved-future">' + modeLabel + '</span>' +
-            '<span class="gp-status-pill ' + statusCls + '">' + gpEscapeHtml(statusLabel) + '</span>' +
+          '<div class="gp-checkin-unit-capacity" aria-label="' + capacity + (capacity === 1 ? ' vaga' : ' vagas') + '">' +
+            '<strong>' + capacity + '</strong>' +
+            '<span>' + (capacity === 1 ? 'vaga' : 'vagas') + '</span>' +
           '</div>' +
         '</div>' +
-        '<p class="gp-checkin-unit-order">Pedido ' + gpEscapeHtml(unit.order_code || '') + '</p>' +
+        '<p class="gp-checkin-unit-order">Pedido <span>' + gpEscapeHtml(unit.order_code || '') + '</span></p>' +
         '<div class="gp-checkin-guests">' + rows + '</div>' +
       '</article>'
     );
@@ -4676,7 +4665,7 @@
   // alocacao e feita na Central de Hospedagens do admin.
   function gpCheckinAwaitingCardHtml(res) {
     var roomName = String(res.room_name || 'Quarto').trim();
-    var dates = gpFormatShortDate(res.check_in_date) + ' a ' + gpFormatShortDate(res.check_out_date);
+    var capacity = Number(res.capacity) || 0;
     var guests = Array.isArray(res.guests) ? res.guests : [];
     var names = guests.length
       ? guests.map(function (g) {
@@ -4688,11 +4677,19 @@
         '<div class="gp-checkin-unit-head">' +
           '<div class="gp-checkin-unit-titles">' +
             '<h4 class="gp-checkin-unit-name">' + gpEscapeHtml(roomName) + '</h4>' +
-            '<p class="gp-checkin-unit-meta">' + gpEscapeHtml(dates) + ' • Sem unidade — alocar na Central</p>' +
+            '<p class="gp-checkin-unit-meta">' +
+              '<span class="gp-checkin-flag">Coletivo</span>' +
+              '<span class="gp-checkin-flag gp-checkin-flag--hold">Sem quarto designado</span>' +
+            '</p>' +
           '</div>' +
-          '<span class="gp-status-pill gp-status--review">Aguardando alocação</span>' +
+          (capacity > 0
+            ? '<div class="gp-checkin-unit-capacity" aria-label="' + capacity + (capacity === 1 ? ' vaga' : ' vagas') + '">' +
+                '<strong>' + capacity + '</strong>' +
+                '<span>' + (capacity === 1 ? 'vaga' : 'vagas') + '</span>' +
+              '</div>'
+            : '') +
         '</div>' +
-        '<p class="gp-checkin-unit-order">Pedido ' + gpEscapeHtml(res.order_code || '') + '</p>' +
+        '<p class="gp-checkin-unit-order">Pedido <span>' + gpEscapeHtml(res.order_code || '') + '</span></p>' +
         '<ul class="gp-checkin-awaiting-names">' + names + '</ul>' +
       '</article>'
     );
@@ -4718,13 +4715,13 @@
     }
     if (emptyEl) emptyEl.hidden = true;
     contentEl.hidden = false;
-    // Titulos com a data e o horario do cadastro da pousada.
+    // Titulos simples (Max, 12/12/2026): sem data nem horario
+    // repetidos — o seletor Check-in | Check-out e quem nomeia
+    // a tela aberta.
     var inTitle = document.getElementById('checkin-group-in-title');
     var outTitle = document.getElementById('checkin-group-out-title');
-    var firstIn = units.length ? units[0].check_in_date : null;
-    var firstOut = units.length ? units[0].check_out_date : null;
-    if (inTitle) inTitle.textContent = 'Check-in' + (firstIn ? ' — ' + gpFormatShortDate(firstIn) + (data.checkin_time ? ' às ' + String(data.checkin_time).slice(0, 5) : '') : '');
-    if (outTitle) outTitle.textContent = 'Check-out' + (firstOut ? ' — ' + gpFormatShortDate(firstOut) + (data.checkout_time ? ' às ' + String(data.checkout_time).slice(0, 5) : '') : '');
+    if (inTitle) inTitle.textContent = 'Check-in';
+    if (outTitle) outTitle.textContent = 'Check-out';
     var gridIn = document.getElementById('checkin-grid-in');
     var gridOut = document.getElementById('checkin-grid-out');
     var gridAwaiting = document.getElementById('checkin-grid-awaiting');
@@ -4733,6 +4730,55 @@
     if (gridOut) gridOut.innerHTML = units.map(function (u) { return gpCheckinUnitCardHtml(u, 'out'); }).join('');
     if (awaitingSection) awaitingSection.hidden = !awaiting.length;
     if (gridAwaiting) gridAwaiting.innerHTML = awaiting.map(gpCheckinAwaitingCardHtml).join('');
+    // Contadores do seletor: validados / total de hospedes.
+    var countFor = function (key) {
+      var total = 0;
+      var done = 0;
+      units.forEach(function (u) {
+        (Array.isArray(u.guests) ? u.guests : []).forEach(function (g) {
+          total += 1;
+          if (g[key]) done += 1;
+        });
+      });
+      return total ? done + '/' + total : '';
+    };
+    var countIn = document.getElementById('checkin-count-in');
+    var countOut = document.getElementById('checkin-count-out');
+    if (countIn) countIn.textContent = countFor('checkin_at');
+    if (countOut) countOut.textContent = countFor('checkout_at');
+    gpApplyCheckinView();
+  }
+
+  // Duas telas lado a lado (Max, 12/12/2026): o seletor alterna
+  // entre a lista de check-in e a de check-out, uma de cada vez.
+  // A lista e a mesma; muda o uso (o servico que a linha preenche
+  // no validador). "Aguardando alocacao" fica visivel nas duas.
+  var gpCheckinView = 'in';
+
+  function gpApplyCheckinView() {
+    var groupIn = document.getElementById('checkin-group-in');
+    var groupOut = document.getElementById('checkin-group-out');
+    if (groupIn) groupIn.hidden = gpCheckinView !== 'in';
+    if (groupOut) groupOut.hidden = gpCheckinView !== 'out';
+    ['in', 'out'].forEach(function (view) {
+      var btn = document.getElementById('checkin-switch-' + view);
+      if (!btn) return;
+      var active = gpCheckinView === view;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+
+  function gpBindCheckinSwitch() {
+    ['in', 'out'].forEach(function (view) {
+      var btn = document.getElementById('checkin-switch-' + view);
+      if (!btn || btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', function () {
+        gpCheckinView = view;
+        gpApplyCheckinView();
+      });
+    });
   }
 
   // Decisao 58 (Max, 11/12/2026): a recepcao tambem pode desmarcar um
@@ -4900,6 +4946,7 @@
       retryBtn.addEventListener('click', function () { loadCheckinList(); });
     }
     gpBindCheckinListClicks();
+    gpBindCheckinSwitch();
     if (!window._gpCheckinPrintHook) {
       window._gpCheckinPrintHook = true;
       window.addEventListener('beforeprint', function () {
@@ -5242,7 +5289,7 @@
         var statusEl = document.getElementById('est-area-status');
         if (statusEl) {
           statusEl.textContent = 'Enviado para análise';
-          statusEl.className = 'gp-status-pill gp-status--pending';
+          statusEl.className = 'gp-status-text gp-status--pending';
         }
 
         btn.textContent = '✓ Enviado com sucesso';
@@ -5917,7 +5964,6 @@
     var typeEl = document.getElementById('est-area-type');
     var nameEl = document.getElementById('est-area-name');
     var statusEl = document.getElementById('est-area-status');
-    var locationEl = document.getElementById('est-area-location');
     var editBtn = document.getElementById('btn-edit-establishment');
 
     var typeLabels = {
@@ -5948,12 +5994,11 @@
     if (nameEl) nameEl.textContent = found.display_name || found.name || 'Sem nome';
     if (statusEl) {
       statusEl.textContent = stInfo.text;
-      statusEl.className = 'gp-status-pill ' + stInfo.cls;
+      statusEl.className = 'gp-status-text ' + stInfo.cls;
     }
-    if (locationEl) {
-      var loc = (found.address ? found.address + ' — ' : '') + (found.city || 'Araçatiba') + (found.state ? ', ' + found.state : '');
-      locationEl.textContent = '📍 ' + loc;
-    }
+    // Max (12/12/2026): o endereco nao aparece mais na pagina do
+    // estabelecimento (todos os cadastros). O dado continua no
+    // cadastro/banco — so nao e mostrado aqui.
     if (editBtn) editBtn.href = '../../cadastro-estabelecimento/index.html?id=' + encodeURIComponent(found.id);
     var manageRoomsBtn = document.getElementById('btn-gerenciar-quartos');
     if (manageRoomsBtn) manageRoomsBtn.href = '../../cadastro-estabelecimento/index.html?id=' + encodeURIComponent(found.id);

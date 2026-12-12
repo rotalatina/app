@@ -3837,3 +3837,1114 @@ body.gp-cselect-mobile-open {
     color: #000;
   }
 }
+
+/* ============================================================
+   REFORMA 12/12/2026 (Max) — ABA CHECK-IN / CHECK-OUT
+   Tirar a cara de site generico: sem pilulas envolvendo
+   palavras, sem frases longas, tipografia editorial
+   (Bricolage Grotesque nos titulos, Outfit no texto/botoes),
+   paleta azul-petroleo / azul-marinho / amarelo #F4C400 /
+   areia. Tudo escopado em #panel-checkin-checkout (+ linha de
+   status do cabecalho): as outras abas nao mudam nesta rodada.
+   ============================================================ */
+
+/* ---------- Cabecalho: status sem pilula, sem endereco ---------- */
+#est-area-hero h1 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+#est-area-hero .gp-eyebrow {
+  font-family: 'Outfit', sans-serif;
+  color: #E8DCC4;
+  letter-spacing: 0.22em;
+  font-size: 0.72rem;
+}
+
+.gp-est-status-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.7rem;
+  margin-top: 0.55rem;
+  font-family: 'Outfit', sans-serif;
+}
+
+.gp-est-status-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #64748B;
+}
+
+/* Status/modalidade: ponto + texto colorido, nunca moldura. */
+.gp-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gp-status-text::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.gp-status-text.gp-status--approved { color: #34D399; background: none; border: none; }
+.gp-status-text.gp-status--submitted,
+.gp-status-text.gp-status--pending { color: #7DD3FC; background: none; border: none; }
+.gp-status-text.gp-status--review { color: #FCD34D; background: none; border: none; }
+.gp-status-text.gp-status--corrections { color: #FDBA74; background: none; border: none; }
+.gp-status-text.gp-status--rejected,
+.gp-status-text.gp-status--suspended { color: #FCA5A5; background: none; border: none; }
+.gp-status-text.gp-status--archived { color: #94A3B8; background: none; border: none; }
+
+.gp-status-text--role {
+  color: rgba(232, 220, 196, 0.75);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  border-left: 1px solid rgba(232, 220, 196, 0.22);
+  padding-left: 0.7rem;
+}
+
+.gp-status-text--role::before {
+  display: none;
+}
+
+/* ---------- Base da aba ---------- */
+#panel-checkin-checkout {
+  --rl-yellow: #F4C400;
+  --rl-teal: #2EB8A6;
+  --rl-petrol: #0E5A63;
+  --rl-sand: #E8DCC4;
+  --rl-sand-dim: rgba(232, 220, 196, 0.55);
+  --rl-line: rgba(232, 220, 196, 0.14);
+  --rl-surface: rgba(255, 255, 255, 0.025);
+  --rl-muted: #9DB4C0;
+  --rl-ink: #F8FAFC;
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  color: var(--rl-ink);
+}
+
+#panel-checkin-checkout [hidden] {
+  display: none !important;
+}
+
+#panel-checkin-checkout .gp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#panel-checkin-checkout .gp-eyebrow {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+  margin-bottom: 0.45rem;
+}
+
+#panel-checkin-checkout h2 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+}
+
+#panel-checkin-checkout .gp-muted {
+  color: var(--rl-muted);
+}
+
+/* Botoes: amarelo solido na acao principal, fio fino no resto. */
+#panel-checkin-checkout .gp-btn {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  border-radius: 12px;
+  transition: transform 0.18s ease, background-color 0.18s ease,
+    border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#panel-checkin-checkout .gp-btn-primary {
+  background: var(--rl-yellow);
+  border: 1px solid var(--rl-yellow);
+  color: #10131A;
+  box-shadow: none;
+}
+
+#panel-checkin-checkout .gp-btn-primary:hover:not(:disabled) {
+  background: #FFD21F;
+  border-color: #FFD21F;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(244, 196, 0, 0.22);
+}
+
+#panel-checkin-checkout .gp-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+#panel-checkin-checkout .gp-btn-ghost,
+#panel-checkin-checkout .gp-btn-secondary {
+  background: transparent;
+  border: 1px solid var(--rl-line);
+  color: var(--rl-sand);
+}
+
+#panel-checkin-checkout .gp-btn-ghost:hover,
+#panel-checkin-checkout .gp-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(232, 220, 196, 0.4);
+  color: var(--rl-ink);
+  text-decoration: none;
+}
+
+#panel-checkin-checkout .gp-btn:focus-visible,
+#panel-checkin-checkout .gp-checkin-switch-btn:focus-visible,
+#panel-checkin-checkout .gp-checkin-guest:focus-visible,
+#panel-checkin-checkout summary:focus-visible {
+  outline: 2px solid var(--rl-teal);
+  outline-offset: 3px;
+}
+
+/* Campos: rotulo curto em caixa alta, entrada generosa. */
+#panel-checkin-checkout .gp-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+}
+
+#panel-checkin-checkout .gp-label-note {
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 500;
+}
+
+#panel-checkin-checkout .gp-input {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  color: var(--rl-ink);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--rl-line);
+  border-radius: 12px;
+  padding: 0.9rem 1.05rem;
+}
+
+#panel-checkin-checkout .gp-input::placeholder {
+  color: rgba(157, 180, 192, 0.55);
+}
+
+#panel-checkin-checkout .gp-input:focus {
+  border-color: var(--rl-teal);
+  box-shadow: 0 0 0 3px rgba(46, 184, 166, 0.18);
+  outline: none;
+}
+
+#panel-checkin-checkout .gp-voucher-code {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 600;
+}
+
+#panel-checkin-checkout .gp-field-wide {
+  grid-column: 1 / -1;
+}
+
+/* Select customizado na mesma linguagem. */
+#panel-checkin-checkout .gp-cselect__trigger {
+  padding: 0.9rem 1.05rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--rl-line);
+  border-radius: 12px;
+  color: var(--rl-ink);
+}
+
+#panel-checkin-checkout .gp-cselect__trigger:hover,
+#panel-checkin-checkout .gp-cselect__trigger:focus-visible,
+#panel-checkin-checkout .gp-cselect.is-open .gp-cselect__trigger {
+  border-color: var(--rl-teal);
+  box-shadow: 0 0 0 3px rgba(46, 184, 166, 0.18);
+}
+
+#panel-checkin-checkout .gp-cselect.is-open .gp-cselect__chevron {
+  color: var(--rl-teal);
+}
+
+#panel-checkin-checkout .gp-cselect__menu {
+  background: #0B1622;
+  border: 1px solid var(--rl-line);
+  border-radius: 14px;
+}
+
+#panel-checkin-checkout .gp-cselect__option {
+  font-family: 'Outfit', sans-serif;
+  border-radius: 9px;
+  padding: 0.65rem 0.8rem;
+}
+
+#panel-checkin-checkout .gp-cselect__option:hover,
+#panel-checkin-checkout .gp-cselect__option:focus-visible {
+  background: rgba(46, 184, 166, 0.12);
+}
+
+#panel-checkin-checkout .gp-cselect__option.is-selected {
+  background: rgba(46, 184, 166, 0.16);
+  color: var(--rl-teal);
+}
+
+#panel-checkin-checkout .gp-cselect__option-check {
+  color: var(--rl-teal);
+}
+
+/* Alertas: fio lateral, sem caixa fechada. */
+#panel-checkin-checkout .gp-alert {
+  border: none;
+  border-left: 3px solid var(--rl-teal);
+  border-radius: 0 12px 12px 0;
+  background: rgba(46, 184, 166, 0.08);
+  color: #D7F3EE;
+  font-family: 'Outfit', sans-serif;
+  padding: 0.9rem 1.1rem;
+}
+
+#panel-checkin-checkout .gp-alert-warning {
+  border-left-color: var(--rl-yellow);
+  background: rgba(244, 196, 0, 0.08);
+  color: #FDE68A;
+}
+
+#panel-checkin-checkout .gp-alert-danger {
+  border-left-color: #F87171;
+  background: rgba(248, 113, 113, 0.09);
+  color: #FECACA;
+}
+
+#panel-checkin-checkout .gp-alert-success {
+  border-left-color: #34D399;
+  background: rgba(52, 211, 153, 0.09);
+  color: #A7F3D0;
+}
+
+/* ---------- Validador ---------- */
+#panel-checkin-checkout .gp-qr-slot {
+  position: relative;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--rl-line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(14, 90, 99, 0.2), rgba(255, 255, 255, 0.015) 55%);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+#panel-checkin-checkout .gp-qr-slot::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--rl-yellow), var(--rl-teal) 55%, transparent);
+}
+
+#panel-checkin-checkout .gp-qr-head h2 {
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  line-height: 1.08;
+  margin: 0;
+}
+
+#panel-checkin-checkout .gp-camera-box {
+  margin-top: 1.75rem;
+  background: rgba(2, 10, 14, 0.55);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+}
+
+#panel-checkin-checkout .gp-camera-placeholder {
+  padding: 2.75rem 1.5rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+#panel-checkin-checkout .gp-camera-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 1px solid rgba(232, 220, 196, 0.3);
+  border-radius: 50%;
+  color: var(--rl-sand);
+  margin-bottom: 0.7rem;
+}
+
+#panel-checkin-checkout .gp-camera-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+#panel-checkin-checkout .gp-camera-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--rl-ink);
+  margin: 0 0 1.1rem;
+}
+
+#panel-checkin-checkout .gp-camera-viewfinder {
+  border-radius: 0;
+  max-width: 520px;
+}
+
+/* Mira com cantos, sem moldura fechada. */
+#panel-checkin-checkout .gp-scanner-overlay {
+  border: none;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--rl-yellow), var(--rl-yellow)) top left / 26px 3px,
+    linear-gradient(var(--rl-yellow), var(--rl-yellow)) top left / 3px 26px,
+    linear-gradient(var(--rl-yellow), var(--rl-yellow)) top right / 26px 3px,
+    linear-gradient(var(--rl-yellow), var(--rl-yellow)) top right / 3px 26px,
+    linear-gradient(var(--rl-yellow), var(--rl-yellow)) bottom left / 26px 3px,
+    linear-gradient(var(--rl-yellow), var(--rl-yellow)) bottom left / 3px 26px,
+    linear-gradient(var(--rl-yellow), var(--rl-yellow)) bottom right / 26px 3px,
+    linear-gradient(var(--rl-yellow), var(--rl-yellow)) bottom right / 3px 26px;
+  background-repeat: no-repeat;
+}
+
+#panel-checkin-checkout .gp-scanner-laser {
+  background: var(--rl-yellow);
+  box-shadow: 0 0 14px rgba(244, 196, 0, 0.8);
+}
+
+#panel-checkin-checkout .gp-btn-stop-camera {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  background: rgba(8, 12, 21, 0.82);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #FCA5A5;
+  backdrop-filter: blur(6px);
+}
+
+#panel-checkin-checkout .gp-btn-stop-camera:hover {
+  background: rgba(248, 113, 113, 0.16);
+  color: #FECACA;
+}
+
+#panel-checkin-checkout .gp-voucher-form {
+  margin-top: 1.75rem;
+}
+
+#panel-checkin-checkout .gp-voucher-actions {
+  margin-top: 1.15rem;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+#panel-checkin-checkout .gp-voucher-actions .gp-btn-primary {
+  padding: 0.9rem 1.9rem;
+  font-size: 1rem;
+}
+
+#panel-checkin-checkout #voucher-feedback-box {
+  margin-top: 1.15rem;
+}
+
+/* ---------- Paineis expansiveis (Cadastro e Equipe / Lista) ---------- */
+#panel-checkin-checkout > details.gp-card {
+  margin-top: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rl-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#panel-checkin-checkout > details.gp-card > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.6rem 0.1rem 1.1rem;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+  transition: color 0.18s ease;
+}
+
+#panel-checkin-checkout > details.gp-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+#panel-checkin-checkout > details.gp-card > summary::after {
+  content: '+';
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--rl-sand-dim);
+  transition: transform 0.3s ease, color 0.18s ease;
+}
+
+#panel-checkin-checkout > details.gp-card > summary:hover {
+  color: var(--rl-sand);
+}
+
+#panel-checkin-checkout > details.gp-card[open] > summary::after {
+  transform: rotate(45deg);
+  color: var(--rl-yellow);
+}
+
+#panel-checkin-checkout > details.gp-card > *:not(summary) {
+  padding-bottom: 2rem;
+}
+
+/* ---------- Cadastro e Equipe ---------- */
+#panel-checkin-checkout #gp-establishment-staff-section.gp-card {
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#panel-checkin-checkout .gp-staff-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+#panel-checkin-checkout .gp-staff-title {
+  font-size: 1.45rem;
+  margin: 0;
+}
+
+#panel-checkin-checkout .gp-staff-invite.gp-card {
+  padding: 1.35rem;
+  margin-bottom: 1.5rem;
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+#panel-checkin-checkout .gp-staff-invite-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--rl-ink);
+  margin: 0 0 1rem;
+}
+
+#panel-checkin-checkout .gp-staff-roles-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+
+#panel-checkin-checkout .gp-staff-role-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--rl-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+#panel-checkin-checkout .gp-staff-role-option:hover {
+  border-color: rgba(232, 220, 196, 0.35);
+}
+
+#panel-checkin-checkout .gp-staff-role-option:has(input:checked) {
+  border-color: rgba(46, 184, 166, 0.55);
+  background: rgba(46, 184, 166, 0.07);
+}
+
+#panel-checkin-checkout .gp-staff-role-option input[type="checkbox"] {
+  margin-top: 0.25rem;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--rl-teal);
+  flex: 0 0 auto;
+}
+
+#panel-checkin-checkout .gp-staff-role-option strong {
+  color: var(--rl-ink);
+  font-size: 0.92rem;
+}
+
+#panel-checkin-checkout .gp-staff-role-option .gp-muted {
+  font-size: 0.8rem;
+}
+
+#panel-checkin-checkout .gp-staff-invite-actions {
+  margin-top: 1.15rem;
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+#panel-checkin-checkout #staff-invite-msg {
+  margin-top: 0.9rem;
+}
+
+#panel-checkin-checkout .gp-staff-note {
+  padding: 0.9rem 0;
+  font-size: 0.92rem;
+}
+
+#panel-checkin-checkout .gp-staff-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Equipe como linhas separadas por fio, nao caixas empilhadas. */
+#panel-checkin-checkout .gp-staff-card {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rl-line);
+  border-radius: 0;
+  padding: 1.05rem 0.15rem;
+}
+
+#panel-checkin-checkout .gp-staff-card:first-child {
+  border-top: 1px solid var(--rl-line);
+}
+
+#panel-checkin-checkout .gp-staff-card strong {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--rl-ink);
+}
+
+/* Selos da equipe: ponto + texto, sem pilula. */
+#panel-checkin-checkout .gp-staff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#panel-checkin-checkout .gp-staff-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+#panel-checkin-checkout .gp-staff-badge--role { color: var(--rl-teal); }
+#panel-checkin-checkout .gp-staff-badge--pending { color: #7DD3FC; background: none; border: none; }
+#panel-checkin-checkout .gp-staff-badge--linked,
+#panel-checkin-checkout .gp-staff-badge--active { color: #34D399; background: none; border: none; }
+#panel-checkin-checkout .gp-staff-badge--paused { color: #94A3B8; background: none; border: none; }
+
+/* ---------- Lista de check-in / check-out ---------- */
+#panel-checkin-checkout .gp-checkin-head {
+  align-items: flex-end;
+  margin-bottom: 0.25rem;
+}
+
+#panel-checkin-checkout .gp-checkin-head h2 {
+  font-size: 1.45rem;
+  margin: 0;
+}
+
+/* Seletor: duas telas lado a lado, sublinhado que acompanha. */
+#panel-checkin-checkout .gp-checkin-switch {
+  display: flex;
+  gap: clamp(1.6rem, 5vw, 2.9rem);
+  border-bottom: 1px solid var(--rl-line);
+  margin: 1.35rem 0 1.75rem;
+}
+
+#panel-checkin-checkout .gp-checkin-switch-btn {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 0 0 0.85rem;
+  cursor: pointer;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: rgba(157, 180, 192, 0.65);
+  transition: color 0.2s ease;
+}
+
+#panel-checkin-checkout .gp-checkin-switch-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--rl-yellow);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#panel-checkin-checkout #checkin-switch-out::after {
+  background: var(--rl-teal);
+}
+
+#panel-checkin-checkout .gp-checkin-switch-btn:hover {
+  color: var(--rl-sand);
+}
+
+#panel-checkin-checkout .gp-checkin-switch-btn.is-active {
+  color: var(--rl-ink);
+}
+
+#panel-checkin-checkout .gp-checkin-switch-btn.is-active::after {
+  transform: scaleX(1);
+}
+
+#panel-checkin-checkout .gp-checkin-switch-count {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--rl-sand-dim);
+  margin-left: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 0.35em;
+}
+
+#panel-checkin-checkout .gp-checkin-note {
+  padding: 0.9rem 0;
+}
+
+#panel-checkin-checkout #checkin-list-error {
+  margin-bottom: 1rem;
+}
+
+#panel-checkin-checkout .gp-checkin-error-msg {
+  display: block;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+#panel-checkin-checkout .gp-empty-state {
+  padding: 3rem 1rem;
+  text-align: center;
+  border: 1px dashed rgba(232, 220, 196, 0.25);
+  border-radius: 16px;
+}
+
+#panel-checkin-checkout .gp-empty-state h3 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--rl-muted);
+  margin: 0;
+}
+
+@keyframes rlCheckinFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#panel-checkin-checkout .gp-checkin-group {
+  margin-top: 0;
+  animation: rlCheckinFade 0.35s ease both;
+}
+
+#panel-checkin-checkout #checkin-group-awaiting {
+  margin-top: 2.25rem;
+}
+
+#panel-checkin-checkout .gp-checkin-group-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--rl-sand);
+  margin: 0 0 1rem;
+}
+
+#panel-checkin-checkout .gp-checkin-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+/* Card simples: nome uma vez, vagas em numero grande, pedido,
+   modalidade em texto. Sem data repetida, sem pilulas. */
+#panel-checkin-checkout .gp-checkin-unit-card {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+  padding: 1.3rem 1.3rem 0.6rem;
+  gap: 0;
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+#panel-checkin-checkout .gp-checkin-unit-card:hover {
+  border-color: rgba(232, 220, 196, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.45);
+}
+
+#panel-checkin-checkout .gp-checkin-unit-card.is-awaiting {
+  border-style: dashed;
+  border-color: rgba(244, 196, 0, 0.4);
+}
+
+#panel-checkin-checkout .gp-checkin-unit-head {
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+#panel-checkin-checkout .gp-checkin-unit-name {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.12;
+  color: var(--rl-ink);
+}
+
+#panel-checkin-checkout .gp-checkin-unit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: 0.5rem;
+}
+
+/* Modalidade e selos: ponto + texto, nunca moldura. */
+#panel-checkin-checkout .gp-checkin-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+}
+
+#panel-checkin-checkout .gp-checkin-flag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+#panel-checkin-checkout .gp-checkin-flag--hold {
+  color: #FBBF24;
+}
+
+#panel-checkin-checkout .gp-checkin-unit-capacity {
+  flex: 0 0 auto;
+  text-align: right;
+  line-height: 1;
+}
+
+#panel-checkin-checkout .gp-checkin-unit-capacity strong {
+  display: block;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--rl-yellow);
+  font-variant-numeric: tabular-nums;
+}
+
+#panel-checkin-checkout .gp-checkin-unit-capacity span {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rl-muted);
+}
+
+#panel-checkin-checkout .gp-checkin-unit-order {
+  margin: 0.85rem 0 0;
+  font-size: 0.8rem;
+  color: var(--rl-muted);
+}
+
+#panel-checkin-checkout .gp-checkin-unit-order span {
+  color: var(--rl-sand);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hospedes: linhas separadas por fio, sem caixinhas. */
+#panel-checkin-checkout .gp-checkin-guests {
+  margin-top: 0.65rem;
+  gap: 0;
+}
+
+#panel-checkin-checkout .gp-checkin-guest {
+  min-height: 52px;
+  padding: 0.75rem 0.3rem;
+  border: none;
+  border-bottom: 1px solid var(--rl-line);
+  border-radius: 0;
+  background: transparent;
+  font-family: 'Outfit', sans-serif;
+  transition: background-color 0.18s ease;
+}
+
+#panel-checkin-checkout .gp-checkin-guest:last-child {
+  border-bottom: none;
+}
+
+#panel-checkin-checkout .gp-checkin-guest.is-clickable:hover {
+  background: rgba(46, 184, 166, 0.06);
+  border-color: var(--rl-line);
+}
+
+#panel-checkin-checkout .gp-checkin-guest.is-clickable:hover .gp-checkin-box {
+  border-color: var(--rl-teal);
+}
+
+#panel-checkin-checkout .gp-checkin-guest.is-done {
+  border-color: var(--rl-line);
+}
+
+#panel-checkin-checkout .gp-checkin-box {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(232, 220, 196, 0.45);
+  font-size: 0.85rem;
+  line-height: 20px;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+#panel-checkin-checkout .gp-checkin-guest.is-done .gp-checkin-box {
+  background: var(--rl-teal);
+  border-color: var(--rl-teal);
+  color: #06231E;
+}
+
+#panel-checkin-checkout .gp-checkin-guest-name {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--rl-ink);
+}
+
+#panel-checkin-checkout .gp-checkin-guest-role {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--rl-sand-dim);
+}
+
+#panel-checkin-checkout .gp-checkin-guest-state {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--rl-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.4rem;
+  text-align: right;
+}
+
+#panel-checkin-checkout .gp-checkin-guest.is-done .gp-checkin-guest-state {
+  color: var(--rl-teal);
+}
+
+/* Desmarcar: botao de texto discreto, sem moldura. */
+#panel-checkin-checkout .gp-checkin-unvoid {
+  padding: 0.3rem 0.1rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: rgba(248, 113, 113, 0.85);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(248, 113, 113, 0.4);
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+#panel-checkin-checkout .gp-checkin-unvoid:hover,
+#panel-checkin-checkout .gp-checkin-unvoid:focus-visible {
+  background: transparent;
+  color: #FCA5A5;
+  text-decoration-color: #FCA5A5;
+}
+
+#panel-checkin-checkout .gp-checkin-empty-guests {
+  padding: 0.9rem 0.3rem;
+  color: var(--rl-muted);
+  font-size: 0.88rem;
+}
+
+#panel-checkin-checkout .gp-checkin-awaiting-names {
+  margin-top: 0.65rem;
+  gap: 0;
+}
+
+#panel-checkin-checkout .gp-checkin-awaiting-names li {
+  min-height: 52px;
+  padding: 0.75rem 0.3rem;
+  border: none;
+  border-bottom: 1px solid var(--rl-line);
+  border-radius: 0;
+  background: transparent;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--rl-ink);
+}
+
+#panel-checkin-checkout .gp-checkin-awaiting-names li:last-child {
+  border-bottom: none;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1024px) {
+  #panel-checkin-checkout .gp-checkin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  #panel-checkin-checkout .gp-checkin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #panel-checkin-checkout .gp-qr-slot {
+    padding: 1.4rem 1.15rem;
+    border-radius: 16px;
+  }
+
+  #panel-checkin-checkout .gp-camera-placeholder {
+    padding: 2.1rem 1rem 1.9rem;
+  }
+
+  #panel-checkin-checkout .gp-voucher-actions .gp-btn-primary {
+    flex: 1 1 auto;
+  }
+
+  #panel-checkin-checkout > details.gp-card > summary {
+    font-size: 1.2rem;
+    padding: 1.35rem 0.1rem 0.95rem;
+  }
+
+  #panel-checkin-checkout .gp-checkin-unit-card {
+    padding: 1.1rem 1.05rem 0.45rem;
+  }
+
+  #panel-checkin-checkout .gp-checkin-unit-name {
+    font-size: 1.2rem;
+  }
+
+  #panel-checkin-checkout .gp-checkin-unit-capacity strong {
+    font-size: 1.65rem;
+  }
+
+  #panel-checkin-checkout .gp-checkin-guest-name {
+    font-size: 0.94rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #panel-checkin-checkout .gp-checkin-group {
+    animation: none;
+  }
+
+  #panel-checkin-checkout .gp-checkin-switch-btn::after,
+  #panel-checkin-checkout .gp-checkin-unit-card,
+  #panel-checkin-checkout .gp-btn {
+    transition: none;
+  }
+}
+
+/* Impressao da caixa: as duas listas no papel, sem seletor. */
+@media print {
+  #panel-checkin-list .gp-checkin-switch {
+    display: none !important;
+  }
+
+  #panel-checkin-list .gp-checkin-group {
+    display: block !important;
+    animation: none;
+  }
+
+  #panel-checkin-list .gp-checkin-unit-card,
+  #panel-checkin-list .gp-checkin-guest,
+  #panel-checkin-list .gp-checkin-awaiting-names li {
+    background: #fff;
+    color: #000;
+    border-color: #999;
+    box-shadow: none;
+    transform: none;
+  }
+
+  #panel-checkin-list .gp-checkin-unit-name,
+  #panel-checkin-list .gp-checkin-guest-name,
+  #panel-checkin-list .gp-checkin-unit-capacity strong,
+  #panel-checkin-list .gp-checkin-flag,
+  #panel-checkin-list .gp-checkin-unit-order,
+  #panel-checkin-list .gp-checkin-unit-order span,
+  #panel-checkin-list .gp-checkin-guest-role,
+  #panel-checkin-list .gp-checkin-guest-state {
+    color: #000;
+  }
+}
