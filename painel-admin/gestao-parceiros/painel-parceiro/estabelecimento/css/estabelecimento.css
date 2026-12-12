@@ -9205,3 +9205,131 @@ body.gp-cselect-mobile-open {
     transition: none;
   }
 }
+
+/* ============================================================
+   HERO MOBILE CORRIGIDO (Max, 12/12/2026)
+   Causa da faixa escura: a moldura e a imagem dependiam de
+   height: 100% dentro de um item flex sem altura fechada;
+   foto alta empurrava o cartao e o fundo aparecia ao lado.
+   Agora o contêiner tem proporcao/altura proprias, a moldura
+   ocupa o contêiner inteiro e a imagem cobre tudo com corte
+   elegante, qualquer que seja a proporcao da foto enviada.
+   Escopo: somente #est-area-hero.
+   ============================================================ */
+#est-area-hero.gp-est-area-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 2rem;
+  min-width: 0;
+}
+
+#est-area-hero .gp-est-area-hero-left {
+  min-width: 0;
+}
+
+#est-area-hero .gp-est-hero-photo-wrap {
+  position: relative;
+  width: clamp(260px, 34vw, 340px);
+  max-width: 340px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  aspect-ratio: 16 / 10;
+  flex: none;
+  isolation: isolate;
+}
+
+#est-area-hero .gp-est-hero-photo-wrap[hidden] {
+  display: none !important;
+}
+
+#est-area-hero .gp-est-hero-photo-frame {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--rl-line);
+  border-radius: 18px;
+  background: #071F2B;
+  box-shadow: none;
+}
+
+#est-area-hero .gp-est-hero-photo-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  object-fit: cover;
+  object-position: center 42%;
+  border: 0;
+  border-radius: inherit;
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#est-area-hero .gp-est-area-actions .gp-btn {
+  min-height: 52px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  #est-area-hero.gp-est-area-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.45rem;
+    padding-bottom: 1.7rem;
+  }
+
+  #est-area-hero .gp-est-hero-photo-wrap {
+    order: -1;
+    align-self: stretch;
+    width: 100%;
+    max-width: none;
+    height: clamp(13.75rem, 62vw, 21.25rem);
+    aspect-ratio: auto;
+    margin: 0;
+  }
+
+  #est-area-hero .gp-est-area-hero-left {
+    width: 100%;
+    gap: 1.35rem;
+  }
+
+  #est-area-hero .gp-eyebrow {
+    display: block;
+    margin-bottom: 0.75rem;
+  }
+
+  #est-area-hero h1 {
+    font-size: clamp(2rem, 9vw, 2.6rem);
+  }
+
+  #est-area-hero .gp-est-status-line {
+    margin-top: 0.9rem;
+  }
+
+  #est-area-hero .gp-est-area-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    width: 100%;
+  }
+
+  #est-area-hero .gp-est-area-actions .gp-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0.8rem 0.75rem;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
