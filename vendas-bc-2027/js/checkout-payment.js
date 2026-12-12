@@ -905,6 +905,23 @@
       : null;
     var payload = buildOrderPayload(st, user);
     assertReady(payload, user);
+    /* Prévia é só preço (auditoria de nomes, 12/12/2026): o quote passou
+       a recusar nomes a menos que participant_count, mas a prévia roda ao
+       abrir o resumo, antes de a ficha ser preenchida — sem isto, os
+       valores somem e só voltam ao trocar o plano. As vagas ainda sem
+       nome entram com o nome do comprador SÓ nesta chamada de prévia (o
+       preço não depende dos nomes e a quantidade continua certa). A
+       recusa de verdade acontece no Prosseguir: validação da ficha no
+       confirmFinalStep + quote no servidor. */
+    if (Array.isArray(payload.participants) && payload.participant_count > 1) {
+      while (payload.participants.length < payload.participant_count - 1) {
+        payload.participants.push({
+          full_name: payload.buyer.full_name || 'Participante',
+          email: payload.buyer.email || '',
+          phone: payload.buyer.phone || ''
+        });
+      }
+    }
     var preview = await callRpc(PLAN_FUNCTIONS.preview, {
       p_payload: payload,
       p_method: plan.method,
@@ -1160,6 +1177,20 @@
      de seleção de quarto (10 min) continua valendo e expira sozinha. */
   async function confirmFinalStep(button) {
     if (HOLD.busy) return false;
+    /* Ficha dos participantes (auditoria de nomes, 12/12/2026): este
+       clique é interceptado em fase de captura (bindFinalButton), então
+       o handler do botão no resumo.js — onde a validação morava — nunca
+       roda no caminho do gateway. Sem esta chamada, comprar N ingressos
+       sem nomear ninguém passava e o pedido nascia com 1 participante
+       para N ingressos. A validação é a mesma do resumo (erro no card +
+       rolagem até a ficha) e roda antes de montar o payload; o backend
+       recusa do mesmo jeito no quote, como segunda trava. */
+    var validate = global.BC_RESUMO_VALIDATE;
+    if (validate) {
+      if (typeof validate.participants === 'function' && !validate.participants()) return false;
+      if (typeof validate.roomCompanions === 'function' && !validate.roomCompanions()) return false;
+      if (typeof validate.roomShareGate === 'function' && !validate.roomShareGate()) return false;
+    }
     HOLD.busy = true;
     if (!ENABLED) {
       HOLD.busy = false;

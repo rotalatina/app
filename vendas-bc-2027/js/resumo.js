@@ -1744,4 +1744,16 @@
 
   window.BC_INIT_RESUMO = initResumo;
 
+  /* Validações da ficha do resumo expostas para o checkout: o clique no
+     Prosseguir é interceptado por checkout-payment.js em fase de captura
+     (stopImmediatePropagation), então o handler do botão daqui nunca roda
+     no caminho do gateway. Quem chama é o confirmFinalStep, antes de
+     montar o payload — mesma mensagem de erro no card, mesma rolagem
+     até a ficha (correção da auditoria de nomes, 12/12/2026). */
+  window.BC_RESUMO_VALIDATE = {
+    participants: validateParticipants,
+    roomCompanions: validateRoomCompanions,
+    roomShareGate: validateRoomShareGate
+  };
+
 })();
