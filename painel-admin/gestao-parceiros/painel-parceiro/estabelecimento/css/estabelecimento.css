@@ -8941,3 +8941,135 @@ body.gp-cselect-mobile-open {
     transition: none;
   }
 }
+
+/* ============================================================
+   REORGANIZACAO 12/12/2026 (Max) — RELATORIOS NA ABA
+   HOSPEDES, EQUIPE NA ABA CHECK-IN, HERO LIMPO, METRICAS
+   SEM VAZAMENTO. Mesma linguagem aprovada, escopado.
+   ============================================================ */
+
+/* Metricas da Visao Geral: valor longo quebra dentro da
+   propria celula, nunca invade a vizinha (print do Max:
+   "Hibrido (Coletivo e Privativo)" sobre "3 tipos"). A causa
+   era o item flex com largura do conteudo (align-items:
+   flex-start) estourando a coluna. */
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card {
+  overflow: hidden;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-label,
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-value {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] #stat-system {
+  font-size: clamp(0.98rem, 1.8vw, 1.22rem) !important;
+}
+
+/* Hero: foto limpa, sem sombra, sem vidro/embacamento.
+   Glow e blur-edge sairam do HTML; aqui a moldura perde a
+   sombra e qualquer mascara herdada. */
+#est-area-hero .gp-est-hero-photo-frame {
+  box-shadow: none;
+}
+
+#est-area-hero .gp-est-hero-photo-img {
+  -webkit-mask-image: none;
+  mask-image: none;
+  filter: none;
+}
+
+@media (max-width: 768px) {
+  /* Hero mobile elegante como o desktop: foto em cartao com
+     cantos, largura da tela sem sangrar nem desvanecer. */
+  #est-area-hero.gp-est-area-hero {
+    gap: 1.5rem;
+  }
+
+  #est-area-hero .gp-est-hero-photo-wrap {
+    width: 100%;
+    margin: 0;
+    aspect-ratio: 16 / 10;
+    max-height: none;
+  }
+
+  #est-area-hero .gp-est-hero-photo-frame {
+    border: 1px solid var(--rl-line);
+    border-radius: 18px;
+    background: transparent;
+  }
+
+  #est-area-hero .gp-est-area-actions .gp-btn {
+    min-height: 52px;
+  }
+
+  /* Metricas 2x2: respiro menor, valor cabe na celula. */
+  #panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card {
+    padding: 1.15rem 0.95rem 1.25rem;
+  }
+
+  #panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] #stat-system {
+    font-size: 1rem !important;
+    line-height: 1.25;
+  }
+}
+
+/* Seletores de tres posicoes cabendo no mobile. */
+#panel-hospedes-reservas #hosp-switch-relatorios::after {
+  background: var(--rl-sand);
+}
+
+#panel-checkin-checkout #checkin-switch-equipe::after {
+  background: var(--rl-sand);
+}
+
+@media (max-width: 640px) {
+  #panel-hospedes-reservas .gp-hosp-switch,
+  #panel-checkin-checkout .gp-checkin-switch {
+    gap: clamp(1rem, 4.5vw, 1.6rem);
+  }
+
+  #panel-hospedes-reservas .gp-hosp-switch-btn,
+  #panel-checkin-checkout .gp-checkin-switch-btn {
+    font-size: clamp(1.08rem, 5.2vw, 1.35rem);
+    min-height: 52px;
+    white-space: nowrap;
+  }
+}
+
+/* Relatorios dentro da aba Hospedes: sem o respiro do
+   details antigo, direto no seletor. */
+#panel-hospedes-reservas #hosp-view-relatorios {
+  padding-top: 0.4rem;
+}
+
+#panel-hospedes-reservas #panel-relatorios.gp-rep {
+  padding: 1.4rem 0 0.4rem;
+}
+
+/* Equipe dentro do cartao da lista: titulo como o Por Quarto. */
+#panel-checkin-checkout #panel-cadastro-equipe .gp-staff-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--rl-ink);
+  margin: 0.8rem 0 0;
+}
+
+#panel-checkin-checkout #panel-cadastro-equipe #gp-establishment-staff-section.gp-card {
+  margin-top: 0;
+}
+
+@media print {
+  #panel-checkin-checkout #checkin-view-lista {
+    display: block !important;
+  }
+
+  #panel-checkin-checkout #panel-cadastro-equipe {
+    display: none !important;
+  }
+}

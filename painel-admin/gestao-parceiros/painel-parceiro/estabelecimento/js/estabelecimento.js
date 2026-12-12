@@ -147,6 +147,8 @@
       if (manageRoomsBtn && !canEditEst) manageRoomsBtn.remove();
       if (cadastroEquipe && !canManageTeam) {
         cadastroEquipe.remove();
+        var equipeSwitchBtn = document.getElementById('checkin-switch-equipe');
+        if (equipeSwitchBtn) equipeSwitchBtn.remove();
       }
 
       if (isScannerOnly) {
@@ -327,17 +329,10 @@
     var cancelBtn = document.getElementById('btn-cancel-invite-staff');
     var form = document.getElementById('form-invite-staff');
     var listEl = document.getElementById('staff-list');
-    var panelDetails = document.getElementById('panel-cadastro-equipe');
 
     gpClearStaffMessage();
     gpResetStaffFormFields();
 
-    if (panelDetails && !panelDetails.dataset.staffClearBound) {
-      panelDetails.dataset.staffClearBound = 'true';
-      panelDetails.addEventListener('toggle', function () {
-        gpClearStaffMessage();
-      });
-    }
 
     if (toggleBtn && formBox && !toggleBtn.dataset.bound) {
       toggleBtn.dataset.bound = 'true';
@@ -1033,7 +1028,6 @@
   function renderEstablishmentHeroPhoto(est) {
     var wrap = document.getElementById('est-hero-photo-wrap');
     var img = document.getElementById('est-hero-photo-img');
-    var glow = document.getElementById('est-hero-photo-glow');
     if (!wrap || !img) return;
 
     var photos = Array.isArray(est && est.photos) ? est.photos : [];
@@ -1051,7 +1045,6 @@
     if (!url) {
       wrap.hidden = true;
       img.removeAttribute('src');
-      if (glow) glow.style.backgroundImage = '';
       return;
     }
 
@@ -1059,12 +1052,8 @@
     img.alt = 'Foto principal de ' + estName;
     img.onerror = function () {
       wrap.hidden = true;
-      if (glow) glow.style.backgroundImage = '';
     };
     img.src = url;
-    if (glow) {
-      glow.style.backgroundImage = 'url("' + String(url).replace(/"/g, '%22') + '")';
-    }
     wrap.hidden = false;
   }
 
@@ -4441,15 +4430,18 @@
     URL.revokeObjectURL(url);
   }
 
-  // Seletor [Mapa | Lista], mesmo espirito do Check-in/Check-out.
+  // Seletor [Mapa | Lista | Relatorios] (Max, 12/12/2026):
+  // Relatorios saiu da Visao Geral e mora aqui.
   var gpHospView = 'mapa';
 
   function gpApplyHospView() {
     var viewMapa = document.getElementById('hosp-view-mapa');
     var viewLista = document.getElementById('hosp-view-lista');
+    var viewRelatorios = document.getElementById('hosp-view-relatorios');
     if (viewMapa) viewMapa.hidden = gpHospView !== 'mapa';
     if (viewLista) viewLista.hidden = gpHospView !== 'lista';
-    ['mapa', 'lista'].forEach(function (view) {
+    if (viewRelatorios) viewRelatorios.hidden = gpHospView !== 'relatorios';
+    ['mapa', 'lista', 'relatorios'].forEach(function (view) {
       var btn = document.getElementById('hosp-switch-' + view);
       if (!btn) return;
       var active = gpHospView === view;
@@ -4458,14 +4450,19 @@
     });
   }
 
+  function gpSetHospView(view) {
+    gpHospView = view;
+    gpApplyHospView();
+    if (view === 'relatorios') loadAllReportsData();
+  }
+
   function gpBindHospSwitch() {
-    ['mapa', 'lista'].forEach(function (view) {
+    ['mapa', 'lista', 'relatorios'].forEach(function (view) {
       var btn = document.getElementById('hosp-switch-' + view);
       if (!btn || btn.dataset.bound === 'true') return;
       btn.dataset.bound = 'true';
       btn.addEventListener('click', function () {
-        gpHospView = view;
-        gpApplyHospView();
+        gpSetHospView(view);
       });
     });
     var exportBtn = document.getElementById('btn-export-lista-quartos-csv');
@@ -5245,9 +5242,13 @@
   function gpApplyCheckinView() {
     var groupIn = document.getElementById('checkin-group-in');
     var groupOut = document.getElementById('checkin-group-out');
+    var viewLista = document.getElementById('checkin-view-lista');
+    var viewEquipe = document.getElementById('panel-cadastro-equipe');
     if (groupIn) groupIn.hidden = gpCheckinView !== 'in';
     if (groupOut) groupOut.hidden = gpCheckinView !== 'out';
-    ['in', 'out'].forEach(function (view) {
+    if (viewLista) viewLista.hidden = gpCheckinView === 'equipe';
+    if (viewEquipe) viewEquipe.hidden = gpCheckinView !== 'equipe';
+    ['in', 'out', 'equipe'].forEach(function (view) {
       var btn = document.getElementById('checkin-switch-' + view);
       if (!btn) return;
       var active = gpCheckinView === view;
@@ -5256,14 +5257,20 @@
     });
   }
 
+  function gpSetCheckinView(view) {
+    // Equipe so existe para dono/admin: sem o botao, nao abre.
+    if (view === 'equipe' && !document.getElementById('checkin-switch-equipe')) view = 'in';
+    gpCheckinView = view;
+    gpApplyCheckinView();
+  }
+
   function gpBindCheckinSwitch() {
-    ['in', 'out'].forEach(function (view) {
+    ['in', 'out', 'equipe'].forEach(function (view) {
       var btn = document.getElementById('checkin-switch-' + view);
       if (!btn || btn.dataset.bound === 'true') return;
       btn.dataset.bound = 'true';
       btn.addEventListener('click', function () {
-        gpCheckinView = view;
-        gpApplyCheckinView();
+        gpSetCheckinView(view);
       });
     });
   }
@@ -5741,8 +5748,7 @@
   }
 
   function refreshOpenSummary() {
-    var reports = document.getElementById('panel-relatorios');
-    if (reports && reports.open) loadReportsSummary(currentClient, currentEstId, '2027-05-14', '2027-05-16');
+    if (gpHospView === 'relatorios') loadReportsSummary(currentClient, currentEstId, '2027-05-14', '2027-05-16');
   }
 
   async function loadPeriodReport(client, innId, filters) {
@@ -6430,8 +6436,6 @@
 
   function setupAreaNavigation() {
     gpEnhanceAllSelectsAndDates(document);
-    var reports = document.getElementById('panel-relatorios');
-    if (reports) reports.addEventListener('toggle', function () { if (reports.open) loadAllReportsData(); });
     var tabBtns = document.querySelectorAll('.gp-est-tab-btn');
     var panels = document.querySelectorAll('.gp-est-panel');
     if (!tabBtns.length || !panels.length) return null;
@@ -6447,10 +6451,14 @@
       if (isScannerOnly) {
         tabId = 'checkin-checkout';
       }
-      var parentTab = { relatorios: 'visao-geral', curadoria: 'visao-geral', 'mapa-quartos': 'hospedes-reservas', 'cadastro-equipe': 'checkin-checkout' }[tabId];
+      var parentTab = { relatorios: 'hospedes-reservas', curadoria: 'visao-geral', 'mapa-quartos': 'hospedes-reservas', 'cadastro-equipe': 'checkin-checkout' }[tabId];
       if (parentTab) {
-        var subPanel = document.getElementById('panel-' + tabId);
-        if (subPanel && !subPanel.hidden) subPanel.open = true;
+        if (tabId === 'relatorios') gpSetHospView('relatorios');
+        if (tabId === 'cadastro-equipe') gpSetCheckinView('equipe');
+        if (tabId === 'curadoria') {
+          var subPanel = document.getElementById('panel-curadoria');
+          if (subPanel && !subPanel.hidden) subPanel.open = true;
+        }
         tabId = parentTab;
       }
       if (!validTabs.includes(tabId)) {

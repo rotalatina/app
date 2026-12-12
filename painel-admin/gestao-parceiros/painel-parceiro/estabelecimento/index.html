@@ -50,10 +50,8 @@
           </div>
         </div>
         <div class="gp-est-hero-photo-wrap" id="est-hero-photo-wrap" hidden>
-          <div class="gp-est-hero-photo-glow" id="est-hero-photo-glow" aria-hidden="true"></div>
           <div class="gp-est-hero-photo-frame">
             <img id="est-hero-photo-img" class="gp-est-hero-photo-img" alt="Foto principal do estabelecimento" loading="eager">
-            <div class="gp-est-hero-photo-blur-edge" aria-hidden="true"></div>
           </div>
         </div>
       </header>
@@ -141,211 +139,6 @@
             <!-- Galeria de Fotos Gerais gerada dinamicamente via JS -->
           </div>
         </section>
-      <details class="gp-card" id="panel-relatorios"><summary>Relatórios</summary>
-        <section class="gp-card gp-rep" aria-label="Relatórios da Pousada">
-          <div class="gp-rep-head">
-            <span class="gp-eyebrow">Hospedagem</span>
-            <h2>Relatórios</h2>
-          </div>
-
-          <div class="gp-rep-summary">
-            <div class="gp-rep-summary-head">
-              <h3>Resumo</h3>
-              <span id="rep-summary-period-badge" class="gp-rep-period">14/05/2027 a 16/05/2027</span>
-            </div>
-
-            <div class="gp-rep-group-label">Quartos</div>
-            <div class="gp-metrics-grid gp-rep-metrics">
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Total</span>
-                <span class="gp-metric-value" id="rep-metric-total-units">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Disponíveis</span>
-                <span class="gp-metric-value gp-metric-success" id="rep-metric-avail-units">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Ocupados</span>
-                <span class="gp-metric-value" id="rep-metric-occ-units">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Bloqueados</span>
-                <span class="gp-metric-value gp-rep-value--warn" id="rep-metric-block-units">—</span>
-              </div>
-            </div>
-
-            <div class="gp-rep-group-label">Reservas</div>
-            <div class="gp-metrics-grid gp-rep-metrics">
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Confirmadas</span>
-                <span class="gp-metric-value gp-metric-success" id="rep-metric-confirmed-res">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Pendentes</span>
-                <span class="gp-metric-value gp-rep-value--warn" id="rep-metric-pending-res">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Canceladas</span>
-                <span class="gp-metric-value gp-rep-value--muted" id="rep-metric-cancelled-res">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Check-in</span>
-                <span class="gp-metric-value" id="rep-metric-checkedin-guests">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Check-out</span>
-                <span class="gp-metric-value" id="rep-metric-checkedout-guests">—</span>
-              </div>
-            </div>
-
-            <div class="gp-rep-group-label">Trocas</div>
-            <div class="gp-metrics-grid gp-rep-metrics">
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Pendentes</span>
-                <span class="gp-metric-value gp-rep-value--warn" id="rep-metric-pending-ex">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Aprovadas</span>
-                <span class="gp-metric-value" id="rep-metric-approved-ex">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Executadas</span>
-                <span class="gp-metric-value gp-metric-success" id="rep-metric-executed-ex">—</span>
-              </div>
-              <div class="gp-metric-card">
-                <span class="gp-metric-label">Recusadas</span>
-                <span class="gp-metric-value gp-rep-value--danger" id="rep-metric-rejected-ex">—</span>
-              </div>
-            </div>
-          </div>
-
-          <nav class="gp-rep-subtabs" aria-label="Relatórios">
-            <button type="button" class="gp-subtab-btn gp-rep-subtab-btn active" data-subtab="rep-periodo">Reservas</button>
-            <button type="button" class="gp-subtab-btn gp-rep-subtab-btn" data-subtab="rep-ocupacao">Ocupação</button>
-            <button type="button" class="gp-subtab-btn gp-rep-subtab-btn" data-subtab="rep-historico">Histórico</button>
-          </nav>
-
-          <div id="subpanel-rep-periodo" class="gp-subpanel active">
-            <div id="rep-periodo-loading" class="gp-rep-state" hidden>
-              <div class="gp-spinner gp-rep-spinner"></div>
-              <div>Carregando…</div>
-            </div>
-
-            <div id="rep-periodo-error" class="gp-alert gp-alert-danger gp-rep-error" hidden>
-              <div>
-                <strong>Não carregou</strong>
-                <span id="rep-periodo-error-msg">Tente de novo.</span>
-              </div>
-              <button type="button" id="btn-retry-rep-periodo" class="gp-btn gp-btn-secondary">Tentar de novo</button>
-            </div>
-
-            <div id="rep-periodo-empty" class="gp-rep-empty" hidden>Nenhuma reserva.</div>
-
-            <div id="rep-periodo-table-wrap" class="gp-rep-table-wrap">
-              <table class="gp-report-table gp-rep-table">
-                <thead>
-                  <tr>
-                    <th>Pedido</th>
-                    <th>Quarto</th>
-                    <th>Modalidade</th>
-                    <th>Estado</th>
-                    <th>Período</th>
-                    <th>Noites</th>
-                    <th>Hóspedes</th>
-                  </tr>
-                </thead>
-                <tbody id="rep-periodo-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div id="subpanel-rep-ocupacao" class="gp-subpanel" hidden>
-            <div class="gp-rep-filters gp-rep-filters--dates">
-              <div class="gp-field">
-                <label class="gp-label" for="rep-ocupacao-start-date">Início</label>
-                <input type="date" id="rep-ocupacao-start-date" class="gp-input" value="2027-05-14">
-              </div>
-              <div class="gp-field">
-                <label class="gp-label" for="rep-ocupacao-end-date">Fim</label>
-                <input type="date" id="rep-ocupacao-end-date" class="gp-input" value="2027-05-16">
-              </div>
-              <button type="button" id="btn-filter-rep-ocupacao" class="gp-btn gp-btn-primary">Atualizar</button>
-            </div>
-
-            <div id="rep-ocupacao-loading" class="gp-rep-state" hidden>
-              <div class="gp-spinner gp-rep-spinner"></div>
-              <div>Carregando…</div>
-            </div>
-
-            <div id="rep-ocupacao-error" class="gp-alert gp-alert-danger gp-rep-error" hidden>
-              <div>
-                <strong>Não carregou</strong>
-                <span id="rep-ocupacao-error-msg">Tente de novo.</span>
-              </div>
-              <button type="button" id="btn-retry-rep-ocupacao" class="gp-btn gp-btn-secondary">Tentar de novo</button>
-            </div>
-
-            <div id="rep-ocupacao-empty" class="gp-rep-empty" hidden>Nenhum quarto.</div>
-
-            <div id="rep-ocupacao-grid" class="gp-rep-occupancy-grid"></div>
-          </div>
-
-          <div id="subpanel-rep-historico" class="gp-subpanel" hidden>
-            <div class="gp-rep-filters">
-              <div class="gp-field">
-                <label class="gp-label" for="rep-filter-hist-action">Evento</label>
-                <select id="rep-filter-hist-action" class="gp-input">
-                  <option value="">Todos</option>
-                  <option value="check_in">Check-in</option>
-                  <option value="check_out">Check-out</option>
-                  <option value="block_created">Bloqueio criado</option>
-                  <option value="block_released">Bloqueio liberado</option>
-                  <option value="exchange_requested">Troca solicitada</option>
-                  <option value="exchange_approved">Troca aprovada</option>
-                  <option value="exchange_rejected">Troca recusada</option>
-                  <option value="exchange_executed">Troca executada</option>
-                  <option value="exchange_cancelled">Troca cancelada</option>
-                </select>
-              </div>
-              <div class="gp-field">
-                <label class="gp-label" for="rep-filter-hist-unit">Quarto</label>
-                <select id="rep-filter-hist-unit" class="gp-input">
-                  <option value="">Todos os quartos</option>
-                </select>
-              </div>
-              <div class="gp-field">
-                <label class="gp-label" for="rep-filter-hist-limit">Registros</label>
-                <select id="rep-filter-hist-limit" class="gp-input">
-                  <option value="50" selected>50</option>
-                  <option value="100">100</option>
-                  <option value="200">200</option>
-                </select>
-              </div>
-              <div class="gp-rep-filter-actions">
-                <button type="button" id="btn-filter-rep-hist" class="gp-btn gp-btn-primary">Filtrar</button>
-                <button type="button" id="btn-clear-rep-hist" class="gp-btn gp-btn-ghost">Limpar</button>
-              </div>
-            </div>
-
-            <div id="rep-hist-loading" class="gp-rep-state" hidden>
-              <div class="gp-spinner gp-rep-spinner"></div>
-              <div>Carregando…</div>
-            </div>
-
-            <div id="rep-hist-error" class="gp-alert gp-alert-danger gp-rep-error" hidden>
-              <div>
-                <strong>Não carregou</strong>
-                <span id="rep-hist-error-msg">Tente de novo.</span>
-              </div>
-              <button type="button" id="btn-retry-rep-hist" class="gp-btn gp-btn-secondary">Tentar de novo</button>
-            </div>
-
-            <div id="rep-hist-empty" class="gp-rep-empty" hidden>Nenhum evento.</div>
-
-            <div id="rep-hist-list" class="gp-rep-history-list"></div>
-          </div>
-        </section>
-      </details>
       <details class="gp-card" id="panel-curadoria"><summary>Histórico de pareceres</summary>
         <section class="gp-card gp-rep" aria-label="Histórico de Curadoria">
           <div class="gp-rep-head gp-rep-head--row">
@@ -422,7 +215,7 @@
 
             <!-- Duas formas, uma tela (Max, 12/12/2026): clica e
                  muda, sem descer a pagina. -->
-            <div class="gp-hosp-switch" role="tablist" aria-label="Mapa ou lista de quartos">
+            <div class="gp-hosp-switch" role="tablist" aria-label="Mapa, lista ou relatórios">
               <button type="button" class="gp-hosp-switch-btn is-active" id="hosp-switch-mapa" data-hosp-view="mapa" role="tab" aria-selected="true" aria-controls="hosp-view-mapa">
                 <span class="gp-hosp-switch-label">Mapa</span>
                 <span class="gp-hosp-switch-count" id="hosp-count-mapa"></span>
@@ -430,6 +223,9 @@
               <button type="button" class="gp-hosp-switch-btn" id="hosp-switch-lista" data-hosp-view="lista" role="tab" aria-selected="false" aria-controls="hosp-view-lista">
                 <span class="gp-hosp-switch-label">Lista</span>
                 <span class="gp-hosp-switch-count" id="hosp-count-lista"></span>
+              </button>
+              <button type="button" class="gp-hosp-switch-btn" id="hosp-switch-relatorios" data-hosp-view="relatorios" role="tab" aria-selected="false" aria-controls="hosp-view-relatorios">
+                <span class="gp-hosp-switch-label">Relatórios</span>
               </button>
             </div>
 
@@ -461,6 +257,214 @@
                 <button type="button" id="btn-export-lista-quartos-csv" class="gp-btn gp-btn-secondary">Exportar Excel (CSV)</button>
               </div>
               <div id="est-lista-quartos" class="gp-lista-quartos" aria-live="polite"></div>
+            </div>
+
+            <!-- Relatorios mora aqui (Max, 12/12/2026): terceira
+                 posicao do seletor, fora da Visao Geral. -->
+            <div id="hosp-view-relatorios" role="tabpanel" aria-labelledby="hosp-switch-relatorios" hidden>
+          <section class="gp-card gp-rep" id="panel-relatorios" aria-label="Relatórios da Pousada">
+            <div class="gp-rep-head">
+              <span class="gp-eyebrow">Hospedagem</span>
+              <h2>Relatórios</h2>
+            </div>
+
+            <div class="gp-rep-summary">
+              <div class="gp-rep-summary-head">
+                <h3>Resumo</h3>
+                <span id="rep-summary-period-badge" class="gp-rep-period">14/05/2027 a 16/05/2027</span>
+              </div>
+
+              <div class="gp-rep-group-label">Quartos</div>
+              <div class="gp-metrics-grid gp-rep-metrics">
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Total</span>
+                  <span class="gp-metric-value" id="rep-metric-total-units">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Disponíveis</span>
+                  <span class="gp-metric-value gp-metric-success" id="rep-metric-avail-units">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Ocupados</span>
+                  <span class="gp-metric-value" id="rep-metric-occ-units">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Bloqueados</span>
+                  <span class="gp-metric-value gp-rep-value--warn" id="rep-metric-block-units">—</span>
+                </div>
+              </div>
+
+              <div class="gp-rep-group-label">Reservas</div>
+              <div class="gp-metrics-grid gp-rep-metrics">
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Confirmadas</span>
+                  <span class="gp-metric-value gp-metric-success" id="rep-metric-confirmed-res">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Pendentes</span>
+                  <span class="gp-metric-value gp-rep-value--warn" id="rep-metric-pending-res">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Canceladas</span>
+                  <span class="gp-metric-value gp-rep-value--muted" id="rep-metric-cancelled-res">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Check-in</span>
+                  <span class="gp-metric-value" id="rep-metric-checkedin-guests">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Check-out</span>
+                  <span class="gp-metric-value" id="rep-metric-checkedout-guests">—</span>
+                </div>
+              </div>
+
+              <div class="gp-rep-group-label">Trocas</div>
+              <div class="gp-metrics-grid gp-rep-metrics">
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Pendentes</span>
+                  <span class="gp-metric-value gp-rep-value--warn" id="rep-metric-pending-ex">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Aprovadas</span>
+                  <span class="gp-metric-value" id="rep-metric-approved-ex">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Executadas</span>
+                  <span class="gp-metric-value gp-metric-success" id="rep-metric-executed-ex">—</span>
+                </div>
+                <div class="gp-metric-card">
+                  <span class="gp-metric-label">Recusadas</span>
+                  <span class="gp-metric-value gp-rep-value--danger" id="rep-metric-rejected-ex">—</span>
+                </div>
+              </div>
+            </div>
+
+            <nav class="gp-rep-subtabs" aria-label="Relatórios">
+              <button type="button" class="gp-subtab-btn gp-rep-subtab-btn active" data-subtab="rep-periodo">Reservas</button>
+              <button type="button" class="gp-subtab-btn gp-rep-subtab-btn" data-subtab="rep-ocupacao">Ocupação</button>
+              <button type="button" class="gp-subtab-btn gp-rep-subtab-btn" data-subtab="rep-historico">Histórico</button>
+            </nav>
+
+            <div id="subpanel-rep-periodo" class="gp-subpanel active">
+              <div id="rep-periodo-loading" class="gp-rep-state" hidden>
+                <div class="gp-spinner gp-rep-spinner"></div>
+                <div>Carregando…</div>
+              </div>
+
+              <div id="rep-periodo-error" class="gp-alert gp-alert-danger gp-rep-error" hidden>
+                <div>
+                  <strong>Não carregou</strong>
+                  <span id="rep-periodo-error-msg">Tente de novo.</span>
+                </div>
+                <button type="button" id="btn-retry-rep-periodo" class="gp-btn gp-btn-secondary">Tentar de novo</button>
+              </div>
+
+              <div id="rep-periodo-empty" class="gp-rep-empty" hidden>Nenhuma reserva.</div>
+
+              <div id="rep-periodo-table-wrap" class="gp-rep-table-wrap">
+                <table class="gp-report-table gp-rep-table">
+                  <thead>
+                    <tr>
+                      <th>Pedido</th>
+                      <th>Quarto</th>
+                      <th>Modalidade</th>
+                      <th>Estado</th>
+                      <th>Período</th>
+                      <th>Noites</th>
+                      <th>Hóspedes</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rep-periodo-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="subpanel-rep-ocupacao" class="gp-subpanel" hidden>
+              <div class="gp-rep-filters gp-rep-filters--dates">
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-ocupacao-start-date">Início</label>
+                  <input type="date" id="rep-ocupacao-start-date" class="gp-input" value="2027-05-14">
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-ocupacao-end-date">Fim</label>
+                  <input type="date" id="rep-ocupacao-end-date" class="gp-input" value="2027-05-16">
+                </div>
+                <button type="button" id="btn-filter-rep-ocupacao" class="gp-btn gp-btn-primary">Atualizar</button>
+              </div>
+
+              <div id="rep-ocupacao-loading" class="gp-rep-state" hidden>
+                <div class="gp-spinner gp-rep-spinner"></div>
+                <div>Carregando…</div>
+              </div>
+
+              <div id="rep-ocupacao-error" class="gp-alert gp-alert-danger gp-rep-error" hidden>
+                <div>
+                  <strong>Não carregou</strong>
+                  <span id="rep-ocupacao-error-msg">Tente de novo.</span>
+                </div>
+                <button type="button" id="btn-retry-rep-ocupacao" class="gp-btn gp-btn-secondary">Tentar de novo</button>
+              </div>
+
+              <div id="rep-ocupacao-empty" class="gp-rep-empty" hidden>Nenhum quarto.</div>
+
+              <div id="rep-ocupacao-grid" class="gp-rep-occupancy-grid"></div>
+            </div>
+
+            <div id="subpanel-rep-historico" class="gp-subpanel" hidden>
+              <div class="gp-rep-filters">
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-filter-hist-action">Evento</label>
+                  <select id="rep-filter-hist-action" class="gp-input">
+                    <option value="">Todos</option>
+                    <option value="check_in">Check-in</option>
+                    <option value="check_out">Check-out</option>
+                    <option value="block_created">Bloqueio criado</option>
+                    <option value="block_released">Bloqueio liberado</option>
+                    <option value="exchange_requested">Troca solicitada</option>
+                    <option value="exchange_approved">Troca aprovada</option>
+                    <option value="exchange_rejected">Troca recusada</option>
+                    <option value="exchange_executed">Troca executada</option>
+                    <option value="exchange_cancelled">Troca cancelada</option>
+                  </select>
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-filter-hist-unit">Quarto</label>
+                  <select id="rep-filter-hist-unit" class="gp-input">
+                    <option value="">Todos os quartos</option>
+                  </select>
+                </div>
+                <div class="gp-field">
+                  <label class="gp-label" for="rep-filter-hist-limit">Registros</label>
+                  <select id="rep-filter-hist-limit" class="gp-input">
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                    <option value="200">200</option>
+                  </select>
+                </div>
+                <div class="gp-rep-filter-actions">
+                  <button type="button" id="btn-filter-rep-hist" class="gp-btn gp-btn-primary">Filtrar</button>
+                  <button type="button" id="btn-clear-rep-hist" class="gp-btn gp-btn-ghost">Limpar</button>
+                </div>
+              </div>
+
+              <div id="rep-hist-loading" class="gp-rep-state" hidden>
+                <div class="gp-spinner gp-rep-spinner"></div>
+                <div>Carregando…</div>
+              </div>
+
+              <div id="rep-hist-error" class="gp-alert gp-alert-danger gp-rep-error" hidden>
+                <div>
+                  <strong>Não carregou</strong>
+                  <span id="rep-hist-error-msg">Tente de novo.</span>
+                </div>
+                <button type="button" id="btn-retry-rep-hist" class="gp-btn gp-btn-secondary">Tentar de novo</button>
+              </div>
+
+              <div id="rep-hist-empty" class="gp-rep-empty" hidden>Nenhum evento.</div>
+
+              <div id="rep-hist-list" class="gp-rep-history-list"></div>
+            </div>
+          </section>
             </div>
 
           </section>
@@ -608,66 +612,29 @@
           </div>
         </section>
 
-      <details class="gp-card" id="panel-cadastro-equipe"><summary>Cadastro e Equipe</summary>
-        <!-- Gestão de Operadores / Funcionários (OS 84738: autorização direta por e-mail e permissão) -->
-        <section id="gp-establishment-staff-section" class="gp-card" aria-label="Gestão de Funcionários">
-          <div class="gp-staff-head">
-            <div>
-              <span class="gp-eyebrow">Equipe de Atendimento</span>
-            </div>
-            <button type="button" id="btn-toggle-invite-box" class="gp-btn gp-btn-primary">+ Autorizar Pessoa</button>
-          </div>
-
-          <div id="staff-invite-box" class="gp-card gp-staff-invite" hidden>
-            <h3 class="gp-staff-invite-title">Autorizar pessoa</h3>
-            <form id="form-invite-staff" autocomplete="off">
-              <div class="gp-form-grid-2">
-                <div class="gp-field">
-                  <label class="gp-label" for="staff-name">Nome *</label>
-                  <input type="text" id="staff-name" class="gp-input" value="" placeholder="Nome completo" autocomplete="off" required>
-                </div>
-                <div class="gp-field">
-                  <label class="gp-label" for="staff-email">E-mail *</label>
-                  <input type="email" id="staff-email" class="gp-input" value="" placeholder="E-mail da pessoa" autocomplete="off" required>
-                </div>
-                <div class="gp-field gp-field-wide">
-                  <span class="gp-label">Funções *</span>
-                  <div id="staff-roles-group" class="gp-staff-roles-group">
-                    <label class="gp-staff-role-option">
-                      <input type="checkbox" name="staff-roles" value="scanner" checked>
-                      <span><strong>Validador de voucher</strong><br><span class="gp-muted">Lê o QR Code e confirma vouchers.</span></span>
-                    </label>
-                    <label class="gp-staff-role-option">
-                      <input type="checkbox" name="staff-roles" value="manager">
-                      <span><strong>Gerente</strong><br><span class="gp-muted">Vê reservas e relatórios.</span></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-              <div class="gp-staff-invite-actions">
-                <button type="submit" id="btn-submit-invite-staff" class="gp-btn gp-btn-primary">Autorizar acesso</button>
-                <button type="button" id="btn-cancel-invite-staff" class="gp-btn gp-btn-ghost">Cancelar</button>
-              </div>
-              <div id="staff-invite-msg" class="gp-alert" hidden></div>
-            </form>
-          </div>
-
-          <div id="staff-loading" class="gp-muted gp-staff-note" hidden>Carregando equipe...</div>
-
-          <div id="staff-active-section">
-            <div id="staff-empty" class="gp-muted gp-staff-note" hidden>Nenhuma pessoa autorizada.</div>
-            <div id="staff-list" class="gp-staff-grid" hidden></div>
-          </div>
-        </section>
-
-      </details>
-
-      <details class="gp-card" id="panel-checkin-list"><summary>Lista de Check-in / Check-out</summary>
+      <section class="gp-card" id="panel-checkin-list">
         <!-- Decisao 53 (Max, 11/12/2026): a caixinha marca o resgate do
              voucher por pessoa (hospedagem_checkin / hospedagem_checkout).
              NAO ha check-in por reserva: o unico mecanismo de check e o
              leitor/validador de voucher acima. Tocar na linha do hospede
              abre o validador ja preenchido com o codigo e o servico. -->
+          <!-- Duas telas lado a lado (Max, 12/12/2026): o seletor
+               alterna entre a lista de check-in e a de check-out,
+               uma de cada vez. -->
+          <div class="gp-checkin-switch" role="tablist" aria-label="Check-in, check-out ou equipe">
+            <button type="button" class="gp-checkin-switch-btn is-active" id="checkin-switch-in" data-checkin-view="in" role="tab" aria-selected="true" aria-controls="checkin-group-in">
+              <span class="gp-checkin-switch-label">Check-in</span>
+              <span class="gp-checkin-switch-count" id="checkin-count-in"></span>
+            </button>
+            <button type="button" class="gp-checkin-switch-btn" id="checkin-switch-out" data-checkin-view="out" role="tab" aria-selected="false" aria-controls="checkin-group-out">
+              <span class="gp-checkin-switch-label">Check-out</span>
+              <span class="gp-checkin-switch-count" id="checkin-count-out"></span>
+            </button>
+            <button type="button" class="gp-checkin-switch-btn" id="checkin-switch-equipe" data-checkin-view="equipe" role="tab" aria-selected="false" aria-controls="panel-cadastro-equipe">
+              <span class="gp-checkin-switch-label">Equipe</span>
+            </button>
+          </div>
+        <div id="checkin-view-lista">
         <div class="gp-checkin-head">
           <div>
             <span class="gp-eyebrow">Recepção</span>
@@ -689,19 +656,6 @@
         </div>
 
         <div id="checkin-list-content" hidden>
-          <!-- Duas telas lado a lado (Max, 12/12/2026): o seletor
-               alterna entre a lista de check-in e a de check-out,
-               uma de cada vez. -->
-          <div class="gp-checkin-switch" role="tablist" aria-label="Check-in ou check-out">
-            <button type="button" class="gp-checkin-switch-btn is-active" id="checkin-switch-in" data-checkin-view="in" role="tab" aria-selected="true" aria-controls="checkin-group-in">
-              <span class="gp-checkin-switch-label">Check-in</span>
-              <span class="gp-checkin-switch-count" id="checkin-count-in"></span>
-            </button>
-            <button type="button" class="gp-checkin-switch-btn" id="checkin-switch-out" data-checkin-view="out" role="tab" aria-selected="false" aria-controls="checkin-group-out">
-              <span class="gp-checkin-switch-label">Check-out</span>
-              <span class="gp-checkin-switch-count" id="checkin-count-out"></span>
-            </button>
-          </div>
           <section class="gp-checkin-group" id="checkin-group-in" aria-label="Check-in">
             <h3 class="gp-checkin-group-title gp-sr-only" id="checkin-group-in-title">Check-in</h3>
             <div id="checkin-grid-in" class="gp-map-unit-grid gp-checkin-grid" aria-live="polite"></div>
@@ -715,7 +669,64 @@
             <div id="checkin-grid-awaiting" class="gp-map-unit-grid gp-checkin-grid" aria-live="polite"></div>
           </section>
         </div>
-      </details>
+        </div>
+        <!-- Equipe mora aqui (Max, 12/12/2026): terceira posicao
+             do seletor do Check-in, so dono/admin. -->
+        <div id="panel-cadastro-equipe" hidden>
+          <!-- Gestão de Operadores / Funcionários (OS 84738: autorização direta por e-mail e permissão) -->
+          <section id="gp-establishment-staff-section" class="gp-card" aria-label="Gestão de Funcionários">
+            <div class="gp-staff-head">
+              <div>
+                <span class="gp-eyebrow">Equipe de Atendimento</span>
+                <h2 class="gp-staff-title">Equipe</h2>
+              </div>
+              <button type="button" id="btn-toggle-invite-box" class="gp-btn gp-btn-primary">+ Autorizar Pessoa</button>
+            </div>
+
+            <div id="staff-invite-box" class="gp-card gp-staff-invite" hidden>
+              <h3 class="gp-staff-invite-title">Autorizar pessoa</h3>
+              <form id="form-invite-staff" autocomplete="off">
+                <div class="gp-form-grid-2">
+                  <div class="gp-field">
+                    <label class="gp-label" for="staff-name">Nome *</label>
+                    <input type="text" id="staff-name" class="gp-input" value="" placeholder="Nome completo" autocomplete="off" required>
+                  </div>
+                  <div class="gp-field">
+                    <label class="gp-label" for="staff-email">E-mail *</label>
+                    <input type="email" id="staff-email" class="gp-input" value="" placeholder="E-mail da pessoa" autocomplete="off" required>
+                  </div>
+                  <div class="gp-field gp-field-wide">
+                    <span class="gp-label">Funções *</span>
+                    <div id="staff-roles-group" class="gp-staff-roles-group">
+                      <label class="gp-staff-role-option">
+                        <input type="checkbox" name="staff-roles" value="scanner" checked>
+                        <span><strong>Validador de voucher</strong><br><span class="gp-muted">Lê o QR Code e confirma vouchers.</span></span>
+                      </label>
+                      <label class="gp-staff-role-option">
+                        <input type="checkbox" name="staff-roles" value="manager">
+                        <span><strong>Gerente</strong><br><span class="gp-muted">Vê reservas e relatórios.</span></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <div class="gp-staff-invite-actions">
+                  <button type="submit" id="btn-submit-invite-staff" class="gp-btn gp-btn-primary">Autorizar acesso</button>
+                  <button type="button" id="btn-cancel-invite-staff" class="gp-btn gp-btn-ghost">Cancelar</button>
+                </div>
+                <div id="staff-invite-msg" class="gp-alert" hidden></div>
+              </form>
+            </div>
+
+            <div id="staff-loading" class="gp-muted gp-staff-note" hidden>Carregando equipe...</div>
+
+            <div id="staff-active-section">
+              <div id="staff-empty" class="gp-muted gp-staff-note" hidden>Nenhuma pessoa autorizada.</div>
+              <div id="staff-list" class="gp-staff-grid" hidden></div>
+            </div>
+          </section>
+
+        </div>
+      </section>
       </section>
 
       <!-- ============================================================
