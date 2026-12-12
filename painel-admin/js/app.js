@@ -177,22 +177,17 @@
       card.style.cursor = 'pointer';
 
       var prefixHtml = pkg.price_prefix ? `<span class="package-card__prefix">${pkg.price_prefix}</span> ` : '';
-      var badgeHtml = pkg.badge ? `<span class="badge badge--gold">${pkg.badge}</span>` : '';
+      var badgeHtml = pkg.badge ? `<span class="pkg-badge-text"><span class="adm-dot adm-dot--gold"></span>${pkg.badge}</span>` : '';
       var lodgingHtml = pkg.includes_lodging
-        ? `<span class="pill pill--blue">Hospedagem Inclusa</span>`
-        : `<span class="pill pill--gray">Sem Hospedagem</span>`;
-
-      // Inclusões deste pacote pela fonte única
-      var activeItems = window.AdminStore.getPackageItems(pkg.code).filter(it => it.included);
-
-      var inclusionsHtml = activeItems.map(function (s) {
-        var priceTag = s.price ? `<span class="pill pill--gold" style="font-size: 0.7rem; margin-left: auto;">+ ${formatBRL(s.price)}</span>` : '';
-        return `<li class="inc-item" style="display: flex; align-items: center; justify-content: space-between;"><span style="display: flex; align-items: center; gap: 0.4rem;"><span class="inc-check">✓</span> <span>${s.label}</span></span> ${priceTag}</li>`;
-      }).join('');
+        ? `<span class="pkg-meta-line"><span class="adm-dot adm-dot--teal"></span>Hospedagem inclusa</span>`
+        : `<span class="pkg-meta-line"><span class="adm-dot adm-dot--muted"></span>Sem hospedagem</span>`;
+      var statusHtml = pkg.is_active !== false
+        ? `<span class="pkg-meta-line"><span class="adm-dot adm-dot--green"></span>Ativo na vitrine</span>`
+        : `<span class="pkg-meta-line"><span class="adm-dot adm-dot--muted"></span>Inativo</span>`;
 
       var imgHtml = pkg.image_url ? `
-        <div class="package-card__thumb" style="height: 120px; border-radius: 8px; overflow: hidden; margin-bottom: 0.85rem; background: #070B14;">
-          <img src="${pkg.image_url}" alt="${pkg.name}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.parentElement.style.display='none'">
+        <div class="package-card__thumb">
+          <img src="${pkg.image_url}" alt="${pkg.name}" onerror="this.parentElement.style.display='none'">
         </div>
       ` : '';
 
@@ -210,9 +205,7 @@
             <span class="package-card__price">${formatBRL(pkg.base_price)}</span>
             <span class="package-card__price-sub">/ por pessoa</span>
           </div>
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.4rem;">
-            Status: <strong style="color: var(--success);">Ativo na Vitrine</strong>
-          </div>
+          <div class="pkg-meta">${statusHtml}${lodgingHtml}</div>
         </div>
 
         <div class="package-card__footer" onclick="event.stopPropagation();">
@@ -221,7 +214,7 @@
             <button type="button" class="btn btn--icon btn--sm btn-move-down" data-id="${pkg.id}" ${index === pkgs.length - 1 ? 'disabled' : ''} title="Mover para baixo">↓</button>
           </div>
           <button type="button" class="btn btn--primary btn--sm btn-edit-package" data-id="${pkg.id}">
-            <span class="btn__icon">✏</span> Editar Pacote
+Editar
           </button>
         </div>
       `;
@@ -401,11 +394,11 @@
 
       /* OS 84691 — os dois controles continuam disponíveis para TODOS os itens. */
       var statusHtml = isActive
-        ? `<button type="button" class="btn-toggle-srv-active" data-id="${srv.id}" title="Clique para desativar" style="border: none; background: rgba(34, 197, 94, 0.15); color: #22c55e; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Ativo</button>`
-        : `<button type="button" class="btn-toggle-srv-active" data-id="${srv.id}" title="Clique para ativar" style="border: none; background: rgba(148, 163, 184, 0.15); color: #94a3b8; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Inativo</button>`;
+        ? `<button type="button" class="srv-toggle is-on btn-toggle-srv-active" data-id="${srv.id}" title="Clique para desativar"><span class="adm-dot adm-dot--green"></span>Ativo</button>`
+        : `<button type="button" class="srv-toggle btn-toggle-srv-active" data-id="${srv.id}" title="Clique para ativar"><span class="adm-dot adm-dot--muted"></span>Inativo</button>`;
       var siteHtml = showOnSite
-        ? `<button type="button" class="btn-toggle-srv-site" data-id="${srv.id}" title="Clique para remover do site" style="border: none; background: rgba(212,175,55,0.16); color: #F4C400; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Sim</button>`
-        : `<button type="button" class="btn-toggle-srv-site" data-id="${srv.id}" title="Clique para publicar no site" style="border: none; background: rgba(148, 163, 184, 0.15); color: #94a3b8; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Não</button>`;
+        ? `<button type="button" class="srv-toggle is-on btn-toggle-srv-site" data-id="${srv.id}" title="Clique para remover do site"><span class="adm-dot adm-dot--gold"></span>No site</button>`
+        : `<button type="button" class="srv-toggle btn-toggle-srv-site" data-id="${srv.id}" title="Clique para publicar no site"><span class="adm-dot adm-dot--muted"></span>Fora do site</button>`;
 
       var publicationHtml = '';
       if (showOnSite && !isActive) {
@@ -417,10 +410,10 @@
       var pkgBadges = pkgs.map(function (pkg) {
         var isInc = window.AdminStore.isServiceIncludedInPackage(pkg.code, srv.name);
         if (isInc) {
-          return `<span class="pill pill--blue" style="font-size: 0.72rem; margin-right: 4px; margin-bottom: 2px;">${pkg.name}</span>`;
+          return pkg.name;
         }
         return '';
-      }).filter(Boolean).join('');
+      }).filter(Boolean).join(' · ');
 
       var formattedName = (srv.name || '').replace(/\n/g, '<br>');
       var thumbHtml = srv.image_url
@@ -438,13 +431,13 @@
             </div>
           </div>
         </td>
-        <td><span class="badge badge--category badge--cat-${srv.category}">${srv.category}</span></td>
+        <td><span class="srv-category">${srv.category}</span></td>
         <td>${priceHtml}</td>
         <td style="text-align: center;">${statusHtml}<div style="margin-top:4px;">${siteHtml}</div>${publicationHtml}</td>
-        <td>${isPackageItemOnly ? '<span class="pill" style="font-size: 0.72rem; color: #F59E0B; border: 1px solid rgba(245,158,11,0.35); background: rgba(245,158,11,0.08);">Não vendável</span>' : (pkgBadges || '<span class="pill" style="font-size: 0.72rem; color: #94a3b8; border: 1px dashed #475569; background: rgba(255,255,255,0.03);">Avulso / Catálogo</span>')}</td>
+        <td><span class="srv-packages">${isPackageItemOnly ? 'Não vendável' : (pkgBadges || 'Avulso')}</span></td>
         <td style="text-align: right; white-space: nowrap;">
-          <button type="button" class="btn btn--ghost btn--sm btn-del-srv-central" data-id="${srv.id}" data-name="${srv.name}" title="Desativar e ocultar do site" style="color: #EF4444;">🗑</button>
-          <button type="button" class="btn btn--ghost btn--sm btn-edit-srv-central" data-id="${srv.id}" title="Editar item">✏</button>
+          <button type="button" class="srv-action srv-action--danger btn-del-srv-central" data-id="${srv.id}" data-name="${srv.name}" title="Desativar e ocultar do site">Desativar</button>
+          <button type="button" class="srv-action btn-edit-srv-central" data-id="${srv.id}" title="Editar item">Editar</button>
         </td>
       `;
 

@@ -12,10 +12,10 @@
   <meta name="apple-mobile-web-app-title" content="Painel BC2027">
   <link rel="manifest" href="manifest.json">
   
-  <!-- Tipografia Oficial Plus Jakarta Sans -->
+  <!-- Tipografia: Bricolage Grotesque (titulos) + Outfit (texto) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Estilos do Painel -->
   <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css">
@@ -225,21 +225,17 @@
              ======================================================== -->
         <section id="tab-packages" class="tab-content active">
           <!-- Sub-navegação interna de Gestão de Pacotes -->
-          <div class="subtabs-bar" style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.75rem;">
-            <button type="button" class="btn btn--sm subtab-btn active" data-subtab="subtab-pkgs" id="btn-subtab-pkgs" style="font-weight: 700;">
-              📦 Pacotes Oficiais
-            </button>
-            <button type="button" class="btn btn--sm btn--ghost subtab-btn" data-subtab="subtab-services" id="btn-subtab-services" style="font-weight: 700;">
-              📋 Itens e Serviços
-            </button>
+          <div class="subtabs-bar">
+            <button type="button" class="subtab-btn active" data-subtab="subtab-pkgs" id="btn-subtab-pkgs">Pacotes</button>
+            <button type="button" class="subtab-btn" data-subtab="subtab-services" id="btn-subtab-services">Itens e Serviços</button>
           </div>
 
           <!-- SUB-ÁREA A: PACOTES -->
           <div id="subtab-pkgs" class="subtab-view active">
-            <div class="section-banner" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="section-banner">
               <div>
-                <h2>Formatos Comerciais Oficiais</h2>
-                <p>Clique sobre qualquer pacote para gerenciar seus preços, benefícios inclusos e simular impactos comerciais.</p>
+                <p class="adm-eyebrow">Vitrine · Bachatas do Caribe 2027</p>
+                <h2>Pacotes</h2>
               </div>
               <button type="button" id="btn-add-package" class="btn btn--primary btn--sm" style="display: none !important;" disabled title="Criação de novos formatos suspensa temporariamente">+ Novo Formato / Pacote</button>
             </div>
@@ -251,24 +247,24 @@
 
           <!-- SUB-ÁREA B: ITENS E SERVIÇOS -->
           <div id="subtab-services" class="subtab-view" style="display: none;">
-            <div class="section-banner" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="section-banner">
               <div>
-                <h2>Cadastro Central de Itens e Serviços</h2>
-                <p>Cadastre ou edite um serviço uma única vez. As alterações e inclusões propagam automaticamente para os pacotes e para a vitrine.</p>
+                <p class="adm-eyebrow">Catálogo único</p>
+                <h2>Itens e Serviços</h2>
               </div>
-              <button type="button" id="btn-add-service" class="btn btn--primary btn--sm">+ Novo Benefício / Serviço</button>
+              <button type="button" id="btn-add-service" class="btn btn--primary">Novo item</button>
             </div>
 
             <div class="matrix-container">
               <table class="matrix-table" id="services-central-table">
                 <thead>
                   <tr>
-                    <th class="services-sticky-name" style="width: 260px;">Benefício / Serviço</th>
-                    <th style="width: 120px;">Categoria</th>
-                    <th style="width: 130px;">Preço Avulso</th>
-                    <th style="width: 110px; text-align: center;">Item Ativo / Site</th>
-                    <th>Pacotes que contemplam</th>
-                    <th style="text-align: right; width: 110px;">Ações</th>
+                    <th class="services-sticky-name">Item</th>
+                    <th>Categoria</th>
+                    <th>Preço avulso</th>
+                    <th class="adm-th-center">Ativo · Site</th>
+                    <th>Nos pacotes</th>
+                    <th class="adm-th-right">Ações</th>
                   </tr>
                 </thead>
                 <tbody id="services-tbody">
