@@ -4338,6 +4338,14 @@ body.gp-cselect-mobile-open {
   padding-bottom: 2rem;
 }
 
+/* Respiro entre o titulo do painel e o conteudo aberto
+   (Max, 12/12/2026, mobile): o eyebrow nao cola mais no
+   titulo "Lista de Check-in / Check-out" / "Cadastro e Equipe". */
+#panel-checkin-checkout #panel-checkin-list > .gp-checkin-head,
+#panel-checkin-checkout #gp-establishment-staff-section.gp-card {
+  margin-top: 0.9rem;
+}
+
 /* ---------- Cadastro e Equipe ---------- */
 #panel-checkin-checkout #gp-establishment-staff-section.gp-card {
   padding: 0;
@@ -4351,9 +4359,16 @@ body.gp-cselect-mobile-open {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 1rem;
+  gap: 1.1rem 1.25rem;
   flex-wrap: wrap;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.7rem;
+}
+
+/* Eyebrow da equipe alinhado com o botao; a separacao para o
+   conteudo vem do margin-bottom do cabecalho acima. */
+#panel-checkin-checkout #panel-cadastro-equipe .gp-eyebrow {
+  margin-bottom: 0;
+  line-height: 1.4;
 }
 
 #panel-checkin-checkout .gp-staff-title {
@@ -4362,8 +4377,8 @@ body.gp-cselect-mobile-open {
 }
 
 #panel-checkin-checkout .gp-staff-invite.gp-card {
-  padding: 1.35rem;
-  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  margin-bottom: 1.7rem;
   background: var(--rl-surface);
   border: 1px solid var(--rl-line);
   border-radius: 16px;
@@ -4435,7 +4450,7 @@ body.gp-cselect-mobile-open {
 }
 
 #panel-checkin-checkout .gp-staff-note {
-  padding: 0.9rem 0;
+  padding: 1.05rem 0;
   font-size: 0.92rem;
 }
 
@@ -4450,7 +4465,7 @@ body.gp-cselect-mobile-open {
   border: none;
   border-bottom: 1px solid var(--rl-line);
   border-radius: 0;
-  padding: 1.05rem 0.15rem;
+  padding: 1.2rem 0.15rem;
 }
 
 #panel-checkin-checkout .gp-staff-card:first-child {
@@ -4496,14 +4511,26 @@ body.gp-cselect-mobile-open {
 #panel-checkin-checkout .gp-staff-badge--paused { color: #94A3B8; background: none; border: none; }
 
 /* ---------- Lista de check-in / check-out ---------- */
-#panel-checkin-checkout .gp-checkin-head {
+/* Ritmo vertical (Max, 12/12/2026): titulo do painel ->
+   RECEPÇÃO -> Por Quarto -> seletor, cada bloco com seu
+   respiro. O padding-bottom generico dos paineis sai do
+   cabecalho da lista para o espaco ser um so, medido. */
+#panel-checkin-checkout #panel-checkin-list > .gp-checkin-head {
   align-items: flex-end;
-  margin-bottom: 0.25rem;
+  gap: 1rem 1.25rem;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+#panel-checkin-checkout #panel-checkin-list .gp-eyebrow {
+  margin-bottom: 0.8rem;
+  line-height: 1.4;
 }
 
 #panel-checkin-checkout .gp-checkin-head h2 {
   font-size: 1.45rem;
   margin: 0;
+  line-height: 1.15;
 }
 
 /* Seletor: duas telas lado a lado, sublinhado que acompanha. */
@@ -4511,7 +4538,7 @@ body.gp-cselect-mobile-open {
   display: flex;
   gap: clamp(1.6rem, 5vw, 2.9rem);
   border-bottom: 1px solid var(--rl-line);
-  margin: 1.35rem 0 1.75rem;
+  margin: 2.2rem 0 1.9rem;
 }
 
 #panel-checkin-checkout .gp-checkin-switch-btn {
@@ -4608,7 +4635,7 @@ body.gp-cselect-mobile-open {
 }
 
 #panel-checkin-checkout #checkin-group-awaiting {
-  margin-top: 2.25rem;
+  margin-top: 2.5rem;
 }
 
 #panel-checkin-checkout .gp-checkin-group-title {
@@ -4616,12 +4643,12 @@ body.gp-cselect-mobile-open {
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--rl-sand);
-  margin: 0 0 1rem;
+  margin: 0 0 1.15rem;
 }
 
 #panel-checkin-checkout .gp-checkin-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.1rem;
+  gap: 1.25rem;
 }
 
 /* Card simples: nome uma vez, vagas em numero grande, pedido,
@@ -4630,7 +4657,7 @@ body.gp-cselect-mobile-open {
   background: var(--rl-surface);
   border: 1px solid var(--rl-line);
   border-radius: 16px;
-  padding: 1.3rem 1.3rem 0.6rem;
+  padding: 1.45rem 1.4rem 0.75rem;
   gap: 0;
   transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
@@ -4663,8 +4690,8 @@ body.gp-cselect-mobile-open {
 #panel-checkin-checkout .gp-checkin-unit-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-  margin-top: 0.5rem;
+  gap: 0.45rem 1rem;
+  margin-top: 0.75rem;
 }
 
 /* Modalidade e selos: ponto + texto, nunca moldura. */
@@ -4709,7 +4736,7 @@ body.gp-cselect-mobile-open {
 
 #panel-checkin-checkout .gp-checkin-unit-capacity span {
   display: block;
-  margin-top: 0.25rem;
+  margin-top: 0.4rem;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -4718,7 +4745,7 @@ body.gp-cselect-mobile-open {
 }
 
 #panel-checkin-checkout .gp-checkin-unit-order {
-  margin: 0.85rem 0 0;
+  margin: 1.1rem 0 0;
   font-size: 0.8rem;
   color: var(--rl-muted);
 }
@@ -4732,13 +4759,13 @@ body.gp-cselect-mobile-open {
 
 /* Hospedes: linhas separadas por fio, sem caixinhas. */
 #panel-checkin-checkout .gp-checkin-guests {
-  margin-top: 0.65rem;
+  margin-top: 0.95rem;
   gap: 0;
 }
 
 #panel-checkin-checkout .gp-checkin-guest {
   min-height: 52px;
-  padding: 0.75rem 0.3rem;
+  padding: 0.85rem 0.3rem;
   border: none;
   border-bottom: 1px solid var(--rl-line);
   border-radius: 0;
@@ -4836,13 +4863,13 @@ body.gp-cselect-mobile-open {
 }
 
 #panel-checkin-checkout .gp-checkin-awaiting-names {
-  margin-top: 0.65rem;
+  margin-top: 0.95rem;
   gap: 0;
 }
 
 #panel-checkin-checkout .gp-checkin-awaiting-names li {
   min-height: 52px;
-  padding: 0.75rem 0.3rem;
+  padding: 0.85rem 0.3rem;
   border: none;
   border-bottom: 1px solid var(--rl-line);
   border-radius: 0;
@@ -4887,8 +4914,27 @@ body.gp-cselect-mobile-open {
     padding: 1.35rem 0.1rem 0.95rem;
   }
 
+  /* Mobile primeiro (Max, 12/12/2026): mesmo ritmo, um
+     degrau abaixo do desktop para nao virar buraco. */
+  #panel-checkin-checkout #panel-checkin-list > .gp-checkin-head,
+  #panel-checkin-checkout #gp-establishment-staff-section.gp-card {
+    margin-top: 0.7rem;
+  }
+
+  #panel-checkin-checkout #panel-checkin-list .gp-eyebrow {
+    margin-bottom: 0.7rem;
+  }
+
+  #panel-checkin-checkout .gp-checkin-switch {
+    margin: 1.9rem 0 1.6rem;
+  }
+
+  #panel-checkin-checkout .gp-staff-head {
+    margin-bottom: 1.5rem;
+  }
+
   #panel-checkin-checkout .gp-checkin-unit-card {
-    padding: 1.1rem 1.05rem 0.45rem;
+    padding: 1.3rem 1.15rem 0.65rem;
   }
 
   #panel-checkin-checkout .gp-checkin-unit-name {
@@ -4916,10 +4962,34 @@ body.gp-cselect-mobile-open {
   }
 }
 
-/* Impressao da caixa: as duas listas no papel, sem seletor. */
+/* Impressao da caixa: as duas listas no papel, sem seletor.
+   O respiro novo e de tela; no papel volta o espacamento
+   anterior para a folha nao mudar. */
 @media print {
   #panel-checkin-list .gp-checkin-switch {
     display: none !important;
+  }
+
+  #panel-checkin-checkout #panel-checkin-list > .gp-checkin-head {
+    margin-top: 0;
+  }
+
+  #panel-checkin-checkout #panel-checkin-list .gp-eyebrow {
+    margin-bottom: 0.45rem;
+  }
+
+  #panel-checkin-list .gp-checkin-unit-card {
+    padding: 1.3rem 1.3rem 0.6rem;
+  }
+
+  #panel-checkin-list .gp-checkin-guests,
+  #panel-checkin-list .gp-checkin-awaiting-names {
+    margin-top: 0.65rem;
+  }
+
+  #panel-checkin-list .gp-checkin-guest,
+  #panel-checkin-list .gp-checkin-awaiting-names li {
+    padding: 0.75rem 0.3rem;
   }
 
   #panel-checkin-list .gp-checkin-group {
