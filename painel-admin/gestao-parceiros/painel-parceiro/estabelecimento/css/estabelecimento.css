@@ -5105,3 +5105,1058 @@ body.gp-cselect-mobile-open {
     color: #000;
   }
 }
+
+/* ============================================================
+   REFORMA 12/12/2026 (Max) — ABA HÓSPEDES & RESERVAS
+   Mesma linguagem da aba Check-in/Check-out: sem pilulas
+   envolvendo palavras, sem frases longas, Bricolage Grotesque
+   nos titulos, Outfit no texto/botoes, paleta azul-petroleo /
+   azul-marinho / amarelo #F4C400 / areia, respiro generoso.
+   Escopado em #panel-hospedes-reservas + modal do quarto
+   (#gp-map-unit-modal, que vive no body): Visao Geral e
+   Check-in/Check-out nao mudam nesta rodada.
+   ============================================================ */
+
+#panel-hospedes-reservas,
+#gp-map-unit-modal {
+  --rl-yellow: #F4C400;
+  --rl-teal: #2EB8A6;
+  --rl-petrol: #0E5A63;
+  --rl-sand: #E8DCC4;
+  --rl-sand-dim: rgba(232, 220, 196, 0.55);
+  --rl-line: rgba(232, 220, 196, 0.14);
+  --rl-surface: rgba(255, 255, 255, 0.025);
+  --rl-muted: #9DB4C0;
+  --rl-ink: #F8FAFC;
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas [hidden],
+#gp-map-unit-modal [hidden] {
+  display: none !important;
+}
+
+#panel-hospedes-reservas .gp-eyebrow,
+#gp-map-unit-modal .gp-eyebrow {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+}
+
+#panel-hospedes-reservas h2,
+#gp-map-unit-modal h3 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas .gp-muted {
+  color: var(--rl-muted);
+}
+
+/* Status/modalidade: ponto + texto. Qualquer pilula herdada
+   dentro do escopo perde a moldura. */
+#panel-hospedes-reservas .gp-status-pill,
+#gp-map-unit-modal .gp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: none;
+}
+
+#panel-hospedes-reservas .gp-status-pill::before,
+#gp-map-unit-modal .gp-status-pill::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+#panel-hospedes-reservas .gp-status-text,
+#gp-map-unit-modal .gp-status-text {
+  font-size: 0.8rem;
+}
+
+#panel-hospedes-reservas .gp-status--occupied-now,
+#gp-map-unit-modal .gp-status--occupied-now { color: #FBBF24; background: none; border: none; }
+#panel-hospedes-reservas .gp-status--reserved-future,
+#gp-map-unit-modal .gp-status--reserved-future { color: #7DD3FC; background: none; border: none; }
+#panel-hospedes-reservas .gp-status--conflict,
+#gp-map-unit-modal .gp-status--conflict { color: #FCA5A5; background: none; border: none; animation: none; }
+#panel-hospedes-reservas .gp-status--modality,
+#gp-map-unit-modal .gp-status--modality { color: var(--rl-teal); background: none; border: none; }
+
+/* Botoes e campos na mesma linguagem da aba Check-in. */
+#panel-hospedes-reservas .gp-btn,
+#gp-map-unit-modal .gp-btn {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  border-radius: 12px;
+  min-height: 52px;
+  padding: 0.8rem 1.4rem;
+  transition: transform 0.18s ease, background-color 0.18s ease,
+    border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#panel-hospedes-reservas .gp-btn-primary,
+#gp-map-unit-modal .gp-btn-primary {
+  background: var(--rl-yellow);
+  border: 1px solid var(--rl-yellow);
+  color: #10131A;
+  box-shadow: none;
+}
+
+#panel-hospedes-reservas .gp-btn-primary:hover:not(:disabled),
+#gp-map-unit-modal .gp-btn-primary:hover:not(:disabled) {
+  background: #FFD21F;
+  border-color: #FFD21F;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(244, 196, 0, 0.22);
+}
+
+#panel-hospedes-reservas .gp-btn-ghost,
+#panel-hospedes-reservas .gp-btn-secondary,
+#gp-map-unit-modal .gp-btn-ghost,
+#gp-map-unit-modal .gp-btn-secondary {
+  background: transparent;
+  border: 1px solid var(--rl-line);
+  color: var(--rl-sand);
+}
+
+#panel-hospedes-reservas .gp-btn-ghost:hover,
+#panel-hospedes-reservas .gp-btn-secondary:hover,
+#gp-map-unit-modal .gp-btn-ghost:hover,
+#gp-map-unit-modal .gp-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(232, 220, 196, 0.4);
+  color: var(--rl-ink);
+  text-decoration: none;
+}
+
+#panel-hospedes-reservas .gp-btn:focus-visible,
+#panel-hospedes-reservas summary:focus-visible,
+#panel-hospedes-reservas .gp-map-unit-card:focus-visible,
+#gp-map-unit-modal .gp-btn:focus-visible,
+#gp-map-unit-modal .gp-map-modal__close:focus-visible {
+  outline: 2px solid var(--rl-teal);
+  outline-offset: 3px;
+}
+
+#panel-hospedes-reservas .gp-label,
+#gp-map-unit-modal .gp-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+}
+
+#panel-hospedes-reservas .gp-input,
+#gp-map-unit-modal .gp-input {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  color: var(--rl-ink);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--rl-line);
+  border-radius: 12px;
+  padding: 0.9rem 1.05rem;
+  min-height: 52px;
+  box-sizing: border-box;
+}
+
+#panel-hospedes-reservas .gp-input::placeholder,
+#gp-map-unit-modal .gp-input::placeholder {
+  color: rgba(157, 180, 192, 0.55);
+}
+
+#panel-hospedes-reservas .gp-input:focus,
+#gp-map-unit-modal .gp-input:focus {
+  border-color: var(--rl-teal);
+  box-shadow: 0 0 0 3px rgba(46, 184, 166, 0.18);
+  outline: none;
+}
+
+#panel-hospedes-reservas .gp-cselect__trigger,
+#gp-map-unit-modal .gp-cselect__trigger {
+  padding: 0.9rem 1.05rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--rl-line);
+  border-radius: 12px;
+  color: var(--rl-ink);
+  min-height: 52px;
+}
+
+#panel-hospedes-reservas .gp-cselect__trigger:hover,
+#panel-hospedes-reservas .gp-cselect__trigger:focus-visible,
+#panel-hospedes-reservas .gp-cselect.is-open .gp-cselect__trigger,
+#gp-map-unit-modal .gp-cselect__trigger:hover,
+#gp-map-unit-modal .gp-cselect__trigger:focus-visible,
+#gp-map-unit-modal .gp-cselect.is-open .gp-cselect__trigger {
+  border-color: var(--rl-teal);
+  box-shadow: 0 0 0 3px rgba(46, 184, 166, 0.18);
+}
+
+#panel-hospedes-reservas .gp-cselect__menu,
+#gp-map-unit-modal .gp-cselect__menu {
+  background: #0B1622;
+  border: 1px solid var(--rl-line);
+  border-radius: 14px;
+}
+
+#panel-hospedes-reservas .gp-cselect__option,
+#gp-map-unit-modal .gp-cselect__option {
+  font-family: 'Outfit', sans-serif;
+  border-radius: 9px;
+  padding: 0.8rem;
+  min-height: 52px;
+}
+
+#panel-hospedes-reservas .gp-cselect__option:hover,
+#panel-hospedes-reservas .gp-cselect__option:focus-visible,
+#gp-map-unit-modal .gp-cselect__option:hover,
+#gp-map-unit-modal .gp-cselect__option:focus-visible {
+  background: rgba(46, 184, 166, 0.12);
+}
+
+#panel-hospedes-reservas .gp-cselect__option.is-selected,
+#gp-map-unit-modal .gp-cselect__option.is-selected {
+  background: rgba(46, 184, 166, 0.16);
+  color: var(--rl-teal);
+}
+
+#panel-hospedes-reservas .gp-alert,
+#gp-map-unit-modal .gp-alert {
+  border: none;
+  border-left: 3px solid var(--rl-teal);
+  border-radius: 0 12px 12px 0;
+  background: rgba(46, 184, 166, 0.08);
+  color: #D7F3EE;
+  font-family: 'Outfit', sans-serif;
+  padding: 0.9rem 1.1rem;
+}
+
+#panel-hospedes-reservas .gp-alert-danger,
+#gp-map-unit-modal .gp-alert-danger {
+  border-left-color: #F87171;
+  background: rgba(248, 113, 113, 0.09);
+  color: #FECACA;
+}
+
+/* ---------- Reservas e Ocupacao ---------- */
+#panel-hospedes-reservas .gp-hosp-card {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--rl-line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(14, 90, 99, 0.16), rgba(255, 255, 255, 0.015) 55%);
+  box-shadow: none;
+}
+
+#panel-hospedes-reservas .gp-hosp-head .gp-eyebrow {
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+#panel-hospedes-reservas .gp-hosp-head h2 {
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  line-height: 1.08;
+  margin: 0;
+}
+
+/* Contadores: numero grande, fio fino, sem caixa empilhada. */
+#panel-hospedes-reservas .gp-hosp-counters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  margin: 2.2rem 0 0;
+  padding: 1.4rem 0;
+  border-top: 1px solid var(--rl-line);
+  border-bottom: 1px solid var(--rl-line);
+}
+
+#panel-hospedes-reservas .gp-hosp-counters .gp-metric-card {
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.2rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+#panel-hospedes-reservas .gp-hosp-counters .gp-metric-card:first-child {
+  padding-left: 0.1rem;
+}
+
+#panel-hospedes-reservas .gp-hosp-counters .gp-metric-card + .gp-metric-card {
+  border-left: 1px solid var(--rl-line);
+}
+
+#panel-hospedes-reservas .gp-metric-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+}
+
+#panel-hospedes-reservas .gp-metric-value {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(2rem, 5vw, 2.9rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas .gp-metric-success { color: var(--rl-teal); }
+#panel-hospedes-reservas .gp-metric-occupied { color: var(--rl-yellow); }
+
+/* Filtros: painel expansivel editorial, titulo grande e +/−. */
+#panel-hospedes-reservas .gp-res-filters-details {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rl-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#panel-hospedes-reservas .gp-res-filters-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 1.5rem 0.1rem 1.2rem;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas .gp-res-filters-summary::-webkit-details-marker {
+  display: none;
+}
+
+#panel-hospedes-reservas .gp-res-filters-summary::after {
+  content: '+';
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: var(--rl-sand);
+  line-height: 1;
+}
+
+#panel-hospedes-reservas .gp-res-filters-details[open] > .gp-res-filters-summary::after {
+  content: '−';
+}
+
+#panel-hospedes-reservas .gp-res-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  align-items: end;
+  padding: 0.4rem 0.1rem 1.7rem;
+}
+
+#panel-hospedes-reservas .gp-res-filters-actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+#panel-hospedes-reservas .gp-res-filters-actions .gp-btn-primary {
+  flex: 1;
+}
+
+#panel-hospedes-reservas .gp-hosp-loading {
+  padding: 2.6rem 1rem;
+  text-align: center;
+  color: var(--rl-muted);
+  font-weight: 600;
+}
+
+#panel-hospedes-reservas .gp-hosp-loading .gp-spinner {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 0.7rem;
+  border: 3px solid rgba(46, 184, 166, 0.2);
+  border-top-color: var(--rl-teal);
+  border-radius: 50%;
+  animation: gpSpin 0.8s linear infinite;
+}
+
+#panel-hospedes-reservas .gp-hosp-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+}
+
+#panel-hospedes-reservas .gp-hosp-error strong {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+#panel-hospedes-reservas .gp-hosp-empty {
+  padding: 2.6rem 0.1rem 1rem;
+}
+
+#panel-hospedes-reservas .gp-hosp-empty h3 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0 0 0.4rem;
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas .gp-hosp-empty p {
+  margin: 0;
+  color: var(--rl-muted);
+}
+
+/* Card do hospede */
+#panel-hospedes-reservas .gp-hosp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-top: 1.7rem;
+}
+
+#panel-hospedes-reservas .gp-reserva-card {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+  box-shadow: none;
+  padding: 1.45rem 1.4rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+#panel-hospedes-reservas .gp-reserva-card:hover {
+  border-color: rgba(232, 220, 196, 0.32);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+#panel-hospedes-reservas .gp-reserva-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.2rem;
+}
+
+#panel-hospedes-reservas .gp-reserva-guest {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--rl-ink);
+  overflow-wrap: anywhere;
+}
+
+#panel-hospedes-reservas .gp-reserva-room {
+  margin: 0.45rem 0 0;
+  color: var(--rl-sand);
+  font-weight: 600;
+}
+
+#panel-hospedes-reservas .gp-reserva-states {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+
+#panel-hospedes-reservas .gp-reserva-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem 1.4rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rl-line);
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  border-radius: 0;
+}
+
+#panel-hospedes-reservas .gp-reserva-meta-grid span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+  margin-bottom: 0.35rem;
+}
+
+#panel-hospedes-reservas .gp-reserva-meta-grid strong {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas .gp-reserva-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+/* ---------- Mapa de Quartos ---------- */
+#panel-hospedes-reservas > details.gp-card {
+  margin-top: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rl-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#panel-hospedes-reservas > details.gp-card > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 1.9rem 0.1rem 1.2rem;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas > details.gp-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+#panel-hospedes-reservas > details.gp-card > summary::after {
+  content: '+';
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  color: var(--rl-sand);
+  line-height: 1;
+}
+
+#panel-hospedes-reservas > details.gp-card[open] > summary::after {
+  content: '−';
+}
+
+#panel-hospedes-reservas .gp-map-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 2.2rem 0 1.7rem;
+}
+
+#panel-hospedes-reservas .gp-map-head .gp-eyebrow {
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+#panel-hospedes-reservas .gp-map-title {
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  line-height: 1.08;
+  margin: 0;
+}
+
+#panel-hospedes-reservas .gp-map-unit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+
+#panel-hospedes-reservas .gp-map-unit-grid-empty {
+  grid-column: 1 / -1;
+  padding: 2.2rem 0.1rem;
+  color: var(--rl-muted);
+  font-weight: 600;
+}
+
+#panel-hospedes-reservas .gp-map-unit-card {
+  position: relative;
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+  box-shadow: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+#panel-hospedes-reservas .gp-map-unit-card:hover,
+#panel-hospedes-reservas .gp-map-unit-card:focus-visible {
+  border-color: rgba(232, 220, 196, 0.32);
+  transform: translateY(-2px);
+}
+
+#panel-hospedes-reservas .gp-map-unit-cover {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: rgba(2, 10, 14, 0.55);
+}
+
+#panel-hospedes-reservas .gp-map-unit-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#panel-hospedes-reservas .gp-map-unit-cover--empty {
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  color: var(--rl-sand-dim);
+}
+
+#panel-hospedes-reservas .gp-map-unit-drag-handle {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(232, 220, 196, 0.3);
+  border-radius: 10px;
+  background: rgba(8, 12, 21, 0.72);
+  color: var(--rl-sand);
+  cursor: grab;
+  touch-action: none;
+}
+
+#panel-hospedes-reservas .gp-map-unit-body {
+  padding: 1.3rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+#panel-hospedes-reservas .gp-map-unit-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-bottom: 0.45rem;
+}
+
+#panel-hospedes-reservas .gp-map-unit-name {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--rl-ink);
+  overflow-wrap: anywhere;
+}
+
+#panel-hospedes-reservas .gp-map-unit-summary {
+  margin: 0;
+  color: var(--rl-muted);
+  font-size: 0.98rem;
+}
+
+#panel-hospedes-reservas .gp-map-unit-toggle {
+  margin-top: auto;
+  width: 100%;
+}
+
+/* Trocas: mesma superficie, sem caixa azul generica. */
+#panel-hospedes-reservas .gp-exchange-card {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+  box-shadow: none;
+  padding: 1.4rem;
+}
+
+#panel-hospedes-reservas .gp-exchange-route {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--rl-ink);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+#panel-hospedes-reservas .gp-exchange-route-arrow {
+  color: var(--rl-yellow);
+}
+
+/* ---------- Modal do quarto ---------- */
+#gp-map-unit-modal .gp-map-modal__backdrop {
+  background: rgba(2, 8, 14, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+#gp-map-unit-modal .gp-map-modal__dialog {
+  background: #0B1622;
+  border: 1px solid var(--rl-line);
+  border-radius: 20px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  color: var(--rl-ink);
+}
+
+#gp-map-unit-modal .gp-map-modal__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.7rem 1.7rem 0;
+  border-bottom: none;
+}
+
+#gp-map-unit-modal .gp-map-modal__title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+#gp-map-unit-modal .gp-map-modal__title {
+  font-size: clamp(1.7rem, 4vw, 2.2rem);
+  line-height: 1.08;
+  margin: 0;
+}
+
+#gp-map-unit-modal .gp-map-modal__close {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rl-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--rl-sand);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+#gp-map-unit-modal .gp-map-modal__close:hover {
+  border-color: rgba(232, 220, 196, 0.45);
+  color: var(--rl-ink);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+#gp-map-unit-modal .gp-map-modal__body {
+  padding: 1.5rem 1.7rem 1.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+#gp-map-unit-modal .gp-map-modal__summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--rl-line);
+  border-bottom: 1px solid var(--rl-line);
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+  color: var(--rl-sand);
+  font-weight: 600;
+}
+
+#gp-map-unit-modal .gp-map-modal__summary-sep {
+  color: var(--rl-sand-dim);
+}
+
+#gp-map-unit-modal .gp-map-modal__period {
+  margin: 0;
+  color: var(--rl-ink);
+  font-weight: 600;
+}
+
+#gp-map-unit-modal .gp-map-modal__period span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+  margin-right: 0.5rem;
+}
+
+#gp-map-unit-modal .gp-map-modal__specs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.2rem 1.6rem;
+  margin: 0;
+}
+
+#gp-map-unit-modal .gp-map-modal__specs dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+  margin-bottom: 0.4rem;
+}
+
+#gp-map-unit-modal .gp-map-modal__specs dd {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--rl-ink);
+}
+
+#gp-map-unit-modal .gp-map-modal__section {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rl-line);
+  display: flex;
+  flex-direction: column;
+  gap: 1.3rem;
+}
+
+#gp-map-unit-modal .gp-map-unit-occupants h4,
+#gp-map-unit-modal .gp-map-unit-period-guests h4,
+#gp-map-unit-modal .gp-map-unit-section-head h4 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+  margin: 0 0 0.7rem;
+}
+
+#gp-map-unit-modal .gp-map-unit-occupants-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#gp-map-unit-modal .gp-map-unit-occupants-list li {
+  padding: 0.75rem 0.1rem;
+  border-bottom: 1px solid var(--rl-line);
+  font-weight: 600;
+  color: var(--rl-ink);
+}
+
+#gp-map-unit-modal .gp-map-unit-occupants-list li:last-child {
+  border-bottom: none;
+}
+
+#gp-map-unit-modal .gp-map-unit-occupants-empty,
+#gp-map-unit-modal .gp-map-unit-period-note {
+  margin: 0;
+  color: var(--rl-muted);
+}
+
+#gp-map-unit-modal .gp-map-unit-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+#gp-map-unit-modal .gp-map-unit-notes-count {
+  color: var(--rl-sand-dim);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+#gp-map-unit-modal .gp-map-unit-notes-count.is-over {
+  color: #FCA5A5;
+}
+
+#gp-map-unit-modal .gp-map-unit-notes-input {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+}
+
+#gp-map-unit-modal .gp-map-unit-notes-main-actions,
+#gp-map-unit-modal .gp-map-unit-notes-actions,
+#gp-map-unit-modal .gp-map-unit-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+#gp-map-unit-modal .gp-map-unit-notes-over-warn {
+  margin: 0.7rem 0 0;
+  color: #FCA5A5;
+  font-size: 0.9rem;
+}
+
+#gp-map-unit-modal .gp-map-unit-block-result {
+  margin: 0 0 1rem;
+  color: var(--rl-yellow);
+  font-weight: 600;
+}
+
+#gp-map-unit-modal .gp-map-unit-block-confirm {
+  margin-top: 1.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--rl-line);
+}
+
+#gp-map-unit-modal .gp-map-unit-block-confirm-title {
+  margin: 0 0 1rem;
+  font-weight: 600;
+  color: var(--rl-ink);
+}
+
+#gp-map-unit-modal .gp-map-unit-block-fields {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+#gp-map-unit-modal .gp-map-unit-block-reason-field {
+  grid-column: 1 / -1;
+}
+
+#gp-map-unit-modal .gp-map-unit-feedback {
+  margin: 0.9rem 0 0;
+  font-weight: 600;
+}
+
+#gp-map-unit-modal .gp-map-unit-feedback.is-success { color: #6EE7B7; }
+#gp-map-unit-modal .gp-map-unit-feedback.is-error { color: #FCA5A5; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 1024px) {
+  #panel-hospedes-reservas .gp-map-unit-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  #panel-hospedes-reservas .gp-map-unit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #panel-hospedes-reservas .gp-reserva-meta-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  #panel-hospedes-reservas .gp-reserva-states {
+    align-items: flex-start;
+  }
+
+  #panel-hospedes-reservas .gp-reserva-actions .gp-btn {
+    width: 100%;
+  }
+
+  #panel-hospedes-reservas .gp-hosp-counters .gp-metric-card {
+    padding: 0.2rem 0.9rem;
+  }
+
+  #panel-hospedes-reservas .gp-hosp-counters .gp-metric-card:first-child {
+    padding-left: 0.1rem;
+  }
+
+  #panel-hospedes-reservas .gp-map-head .gp-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  #panel-hospedes-reservas .gp-hosp-card {
+    padding: 1.4rem 1.15rem;
+    border-radius: 16px;
+  }
+
+  #panel-hospedes-reservas .gp-reserva-card {
+    padding: 1.3rem 1.15rem 1.1rem;
+  }
+
+  #panel-hospedes-reservas .gp-res-filters-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #gp-map-unit-modal .gp-map-modal__dialog {
+    border-radius: 16px;
+  }
+
+  #gp-map-unit-modal .gp-map-modal__header {
+    padding: 1.4rem 1.15rem 0;
+  }
+
+  #gp-map-unit-modal .gp-map-modal__body {
+    padding: 1.3rem 1.15rem 1.6rem;
+  }
+
+  #gp-map-unit-modal .gp-map-modal__specs,
+  #gp-map-unit-modal .gp-map-unit-block-fields {
+    grid-template-columns: 1fr;
+  }
+
+  #gp-map-unit-modal .gp-map-unit-notes-main-actions .gp-btn,
+  #gp-map-unit-modal .gp-map-unit-block-actions .gp-btn,
+  #gp-map-unit-modal .gp-map-unit-block-open {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #panel-hospedes-reservas .gp-btn,
+  #panel-hospedes-reservas .gp-map-unit-card,
+  #panel-hospedes-reservas .gp-reserva-card,
+  #gp-map-unit-modal .gp-btn {
+    transition: none;
+  }
+
+  #panel-hospedes-reservas .gp-hosp-loading .gp-spinner {
+    animation: none;
+  }
+}

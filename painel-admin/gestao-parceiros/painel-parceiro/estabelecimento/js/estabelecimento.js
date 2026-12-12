@@ -1837,9 +1837,9 @@
   function gpUnitOccupantsHtml(state) {
     if (state.names.length) return gpUnitNamesListHtml(state.names);
     if (state.hasCurrentReservation) {
-      return '<p class="gp-map-unit-occupants-empty">Ocupação atual registrada; nomes não informados pelo administrador.</p>';
+      return '<p class="gp-map-unit-occupants-empty">Ocupado agora, sem nomes.</p>';
     }
-    return '<p class="gp-map-unit-occupants-empty">Sem ocupantes no momento.</p>';
+    return '<p class="gp-map-unit-occupants-empty">Ninguém agora.</p>';
   }
 
   function gpUnitPeriodGuestsHtml(state) {
@@ -1847,10 +1847,10 @@
     if (!show) return '';
     var body = state.periodOnlyNames.length
       ? gpUnitNamesListHtml(state.periodOnlyNames)
-      : '<p class="gp-map-unit-occupants-empty">Nomes não informados pelo administrador.</p>';
+      : '<p class="gp-map-unit-occupants-empty">Sem nomes.</p>';
     return (
       '<div class="gp-map-unit-period-guests">' +
-        '<h4>Hóspedes da reserva no período</h4>' +
+        '<h4>Hóspedes da reserva</h4>' +
         body +
       '</div>'
     );
@@ -1877,17 +1877,17 @@
     return (
       '<div class="gp-map-unit-notes">' +
         '<div class="gp-map-unit-section-head">' +
-          '<h4>Observação da unidade</h4>' +
+          '<h4>Observação</h4>' +
           '<span class="gp-map-unit-notes-count' + (isOver ? ' is-over' : '') + '" data-gp-notes-count>' + notes.length + '/' + GP_UNIT_NOTES_MAX + '</span>' +
         '</div>' +
-        '<textarea id="' + notesId + '" class="gp-input gp-map-unit-notes-input" data-gp-notes-input rows="2" aria-label="Observação da unidade" placeholder="Ex.: ar-condicionado revisado, chave reserva na recepção">' + gpEscapeHtml(notes) + '</textarea>' +
-        '<p class="gp-map-unit-notes-over-warn" data-gp-notes-over-warn' + (isOver ? '' : ' hidden') + '>Esta observação ultrapassa ' + GP_UNIT_NOTES_MAX + ' caracteres. O texto atual foi preservado; ajuste para até ' + GP_UNIT_NOTES_MAX + ' caracteres antes de salvar uma edição.</p>' +
+        '<textarea id="' + notesId + '" class="gp-input gp-map-unit-notes-input" data-gp-notes-input rows="2" aria-label="Observação da unidade" placeholder="Ex.: chave reserva na recepção">' + gpEscapeHtml(notes) + '</textarea>' +
+        '<p class="gp-map-unit-notes-over-warn" data-gp-notes-over-warn' + (isOver ? '' : ' hidden') + '>Passou de ' + GP_UNIT_NOTES_MAX + ' caracteres. Ajuste para salvar.</p>' +
         '<div class="gp-map-unit-notes-main-actions" data-gp-notes-main-actions>' +
-          '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm gp-map-unit-notes-save">Salvar observação</button>' +
+          '<button type="button" class="gp-btn gp-btn-primary gp-map-unit-notes-save">Salvar observação</button>' +
           '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm gp-map-unit-notes-delete"' + (notes ? '' : ' hidden') + '>Apagar</button>' +
         '</div>' +
         '<div class="gp-map-unit-notes-confirm" data-gp-notes-confirm hidden>' +
-          '<p>Apagar a observação desta unidade? O texto atual será removido do cadastro.</p>' +
+          '<p>Apagar a observação?</p>' +
           '<div class="gp-map-unit-notes-actions">' +
             '<button type="button" class="gp-btn gp-btn-sm gp-map-unit-notes-delete-confirm">Sim, apagar</button>' +
             '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm gp-map-unit-notes-delete-cancel">Cancelar</button>' +
@@ -1919,7 +1919,7 @@
     if (rangeLabel) {
       resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result>Bloqueio confirmado: ' + gpEscapeHtml(rangeLabel) + '</p>';
     } else if (unit && (unit.unit_status === 'maintenance' || unit.is_temporarily_blocked)) {
-      resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result>Há um bloqueio ativo nesta unidade no momento.</p>';
+      resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result>Bloqueio ativo.</p>';
     } else {
       resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result hidden></p>';
     }
@@ -1927,11 +1927,10 @@
     return (
       '<div class="gp-map-unit-block">' +
         '<div class="gp-map-unit-section-head">' +
-          '<h4>Bloqueio da unidade</h4>' +
+          '<h4>Bloqueio</h4>' +
         '</div>' +
-        '<p class="gp-map-unit-block-hint">O bloqueio vale apenas para esta unidade física.</p>' +
         resultHtml +
-        '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm gp-map-unit-block-open">Bloquear Unidade</button>' +
+        '<button type="button" class="gp-btn gp-btn-secondary gp-map-unit-block-open">Bloquear unidade</button>' +
         '<div class="gp-map-unit-block-confirm" data-gp-block-confirm hidden>' +
           '<p class="gp-map-unit-block-confirm-title">Confirmar bloqueio de <strong>' + gpEscapeHtml(unitTitle) + '</strong>?</p>' +
           '<div class="gp-map-unit-block-fields">' +
@@ -2110,7 +2109,7 @@
       if (!root || typeof root.querySelector !== 'function') return;
       var pill = root.querySelector('[data-gp-status-pill]');
       if (pill) {
-        pill.className = 'gp-status-pill gp-map-unit-status ' + state.status.pill;
+        pill.className = 'gp-status-text gp-map-unit-status ' + state.status.pill;
         pill.textContent = state.status.label;
       }
     };
@@ -2260,11 +2259,11 @@
     var cardOccupiedLine = state.capacity
       ? state.seatsTaken + ' de ' + state.capacity + ' ocupadas'
       : state.seatsTaken + ' ocupadas';
-    var saleText = 'Venda:' + (state.modalityLabel
-      ? ' ' + state.modalityLabel + (state.genderLabel ? ' • ' + state.genderLabel : '')
-      : '');
+    var saleText = state.modalityLabel
+      ? state.modalityLabel + (state.genderLabel ? ' • ' + state.genderLabel : '')
+      : '';
     var futureNote = (!state.hasCurrentReservation && state.hasPeriodReservation)
-      ? '<p class="gp-map-unit-period-note">Unidade reservada no período consultado, sem ocupação atual.</p>'
+      ? '<p class="gp-map-unit-period-note">Reservado no período.</p>'
       : '';
 
     return (
@@ -2272,7 +2271,7 @@
         '<div class="gp-map-modal__header">' +
           '<div class="gp-map-modal__title-wrap">' +
             '<h3 class="gp-map-modal__title" id="gp-map-unit-modal-title">' + cardTitle + '</h3>' +
-            '<span class="gp-status-pill gp-map-unit-status ' + state.status.pill + '" data-gp-status-pill>' + gpEscapeHtml(state.status.label) + '</span>' +
+            '<span class="gp-status-text gp-map-unit-status ' + state.status.pill + '" data-gp-status-pill>' + gpEscapeHtml(state.status.label) + '</span>' +
           '</div>' +
           '<button type="button" class="gp-map-modal__close" data-gp-modal-close="true" aria-label="Fechar detalhes">✕</button>' +
         '</div>' +
@@ -2281,10 +2280,12 @@
             '<span class="gp-map-modal__summary-item">' + gpEscapeHtml(cardCapacityLine) + '</span>' +
             '<span class="gp-map-modal__summary-sep" aria-hidden="true">•</span>' +
             '<span class="gp-map-modal__summary-item">' + gpEscapeHtml(cardOccupiedLine) + '</span>' +
-            '<span class="gp-map-modal__summary-sep" aria-hidden="true">•</span>' +
-            '<span class="gp-map-modal__summary-item">' + gpEscapeHtml(saleText) + '</span>' +
+            (saleText
+              ? '<span class="gp-map-modal__summary-sep" aria-hidden="true">•</span>' +
+                '<span class="gp-map-modal__summary-item">' + gpEscapeHtml(saleText) + '</span>'
+              : '') +
           '</div>' +
-          '<p class="gp-map-modal__period"><strong>Período:</strong> ' + gpEscapeHtml(gpPeriodLabel(state.period)) + '</p>' +
+          '<p class="gp-map-modal__period"><span>Período</span> ' + gpEscapeHtml(gpPeriodLabel(state.period)) + '</p>' +
           '<dl class="gp-map-modal__specs">' +
             '<div><dt>Banheiro</dt><dd>' + gpEscapeHtml(gpUnitBathroomShortLabel(unit)) + '</dd></div>' +
             '<div><dt>Camas</dt><dd>' + gpEscapeHtml(gpUnitBedsShortLabel(unit)) + '</dd></div>' +
@@ -2520,13 +2521,13 @@
     }
 
     if (!unitMapLoaded) {
-      container.innerHTML = '<div class="gp-map-unit-grid-empty">Carregando unidades físicas...</div>';
+      container.innerHTML = '<div class="gp-map-unit-grid-empty">Carregando quartos...</div>';
       return;
     }
 
     var list = gpApplySavedUnitOrder(units);
     if (!list.length) {
-      container.innerHTML = '<div class="gp-map-unit-grid-empty">Nenhuma unidade física disponível para este estabelecimento.</div>';
+      container.innerHTML = '<div class="gp-map-unit-grid-empty">Nenhum quarto cadastrado.</div>';
       return;
     }
     gpRenderedUnits = list;
@@ -2556,12 +2557,14 @@
               '<div class="gp-map-unit-heading">' +
                 '<h3 class="gp-map-unit-name">' + cardTitle + '</h3>' +
               '</div>' +
-              '<span class="gp-status-pill gp-map-unit-status ' + state.status.pill + '" data-gp-status-pill>' + gpEscapeHtml(state.status.label) + '</span>' +
+              '<span class="gp-status-text gp-map-unit-status ' + state.status.pill + '" data-gp-status-pill>' + gpEscapeHtml(state.status.label) + '</span>' +
             '</div>' +
             '<p class="gp-map-unit-summary">' + gpEscapeHtml(cardCapacityLine) + '</p>' +
             '<p class="gp-map-unit-summary">' + gpEscapeHtml(cardOccupiedLine) + '</p>' +
-            '<p class="gp-map-unit-summary gp-map-unit-sale">Venda:' + (state.modalityLabel ? ' ' + gpEscapeHtml(state.modalityLabel) + (state.genderLabel ? ' • ' + gpEscapeHtml(state.genderLabel) : '') : '') + '</p>' +
-            '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm gp-map-unit-toggle">Ver detalhes</button>' +
+            (state.modalityLabel
+              ? '<p class="gp-map-unit-summary gp-map-unit-sale"><span class="gp-status-text gp-status--modality">' + gpEscapeHtml(state.modalityLabel) + (state.genderLabel ? ' • ' + gpEscapeHtml(state.genderLabel) : '') + '</span></p>'
+              : '') +
+            '<button type="button" class="gp-btn gp-btn-secondary gp-map-unit-toggle">Ver detalhes</button>' +
           '</div>' +
         '</article>'
       );
@@ -3357,14 +3360,14 @@
 
     listEl.innerHTML = exchanges.map(function (ex) {
       var stateBadges = {
-        pending: '<span class="gp-status-pill gp-status--pending">⏳ Pendente de Análise</span>',
-        approved: '<span class="gp-status-pill gp-status--review" style="border-color:#38BDF8;color:#38BDF8;">✓ Aprovada (Aguardando Execução)</span>',
-        executed: '<span class="gp-status-pill gp-status--approved">⚡ Executada</span>',
-        rejected: '<span class="gp-status-pill gp-status--rejected">✕ Recusada</span>',
-        cancelled: '<span class="gp-status-pill gp-status--suspended">🚫 Cancelada</span>'
+        pending: '<span class="gp-status-text gp-status--pending">Pendente de Análise</span>',
+        approved: '<span class="gp-status-text gp-status--review">Aprovada (Aguardando Execução)</span>',
+        executed: '<span class="gp-status-text gp-status--approved">Executada</span>',
+        rejected: '<span class="gp-status-text gp-status--rejected">Recusada</span>',
+        cancelled: '<span class="gp-status-text gp-status--suspended">Cancelada</span>'
       };
 
-      var stBadge = stateBadges[ex.state] || ('<span class="gp-status-pill gp-status--pending">' + (ex.state || 'Pendente') + '</span>');
+      var stBadge = stateBadges[ex.state] || ('<span class="gp-status-text gp-status--pending">' + gpEscapeHtml(ex.state || 'Pendente') + '</span>');
       var fromLabel = ex.from_unit_label || 'Quarto Atual';
       var toLabel = ex.to_unit_label || 'Quarto Destino';
       var guestLabel = resolveReservationGuestLabel(ex.reservation_id);
@@ -3484,12 +3487,11 @@
           '<div class="gp-exchange-card-header">' +
             '<div>' +
               '<div class="gp-exchange-route">' +
-                '<span>🛏️ ' + fromLabel + '</span>' +
+                '<span>' + gpEscapeHtml(fromLabel) + '</span>' +
                 '<span class="gp-exchange-route-arrow">➔</span>' +
-                '<span>🛏️ ' + toLabel + '</span>' +
+                '<span>' + gpEscapeHtml(toLabel) + '</span>' +
               '</div>' +
               (guestLabel ? '<div style="font-size:0.85rem;color:#CBD5E1;margin-top:0.3rem;">Hóspede: <strong>👤 ' + guestLabel + '</strong></div>' : '') +
-              (ex.reservation_id ? '<div style="font-size:0.8rem;color:#94A3B8;margin-top:0.2rem;">Reserva: <span class="gp-reserva-canonical-badge" style="font-size:0.75rem;">' + ex.reservation_id + '</span></div>' : '') +
             '</div>' +
             '<div>' +
               stBadge +
@@ -4161,7 +4163,7 @@
       if (emptyEl) emptyEl.hidden = false;
       listEl.hidden = true;
       if (emptyDescEl) {
-        emptyDescEl.textContent = 'Nenhuma reserva encontrada para os filtros de busca ou período selecionados.';
+        emptyDescEl.textContent = 'Nada por aqui neste período.';
       }
       return;
     }
@@ -4174,46 +4176,41 @@
         ? r.guests.map(function (g) { return g.name || 'Participante'; }).join(', ')
         : 'Participante Confirmado';
 
-      // Mapeamento dos 9 estados operacionais
-      var statusPill = '';
+      // Status: ponto + texto com cor, sem pilula (Max, 12/12/2026).
+      var statusText = '';
       if (r.status === 'confirmed') {
-        statusPill = '<span class="gp-status-pill gp-status--approved">Confirmado</span>';
+        statusText = '<span class="gp-status-text gp-status--approved">Confirmado</span>';
       } else if (r.status === 'pending') {
         var expText = r.hold_expires_at
           ? ' (Expira: ' + formatReservaDate(r.hold_expires_at) + ' ' + formatReservaTime(r.hold_expires_at.split('T')[1]) + ')'
           : '';
-        statusPill = '<span class="gp-status-pill gp-status--pending">Pendente' + expText + '</span>';
+        statusText = '<span class="gp-status-text gp-status--pending">Pendente' + expText + '</span>';
       } else if (r.status === 'cancelled') {
-        statusPill = '<span class="gp-status-pill gp-status--rejected">Cancelado</span>';
+        statusText = '<span class="gp-status-text gp-status--rejected">Cancelado</span>';
       } else if (r.status === 'expired') {
-        statusPill = '<span class="gp-status-pill gp-status--suspended">Expirado</span>';
+        statusText = '<span class="gp-status-text gp-status--suspended">Expirado</span>';
       } else {
-        statusPill = '<span class="gp-status-pill gp-status--pending">' + (r.status || 'Pendente') + '</span>';
+        statusText = '<span class="gp-status-text gp-status--pending">' + gpEscapeHtml(r.status || 'Pendente') + '</span>';
       }
 
-      var opPill = '';
+      var opText = '';
       if (r.operational_state === 'checked_in') {
-        opPill = '<span class="gp-status-pill gp-status--review">Check-in Realizado</span>';
+        opText = '<span class="gp-status-text gp-status--review">Check-in Realizado</span>';
       } else if (r.operational_state === 'checked_out') {
-        opPill = '<span class="gp-status-pill gp-status--archived">Check-out Realizado</span>';
+        opText = '<span class="gp-status-text gp-status--archived">Check-out Realizado</span>';
       }
 
-      var timePill = '';
-      if (r.availability_status === 'current_occupied' || r.operational_state === 'checked_in') {
-        timePill = '<span class="gp-status-pill gp-status--occupied-now">Ocupação Atual</span>';
-      } else if (r.availability_status === 'future_reserved') {
-        timePill = '<span class="gp-status-pill gp-status--reserved-future">Reserva Futura</span>';
-      }
-
-      var overlapPill = r.has_overlap
-        ? '<span class="gp-status-pill gp-status--conflict">⚠️ Conflito de Período</span>'
+      var overlapText = r.has_overlap
+        ? '<span class="gp-status-text gp-status--conflict">Conflito de Período</span>'
         : '';
 
-      var unitLabel = r.unit_label || r.unit_code || 'Quarto';
-      var roomName = r.room_name || 'Acomodação';
-      var canonicalBadge = r.canonical_unit_id
-        ? '<span class="gp-reserva-canonical-badge" title="UUID Canônico: ' + r.canonical_unit_id + '">UUID: ' + r.canonical_unit_id.substring(0, 8) + '...</span>'
-        : '';
+      // Nome do quarto uma vez so: unidade e quarto sao a mesma
+      // coisa na tela (Max, 12/12/2026 — "Piraputanga — Piraputanga"
+      // e duplicata visual). O nome especifico da unidade vence;
+      // UUID nao aparece.
+      var unitLabel = r.unit_label || r.unit_code || '';
+      var roomName = r.room_name || '';
+      var roomDisplay = unitLabel || roomName || 'Quarto';
 
       var checkinStr = formatReservaDate(r.check_in_date) + (r.check_in_time ? ' às ' + formatReservaTime(r.check_in_time) : '');
       var checkoutStr = formatReservaDate(r.check_out_date) + (r.check_out_time ? ' às ' + formatReservaTime(r.check_out_time) : '');
@@ -4222,57 +4219,49 @@
       // sharing_mode (preferencia de genero: feminino/masculino/misto).
       // 'exclusive' nao existe no banco — por isso tudo caia em
       // "Compartilhado". O sufixo de genero so vale no coletivo.
-      var modeLabel = gpReservationMode(r) === 'private' ? 'Privativo (Quarto Inteiro)' : 'Compartilhado';
+      var modeLabel = gpReservationMode(r) === 'private' ? 'Privativo' : 'Coletivo';
       var genderLabels = gpReservationGenderLabels(r);
       if (genderLabels.length) {
         modeLabel += ' — ' + genderLabels.join(' · ');
       }
 
-      // Botões de Ação Operacional (Check-in / Check-out reais)
       // Decisao 53 (Max, 11/12/2026): sem check-in por reserva. O unico
       // mecanismo de check e o leitor/validador de voucher; a caixinha
       // da lista de check-in/out marca o resgate por pessoa. So o selo
       // de checkout concluido permanece (indicacao de estado, nao acao).
       var actionBtn = '';
       if (r.operational_state === 'checked_out') {
-        actionBtn = '<span class="gp-status-pill gp-status--archived">✓ Checkout Concluído</span>';
+        actionBtn = '<span class="gp-status-text gp-status--archived">Checkout Concluído</span>';
       }
 
       // Botão de Solicitação de Troca de Quarto (OS 84639)
       var exchangeBtn = '';
       if (r.status !== 'cancelled' && r.status !== 'expired' && r.operational_state !== 'checked_out') {
-        exchangeBtn = '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm btn-action-request-exchange" data-res-id="' + r.id + '" data-guest="' + guestNames + '" data-unit="' + unitLabel + '" style="border-color:rgba(56,189,248,0.4);color:#38BDF8;">🔄 Trocar Quarto</button>';
+        exchangeBtn = '<button type="button" class="gp-btn gp-btn-secondary btn-action-request-exchange" data-res-id="' + gpEscapeHtml(r.id) + '" data-guest="' + gpEscapeHtml(guestNames) + '" data-unit="' + gpEscapeHtml(roomDisplay) + '">Trocar Quarto</button>';
       }
 
       return (
         '<div class="gp-reserva-card">' +
           '<div class="gp-reserva-header">' +
-            '<div>' +
-              '<div style="font-size:1.05rem;font-weight:700;color:#F8FAFC;display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
-                '<span>👤 ' + guestNames + '</span>' +
-              '</div>' +
-              '<div style="font-size:0.85rem;color:#94A3B8;margin-top:0.25rem;display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
-                '<span>🛏️ ' + unitLabel + ' — ' + roomName + '</span>' +
-                canonicalBadge +
-              '</div>' +
+            '<div class="gp-reserva-heading">' +
+              '<h3 class="gp-reserva-guest">' + gpEscapeHtml(guestNames) + '</h3>' +
+              '<p class="gp-reserva-room">' + gpEscapeHtml(roomDisplay) + '</p>' +
             '</div>' +
-            '<div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;">' +
-              overlapPill +
-              timePill +
-              opPill +
-              statusPill +
+            '<div class="gp-reserva-states">' +
+              overlapText +
+              opText +
+              statusText +
             '</div>' +
           '</div>' +
           '<div class="gp-reserva-meta-grid">' +
-            '<div><strong>Check-in:</strong> ' + checkinStr + '</div>' +
-            '<div><strong>Check-out:</strong> ' + checkoutStr + '</div>' +
-            '<div><strong>Leitos / Vagas:</strong> ' + (r.seats || r.occupancy || 1) + '</div>' +
-            '<div><strong>Modalidade:</strong> ' + modeLabel + '</div>' +
+            '<div><span>Check-in</span><strong>' + gpEscapeHtml(checkinStr) + '</strong></div>' +
+            '<div><span>Check-out</span><strong>' + gpEscapeHtml(checkoutStr) + '</strong></div>' +
+            '<div><span>Vagas</span><strong>' + gpEscapeHtml(r.seats || r.occupancy || 1) + '</strong></div>' +
+            '<div><span>Modalidade</span><strong>' + gpEscapeHtml(modeLabel) + '</strong></div>' +
           '</div>' +
-          '<div style="display:flex;justify-content:flex-end;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">' +
-            exchangeBtn +
-            actionBtn +
-          '</div>' +
+          ((exchangeBtn || actionBtn)
+            ? '<div class="gp-reserva-actions">' + exchangeBtn + actionBtn + '</div>'
+            : '') +
         '</div>'
       );
     }).join('');
@@ -5448,9 +5437,13 @@
       unitMapLoaded = true;
       currentReservationsData = reservations;
 
-      // Atualiza métricas consolidadas
+      // Contadores da mesma fonte do mapa: period_availability
+      // (ocupacao do periodo/evento). OCUPADAS lia current_occupancy
+      // (hoje) e dizia 0 com o Piraputanga vendido 5 de 5 para o
+      // evento (Max, 12/12/2026). Unidade coletiva parcial conta
+      // como ocupada: livres + ocupadas + bloqueadas = unidades.
       var availUnitsCount = units.filter(function (u) { return u.period_availability === 'available'; }).length;
-      var currOccCount = units.filter(function (u) { return ['checked_in', 'reserved'].includes(u.current_occupancy); }).length;
+      var currOccCount = units.filter(function (u) { return u.period_availability === 'occupied' || u.period_availability === 'partially_available'; }).length;
       var futureResCount = new Set(reservations.filter(function (r) {
         return r.canonical_unit_id && ['confirmed_future', 'pending_future'].includes(r.operational_state);
       }).map(function (r) { return r.canonical_unit_id; })).size;

@@ -253,7 +253,7 @@
                   <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">⚠️ Falha ao carregar relatório</strong>
                   <span id="rep-periodo-error-msg" style="font-size: 0.85rem; color: #FECACA;">Erro de comunicação ao consultar os dados operacionais.</span>
                 </div>
-                <button type="button" id="btn-retry-rep-periodo" class="gp-btn gp-btn-secondary gp-btn-sm">🔄 Tentar novamente</button>
+                <button type="button" id="btn-retry-rep-periodo" class="gp-btn gp-btn-secondary gp-btn-sm">Tentar novamente</button>
               </div>
             </div>
 
@@ -355,7 +355,7 @@
                 <div class="gp-field">
                   <label class="gp-label" for="rep-filter-hist-unit" style="font-size: 0.8rem;">Unidade Canônica</label>
                   <select id="rep-filter-hist-unit" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
-                    <option value="">Todas as Unidades</option>
+                    <option value="">Todos os Quartos</option>
                   </select>
                 </div>
                 <div class="gp-field">
@@ -367,7 +367,7 @@
                   </select>
                 </div>
                 <div style="display: flex; gap: 0.5rem; align-items: center;">
-                  <button type="button" id="btn-filter-rep-hist" class="gp-btn gp-btn-primary gp-btn-sm" style="flex: 1;">🔍 Filtrar</button>
+                  <button type="button" id="btn-filter-rep-hist" class="gp-btn gp-btn-primary gp-btn-sm" style="flex: 1;">Filtrar</button>
                   <button type="button" id="btn-clear-rep-hist" class="gp-btn gp-btn-ghost gp-btn-sm">Limpar</button>
                 </div>
               </div>
@@ -434,46 +434,41 @@
       <section id="panel-hospedes-reservas" class="gp-est-panel" role="tabpanel" aria-labelledby="tab-btn-hospedes-reservas">
         <!-- SUBPAINEL 3.1: RESERVAS & OCUPAÇÃO -->
         <div id="subpanel-reservas-lista" class="gp-subpanel active">
-          <section class="gp-card" aria-label="Reservas e Ocupação">
-            <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem;">
-              <div>
-                <span class="gp-eyebrow">Controle de Hóspedes</span>
-                <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Reservas e Ocupação do Evento</h2>
-                <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
-                  Acompanhamento dos participantes alocados neste estabelecimento para o Bachatas do Caribe 2027.
-                </p>
-              </div>
+          <section class="gp-card gp-hosp-card" aria-label="Reservas e Ocupação">
+            <div class="gp-hosp-head">
+              <span class="gp-eyebrow">Controle de Hóspedes</span>
+              <h2>Reservas e Ocupação</h2>
             </div>
 
             <!-- Resumo Operacional de Unidades e Reservas -->
-            <div id="est-reservas-summary-cards" class="gp-metrics-grid" style="margin-bottom: 1.25rem;">
+            <div id="est-reservas-summary-cards" class="gp-metrics-grid gp-hosp-counters">
               <div class="gp-metric-card">
                 <span class="gp-metric-label">Unidades</span>
                 <span class="gp-metric-value" id="reserva-summary-total-units">—</span>
               </div>
               <div class="gp-metric-card">
-                <span class="gp-metric-label">Unid. Livres</span>
+                <span class="gp-metric-label">Livres</span>
                 <span class="gp-metric-value gp-metric-success" id="reserva-summary-available-units">—</span>
               </div>
               <div class="gp-metric-card">
-                <span class="gp-metric-label">Ocupados</span>
-                <span class="gp-metric-value" id="reserva-summary-current-occupied" style="color: #F59E0B;">—</span>
+                <span class="gp-metric-label">Ocupadas</span>
+                <span class="gp-metric-value gp-metric-occupied" id="reserva-summary-current-occupied">—</span>
               </div>
             </div>
 
             <!-- Barra de Filtros Operacionais (OS 84638 — expansível igual Mapa de Quartos) -->
             <details class="gp-card gp-res-filters-details" id="est-reservas-filters-details">
               <summary class="gp-res-filters-summary">
-                🔍 Filtros de Consulta Operacional
+                <span>Filtros</span>
               </summary>
               <div class="gp-res-filters-grid">
                 <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-search" style="font-size: 0.8rem;">Buscar Hóspede</label>
-                  <input type="text" id="est-reserva-filter-search" class="gp-input" placeholder="Nome do participante..." style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                  <label class="gp-label" for="est-reserva-filter-search">Buscar hóspede</label>
+                  <input type="text" id="est-reserva-filter-search" class="gp-input" placeholder="Nome do hóspede">
                 </div>
                 <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-status" style="font-size: 0.8rem;">Estado da Reserva</label>
-                  <select id="est-reserva-filter-status" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                  <label class="gp-label" for="est-reserva-filter-status">Estado</label>
+                  <select id="est-reserva-filter-status" class="gp-input">
                     <option value="">Todos os Estados</option>
                     <option value="confirmed">Confirmadas</option>
                     <option value="checked_in">Check-in Realizado</option>
@@ -483,46 +478,48 @@
                   </select>
                 </div>
                 <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-unit" style="font-size: 0.8rem;">Unidade Canônica</label>
-                  <select id="est-reserva-filter-unit" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                  <label class="gp-label" for="est-reserva-filter-unit">Quarto</label>
+                  <select id="est-reserva-filter-unit" class="gp-input">
                     <option value="">Todas as Unidades</option>
                   </select>
                 </div>
                 <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-start" style="font-size: 0.8rem;">Data Início</label>
-                  <input type="date" id="est-reserva-filter-start" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                  <label class="gp-label" for="est-reserva-filter-start">Início</label>
+                  <input type="date" id="est-reserva-filter-start" class="gp-input">
                 </div>
                 <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-end" style="font-size: 0.8rem;">Data Fim</label>
-                  <input type="date" id="est-reserva-filter-end" class="gp-input" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                  <label class="gp-label" for="est-reserva-filter-end">Fim</label>
+                  <input type="date" id="est-reserva-filter-end" class="gp-input">
                 </div>
-                <div style="display: flex; gap: 0.5rem; align-items: center;">
-                  <button type="button" id="btn-filter-reservas" class="gp-btn gp-btn-primary gp-btn-sm" style="flex: 1;">🔍 Filtrar</button>
-                  <button type="button" id="btn-clear-filter-reservas" class="gp-btn gp-btn-ghost gp-btn-sm">Limpar</button>
+                <div class="gp-res-filters-actions">
+                  <button type="button" id="btn-filter-reservas" class="gp-btn gp-btn-primary">Filtrar</button>
+                  <button type="button" id="btn-clear-filter-reservas" class="gp-btn gp-btn-ghost">Limpar</button>
                 </div>
               </div>
             </details>
 
             <!-- Estado de Carregamento (Loading) -->
-            <div id="est-reservas-loading" class="gp-muted" hidden style="padding: 2.25rem 1rem; text-align: center;">
-              <div class="gp-spinner" style="display: inline-block; width: 30px; height: 30px; border: 3px solid rgba(56,189,248,0.2); border-top-color: #38BDF8; border-radius: 50%; animation: gpSpin 0.8s linear infinite; margin-bottom: 0.6rem;"></div>
-              <div style="color: #38BDF8; font-weight: 600; font-size: 0.95rem;">Consultando reservas e disponibilidade no servidor...</div>
-              <div style="font-size: 0.82rem; color: #94A3B8; margin-top: 0.25rem;">Acessando o inventário canônico com validação em tempo real</div>
+            <div id="est-reservas-loading" class="gp-hosp-loading" hidden>
+              <div class="gp-spinner" aria-hidden="true"></div>
+              <div>Carregando reservas...</div>
             </div>
 
             <!-- Estado de Erro (Resiliente, Não-Destrutivo) -->
-            <div id="est-reservas-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1.25rem;">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-                <div>
-                  <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">⚠️ Não foi possível consultar as reservas no momento</strong>
-                  <span id="est-reservas-error-msg" style="font-size: 0.85rem; color: #FECACA;">Ocorreu uma falha na comunicação com o servidor de inventário.</span>
-                </div>
-                <button type="button" id="btn-retry-reservas" class="gp-btn gp-btn-secondary gp-btn-sm">🔄 Tentar novamente</button>
+            <div id="est-reservas-error" class="gp-alert gp-alert-danger gp-hosp-error" hidden>
+              <div>
+                <strong>Não foi possível carregar as reservas</strong>
+                <span id="est-reservas-error-msg">Falha na comunicação com o servidor.</span>
               </div>
+              <button type="button" id="btn-retry-reservas" class="gp-btn gp-btn-secondary">Tentar novamente</button>
+            </div>
+
+            <div id="est-reservas-empty" class="gp-hosp-empty" hidden>
+              <h3>Nenhuma reserva</h3>
+              <p id="est-reservas-empty-desc">Nada por aqui neste período.</p>
             </div>
 
             <!-- Lista de Reservas Reais -->
-            <div id="est-reservas-list" hidden style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+            <div id="est-reservas-list" class="gp-hosp-list" hidden></div>
 
           </section>
         </div>
@@ -535,7 +532,7 @@
                 <span class="gp-eyebrow" style="color: #38BDF8;">Fluxo de Troca e Reatribuição</span>
                 <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Solicitações de Troca de Acomodação</h2>
                 <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
-                  Gestão das transferências de hóspedes entre unidades físicas canônicas com validação de capacidade e execução atômica independente.
+                  
                 </p>
               </div>
               <button type="button" id="btn-open-request-exchange-modal" class="gp-btn gp-btn-primary gp-btn-sm" style="background: #0284C7; border-color: #0284C7; color: #fff;">
@@ -566,7 +563,7 @@
             <!-- Barra de Filtros de Trocas -->
             <div class="gp-card" style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.22); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
               <div style="font-weight: 700; font-size: 0.88rem; color: #F8FAFC; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-                <span>🔍 Filtros de Solicitações de Troca</span>
+                <span>Filtros</span>
                 <span class="gp-muted" style="font-size: 0.78rem;">Histórico e Ciclo de Vida</span>
               </div>
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; align-items: flex-end;">
@@ -601,7 +598,7 @@
             <div id="exchanges-error" class="gp-alert gp-alert-danger" hidden style="margin-bottom: 1.25rem;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
                 <div>
-                  <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">⚠️ Falha ao carregar solicitações de troca</strong>
+                  <strong style="color: #F87171; display: block; margin-bottom: 0.25rem;">Falha ao carregar solicitações de troca</strong>
                   <span id="exchanges-error-msg" style="font-size: 0.85rem; color: #FECACA;">Não foi possível consultar as solicitações de troca.</span>
                 </div>
                 <button type="button" id="btn-retry-exchanges" class="gp-btn gp-btn-secondary gp-btn-sm">🔄 Tentar novamente</button>
@@ -609,7 +606,7 @@
             </div>
 
             <div id="exchanges-empty" class="gp-empty-state" style="padding: 2.5rem 1rem;">
-              <div class="gp-empty-icon" aria-hidden="true">🔄</div>
+              
               <h3>Nenhuma solicitação de troca encontrada</h3>
               <p>Não há solicitações registradas para este filtro ou todas as trocas já foram concluídas.</p>
             </div>
@@ -619,13 +616,16 @@
             </div>
           </section>
         </div>
-      <details class="gp-card" id="panel-mapa-quartos"><summary>Mapa de Quartos</summary>
+      <details class="gp-card" id="panel-mapa-quartos"><summary><span>Mapa de Quartos</span></summary>
         <!-- OS 84729: mapa operacional em cards independentes por unidade fisica -->
         <div id="subpanel-mapa-grid" class="gp-subpanel active">
           <div class="gp-map-head">
-            <h2 class="gp-map-title">Mapa Operacional de Quartos e Unidades</h2>
-            <a id="btn-gerenciar-quartos" href="../../cadastro-estabelecimento/index.html" class="gp-btn gp-btn-secondary gp-btn-sm">
-              ✏️ Gerenciar Quartos no Cadastro
+            <div>
+              <span class="gp-eyebrow">Mapa</span>
+              <h2 class="gp-map-title">Quartos e Unidades</h2>
+            </div>
+            <a id="btn-gerenciar-quartos" href="../../cadastro-estabelecimento/index.html" class="gp-btn gp-btn-secondary">
+              Gerenciar no Cadastro
             </a>
           </div>
           <div id="est-rooms-container" class="gp-map-unit-grid" aria-live="polite">
