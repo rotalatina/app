@@ -426,7 +426,7 @@
       var informedCap = parseInt(capInput.value || '0', 10);
       if (informedCap > 0 && totalSleeps > 0 && informedCap !== totalSleeps) {
         alertEl.style.display = 'block';
-        alertEl.textContent = 'ℹ️ Nota: A capacidade de hóspedes (' + informedCap + ') difere da soma de vagas das camas (' + totalSleeps + ' pessoas).';
+        alertEl.textContent = 'Capacidade (' + informedCap + ') diferente das vagas das camas (' + totalSleeps + ').';
       } else {
         alertEl.style.display = 'none';
       }
@@ -540,7 +540,7 @@
         '</div>' +
         '<div class="gp-modal-body">' +
           '<p class="gp-modal-text">' +
-            'Esta ação removerá somente esta unidade física da configuração. As demais unidades e as características do tipo de quarto serão preservadas.' +
+            'Só esta unidade sai. As outras e o tipo de quarto ficam.' +
           '</p>' +
         '</div>' +
         '<div class="gp-modal-actions">' +
@@ -584,14 +584,13 @@
     overlay.innerHTML =
       '<div class="gp-modal-card gp-modal-card-warning">' +
         '<div class="gp-modal-header">' +
-          '<h3 class="gp-modal-title" style="color:var(--warning, #F59E0B);">⚠️ Unidade com Reservas Vinculadas</h3>' +
+          '<h3 class="gp-modal-title gp-modal-title--warning">Unidade com reservas</h3>' +
           '<button type="button" class="gp-modal-close" aria-label="Fechar">✕</button>' +
         '</div>' +
         '<div class="gp-modal-body">' +
           '<p class="gp-modal-text">' +
-            'Esta unidade física possui reservas confirmadas ou compromissos operacionais protegidos pelo evento Bachatas do Caribe. ' +
-            'Para garantir a segurança dos hóspedes, unidades ocupadas não podem ser excluídas diretamente. ' +
-            'Caso necessário, utilize a opção de bloqueio de datas ou contate a administração do festival.' +
+            'Esta unidade tem reservas do evento e não pode ser excluída. ' +
+            'Fale com a administração do festival.' +
           '</p>' +
         '</div>' +
         '<div class="gp-modal-actions">' +
@@ -713,11 +712,11 @@
 
   function updateRoomsCount() {
     var roomsList = document.getElementById('rooms-list');
-    var badge = document.getElementById('rooms-count-badge');
+    var roomsCountEl = document.getElementById('rooms-count');
     var count = roomsList ? roomsList.querySelectorAll('.gp-room-item').length : 0;
-    if (badge) {
-      badge.textContent = '';
-      badge.className = 'gp-rooms-count-badge';
+    if (roomsCountEl) {
+      roomsCountEl.textContent = '';
+      roomsCountEl.className = 'gp-rooms-count';
     }
     return count;
   }
@@ -766,9 +765,9 @@
     var systemHidden = document.getElementById('est-hospitality-system');
     var currentSys = (systemHidden ? systemHidden.value : 'hibrido') || 'hibrido';
     var systemLabelMap = {
-      'hibrido': 'Híbrido (Coletivo & Privativo)',
-      'privativo': 'Somente Privativo (Quartos Inteiros)',
-      'coletivo': 'Somente Coletivo (Por Pessoa)'
+      'hibrido': 'Híbrido',
+      'privativo': 'Somente privativo',
+      'coletivo': 'Somente coletivo'
     };
     var sysEl = document.getElementById('summary-system-selected');
     if (sysEl) {
@@ -800,19 +799,19 @@
       privBoxEl.hidden = (currentSys === 'coletivo');
     }
     if (privTableEl && currentSys !== 'coletivo') {
-      var htmlBadges = '';
+      var htmlRates = '';
       for (var h = 1; h <= 6; h++) {
         var pInput = document.getElementById('est-price-priv-' + h);
         var pVal = pInput ? parseFloat(pInput.value) : null;
         var valStr = (pVal && !isNaN(pVal) && pVal > 0)
           ? 'R$ ' + pVal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
           : '—';
-        htmlBadges += '<div class="gp-summary-priv-badge">' +
-          '<span class="gp-badge-label">' + h + (h === 1 ? ' pessoa' : ' pessoas') + ':</span> ' +
-          '<strong class="gp-badge-price">' + valStr + '</strong>' +
+        htmlRates += '<div class="gp-summary-priv-rate">' +
+          '<span class="gp-rate-label">' + h + (h === 1 ? ' pessoa' : ' pessoas') + ':</span> ' +
+          '<strong class="gp-rate-price">' + valStr + '</strong>' +
         '</div>';
       }
-      privTableEl.innerHTML = htmlBadges;
+      privTableEl.innerHTML = htmlRates;
     }
   }
 
@@ -853,7 +852,7 @@
       '<div class="gp-room-item-head">' +
         '<strong class="gp-room-heading">' + (data.name || 'Nova acomodação') + '</strong>' +
         '<div class="gp-room-actions-head">' +
-          '<button type="button" class="gp-btn gp-btn-ghost gp-btn-remove-room" style="color:#FCA5A5;">Remover tipo</button>' +
+          '<button type="button" class="gp-btn gp-btn-ghost gp-btn-remove-room">Remover tipo</button>' +
         '</div>' +
       '</div>' +
       '<div class="gp-form-grid-name-cap">' +
@@ -864,7 +863,7 @@
         '<div class="gp-field">' +
           '<label class="gp-label">' +
             '<span>Capacidade *</span>' +
-            '<span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Quantas pessoas cabem confortavelmente em 1 quarto deste tipo?"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>' +
+            '<span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Pessoas em 1 quarto deste tipo."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>' +
           '</label>' +
           '<select class="gp-input gp-room-capacity-select gp-room-capacity-input" name="roomCapacity[]" required>' +
             capOptionsHtml +
@@ -887,7 +886,7 @@
           '<div class="gp-beds-list"></div>' +
         '</div>' +
       '</div>' +
-      '<div class="gp-field" style="margin-top:0.65rem;">' +
+      '<div class="gp-field">' +
         '<label class="gp-label">Comodidades do Quarto</label>' +
         '<div class="gp-amenities-grid">' +
           '<label class="gp-amenity-checkbox"><input type="checkbox" name="roomAmenity_ac_' + index + '" value="Ar-condicionado"> Ar-condicionado</label>' +
@@ -899,7 +898,7 @@
           '<label class="gp-amenity-checkbox"><input type="checkbox" name="roomAmenity_tv_' + index + '" value="TV / Smart TV"> TV</label>' +
           '<label class="gp-amenity-checkbox"><input type="checkbox" name="roomAmenity_roupa_' + index + '" value="Roupa de cama e banho"> Roupa de cama/banho</label>' +
         '</div>' +
-        '<input class="gp-input gp-room-extra-amenities" type="text" name="roomAmenities[]" value="' + (data.extra_amenities || '') + '" placeholder="Outras comodidades (ex.: cafeteira, secador de cabelo...)" style="margin-top:0.5rem;">' +
+        '<input class="gp-input gp-room-extra-amenities" type="text" name="roomAmenities[]" value="' + (data.extra_amenities || '') + '" placeholder="Outras comodidades">' +
       '</div>' +
       '<div class="gp-room-photos-box">' +
         '<div class="gp-room-photos-head">' +
@@ -909,11 +908,11 @@
         '<input class="gp-input gp-room-photos-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>' +
         '<div class="gp-room-photos-grid"></div>' +
       '</div>' +
-      '<div class="gp-room-units-section" style="margin-top:0.45rem; padding-top:0.45rem; border-top:1px dashed var(--border-medium, rgba(255,255,255,0.15));">' +
+      '<div class="gp-room-units-section">' +
         '<div class="gp-field gp-room-units-control-box">' +
-          '<label class="gp-label gp-room-units-question-label" style="font-weight:700; color:var(--text-primary); display:block; width:100%; white-space:normal; overflow-wrap:break-word;">' +
+          '<label class="gp-label gp-room-units-question-label">' +
             'Quantas unidades iguais existem? ' +
-            '<span class="gp-tooltip-trigger" tabindex="0" data-tooltip="A configuração acima corresponde ao Quarto 1. Selecione quantas unidades adicionais deseja acrescentar."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>' +
+            '<span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Acima é o Quarto 1. Acrescente as unidades iguais."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>' +
           '</label>' +
           '<div class="gp-units-selector-row">' +
             '<select class="gp-input gp-room-units-select" aria-label="Quantidade de unidades a acrescentar">' +
@@ -922,7 +921,7 @@
             '<button type="button" class="gp-btn gp-btn-primary gp-btn-add-units">+ Acrescentar 1 unidade</button>' +
           '</div>' +
           '<div class="gp-units-status-row" style="display:none !important;">' +
-            '<span>Unidades deste tipo: <strong class="gp-units-total-val" style="color:var(--cyan-primary);">1</strong> (<span class="gp-parent-tag">Quarto 1</span> + <span class="gp-children-count-val">0</span> unidades adicionais)</span>' +
+            '<span>Unidades deste tipo: <strong class="gp-units-total-val">1</strong> (<span class="gp-parent-tag">Quarto 1</span> + <span class="gp-children-count-val">0</span> unidades adicionais)</span>' +
           '</div>' +
           '<input type="hidden" class="gp-room-units-input" name="roomUnits[]" value="1">' +
         '</div>' +
@@ -1012,22 +1011,21 @@
           childCard.innerHTML =
             '<div class="gp-unit-card-head">' +
               '<div class="gp-unit-card-title">' +
-                '<span class="gp-unit-icon">🚪</span>' +
                 '<strong class="gp-unit-heading-text">' + headingLabel.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</strong>' +
               '</div>' +
               '<div class="gp-unit-card-actions">' +
-                '<span class="gp-unit-badge-status">' + (child.status === 'reserved' ? 'Reservado' : 'Disponível') + '</span>' +
+                '<span class="gp-unit-status-text ' + (child.status === 'reserved' ? 'gp-unit-status-text--reserved' : 'gp-unit-status-text--available') + '">' + (child.status === 'reserved' ? 'Reservado' : 'Disponível') + '</span>' +
                 '<button type="button" class="gp-btn-delete-unit" title="Excluir unidade" aria-label="Excluir unidade">' +
-                  '<span class="gp-btn-delete-icon" aria-hidden="true">🗑️</span> Excluir' +
+                  'Excluir' +
                 '</button>' +
               '</div>' +
             '</div>' +
             '<div class="gp-unit-card-body">' +
-              '<div class="gp-field" style="margin-bottom: 0.75rem;">' +
+              '<div class="gp-field">' +
                 '<label class="gp-label">Nome do quarto *</label>' +
-                '<input class="gp-input gp-unit-name-input" type="text" value="' + safeChildName + '" placeholder="Digite o nome deste quarto..." autocomplete="off" required>' +
+                '<input class="gp-input gp-unit-name-input" type="text" value="' + safeChildName + '" placeholder="Nome deste quarto" autocomplete="off" required>' +
               '</div>' +
-              '<p class="gp-child-card-desc">Fotos individuais desta unidade adicional:</p>' +
+              '<p class="gp-child-card-desc">Fotos deste quarto:</p>' +
               '<input class="gp-input gp-unit-photos-input" type="file" accept="image/jpeg,image/png,image/webp" multiple title="Selecione fotos reais deste quarto">' +
               '<div class="gp-unit-photos-grid"></div>' +
             '</div>';
@@ -1782,27 +1780,27 @@
     // ============================================================
     var checkinInput = document.getElementById('est-checkin');
     var checkoutInput = document.getElementById('est-checkout');
-    var scheduleBadge = document.getElementById('schedule-recommendation-status');
+    var scheduleStatus = document.getElementById('schedule-recommendation-status');
 
-    function updateScheduleBadge() {
-      if (!checkinInput || !checkoutInput || !scheduleBadge) return;
+    function updateScheduleStatus() {
+      if (!checkinInput || !checkoutInput || !scheduleStatus) return;
       var inVal = (checkinInput.value || '').trim();
       var outVal = (checkoutInput.value || '').trim();
       var isRecommended = (inVal === '11:00' && outVal === '16:00');
 
       if (isRecommended) {
-        scheduleBadge.className = 'gp-schedule-badge-status gp-schedule-badge--recommended';
-        scheduleBadge.textContent = '✓ Atende aos horários recomendados do evento (11h / 16h)';
+        scheduleStatus.className = 'gp-schedule-status gp-schedule-status--recommended';
+        scheduleStatus.textContent = 'Horários recomendados: 11h / 16h';
       } else {
-        scheduleBadge.className = 'gp-schedule-badge-status gp-schedule-badge--custom';
-        scheduleBadge.textContent = 'ℹ️ Horários habituais informados: ' + (inVal || '—') + ' às ' + (outVal || '—') + ' (serão apresentados na página do evento)';
+        scheduleStatus.className = 'gp-schedule-status gp-schedule-status--custom';
+        scheduleStatus.textContent = 'Seus horários: ' + (inVal || '—') + ' às ' + (outVal || '—') + '. O hóspede vê antes de reservar.';
       }
     }
 
     if (checkinInput && checkoutInput) {
-      checkinInput.addEventListener('input', updateScheduleBadge);
-      checkoutInput.addEventListener('input', updateScheduleBadge);
-      updateScheduleBadge();
+      checkinInput.addEventListener('input', updateScheduleStatus);
+      checkoutInput.addEventListener('input', updateScheduleStatus);
+      updateScheduleStatus();
     }
 
     // ============================================================
@@ -1909,7 +1907,7 @@
           (src ? '<img src="' + src + '" alt="Foto do estabelecimento" draggable="false">' : '<span>Reenvie a foto original</span>') +
           '<button type="button" class="gp-photo-drag-handle" title="Arrastar para reordenar" aria-label="Arrastar para reordenar">⋮⋮</button>' +
           '<button type="button" class="gp-photo-remove" aria-label="Remover foto">✕</button>' +
-          (isCover ? '' : '<button type="button" class="gp-photo-set-cover" title="Definir como foto de capa">★ Definir capa</button>');
+          (isCover ? '' : '<button type="button" class="gp-photo-set-cover" title="Definir como foto de capa">Definir capa</button>');
 
         var removeBtn = thumb.querySelector('.gp-photo-remove');
         if (removeBtn) {
@@ -2156,7 +2154,7 @@
           if (found.neighborhood || op.neighborhood) setVal('est-address-neighborhood', found.neighborhood || op.neighborhood);
           if (found.checkin_time) setVal('est-checkin', found.checkin_time.slice(0, 5));
           if (found.checkout_time) setVal('est-checkout', found.checkout_time.slice(0, 5));
-          updateScheduleBadge();
+          updateScheduleStatus();
 
           var op = found.operational_details || {};
           if (op.hospitality_system) {
@@ -2296,14 +2294,14 @@
             if (corrAlert) {
               corrAlert.hidden = false;
               corrAlert.className = 'gp-alert gp-alert-warning gp-form-status';
-              corrAlert.textContent = 'Atenção: A curadoria solicitou correções neste cadastro. ' + (found.corrections_message || 'Verifique as informações solicitadas.');
+              corrAlert.textContent = 'Correções solicitadas: ' + (found.corrections_message || 'verifique o cadastro.');
             }
           } else if (found.status === 'draft' || found.status === 'in_progress') {
             var draftAlert = document.getElementById('est-form-status');
             if (draftAlert) {
               draftAlert.hidden = false;
               draftAlert.className = 'gp-alert gp-alert-info gp-form-status';
-              draftAlert.textContent = 'Você está editando um rascunho salvo anteriormente.';
+              draftAlert.textContent = 'Rascunho salvo. Continue de onde parou.';
             }
           }
 
@@ -2325,7 +2323,7 @@
     }
     if (!editLoaded) {
       var notice = document.getElementById('est-form-status');
-      if (notice) { notice.hidden = false; notice.textContent = 'Não foi possível carregar todo o cadastro. Recarregue antes de editar.'; }
+      if (notice) { notice.hidden = false; notice.textContent = 'Cadastro incompleto. Recarregue antes de editar.'; }
       return;
     }
     form.inert = false;
@@ -2427,7 +2425,7 @@
       var banner = document.createElement('div');
       banner.className = 'gp-room-error-banner';
       banner.setAttribute('role', 'alert');
-      banner.textContent = '⚠ ' + message;
+      banner.textContent = message;
       roomEl.insertBefore(banner, roomEl.firstChild);
     }
 
@@ -2447,7 +2445,7 @@
       errEl.className = 'gp-field-error-msg';
       errEl.setAttribute('role', 'alert');
       errEl.setAttribute('data-error-for', el.id || el.name || '');
-      errEl.textContent = '⚠ ' + message;
+      errEl.textContent = message;
       if (el.parentNode) {
         el.parentNode.insertBefore(errEl, el.nextSibling);
       }
@@ -2476,8 +2474,8 @@
       var title = document.createElement('div');
       title.className = 'gp-error-summary-title';
       title.textContent = errors.length === 1
-        ? 'Corrija o campo destacado abaixo antes de continuar:'
-        : 'Corrija os ' + errors.length + ' campos destacados abaixo antes de continuar:';
+        ? 'Corrija o campo destacado:'
+        : 'Corrija os ' + errors.length + ' campos destacados:';
       statusEl.appendChild(title);
 
       var ul = document.createElement('ul');
@@ -2595,7 +2593,7 @@
         if (!rawCnpjInput) {
           addValidationError(cnpjInp, 'CNPJ / MEI', 'Campo obrigatório.');
         } else if (!normalizedCnpj || !isValidCNPJ(rawCnpjInput)) {
-          addValidationError(cnpjInp, 'CNPJ / MEI', 'CNPJ inválido. Verifique as 14 posições (numérico ou alfanumérico) e os dígitos verificadores.');
+          addValidationError(cnpjInp, 'CNPJ / MEI', 'CNPJ inválido. Confira as 14 posições.');
         }
 
         if (!desc) {
@@ -2616,19 +2614,19 @@
 
         // Link do Google Maps (NÃO obrigatório, porém só aceita links válidos — https:// incluído automaticamente)
         if (rawMapsUrl && !isValidWebUrl(rawMapsUrl)) {
-          addValidationError(mapsInp, 'Link do Google Maps', 'Informe um link válido (ex.: maps.app.goo.gl/... ou https://maps.app.goo.gl/...).');
+          addValidationError(mapsInp, 'Link do Google Maps', 'Link inválido. Ex.: maps.app.goo.gl/…');
         }
 
         // Site Oficial (NÃO obrigatório, porém se preenchido só aceita links válidos — https:// incluído automaticamente)
         if (rawWebsite && !isValidWebUrl(rawWebsite)) {
-          addValidationError(websiteInp, 'Site Oficial', 'Informe um link válido (ex.: seusite.com.br ou https://seusite.com.br).');
+          addValidationError(websiteInp, 'Site Oficial', 'Link inválido. Ex.: seusite.com.br');
         }
 
         // CADASTUR (opcional; se preenchido e não marcado "Não possuo", exige 14 dígitos)
         var cadasturDigits = cadastur.replace(/\D/g, '');
         var isCadasturNone = cadasturNone && cadasturNone.checked;
         if (!isCadasturNone && cadasturDigits.length > 0 && cadasturDigits.length !== 14) {
-          addValidationError(cadasturEl, 'CADASTUR', 'Informe os 14 dígitos numéricos do registro ou marque "Não possuo".');
+          addValidationError(cadasturEl, 'CADASTUR', 'Informe os 14 dígitos ou marque "Não possuo".');
         }
 
         // CEP (valida apenas quando visível — ex.: seção de Pousadas)
@@ -2658,7 +2656,7 @@
 
             if (!bedRowsCheck.length) {
               var bedsWrap = rEl.querySelector('.gp-beds-list') || rEl;
-              markRoomCardError(rEl, 'Configuração de camas inválida: adicione pelo menos uma cama neste quarto.');
+              markRoomCardError(rEl, 'Adicione pelo menos uma cama.');
               validationErrors.push({ el: bedsWrap, label: roomLabel, message: 'Adicione pelo menos uma cama.' });
             } else {
               var totalBedSleeps = 0;
@@ -2676,7 +2674,7 @@
                 }
               });
               if (hasInvalidBed) {
-                markRoomCardError(rEl, 'Configuração de camas inválida: verifique o tipo e a quantidade de camas.');
+                markRoomCardError(rEl, 'Confira o tipo e a quantidade de camas.');
                 validationErrors.push({ el: rEl, label: roomLabel, message: 'Configuração de camas inválida.' });
               } else if (rCapVal > 0 && totalBedSleeps < rCapVal) {
                 var msgCap = 'Configuração de camas inválida: as camas somam ' + totalBedSleeps + ' vaga(s), mas a capacidade selecionada é de ' + rCapVal + ' hóspedes. Adicione camas ou ajuste a capacidade.';
@@ -2688,8 +2686,8 @@
 
             Array.prototype.slice.call(rEl.querySelectorAll('.gp-unit-name-input')).forEach(function (inp) {
               if (!String(inp.value || '').trim()) {
-                markRoomCardError(rEl, 'Informe o nome de todas as unidades/quartos adicionais.');
-                addValidationError(inp, roomLabel + ' (unidade)', 'Informe o nome de cada quarto antes de enviar.');
+                markRoomCardError(rEl, 'Informe o nome de cada quarto.');
+                addValidationError(inp, roomLabel + ' (unidade)', 'Informe o nome de cada quarto.');
               }
             });
 
@@ -2730,7 +2728,7 @@
       if (statusEl) {
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-info gp-form-status';
-        statusEl.textContent = isDraft ? 'Salvando rascunho...' : 'Enviando cadastro para a curadoria...';
+        statusEl.textContent = isDraft ? 'Salvando rascunho…' : 'Enviando para análise…';
       }
       if (submitBtn) submitBtn.disabled = true;
       if (draftBtn) draftBtn.disabled = true;
@@ -2811,11 +2809,11 @@
           if (emptyChildInput) {
             if (submitBtn) submitBtn.disabled = false;
             if (draftBtn) draftBtn.disabled = false;
-            markFieldError(emptyChildInput, 'Informe o nome de cada quarto adicional antes de salvar.');
+            markFieldError(emptyChildInput, 'Informe o nome de cada quarto.');
             renderValidationSummary(statusEl, [{
               el: emptyChildInput,
               label: 'Nome da acomodação / quarto',
-              message: 'Informe o nome de cada quarto adicional antes de salvar.'
+              message: 'Informe o nome de cada quarto.'
             }]);
             focusFieldSmoothly(emptyChildInput);
             return;
@@ -3286,13 +3284,13 @@
                       renderValidationSummary(statusEl, roomSummaryErrs);
                       var noteDiv = document.createElement('div');
                       noteDiv.style.cssText = 'margin-top:0.5rem;font-size:0.84rem;opacity:0.9;';
-                      noteDiv.textContent = 'Seus dados permanecem no formulário. Você pode corrigir os quartos destacados acima ou clicar em "Salvar Rascunho" para continuar depois.';
+                      noteDiv.textContent = 'Seus dados ficam no formulário. Corrija os quartos destacados ou salve o rascunho.';
                       statusEl.appendChild(noteDiv);
                       focusFieldSmoothly(roomSummaryErrs[0].el);
                     } else {
                       statusEl.hidden = false;
                       statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-                      statusEl.textContent = 'Cadastro salvo. Conferência dos quartos incompleta: ' + roomErrText + '. Seus dados permanecem no formulário.';
+                      statusEl.textContent = 'Cadastro salvo. Quartos incompletos: ' + roomErrText + '. Dados mantidos no formulário.';
                     }
                   }
                   // Manter dados intactos, reabilitar botões para tentar novamente ou salvar rascunho
@@ -3313,10 +3311,10 @@
               statusEl.hidden = false;
               statusEl.className = 'gp-alert gp-alert-success gp-form-status';
               statusEl.textContent = isDraft
-                ? 'Rascunho salvo com sucesso! Você pode continuar a qualquer momento.'
+                ? 'Rascunho salvo.'
                 : (isAlreadySubmittedOrBeyond
-                  ? 'Alterações salvas com sucesso! Status: ' + (currentRecordStatus || 'submitted') + '.'
-                  : 'Estabelecimento enviado para a curadoria com sucesso! Status: submitted.');
+                  ? 'Alterações salvas.'
+                  : 'Enviado para análise.');
             }
 
             setTimeout(function () {
@@ -3327,7 +3325,7 @@
             if (statusEl) {
               statusEl.hidden = false;
               statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-              statusEl.textContent = 'Sessão expirada ou usuário não autenticado. Faça login para continuar.';
+              statusEl.textContent = 'Sessão expirada. Faça login de novo.';
             }
             return;
           }
@@ -3347,8 +3345,8 @@
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-warning gp-form-status';
         statusEl.textContent = isDraft
-          ? 'Rascunho salvo localmente (modo sem conexão ativa).'
-          : 'Cadastro processado localmente (modo sem conexão ativa).';
+          ? 'Sem conexão. Nada foi salvo.'
+          : 'Sem conexão. Nada foi enviado.';
       }
       setTimeout(function () {
         global.location.replace('../painel-parceiro/index.html');

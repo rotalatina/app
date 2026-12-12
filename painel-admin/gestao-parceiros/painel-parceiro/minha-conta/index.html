@@ -6,11 +6,11 @@
   <title>Minha Conta | Gestão de Parceiros — Rota Latina</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../componentes/css/base.css">
   <link rel="stylesheet" href="css/minha-conta.css">
 </head>
-<body>
+<body id="partner-account-root">
   <div
     id="gp-header-root"
     data-active="minha-conta"
@@ -24,24 +24,22 @@
     <div class="gp-account-topbar">
       <div>
         <span class="gp-eyebrow">Portal do Parceiro</span>
-        <h1>Minha Conta</h1>
+        <h1>Minha conta</h1>
       </div>
-      <a class="gp-btn gp-btn-ghost" href="../index.html">Voltar ao Dashboard</a>
+      <a class="gp-btn gp-btn-ghost" href="../index.html">Voltar</a>
     </div>
 
     <div id="account-loading" class="gp-card gp-account-card">
-      <p class="gp-muted">Verificando sessão autenticada...</p>
+      <p class="gp-muted">Carregando…</p>
     </div>
 
     <section id="account-content" class="gp-card gp-account-card" hidden>
       <div class="gp-account-summary">
         <div>
-          <span class="gp-summary-label">E-mail cadastrado (somente leitura)</span>
+          <span class="gp-summary-label">E-mail</span>
           <strong id="account-email-display">—</strong>
         </div>
-        <div class="gp-alert gp-alert-info" role="note">
-          Por segurança, a alteração de e-mail exige confirmação nos endereços antigo e novo pelo fluxo oficial do Supabase Auth.
-        </div>
+        <p class="gp-account-note" role="note">Trocar o e-mail exige confirmação nos dois endereços.</p>
       </div>
 
       <form id="account-profile-form" autocomplete="off" novalidate>
@@ -59,7 +57,7 @@
           </div>
         </div>
 
-        <div class="gp-legal-meta" aria-label="Metadados de aceite legal">
+        <div class="gp-legal-meta" aria-label="Aceites">
           <div class="gp-legal-item">
             <span class="gp-summary-label">Termos de Uso</span>
             <span id="meta-terms">—</span>

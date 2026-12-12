@@ -7,29 +7,29 @@
   'use strict';
 
   var SERVICE_LABELS = {
-    hospedagem_checkin: 'Hospedagem — Check-in Pousada',
-    hospedagem_checkout: 'Hospedagem — Check-out Pousada',
+    hospedagem_checkin: 'Check-in — Hospedagem',
+    hospedagem_checkout: 'Check-out — Hospedagem',
     refeicao_almoco: 'Refeição — Almoço',
     refeicao_jantar: 'Refeição — Jantar',
-    traslado_flexboat: 'Traslado Marítimo / Flexboat',
-    passeio_escuna: 'Passeio Oficial de Escuna',
-    atividade_aquatica: 'Atividade Aquática / Embarcação',
-    servico_outros: 'Atendimento / Benefício Parceiro'
+    traslado_flexboat: 'Traslado Flexboat',
+    passeio_escuna: 'Passeio de Escuna',
+    atividade_aquatica: 'Atividade Aquática',
+    servico_outros: 'Atendimento Parceiro'
   };
 
   var TYPE_LABELS = {
     pousada: 'Pousada / Hospedagem',
     restaurante: 'Restaurante / Bar',
-    flexboat: 'Transporte Marítimo e Atividades Aquáticas',
-    outros: 'Outros Comércios e Serviços'
+    flexboat: 'Transporte Marítimo',
+    outros: 'Outros Comércios'
   };
 
   var VESSEL_LABELS = {
-    flexboat: 'Flexboat / Bote inflável rígido',
+    flexboat: 'Flexboat',
     escuna: 'Escuna',
-    taxiboat: 'Taxi Boat',
-    lancha: 'Lancha Rápida',
-    outros: 'Outro tipo de embarcação / atividade aquática'
+    taxiboat: 'Táxi Boat',
+    lancha: 'Lancha',
+    outros: 'Outra embarcação'
   };
 
   var STATUS_MAP = {
@@ -40,9 +40,9 @@
     in_review: { label: 'Em Análise', cls: 'gp-status--review' },
     approved: { label: 'Aprovado', cls: 'gp-status--approved' },
     active: { label: 'Ativo', cls: 'gp-status--approved' },
-    needs_correction: { label: 'Correção Solicitada', cls: 'gp-status--rejected' },
+    needs_correction: { label: 'Correção Solicitada', cls: 'gp-status--corrections' },
     rejected: { label: 'Recusado', cls: 'gp-status--rejected' },
-    suspended: { label: 'Suspenso', cls: 'gp-status--rejected' }
+    suspended: { label: 'Suspenso', cls: 'gp-status--suspended' }
   };
 
   function escapeHtml(str) {
@@ -264,7 +264,7 @@
     if (dayObj.shift2_start && dayObj.shift2_end) {
       parts.push(dayObj.shift2_start + ' às ' + dayObj.shift2_end);
     }
-    return label + ': ' + (parts.length ? parts.join(' e ') : 'Aberto (horário não detalhado)');
+    return label + ': ' + (parts.length ? parts.join(' e ') : 'Aberto');
   }
 
   function renderHeroAndPhotos(client, est) {
@@ -272,7 +272,6 @@
     var typeEl = document.getElementById('est-area-type');
     var nameEl = document.getElementById('est-area-name');
     var statusEl = document.getElementById('est-area-status');
-    var locEl = document.getElementById('est-area-location');
     var editBtn = document.getElementById('btn-edit-establishment');
 
     if (typeEl) typeEl.textContent = TYPE_LABELS[rawType] || 'Estabelecimento';
@@ -280,11 +279,7 @@
     if (statusEl) {
       var stInfo = STATUS_MAP[est.status] || { label: est.status || '—', cls: 'gp-status--pending' };
       statusEl.textContent = stInfo.label;
-      statusEl.className = 'gp-status-pill ' + stInfo.cls;
-    }
-    if (locEl) {
-      var locParts = [est.address, est.city, est.state].filter(Boolean);
-      locEl.textContent = '📍 ' + (locParts.length ? locParts.join(' • ') : 'Ilha Grande, Angra dos Reis - RJ');
+      statusEl.className = 'gp-status-text ' + stInfo.cls;
     }
     if (editBtn) {
       editBtn.href = '../cadastro-estabelecimento/index.html?id=' + encodeURIComponent(est.id);
@@ -311,16 +306,16 @@
     var galleryEl = document.getElementById('est-general-photos-container');
     if (galleryEl) {
       if (!photos.length) {
-        galleryEl.innerHTML = '<p class="gp-muted">Nenhuma foto geral cadastrada até o momento.</p>';
+        galleryEl.innerHTML = '<p class="gp-muted">Nenhuma foto cadastrada.</p>';
       } else {
         galleryEl.innerHTML = photos.map(function (p, idx) {
           var url = resolvePhotoUrl(client, est.id, p);
           if (!url) return '';
-          var badge = idx === 0 ? '<span class="gp-photo-cover-badge" style="position:absolute;top:8px;left:8px;background:rgba(15,23,42,0.85);color:#F4C400;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:700;">Capa Principal</span>' : '';
+          var coverLabel = idx === 0 ? '<span class="gp-niche-cover-label">Capa</span>' : '';
           return (
-            '<div class="gp-photo-card" style="position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);aspect-ratio:4/3;background:#0F172A;">' +
-              '<img src="' + escapeHtml(url) + '" alt="Foto ' + (idx + 1) + ' do estabelecimento" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">' +
-              badge +
+            '<div class="gp-photo-card">' +
+              '<img src="' + escapeHtml(url) + '" alt="Foto ' + (idx + 1) + ' do estabelecimento" loading="lazy" class="gp-photo-img">' +
+              coverLabel +
             '</div>'
           );
         }).join('');
@@ -333,14 +328,15 @@
     if (alertBox && notes && (est.status === 'needs_correction' || est.status === 'rejected' || est.status === 'suspended')) {
       alertBox.hidden = false;
       alertBox.innerHTML =
-        '<div class="gp-alert gp-alert-danger">' +
-          '<strong>Atenção da Curadoria:</strong> ' + escapeHtml(notes) +
+        '<div class="gp-vg-alert gp-vg-alert--corrections">' +
+          '<strong>Curadoria</strong>' +
+          '<div class="gp-vg-alert-msg">' + escapeHtml(notes) + '</div>' +
         '</div>';
     }
     if (curList) {
       curList.innerHTML = notes
-        ? '<div class="gp-info-box"><strong style="color:#F8FAFC;">Último parecer registrado:</strong><p class="gp-muted" style="margin:0.35rem 0 0 0;">' + escapeHtml(notes) + '</p></div>'
-        : '<p class="gp-muted">Nenhum parecer ou pendência registrada pela curadoria até o momento.</p>';
+        ? '<div class="gp-info-box"><span class="gp-niche-label">Último parecer</span><p class="gp-muted gp-niche-text">' + escapeHtml(notes) + '</p></div>'
+        : '<p class="gp-muted">Nenhum parecer registrado.</p>';
     }
   }
 
@@ -363,19 +359,19 @@
 
       if (metricsEl) {
         metricsEl.innerHTML =
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Especialidade / Culinária</span><strong class="gp-metric-value" style="font-size:1.05rem;margin-top:0.35rem;">' + escapeHtml(cuisine) + '</strong></article>' +
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Especialidade</span><strong class="gp-metric-value gp-niche-metric-text">' + escapeHtml(cuisine) + '</strong></article>' +
           '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Capacidade</span><strong class="gp-metric-value gp-metric-success">' + escapeHtml(seats) + '</strong></article>' +
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">CNPJ / MEI</span><strong class="gp-metric-value" style="font-size:0.95rem;margin-top:0.35rem;">' + escapeHtml(cnpj) + '</strong></article>' +
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">CADASTUR</span><strong class="gp-metric-value" style="font-size:0.95rem;margin-top:0.35rem;">' + escapeHtml(cadastur) + '</strong></article>';
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">CNPJ / MEI</span><strong class="gp-metric-value gp-niche-metric-text gp-niche-metric-text--sm">' + escapeHtml(cnpj) + '</strong></article>' +
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">CADASTUR</span><strong class="gp-metric-value gp-niche-metric-text gp-niche-metric-text--sm">' + escapeHtml(cadastur) + '</strong></article>';
       }
       if (detailsEl) {
         detailsEl.innerHTML =
           '<div class="gp-form-grid-2">' +
-            '<div class="gp-info-box"><span style="font-size:0.78rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Horários de Atendimento no Evento</span>' +
-              '<div style="margin-top:0.4rem;font-size:0.92rem;color:#F8FAFC;line-height:1.6;">' + escapeHtml(friTxt) + '<br>' + escapeHtml(satTxt) + '</div>' +
+            '<div class="gp-info-box"><span class="gp-niche-label">Horários no evento</span>' +
+              '<div class="gp-niche-lines">' + escapeHtml(friTxt) + '<br>' + escapeHtml(satTxt) + '</div>' +
             '</div>' +
-            '<div class="gp-info-box"><span style="font-size:0.78rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Descrição do Restaurante / Bar</span>' +
-              '<p class="gp-muted" style="margin:0.4rem 0 0 0;font-size:0.9rem;line-height:1.5;">' + escapeHtml(est.description || 'Sem descrição cadastrada.') + '</p>' +
+            '<div class="gp-info-box"><span class="gp-niche-label">Descrição</span>' +
+              '<p class="gp-muted gp-niche-text">' + escapeHtml(est.description || 'Sem descrição cadastrada.') + '</p>' +
             '</div>' +
           '</div>';
       }
@@ -385,27 +381,27 @@
       var pax = op.passenger_capacity ? (op.passenger_capacity + ' passageiros') : 'Não informada';
       var pier = op.pier || 'Não informado';
       var routes = op.routes || 'Não informadas';
-      var tours = op.tours || 'Nenhum passeio opcional informado.';
+      var tours = op.tours || 'Nenhum passeio informado.';
 
       if (metricsEl) {
         metricsEl.innerHTML =
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Tipo de Embarcação</span><strong class="gp-metric-value" style="font-size:1.05rem;margin-top:0.35rem;">' + escapeHtml(vType) + '</strong></article>' +
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Nome da Embarcação</span><strong class="gp-metric-value" style="font-size:1.05rem;margin-top:0.35rem;">' + escapeHtml(vName) + '</strong></article>' +
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Embarcação</span><strong class="gp-metric-value gp-niche-metric-text">' + escapeHtml(vType) + '</strong></article>' +
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Nome</span><strong class="gp-metric-value gp-niche-metric-text">' + escapeHtml(vName) + '</strong></article>' +
           '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Capacidade</span><strong class="gp-metric-value gp-metric-success">' + escapeHtml(pax) + '</strong></article>' +
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Píer / Embarque</span><strong class="gp-metric-value" style="font-size:0.95rem;margin-top:0.35rem;">' + escapeHtml(pier) + '</strong></article>';
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Píer</span><strong class="gp-metric-value gp-niche-metric-text gp-niche-metric-text--sm">' + escapeHtml(pier) + '</strong></article>';
       }
       if (detailsEl) {
         detailsEl.innerHTML =
           '<div class="gp-form-grid-2">' +
-            '<div class="gp-info-box"><span style="font-size:0.78rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Rotas e Travessias Atendidas</span>' +
-              '<p style="margin:0.4rem 0 0 0;font-size:0.92rem;color:#F8FAFC;line-height:1.5;">' + escapeHtml(routes) + '</p>' +
+            '<div class="gp-info-box"><span class="gp-niche-label">Rotas e travessias</span>' +
+              '<p class="gp-niche-text gp-niche-text--strong">' + escapeHtml(routes) + '</p>' +
             '</div>' +
-            '<div class="gp-info-box"><span style="font-size:0.78rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Passeios e Atividades Opcionais</span>' +
-              '<p class="gp-muted" style="margin:0.4rem 0 0 0;font-size:0.9rem;line-height:1.5;">' + escapeHtml(tours) + '</p>' +
+            '<div class="gp-info-box"><span class="gp-niche-label">Passeios e atividades</span>' +
+              '<p class="gp-muted gp-niche-text">' + escapeHtml(tours) + '</p>' +
             '</div>' +
           '</div>' +
-          '<div class="gp-info-box" style="margin-top:1rem;"><span style="font-size:0.78rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Descrição</span>' +
-            '<p class="gp-muted" style="margin:0.4rem 0 0 0;font-size:0.9rem;line-height:1.5;">' + escapeHtml(est.description || 'Sem descrição cadastrada.') + '</p>' +
+          '<div class="gp-info-box gp-niche-info-gap"><span class="gp-niche-label">Descrição</span>' +
+            '<p class="gp-muted gp-niche-text">' + escapeHtml(est.description || 'Sem descrição cadastrada.') + '</p>' +
           '</div>';
       }
     } else {
@@ -414,23 +410,23 @@
 
       if (metricsEl) {
         metricsEl.innerHTML =
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Tipo de Serviço</span><strong class="gp-metric-value" style="font-size:1.05rem;margin-top:0.35rem;">' + escapeHtml(svcType) + '</strong></article>' +
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Disponibilidade no Evento</span><strong class="gp-metric-value gp-metric-success" style="font-size:1rem;margin-top:0.35rem;">' + escapeHtml(hours) + '</strong></article>' +
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">CNPJ / MEI</span><strong class="gp-metric-value" style="font-size:0.95rem;margin-top:0.35rem;">' + escapeHtml(cnpj) + '</strong></article>' +
-          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">CADASTUR</span><strong class="gp-metric-value" style="font-size:0.95rem;margin-top:0.35rem;">' + escapeHtml(cadastur) + '</strong></article>';
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Serviço</span><strong class="gp-metric-value gp-niche-metric-text">' + escapeHtml(svcType) + '</strong></article>' +
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">Disponibilidade</span><strong class="gp-metric-value gp-metric-success gp-niche-metric-text">' + escapeHtml(hours) + '</strong></article>' +
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">CNPJ / MEI</span><strong class="gp-metric-value gp-niche-metric-text gp-niche-metric-text--sm">' + escapeHtml(cnpj) + '</strong></article>' +
+          '<article class="gp-card gp-metric-card"><span class="gp-metric-label">CADASTUR</span><strong class="gp-metric-value gp-niche-metric-text gp-niche-metric-text--sm">' + escapeHtml(cadastur) + '</strong></article>';
       }
       if (detailsEl) {
         detailsEl.innerHTML =
-          '<div class="gp-info-box"><span style="font-size:0.78rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Descrição do Comércio / Serviço</span>' +
-            '<p class="gp-muted" style="margin:0.4rem 0 0 0;font-size:0.92rem;line-height:1.55;">' + escapeHtml(est.description || 'Sem descrição cadastrada.') + '</p>' +
+          '<div class="gp-info-box"><span class="gp-niche-label">Descrição</span>' +
+            '<p class="gp-muted gp-niche-text">' + escapeHtml(est.description || 'Sem descrição cadastrada.') + '</p>' +
           '</div>';
       }
     }
 
     if (contactEl) {
       var mapsLink = est.maps_url
-        ? '<a href="' + escapeHtml(est.maps_url) + '" target="_blank" rel="noopener noreferrer" style="color:#38BDF8;">Abrir no Google Maps ↗</a>'
-        : 'Não informado';
+        ? '<a href="' + escapeHtml(est.maps_url) + '" target="_blank" rel="noopener noreferrer" class="gp-niche-map-link">Ver no mapa</a>'
+        : '';
       var socialItems = [
         est.instagram ? 'Instagram: ' + est.instagram : '',
         social.facebook ? 'Facebook: ' + social.facebook : '',
@@ -440,18 +436,18 @@
 
       contactEl.innerHTML =
         '<div class="gp-form-grid-2">' +
-          '<div class="gp-info-box"><span style="font-size:0.78rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Contatos Comerciais</span>' +
-            '<div style="margin-top:0.4rem;font-size:0.9rem;color:#F8FAFC;line-height:1.6;">' +
+          '<div class="gp-info-box"><span class="gp-niche-label">Contatos</span>' +
+            '<div class="gp-niche-lines">' +
               'WhatsApp: <strong>' + escapeHtml(est.whatsapp || 'Não informado') + '</strong><br>' +
               'E-mail: <strong>' + escapeHtml(est.contact_email || 'Não informado') + '</strong>' +
               (socialItems.length ? '<br><span class="gp-muted">' + escapeHtml(socialItems.join(' • ')) + '</span>' : '') +
             '</div>' +
           '</div>' +
-          '<div class="gp-info-box"><span style="font-size:0.78rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Localização & Documentação</span>' +
-            '<div style="margin-top:0.4rem;font-size:0.9rem;color:#F8FAFC;line-height:1.6;">' +
-              'Endereço: <strong>' + escapeHtml([est.address, est.city, est.state].filter(Boolean).join(' — ') || 'Não informado') + '</strong><br>' +
-              'Mapa: ' + mapsLink + '<br>' +
-              '<span class="gp-muted">CNPJ: ' + escapeHtml(cnpj) + ' • CADASTUR: ' + escapeHtml(cadastur) + '</span>' +
+          '<div class="gp-info-box"><span class="gp-niche-label">Documentação</span>' +
+            '<div class="gp-niche-lines">' +
+              'CNPJ: <strong>' + escapeHtml(cnpj) + '</strong><br>' +
+              'CADASTUR: <strong>' + escapeHtml(cadastur) + '</strong>' +
+              (mapsLink ? '<br>' + mapsLink : '') +
             '</div>' +
           '</div>' +
         '</div>';
@@ -463,7 +459,7 @@
     var countEl = document.getElementById('niche-history-count');
     if (!listEl) return;
 
-    listEl.innerHTML = '<p class="gp-muted">Carregando histórico de atendimentos...</p>';
+    listEl.innerHTML = '<p class="gp-muted">Carregando histórico…</p>';
     try {
       var res = await client.rpc('bdc2027_partner_list_voucher_redemptions', {
         p_establishment_id: estId,
@@ -477,7 +473,7 @@
       if (countEl) countEl.textContent = rows.length + (rows.length === 1 ? ' atendimento' : ' atendimentos');
 
       if (!rows.length) {
-        listEl.innerHTML = '<p class="gp-muted">Nenhum atendimento/voucher confirmado para este estabelecimento até o momento.</p>';
+        listEl.innerHTML = '<p class="gp-muted">Nenhum atendimento ainda.</p>';
         return;
       }
 
@@ -485,18 +481,18 @@
         var svcLabel = SERVICE_LABELS[r.service_type] || r.service_type || 'Serviço';
         var detail = (r.metadata && r.metadata.service_detail) || r.service_detail || '';
         return (
-          '<div class="gp-info-box" style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">' +
-            '<div>' +
-              '<div style="font-weight:700;color:#F8FAFC;">' + escapeHtml(r.participant_name || 'Participante') + '</div>' +
-              '<div style="font-size:0.85rem;color:#38BDF8;margin-top:0.15rem;">' + escapeHtml(svcLabel) + (detail ? ' — ' + escapeHtml(detail) : '') + '</div>' +
-              '<div class="gp-muted" style="font-size:0.78rem;margin-top:0.15rem;">Credencial: ' + escapeHtml(r.credential_code || '—') + (r.operator_label ? ' • Operador: ' + escapeHtml(r.operator_label) : '') + '</div>' +
+          '<div class="gp-niche-history-row">' +
+            '<div class="gp-niche-history-main">' +
+              '<div class="gp-niche-history-name">' + escapeHtml(r.participant_name || 'Participante') + '</div>' +
+              '<div class="gp-niche-history-service">' + escapeHtml(svcLabel) + (detail ? ' — ' + escapeHtml(detail) : '') + '</div>' +
+              '<div class="gp-muted gp-niche-history-meta">Credencial: ' + escapeHtml(r.credential_code || '—') + (r.operator_label ? ' · Operador: ' + escapeHtml(r.operator_label) : '') + '</div>' +
             '</div>' +
-            '<div style="text-align:right;font-size:0.8rem;color:#CBD5E1;">' + escapeHtml(formatDateTimeBr(r.redeemed_at)) + '</div>' +
+            '<div class="gp-niche-history-when">' + escapeHtml(formatDateTimeBr(r.redeemed_at)) + '</div>' +
           '</div>'
         );
       }).join('');
     } catch (err) {
-      listEl.innerHTML = '<div class="gp-alert gp-alert-danger">Não foi possível carregar o histórico de atendimentos: ' + escapeHtml((err && err.message) || 'erro inesperado') + '</div>';
+      listEl.innerHTML = '<div class="gp-alert gp-alert-danger"><strong>Histórico indisponível.</strong> ' + escapeHtml((err && err.message) || 'Erro inesperado.') + '</div>';
     }
   }
 
@@ -596,7 +592,7 @@
           if (feedbackBox) {
             feedbackBox.hidden = false;
             feedbackBox.className = 'gp-alert gp-alert-danger';
-            feedbackBox.textContent = 'Permissão de câmera negada ou indisponível. Digite o código manualmente ou envie a imagem do QR.';
+            feedbackBox.textContent = 'Câmera indisponível. Digite o código ou envie a imagem do QR.';
           }
         }
       });
@@ -640,20 +636,20 @@
       var serviceChoiceHtml = '';
       if (row.status === 'service_required' && opts.length > 0) {
         serviceChoiceHtml =
-          '<div style="margin-top:0.85rem;">' +
-            '<label class="gp-label" style="margin-bottom:0.4rem;display:block;">Selecione o atendimento a confirmar *</label>' +
-            '<div id="preview-service-options" style="display:flex;flex-direction:column;gap:0.45rem;">' +
+          '<div class="gp-niche-preview-choice">' +
+            '<span class="gp-label gp-niche-preview-choice-label">Atendimento a confirmar</span>' +
+            '<div id="preview-service-options" class="gp-niche-preview-options">' +
               opts.map(function (o, idx) {
                 var isAvail = o.available === true;
                 var checked = isAvail && (!resolvedService ? (availableOpts[0] && availableOpts[0].service_type === o.service_type) : resolvedService === o.service_type);
                 var statusNote = isAvail
-                  ? '<span style="color:#34D399;font-size:0.76rem;font-weight:700;">Disponível</span>'
-                  : '<span style="color:#F59E0B;font-size:0.76rem;">' + escapeHtml(o.reason || (o.already_redeemed_at ? 'Já utilizado' : 'Indisponível')) + '</span>';
+                  ? '<span class="gp-niche-option-state gp-niche-option-state--ok">Disponível</span>'
+                  : '<span class="gp-niche-option-state gp-niche-option-state--off">' + escapeHtml(o.reason || (o.already_redeemed_at ? 'Já utilizado' : 'Indisponível')) + '</span>';
                 return (
-                  '<label style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.6rem 0.75rem;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:' + (isAvail ? 'rgba(15,23,42,0.75)' : 'rgba(15,23,42,0.35)') + ';opacity:' + (isAvail ? '1' : '0.6') + ';cursor:' + (isAvail ? 'pointer' : 'not-allowed') + ';">' +
-                    '<span style="display:flex;align-items:center;gap:0.5rem;">' +
+                  '<label class="gp-niche-preview-option' + (isAvail ? '' : ' is-unavailable') + '">' +
+                    '<span class="gp-niche-preview-option-main">' +
                       '<input type="radio" name="preview-service-radio" value="' + escapeHtml(o.service_type) + '"' + (checked ? ' checked' : '') + (isAvail ? '' : ' disabled') + '>' +
-                      '<strong style="color:#F8FAFC;font-size:0.88rem;">' + escapeHtml(o.label || SERVICE_LABELS[o.service_type] || o.service_type) + '</strong>' +
+                      '<strong>' + escapeHtml(o.label || SERVICE_LABELS[o.service_type] || o.service_type) + '</strong>' +
                     '</span>' +
                     statusNote +
                   '</label>'
@@ -663,33 +659,31 @@
           '</div>';
       } else if (resolvedLabel) {
         serviceChoiceHtml =
-          '<div style="margin-top:0.5rem;font-size:0.9rem;color:#38BDF8;">Atendimento identificado: <strong>' + escapeHtml(resolvedLabel) + '</strong></div>';
+          '<div class="gp-voucher-preview-service">' + escapeHtml(resolvedLabel) + '</div>';
       }
 
       var detailPlaceholder = estType === 'flexboat'
-        ? 'Ex.: Water bike, Caiaque, Táxi boat, Lancha, Flexboat...'
-        : (estType === 'outros' ? 'Ex.: Descrição breve do atendimento (opcional)' : 'Observação opcional');
+        ? 'Ex.: Water bike, caiaque, táxi boat…'
+        : (estType === 'outros' ? 'Ex.: descrição breve' : 'Observação opcional');
 
       var showDetailInput = estType === 'flexboat' || estType === 'outros';
       var detailHtml = showDetailInput
-        ? '<div class="gp-field" style="margin-top:0.85rem;">' +
-            '<label class="gp-label" for="voucher-service-detail">Detalhe do atendimento (opcional)</label>' +
+        ? '<div class="gp-field gp-niche-preview-detail">' +
+            '<label class="gp-label" for="voucher-service-detail">Detalhe <span class="gp-label-note">(opcional)</span></label>' +
             '<input type="text" id="voucher-service-detail" class="gp-input" maxlength="160" placeholder="' + escapeHtml(detailPlaceholder) + '">' +
           '</div>'
         : '';
 
       previewCard.hidden = false;
       previewCard.innerHTML =
-        '<div class="gp-info-box" style="margin-top:1rem;border:1px solid rgba(52,211,153,0.45);background:rgba(6,78,59,0.22);padding:1rem;border-radius:10px;">' +
-          '<div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:#34D399;font-weight:800;">✓ Participante Elegível — Aguardando Confirmação</div>' +
-          '<div style="font-size:1.1rem;font-weight:800;color:#F8FAFC;margin-top:0.25rem;">' + escapeHtml(pName) + '</div>' +
-          '<div class="gp-muted" style="font-size:0.8rem;">Credencial: ' + escapeHtml(row.credential_code || code) + '</div>' +
-          serviceChoiceHtml +
-          detailHtml +
-          '<div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1rem;">' +
-            '<button type="button" id="btn-confirm-voucher-exec" class="gp-btn gp-btn-primary">✓ Confirmar Atendimento</button>' +
-            '<button type="button" id="btn-cancel-voucher-preview" class="gp-btn gp-btn-ghost">Cancelar</button>' +
-          '</div>' +
+        '<div class="gp-voucher-preview-eyebrow">Participante elegível</div>' +
+        '<div class="gp-voucher-preview-name">' + escapeHtml(pName) + '</div>' +
+        '<div class="gp-voucher-preview-code">Credencial: ' + escapeHtml(row.credential_code || code) + '</div>' +
+        serviceChoiceHtml +
+        detailHtml +
+        '<div class="gp-voucher-preview-actions">' +
+          '<button type="button" id="btn-confirm-voucher-exec" class="gp-btn gp-btn-primary">Confirmar Atendimento</button>' +
+          '<button type="button" id="btn-cancel-voucher-preview" class="gp-btn gp-btn-ghost">Cancelar</button>' +
         '</div>';
 
       pendingPreview = {
@@ -715,11 +709,11 @@
 
           confirmInFlight = true;
           btnConfirm.disabled = true;
-          btnConfirm.textContent = 'Confirmando...';
+          btnConfirm.textContent = 'Confirmando…';
           if (feedbackBox) {
             feedbackBox.hidden = false;
             feedbackBox.className = 'gp-alert gp-alert-info';
-            feedbackBox.textContent = 'Registrando confirmação do atendimento...';
+            feedbackBox.textContent = 'Registrando…';
           }
 
           try {
@@ -746,10 +740,10 @@
                 feedbackBox.hidden = false;
                 feedbackBox.className = 'gp-alert gp-alert-success';
                 feedbackBox.innerHTML =
-                  '<strong>✓ ATENDIMENTO CONFIRMADO E REGISTRADO!</strong><br>' +
+                  '<strong>Atendimento confirmado</strong><br>' +
                   'Participante: <strong>' + escapeHtml(cpName) + '</strong><br>' +
                   'Serviço: ' + escapeHtml(cLabel) + (confRow.service_detail ? ' — ' + escapeHtml(confRow.service_detail) : '') + '<br>' +
-                  '<span class="gp-muted" style="font-size:0.8125rem;">Horário: ' + escapeHtml(formatDateTimeBr(confRow.redeemed_at || new Date().toISOString())) + '</span>';
+                  '<span class="gp-niche-feedback-when">' + escapeHtml(formatDateTimeBr(confRow.redeemed_at || new Date().toISOString())) + '</span>';
               }
               if (!isScannerOnly) loadAttendanceHistory(client, estId);
             } else if (cst === 'duplicate' || cst === 'already_redeemed') {
@@ -758,7 +752,7 @@
                 feedbackBox.hidden = false;
                 feedbackBox.className = 'gp-alert gp-alert-warning';
                 feedbackBox.innerHTML =
-                  '<strong>⚠ VOUCHER JÁ UTILIZADO ANTERIORMENTE!</strong><br>' +
+                  '<strong>Voucher já utilizado</strong><br>' +
                   escapeHtml(cmsg) +
                   (confRow.redeemed_at ? '<br>Registrado em: ' + escapeHtml(formatDateTimeBr(confRow.redeemed_at)) : '') +
                   (confRow.operator_label ? '<br>Operador: ' + escapeHtml(confRow.operator_label) : '');
@@ -768,26 +762,26 @@
               if (feedbackBox) {
                 feedbackBox.hidden = false;
                 feedbackBox.className = 'gp-alert gp-alert-danger';
-                feedbackBox.innerHTML = '<strong>✕ SERVIÇO INCOMPATÍVEL COM ESTE ESTABELECIMENTO</strong><br>' + escapeHtml(cmsg || 'Este serviço pertence a outro nicho.');
+                feedbackBox.innerHTML = '<strong>Serviço de outro estabelecimento</strong><br>' + escapeHtml(cmsg || 'Este serviço pertence a outro estabelecimento.');
               }
             } else {
               if (feedbackBox) {
                 feedbackBox.hidden = false;
                 feedbackBox.className = 'gp-alert gp-alert-danger';
-                feedbackBox.innerHTML = '<strong>✕ CONFIRMAÇÃO RECUSADA</strong><br>' + escapeHtml(cmsg || 'Não foi possível confirmar o atendimento.');
+                feedbackBox.innerHTML = '<strong>Confirmação recusada</strong><br>' + escapeHtml(cmsg || 'Não foi possível confirmar o atendimento.');
               }
             }
           } catch (confErr) {
             if (feedbackBox) {
               feedbackBox.hidden = false;
               feedbackBox.className = 'gp-alert gp-alert-danger';
-              feedbackBox.textContent = 'Erro ao confirmar atendimento: ' + ((confErr && confErr.message) || 'Falha de comunicação.');
+              feedbackBox.textContent = 'Erro ao confirmar: ' + ((confErr && confErr.message) || 'Falha de comunicação.');
             }
           } finally {
             confirmInFlight = false;
             if (btnConfirm) {
               btnConfirm.disabled = false;
-              btnConfirm.textContent = '✓ Confirmar Atendimento';
+              btnConfirm.textContent = 'Confirmar Atendimento';
             }
           }
         });
@@ -805,7 +799,7 @@
       if (!code) {
         feedbackBox.hidden = false;
         feedbackBox.className = 'gp-alert gp-alert-danger';
-        feedbackBox.textContent = 'Por favor, informe ou escaneie o código do voucher.';
+        feedbackBox.textContent = 'Informe ou escaneie o código do voucher.';
         codeInput.focus();
         return;
       }
@@ -813,7 +807,7 @@
       btnValidate.disabled = true;
       feedbackBox.hidden = false;
       feedbackBox.className = 'gp-alert gp-alert-info';
-      feedbackBox.textContent = 'Verificando elegibilidade do voucher...';
+      feedbackBox.textContent = 'Conferindo voucher…';
 
       try {
         var prevRes = await client.rpc('bdc2027_partner_preview_voucher', {
@@ -826,7 +820,7 @@
         var row = Array.isArray(prevRes.data) ? prevRes.data[0] : prevRes.data;
         if (!row) {
           feedbackBox.className = 'gp-alert gp-alert-danger';
-          feedbackBox.textContent = 'Resposta inválida ao consultar voucher.';
+          feedbackBox.textContent = 'Resposta inválida do servidor.';
           return;
         }
 
@@ -839,7 +833,7 @@
         } else if (st === 'duplicate' || st === 'already_redeemed') {
           feedbackBox.className = 'gp-alert gp-alert-warning';
           feedbackBox.innerHTML =
-            '<strong>⚠ VOUCHER JÁ UTILIZADO ANTERIORMENTE!</strong><br>' +
+            '<strong>Voucher já utilizado</strong><br>' +
             (row.participant_name ? 'Participante: <strong>' + escapeHtml(row.participant_name) + '</strong><br>' : '') +
             escapeHtml(msg) +
             (row.already_redeemed_at ? '<br>Utilizado em: ' + escapeHtml(formatDateTimeBr(row.already_redeemed_at)) : '') +
@@ -847,19 +841,19 @@
         } else if (st === 'unauthorized') {
           feedbackBox.className = 'gp-alert gp-alert-danger';
           feedbackBox.innerHTML =
-            '<strong>✕ SEM DIREITO A ESTE BENEFÍCIO</strong><br>' +
+            '<strong>Sem direito a este benefício</strong><br>' +
             (row.participant_name ? 'Participante: <strong>' + escapeHtml(row.participant_name) + '</strong><br>' : '') +
             escapeHtml(msg || 'O pacote/adicional do participante não inclui este serviço.');
         } else if (st === 'wrong_category') {
           feedbackBox.className = 'gp-alert gp-alert-danger';
-          feedbackBox.innerHTML = '<strong>✕ SERVIÇO INCOMPATÍVEL COM ESTE ESTABELECIMENTO</strong><br>' + escapeHtml(msg || 'Este serviço pertence a outro nicho.');
+          feedbackBox.innerHTML = '<strong>Serviço de outro estabelecimento</strong><br>' + escapeHtml(msg || 'Este serviço pertence a outro estabelecimento.');
         } else {
           feedbackBox.className = 'gp-alert gp-alert-danger';
-          feedbackBox.innerHTML = '<strong>✕ VOUCHER INVÁLIDO OU RECUSADO</strong><br>' + escapeHtml(msg || 'Não foi possível validar o voucher.');
+          feedbackBox.innerHTML = '<strong>Voucher recusado</strong><br>' + escapeHtml(msg || 'Não foi possível validar o voucher.');
         }
       } catch (err) {
         feedbackBox.className = 'gp-alert gp-alert-danger';
-        feedbackBox.textContent = 'Erro ao consultar voucher: ' + ((err && err.message) || 'Falha de comunicação.');
+        feedbackBox.textContent = 'Erro ao conferir: ' + ((err && err.message) || 'Falha de comunicação.');
         if (typeof global._gpVerifyLiveAccess === 'function' && (String((err && err.code) || '') === '42501' || /permiss|autoriz|revog|desativ/i.test(String((err && err.message) || '')))) {
           await global._gpVerifyLiveAccess();
         }
@@ -902,49 +896,49 @@
         }
         if (listEl) {
           listEl.hidden = false;
-          var roleLabelsMap = { scanner: 'Validador de Voucher', manager: 'Gerente Operacional' };
+          var roleLabelsMap = { scanner: 'Validador de Voucher', manager: 'Gerente' };
           listEl.innerHTML = items.map(function (s) {
             var rolesArr = Array.isArray(s.roles) && s.roles.length
               ? s.roles.map(function (r) { return String(r || '').toLowerCase(); })
               : (s.role ? [String(s.role).toLowerCase()] : ['scanner']);
-            var roleBadgesHtml = rolesArr.map(function (r) {
-              return '<span class="gp-staff-badge" style="background:rgba(56,189,248,0.16);color:#38BDF8;border:1px solid rgba(56,189,248,0.35);">' + escapeHtml(roleLabelsMap[r] || r) + '</span>';
-            }).join(' ');
-            var activeBadge = s.is_active
-              ? '<span class="gp-staff-badge gp-staff-badge--active">Ativo</span>'
-              : '<span class="gp-staff-badge gp-staff-badge--paused">Pausado</span>';
-            var accBadge = s.account_status === 'linked'
-              ? '<span class="gp-staff-badge gp-staff-badge--linked">Conta vinculada</span>'
-              : '<span class="gp-staff-badge gp-staff-badge--pending">Aguardando 1º acesso</span>';
+            var rolesText = rolesArr.map(function (r) {
+              return escapeHtml(roleLabelsMap[r] || r);
+            }).join(' · ');
+            var activeState = s.is_active
+              ? '<span class="gp-niche-staff-state gp-niche-staff-state--active">Ativo</span>'
+              : '<span class="gp-niche-staff-state gp-niche-staff-state--paused">Pausado</span>';
+            var accState = s.account_status === 'linked'
+              ? '<span class="gp-niche-staff-state gp-niche-staff-state--linked">Conta vinculada</span>'
+              : '<span class="gp-niche-staff-state gp-niche-staff-state--pending">Aguardando 1º acesso</span>';
             var hasScanner = rolesArr.indexOf('scanner') !== -1;
             var hasManager = rolesArr.indexOf('manager') !== -1;
             return (
               '<div class="gp-staff-card gp-staff-auth-card" data-staff-id="' + escapeHtml(s.id) + '">' +
                 '<div class="gp-staff-auth-card__info">' +
-                  '<div class="gp-staff-auth-card__head" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;">' +
-                    '<strong>' + escapeHtml(s.full_name || s.name || s.email || 'Colaborador') + '</strong> ' +
-                    activeBadge + ' ' + accBadge +
+                  '<div class="gp-staff-auth-card__head">' +
+                    '<strong>' + escapeHtml(s.full_name || s.name || s.email || 'Pessoa autorizada') + '</strong> ' +
+                    activeState + ' ' + accState +
                   '</div>' +
-                  '<div class="gp-muted" style="font-size:0.82rem;margin-top:0.2rem;">' + escapeHtml(s.email || '') + '</div>' +
-                  '<div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.4rem;">' + roleBadgesHtml + '</div>' +
-                  '<div class="gp-staff-roles-editor" data-roles-editor="' + escapeHtml(s.id) + '" hidden style="margin-top:0.65rem;padding:0.65rem;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.3);">' +
-                    '<div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.4rem;">Funções atribuídas (marque uma ou mais):</div>' +
-                    '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.84rem;color:#F8FAFC;margin-bottom:0.3rem;cursor:pointer;">' +
-                      '<input type="checkbox" data-edit-role="scanner"' + (hasScanner ? ' checked' : '') + '> Validador de Voucher (Scanner)' +
+                  '<div class="gp-muted gp-niche-staff-email">' + escapeHtml(s.email || '') + '</div>' +
+                  '<div class="gp-niche-staff-roles">' + rolesText + '</div>' +
+                  '<div class="gp-staff-roles-editor" data-roles-editor="' + escapeHtml(s.id) + '" hidden>' +
+                    '<div class="gp-niche-label">Funções</div>' +
+                    '<label class="gp-niche-role-check">' +
+                      '<input type="checkbox" data-edit-role="scanner"' + (hasScanner ? ' checked' : '') + '> Validador de Voucher' +
                     '</label>' +
-                    '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.84rem;color:#F8FAFC;margin-bottom:0.5rem;cursor:pointer;">' +
-                      '<input type="checkbox" data-edit-role="manager"' + (hasManager ? ' checked' : '') + '> Gerente Operacional' +
+                    '<label class="gp-niche-role-check">' +
+                      '<input type="checkbox" data-edit-role="manager"' + (hasManager ? ' checked' : '') + '> Gerente' +
                     '</label>' +
-                    '<div style="display:flex;gap:0.45rem;flex-wrap:wrap;">' +
-                      '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm" data-save-roles="' + escapeHtml(s.id) + '">Salvar funções</button>' +
-                      '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-cancel-roles="' + escapeHtml(s.id) + '">Cancelar</button>' +
+                    '<div class="gp-niche-editor-actions">' +
+                      '<button type="button" class="gp-btn gp-btn-primary" data-save-roles="' + escapeHtml(s.id) + '">Salvar</button>' +
+                      '<button type="button" class="gp-btn gp-btn-ghost" data-cancel-roles="' + escapeHtml(s.id) + '">Cancelar</button>' +
                     '</div>' +
                   '</div>' +
                 '</div>' +
                 '<div class="gp-staff-actions">' +
-                  '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-open-roles-editor="' + escapeHtml(s.id) + '">Editar funções</button>' +
-                  '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-toggle-staff="' + escapeHtml(s.id) + '" data-active="' + (s.is_active ? 'true' : 'false') + '">' + (s.is_active ? 'Pausar' : 'Reativar') + '</button>' +
-                  '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" style="color:#ef4444;" data-remove-staff="' + escapeHtml(s.id) + '">Excluir</button>' +
+                  '<button type="button" class="gp-btn gp-btn-ghost" data-open-roles-editor="' + escapeHtml(s.id) + '">Editar funções</button>' +
+                  '<button type="button" class="gp-btn gp-btn-ghost" data-toggle-staff="' + escapeHtml(s.id) + '" data-active="' + (s.is_active ? 'true' : 'false') + '">' + (s.is_active ? 'Pausar' : 'Reativar') + '</button>' +
+                  '<button type="button" class="gp-btn gp-btn-ghost gp-niche-btn-danger-text" data-remove-staff="' + escapeHtml(s.id) + '">Excluir</button>' +
                 '</div>' +
               '</div>'
             );
@@ -952,7 +946,7 @@
         }
       } catch (err) {
         if (loadingEl) loadingEl.hidden = true;
-        showMsg('danger', 'Erro ao carregar equipe: ' + ((err && err.message) || 'falha inesperada.'));
+        showMsg('danger', 'Equipe indisponível: ' + ((err && err.message) || 'falha inesperada.'));
       }
     }
 
@@ -972,15 +966,15 @@
         var selectedRoles = checkedBoxes.map(function (cb) { return String(cb.value || '').trim().toLowerCase(); }).filter(Boolean);
 
         if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          showMsg('danger', 'Informe nome completo e e-mail válido.');
+          showMsg('danger', 'Informe nome e e-mail válido.');
           return;
         }
         if (!selectedRoles.length) {
-          showMsg('danger', 'Selecione pelo menos uma função para autorizar.');
+          showMsg('danger', 'Selecione ao menos uma função.');
           return;
         }
         inFlight = true;
-        showMsg('info', 'Registrando autorização...');
+        showMsg('info', 'Registrando…');
         try {
           var res = await client.rpc('bdc2027_partner_staff_authorize_roles', {
             p_establishment_id: estId,
@@ -990,9 +984,9 @@
           });
           if (res.error) throw res.error;
           if (!res.data || res.data.success !== true) {
-            throw new Error((res.data && res.data.message) || 'O servidor não confirmou o cadastro da autorização.');
+            throw new Error((res.data && res.data.message) || 'O servidor não confirmou a autorização.');
           }
-          showMsg('success', res.data.message || 'Autorização registrada/atualizada com sucesso (vínculo único por e-mail).');
+          showMsg('success', res.data.message || 'Autorização registrada.');
           form.reset();
           if (formBox) formBox.hidden = true;
           await loadList();
@@ -1027,7 +1021,7 @@
             ? Array.prototype.slice.call(srBox.querySelectorAll('input[data-edit-role]:checked')).map(function (cb) { return cb.getAttribute('data-edit-role'); })
             : [];
           if (!newRoles.length) {
-            showMsg('danger', 'Mantenha ao menos uma função marcada ou clique em "Excluir" para revogar completamente o acesso.');
+            showMsg('danger', 'Mantenha ao menos uma função, ou exclua para revogar o acesso.');
             return;
           }
           saveRolesBtn.disabled = true;
@@ -1041,7 +1035,7 @@
             if (!sRes.data || sRes.data.success !== true) {
               throw new Error((sRes.data && sRes.data.message) || 'Não foi possível atualizar as funções.');
             }
-            showMsg('success', 'Funções do colaborador atualizadas com sucesso.');
+            showMsg('success', 'Funções atualizadas.');
             await loadList();
           } catch (sErr) {
             showMsg('danger', (sErr && sErr.message) || 'Falha ao atualizar funções.');
@@ -1082,7 +1076,7 @@
         var rmBtn = e.target.closest('[data-remove-staff]');
         if (rmBtn) {
           var rmId = rmBtn.getAttribute('data-remove-staff');
-          if (!global.confirm('Deseja revogar o acesso deste colaborador? A conta de login dele não será excluída.')) return;
+          if (!global.confirm('Revogar o acesso desta pessoa? A conta dela não será excluída.')) return;
           rmBtn.disabled = true;
           try {
             var rRes = await client.rpc('bdc2027_partner_staff_revoke_authorization', {
@@ -1098,7 +1092,7 @@
               var stillAllowedRevoke = await global._gpVerifyLiveAccess();
               if (!stillAllowedRevoke) return;
             }
-            showMsg('success', 'Autorização revogada com sucesso.');
+            showMsg('success', 'Autorização revogada.');
             await loadList();
           } catch (rErr) {
             showMsg('danger', (rErr && rErr.message) || 'Falha ao revogar autorização.');
@@ -1285,7 +1279,7 @@
 
     var roleBadge = document.getElementById('est-access-role-badge');
     if (roleBadge && !isOwnerOrAdmin) {
-      roleBadge.textContent = 'Funções: ' + (access.roles_label || access.role_label || staffRoles.join(' + '));
+      roleBadge.textContent = access.roles_label || access.role_label || staffRoles.join(' + ');
       roleBadge.hidden = false;
     }
 

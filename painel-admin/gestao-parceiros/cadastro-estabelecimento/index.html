@@ -6,11 +6,11 @@
   <title>Cadastrar Estabelecimento | Gestão de Parceiros — Rota Latina</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../componentes/css/base.css">
   <link rel="stylesheet" href="css/cadastro-estabelecimento.css?v=54ed7d5">
 </head>
-<body>
+<body id="partner-cadastro-root">
   <div
     id="gp-header-root"
     data-active="estabelecimentos"
@@ -26,7 +26,7 @@
         <span class="gp-eyebrow">Portal do Parceiro</span>
         <h1 id="page-heading">Cadastrar Estabelecimento</h1>
       </div>
-      <a class="gp-btn gp-btn-ghost" href="../painel-parceiro/index.html">Voltar ao Dashboard</a>
+      <a class="gp-btn gp-btn-ghost" href="../painel-parceiro/index.html">Voltar</a>
     </header>
 
     <!-- Formulário Unificado Adaptativo -->
@@ -37,9 +37,9 @@
       <!-- ETAPA 1: Categoria de Atuação -->
       <h2>
         1. Categoria de Atuação
-        <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Selecione o segmento principal deste cadastro para o evento Bachatas do Caribe."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+        <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Segmento principal do cadastro."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
       </h2>
-      <div class="gp-field" style="margin-bottom: 1.5rem;">
+      <div class="gp-field">
         <label class="gp-label" for="est-type-select">Segmento do estabelecimento *</label>
         <select class="gp-input" id="est-type-select" name="typeSelect" required>
           <option value="pousada" selected>Pousada / Hospedagem</option>
@@ -63,10 +63,10 @@
       </div>
 
       <!-- CADASTUR Universal -->
-      <div class="gp-field" id="field-cadastur" style="margin-top: 1rem;">
+      <div class="gp-field" id="field-cadastur">
         <label class="gp-label" for="est-cadastur">
           CADASTUR
-          <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Registro oficial de prestadores de serviços turísticos no Ministério do Turismo. Se não tiver, marque 'Não possuo'."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+          <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Registro no Ministério do Turismo. Sem registro, marque 'Não possuo'."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
         </label>
         <div class="gp-form-grid-2">
           <input class="gp-input" type="text" inputmode="numeric" maxlength="14" id="est-cadastur" name="cadastur" placeholder="Ex.: 19000000000100 (14 números)">
@@ -76,12 +76,12 @@
             <option value="nao_possui">Não possuo CADASTUR</option>
           </select>
         </div>
-        <label class="gp-checkbox-label" style="display:flex;align-items:center;gap:0.35rem;font-size:0.84rem;color:var(--text-secondary);cursor:pointer;margin-top:0.4rem;">
-          <input type="checkbox" id="est-cadastur-none" name="cadasturNone"> Não possuo registro CADASTUR no momento
+        <label class="gp-checkbox-label">
+          <input type="checkbox" id="est-cadastur-none" name="cadasturNone"> Não possuo CADASTUR
         </label>
       </div>
 
-      <div class="gp-form-grid-2" style="margin-top: 1rem;">
+      <div class="gp-form-grid-2">
         <div class="gp-field">
           <label class="gp-label" for="est-owner-name">Responsável legal (da conta)</label>
           <input class="gp-input" type="text" id="est-owner-name" readonly>
@@ -92,21 +92,21 @@
         </div>
       </div>
 
-      <div class="gp-field" style="margin-top: 1rem;">
+      <div class="gp-field">
         <label class="gp-label" for="est-description">Apresentação do estabelecimento *</label>
-        <textarea class="gp-input" id="est-description" name="description" rows="3" placeholder="Descreva os diferenciais, ambiente, capacidade e proposta aos participantes do evento..." required></textarea>
+        <textarea class="gp-input" id="est-description" name="description" rows="3" placeholder="Diferenciais, ambiente e capacidade." required></textarea>
       </div>
 
       <!-- ETAPA 3: Contato Comercial e Redes Sociais -->
-      <h2 style="margin-top: 1.5rem;">
+      <h2>
         3. Contato Comercial e Redes Sociais
-        <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Estes contatos serão exibidos publicamente na vitrine oficial para os participantes entrarem em contato."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+        <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Contatos exibidos aos participantes."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
       </h2>
       <div class="gp-contact-grid-top">
         <div class="gp-field">
           <label class="gp-label" for="est-biz-phone">
             WhatsApp Comercial *
-            <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Número que receberá mensagens e reservas dos clientes do evento."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+            <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Recebe mensagens dos participantes."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
           </label>
           <input class="gp-input" type="tel" id="est-biz-phone" name="bizPhone" placeholder="(24) 99999-9999" required>
         </div>
@@ -117,7 +117,7 @@
         <div class="gp-field">
           <label class="gp-label" for="est-maps">
             Link do Google Maps <span class="gp-label-optional">(opcional)</span>
-            <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Opcional. Se preencher, cole um link válido do Google Maps (iniciado por https:// ou http://) para traçarmos o mapa oficial do evento."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+            <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Opcional. Cole um link válido do Google Maps."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
           </label>
           <input class="gp-input" type="url" id="est-maps" name="mapsUrl" placeholder="https://maps.app.goo.gl/...">
         </div>
@@ -145,13 +145,13 @@
       <section id="section-pousada-rooms" class="gp-rooms-section" aria-labelledby="rooms-title">
         
         <!-- ETAPA 4: Endereço e Localização (Ilha Grande) -->
-        <h2>4. Endereço e Localização (Ilha Grande)</h2>
+        <h2>4. Endereço</h2>
         <div class="gp-address-grid">
           <div class="gp-address-row-cep">
             <div class="gp-field">
               <label class="gp-label" for="est-cep-select">
-                Seletor de CEP (Araçatiba)
-                <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Selecione o caminho/localização exata da pousada em Araçatiba."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+                CEP de Araçatiba
+                <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Caminho da pousada em Araçatiba."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
               </label>
               <select class="gp-input" id="est-cep-select">
                 <option value="23968-677">Caminho da Praia (CEP 23968-677)</option>
@@ -191,11 +191,11 @@
         </div>
 
         <!-- ETAPA 5: Escolha a forma de reservas (Obrigatório) -->
-        <h2 style="margin-top: 2rem;">
+        <h2>
           5. Escolha a forma de reservas
-          <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Define a modalidade de disponibilização dos quartos para os participantes do evento."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+          <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Como os quartos serão vendidos."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
         </h2>
-        <p class="gp-muted" style="margin-bottom: 0.75rem;"><strong>Como sua pousada trabalha com hospedagem?</strong> Selecione o formato de atuação no evento:</p>
+        <p class="gp-muted gp-section-lead">Como sua pousada vende hospedagem?</p>
         <input type="hidden" id="est-hospitality-system" name="hospitalitySystem" value="hibrido">
 
         <div class="gp-system-accordion" role="radiogroup" aria-label="Escolha a forma de reservas">
@@ -204,21 +204,18 @@
             <div class="gp-system-accordion-header">
               <div class="gp-system-accordion-title-wrap">
                 <span class="gp-system-card-title">HÍBRIDO — RECOMENDADO</span>
-                <span class="gp-system-badge">Coletivo & Privativo</span>
+                <span class="gp-system-mode">Coletivo & Privativo</span>
               </div>
-              <p class="gp-system-short-desc">Trabalha com vagas compartilhadas e reservas de quartos inteiros conforme a procura.</p>
+              <p class="gp-system-short-desc">Vagas compartilhadas e quartos inteiros.</p>
               <div class="gp-system-actions-row">
-                <button type="button" class="gp-btn gp-btn-choose-system is-active" data-system-target="hibrido">ESCOLHER ESTA OPÇÃO</button>
-                <button type="button" class="gp-btn gp-btn-ghost gp-system-toggle-details" aria-expanded="false" title="Ver detalhes desta modalidade">Como funciona ▾</button>
+                <button type="button" class="gp-btn gp-btn-choose-system is-active" data-system-target="hibrido">Escolher esta opção</button>
+                <button type="button" class="gp-btn gp-btn-ghost gp-system-toggle-details" aria-expanded="false" title="Ver detalhes">Como funciona ▾</button>
               </div>
             </div>
             <div class="gp-system-accordion-body" hidden>
               <div class="gp-system-detail-content">
-                <p><strong>Por que escolher o formato Híbrido?</strong></p>
-                <p>Você poderá vender o mesmo tipo de acomodação de duas maneiras:</p>
-                <p style="margin-left: 0.5rem; margin-top: 0.3rem;">• <strong>Quarto privativo:</strong> o cliente paga um valor fechado pelo quarto inteiro, independentemente de serem um casal, uma família ou um grupo, respeitando a capacidade da acomodação e a tabela de preços por ocupação.</p>
-                <p style="margin-left: 0.5rem; margin-top: 0.3rem;">• <strong>Quarto compartilhado:</strong> você disponibiliza vagas individuais. Cada hóspede paga sua própria vaga e poderá compartilhar o quarto com outros participantes, conforme a organização do evento.</p>
-                <p style="margin-top: 0.45rem;">Assim, sua pousada pode receber tanto reservas de quartos inteiros quanto hóspedes que procuram apenas uma vaga compartilhada.</p>
+                <p><strong>Privativo:</strong> valor fechado pelo quarto inteiro, pela tabela de ocupação.</p>
+                <p><strong>Compartilhado:</strong> cada hóspede paga a própria vaga.</p>
               </div>
             </div>
           </div>
@@ -228,18 +225,18 @@
             <div class="gp-system-accordion-header">
               <div class="gp-system-accordion-title-wrap">
                 <span class="gp-system-card-title">SOMENTE PRIVATIVO</span>
-                <span class="gp-system-badge">Quartos Inteiros</span>
+                <span class="gp-system-mode">Quartos Inteiros</span>
               </div>
-              <p class="gp-system-short-desc">Trabalha exclusivamente com venda do quarto fechado por capacidade total.</p>
+              <p class="gp-system-short-desc">Só o quarto inteiro.</p>
               <div class="gp-system-actions-row">
-                <button type="button" class="gp-btn gp-btn-choose-system" data-system-target="privativo">ESCOLHER ESTA OPÇÃO</button>
-                <button type="button" class="gp-btn gp-btn-ghost gp-system-toggle-details" aria-expanded="false" title="Ver detalhes desta modalidade">Como funciona ▾</button>
+                <button type="button" class="gp-btn gp-btn-choose-system" data-system-target="privativo">Escolher esta opção</button>
+                <button type="button" class="gp-btn gp-btn-ghost gp-system-toggle-details" aria-expanded="false" title="Ver detalhes">Como funciona ▾</button>
               </div>
             </div>
             <div class="gp-system-accordion-body" hidden>
               <div class="gp-system-detail-content">
                 <p><strong>Como funciona o Somente Privativo?</strong></p>
-                <p>Sua pousada só receberá reservas para o quarto completo. O valor cobrado é pelo quarto inteiro conforme o número de hóspedes cadastrado na tabela de preços. Não são disponibilizadas vagas individuais avulsas.</p>
+                <p>Só reservas do quarto completo, pela tabela de ocupação. Sem vagas avulsas.</p>
               </div>
             </div>
           </div>
@@ -249,44 +246,42 @@
             <div class="gp-system-accordion-header">
               <div class="gp-system-accordion-title-wrap">
                 <span class="gp-system-card-title">SOMENTE COLETIVO</span>
-                <span class="gp-system-badge">Por Pessoa</span>
+                <span class="gp-system-mode">Por Pessoa</span>
               </div>
-              <p class="gp-system-short-desc">Trabalha exclusivamente com hospedagem compartilhada por pessoa.</p>
+              <p class="gp-system-short-desc">Só vagas por pessoa.</p>
               <div class="gp-system-actions-row">
-                <button type="button" class="gp-btn gp-btn-choose-system" data-system-target="coletivo">ESCOLHER ESTA OPÇÃO</button>
-                <button type="button" class="gp-btn gp-btn-ghost gp-system-toggle-details" aria-expanded="false" title="Ver detalhes desta modalidade">Como funciona ▾</button>
+                <button type="button" class="gp-btn gp-btn-choose-system" data-system-target="coletivo">Escolher esta opção</button>
+                <button type="button" class="gp-btn gp-btn-ghost gp-system-toggle-details" aria-expanded="false" title="Ver detalhes">Como funciona ▾</button>
               </div>
             </div>
             <div class="gp-system-accordion-body" hidden>
               <div class="gp-system-detail-content">
                 <p><strong>Como funciona o Somente Coletivo?</strong></p>
-                <p>Cada cama ou vaga cadastrada é disponibilizada individualmente por pessoa. A produção do festival organiza a alocação dos participantes nos quartos conforme gênero e perfil.</p>
+                <p>Cada vaga é vendida por pessoa. A produção organiza a alocação.</p>
               </div>
             </div>
           </div>
         </div>
 
         <!-- ETAPA 6: Horários de Check-in e Check-out -->
-        <h2 style="margin-top: 2rem;">6. Horários de Check-in e Check-out</h2>
+        <h2>6. Horários de Check-in e Check-out</h2>
         <div class="gp-event-schedule-box">
           <div class="gp-event-schedule-header">
-            <h4>🔔 Horários Especiais do Evento (14 a 16 de maio de 2027)</h4>
+            <h4>Horários do evento · 14 a 16/05/2027</h4>
           </div>
 
           <!-- Caixa Sanfonada: Recomendação Especial de Horários -->
           <div class="gp-accordion-box gp-schedule-accordion" id="accordion-schedule">
             <div class="gp-accordion-header">
-              <span class="gp-accordion-title"><strong>Nossa recomendação especial para maior conforto dos participantes</strong></span>
+              <span class="gp-accordion-title"><strong>Horários recomendados</strong></span>
               <button type="button" class="gp-accordion-trigger" aria-expanded="false" aria-controls="schedule-recommendation-content">
-                <span class="gp-trigger-text">Saiba por que recomendamos estes horários</span>
+                <span class="gp-trigger-text">Por que estes horários</span>
                 <span class="gp-accordion-icon" aria-hidden="true">▾</span>
               </button>
             </div>
             <div class="gp-accordion-content" id="schedule-recommendation-content">
-              <p>Para oferecer mais conforto aos participantes, recomendamos check-in na sexta-feira, 14/05, a partir das 11h, e check-out no domingo, 16/05, até as 16h.</p>
-              <p>Esses horários facilitam a chegada e permitem aproveitar o passeio de escuna no domingo.</p>
-              <p>Como o evento acontece na baixa temporada, essa flexibilidade pode tornar sua pousada mais atrativa.</p>
-              <p><em>Aceitar os horários é opcional. Os horários informados serão apresentados aos hóspedes antes da reserva.</em></p>
+              <p>Check-in sexta, 14/05, a partir das 11h. Check-out domingo, 16/05, até as 16h — depois da escuna.</p>
+              <p><em>Opcional. O hóspede vê os horários antes de reservar.</em></p>
             </div>
           </div>
 
@@ -294,37 +289,37 @@
             <div class="gp-field">
               <label class="gp-label" for="est-checkin">
                 Check-in (14/05/27) *
-                <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Recomendado: 11:00 para recepção dos participantes da primeira travessia."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+                <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Recomendado: 11:00."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
               </label>
               <input class="gp-input" type="time" id="est-checkin" name="checkinTime" value="11:00" required>
             </div>
             <div class="gp-field">
               <label class="gp-label" for="est-checkout">
                 Check-out (16/05/27) *
-                <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Recomendado: 16:00 para realização do passeio de escuna e encerramento."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+                <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Recomendado: 16:00."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
               </label>
               <input class="gp-input" type="time" id="est-checkout" name="checkoutTime" value="16:00" required>
             </div>
           </div>
-          <div id="schedule-recommendation-status" class="gp-schedule-badge-status gp-schedule-badge--recommended">
-            ✓ Atende aos horários recomendados do evento (11h / 16h)
+          <div id="schedule-recommendation-status" class="gp-schedule-status gp-schedule-status--recommended">
+            Horários recomendados: 11h / 16h
           </div>
         </div>
 
         <!-- ETAPA 7: Tabela Geral de Preços (Dinâmica conforme Sistema de Hospedagem) -->
-        <h2 style="margin-top: 2rem;">
-          7. Tabela Geral de Preços Propostos
-          <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Valores propostos para o pacote completo do evento (14 a 16/05/2027). Sujeito à curadoria."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+        <h2>
+          7. Preços propostos
+          <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Pacote do evento, 14 a 16/05/2027. Passa por análise."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
         </h2>
 
         <!-- Caixa Sanfonada: Texto Explicativo Geral da Tabela de Preços -->
         <div class="gp-accordion-box" id="accordion-pricing-intro">
           <button type="button" class="gp-accordion-trigger" aria-expanded="false" aria-controls="pricing-intro-content">
-            <span class="gp-trigger-text">Instruções sobre as tarifas propostas</span>
+            <span class="gp-trigger-text">Como preencher</span>
             <span class="gp-accordion-icon" aria-hidden="true">▾</span>
           </button>
           <div class="gp-accordion-content" id="pricing-intro-content">
-            <p>Preencha os valores para o período integral do evento, correspondente a duas diárias, de 14 a 16/05. As tarifas cadastradas são propostas comerciais e dependem de análise e aprovação administrativa antes da publicação.</p>
+            <p>Valores do evento inteiro: duas diárias, 14 a 16/05. Passam por análise antes de publicar.</p>
           </div>
         </div>
 
@@ -332,15 +327,13 @@
         <div class="gp-season-box gp-accordion-box" id="accordion-season">
           <div class="gp-season-header">
             <button type="button" class="gp-accordion-trigger gp-season-trigger" aria-expanded="false" aria-controls="season-recommendation-content">
-              <span class="gp-trigger-text">💡 Recomendação especial de precificação — Baixa temporada</span>
+              <span class="gp-trigger-text">Baixa temporada: preço competitivo</span>
               <span class="gp-accordion-icon" aria-hidden="true">▾</span>
             </button>
           </div>
           <div class="gp-season-content gp-accordion-content" id="season-recommendation-content">
-            <p>O Bachatas do Caribe 2027 acontece em maio, período de baixa temporada na Ilha Grande.</p>
-            <p>Os participantes terão diferentes opções de hospedagem e poderão comparar preços, localização, conforto, estrutura e benefícios oferecidos.</p>
-            <p>Nossa recomendação é que você considere as condições de baixa temporada e apresente tarifas competitivas, buscando oferecer o melhor custo-benefício.</p>
-            <p>Uma boa relação entre preço e qualidade pode tornar sua pousada mais atrativa e aumentar suas chances de receber reservas durante o evento.</p>
+            <p>Maio é baixa temporada na Ilha Grande. O participante compara preço, conforto e localização.</p>
+            <p>Tarifa competitiva aumenta suas reservas.</p>
           </div>
         </div>
 
@@ -355,46 +348,39 @@
                 <span class="gp-accordion-icon" aria-hidden="true">▾</span>
               </button>
               <div class="gp-accordion-content" id="pricing-collective-sub-content">
-                <p>Valor por hóspede em quarto compartilhado durante todo o evento, de sexta a domingo.</p>
+                <p>Por hóspede, de sexta a domingo.</p>
               </div>
             </div>
-            <div class="gp-field gp-collective-field" style="max-width: 320px; margin-top: 0.5rem;">
+            <div class="gp-field gp-collective-field">
               <label class="gp-label" for="est-price-collective">Tarifa Coletiva (R$) *</label>
               <div class="gp-price-input-wrap">
                 <span class="gp-price-prefix">R$</span>
                 <input class="gp-input" type="number" id="est-price-collective" name="priceCollective" min="0" step="0.01" value="350.00" placeholder="350.00">
               </div>
-              <div class="gp-collective-suggestion-box" style="margin-top: 0.5rem; padding: 0.55rem 0.75rem; background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.25); border-radius: 6px; font-size: 0.78rem; line-height: 1.4;">
-                <div style="font-weight: 700; color: var(--cyan-primary, #0EA5E9);">
-                  💡 Sugestão de tarifa — R$ 350,00 por pessoa
-                </div>
-                <div style="color: var(--text-secondary, #94A3B8); margin-top: 0.15rem;">
-                  Recomendado para o período de baixa temporada.
-                </div>
-                <div style="color: var(--text-muted, #64748B); font-size: 0.72rem; margin-top: 0.25rem;">
-                  Valor inicial sugerido. Você pode alterá-lo livremente antes de enviar sua proposta.
-                </div>
-              </div>
+              <p class="gp-collective-suggestion-box">
+                <strong>Sugestão: R$ 350,00 por pessoa.</strong>
+                <span>Baixa temporada. Pode alterar.</span>
+              </p>
             </div>
           </div>
 
           <!-- Tabela Geral Privativa por Ocupação (Híbrido e Somente Privativo) -->
           <div id="box-pricing-private" class="gp-pricing-box">
-            <h4>Tabela Geral de Preços Privativos (Quarto Inteiro)</h4>
+            <h4>Privativo · quarto inteiro</h4>
 
             <!-- Pergunta Obrigatória e Visível Antes dos Campos -->
             <p class="gp-pricing-mandatory-question">
-              <strong>Se alguém quiser reservar um quarto privativo, quanto você cobrará pelo quarto inteiro?</strong>
+              <strong>Quanto custa o quarto inteiro, por ocupação?</strong>
             </p>
 
             <!-- Caixa Sanfonada: Subtítulo Preços Privativos -->
             <div class="gp-accordion-box gp-accordion-sub" id="accordion-pricing-private-sub">
               <button type="button" class="gp-accordion-trigger gp-sub-trigger" aria-expanded="false" aria-controls="pricing-private-sub-content">
-                <span class="gp-trigger-text">💡 Como funciona a tabela privativa</span>
+                <span class="gp-trigger-text">Como funciona a tabela privativa</span>
                 <span class="gp-accordion-icon" aria-hidden="true">▾</span>
               </button>
               <div class="gp-accordion-content" id="pricing-private-sub-content">
-                <p>Preencha uma única vez os valores por ocupação total para o festival. O sistema aplicará automaticamente aos quartos compatíveis com cada capacidade.</p>
+                <p>Preencha uma vez. Vale para os quartos de cada capacidade.</p>
               </div>
             </div>
             <div class="gp-pricing-grid-inputs">
@@ -445,31 +431,31 @@
         </div>
 
         <!-- Comodidades Gerais da Propriedade -->
-        <div class="gp-field" style="margin-top: 1.5rem;">
+        <div class="gp-field">
           <label class="gp-label" for="est-amenities">Comodidades gerais da propriedade</label>
-          <input class="gp-input" type="text" id="est-amenities" name="amenities" placeholder="Ex.: Wi-Fi nas áreas comuns, Café da manhã incluso, Gerador próprio, Piscina, Área de praia privativa">
+          <input class="gp-input" type="text" id="est-amenities" name="amenities" placeholder="Ex.: Wi-Fi, café da manhã, piscina">
         </div>
 
         <!-- ETAPA 8: Acomodações e Quartos -->
-        <div class="gp-rooms-header-block" style="margin-top: 2rem; margin-bottom: 1.25rem;">
+        <div class="gp-rooms-header-block">
           <div class="gp-rooms-head">
-            <h3 id="rooms-title" style="margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--text-primary, #F8FAFC);">8. Acomodações e Quartos</h3>
+            <h3 id="rooms-title">8. Acomodações e Quartos</h3>
             <button type="button" class="gp-btn gp-btn-add-room-pulse" id="btn-add-room">+ Adicionar tipo de quarto</button>
           </div>
           <!-- Caixa Sanfonada: Subtítulo Acomodações -->
-          <div class="gp-accordion-box gp-accordion-sub" id="accordion-rooms-desc" style="margin-top: 0.5rem;">
+          <div class="gp-accordion-box gp-accordion-sub" id="accordion-rooms-desc">
             <button type="button" class="gp-accordion-trigger gp-sub-trigger" aria-expanded="false" aria-controls="rooms-desc-content">
-              <span class="gp-trigger-text">💡 Como funciona o cadastro de acomodações</span>
+              <span class="gp-trigger-text">Como cadastrar os quartos</span>
               <span class="gp-accordion-icon" aria-hidden="true">▾</span>
             </button>
             <div class="gp-accordion-content" id="rooms-desc-content">
-              <p>Cadastre os tipos de acomodação disponíveis e a composição real de camas. O sistema criará automaticamente as unidades físicas conforme a quantidade informada.</p>
+              <p>Tipos de quarto e camas reais. As unidades são criadas pela quantidade.</p>
             </div>
           </div>
         </div>
         <div id="rooms-list" class="gp-rooms-list"></div>
-        <div class="gp-rooms-bottom-actions" style="margin-top: 1.5rem; text-align: center;">
-          <button type="button" class="gp-btn gp-btn-add-room-pulse" id="btn-add-room-bottom">+ ADICIONAR OUTRO TIPO DE QUARTO</button>
+        <div class="gp-rooms-bottom-actions">
+          <button type="button" class="gp-btn gp-btn-add-room-pulse" id="btn-add-room-bottom">+ Adicionar outro tipo de quarto</button>
         </div>
       </section>
 
@@ -487,14 +473,14 @@
           </div>
         </div>
 
-        <h3 style="font-size:0.98rem;font-weight:700;margin:1.25rem 0 0.5rem;color:var(--text-primary);">Horários Mecânicos de Atendimento no Evento</h3>
-        <p class="gp-muted" style="margin-bottom:0.75rem;">Informe os turnos de funcionamento durante os dias principais do festival.</p>
+        <h3>Horários no evento</h3>
+        <p class="gp-muted gp-section-lead">Turnos de funcionamento no festival.</p>
 
         <!-- Sexta-feira 14/05 -->
         <div class="gp-schedule-day">
           <div class="gp-schedule-day-header">
             <span class="gp-schedule-day-title">Sexta-feira (14/05/2027)</span>
-            <label class="gp-checkbox-label" style="font-size:0.82rem;cursor:pointer;">
+            <label class="gp-checkbox-label">
               <input type="checkbox" id="rest-fri-open" checked> Aberto neste dia
             </label>
           </div>
@@ -522,7 +508,7 @@
         <div class="gp-schedule-day">
           <div class="gp-schedule-day-header">
             <span class="gp-schedule-day-title">Sábado (15/05/2027)</span>
-            <label class="gp-checkbox-label" style="font-size:0.82rem;cursor:pointer;">
+            <label class="gp-checkbox-label">
               <input type="checkbox" id="rest-sat-open" checked> Aberto neste dia
             </label>
           </div>
@@ -575,18 +561,18 @@
           </div>
         </div>
 
-        <div class="gp-field" style="margin-top: 1rem;">
+        <div class="gp-field">
           <label class="gp-label" for="flex-routes">
             Rotas e Travessias Atendidas *
-            <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Ex.: Conceição de Jacareí ↔ Araçatiba, Angra dos Reis ↔ Araçatiba, Abraão ↔ Araçatiba"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+            <span class="gp-tooltip-trigger" tabindex="0" data-tooltip="Ex.: Conceição de Jacareí ↔ Araçatiba."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
           </label>
           <input class="gp-input" type="text" id="flex-routes" name="routes" placeholder="Ex.: Conceição de Jacareí ↔ Praia de Araçatiba">
         </div>
 
         <!-- Passeios opcionais -->
-        <div class="gp-field" style="margin-top: 1rem;">
+        <div class="gp-field">
           <label class="gp-label" for="flex-tours">Passeios turísticos oferecidos (opcional)</label>
-          <input class="gp-input" type="text" id="flex-tours" name="tours" placeholder="Ex.: Lagoa Verde, Gruta do Acaiá, Praia Vermelha (com horários sob consulta)">
+          <input class="gp-input" type="text" id="flex-tours" name="tours" placeholder="Ex.: Lagoa Verde, Gruta do Acaiá">
         </div>
       </section>
 
@@ -607,21 +593,21 @@
 
       <!-- ETAPA FOTOS GERAIS DA POUSADA / ESTABELECIMENTO -->
       <section class="gp-photos-section" aria-labelledby="photos-title">
-        <h2 id="photos-title">Fotos Gerais do Estabelecimento</h2>
+        <h2 id="photos-title">Fotos do estabelecimento</h2>
 
         <!-- Caixa Sanfonada: Orientações de Fotos Gerais -->
-        <div class="gp-accordion-box gp-accordion-sub" id="accordion-photos-desc" style="margin-top: 0.4rem; margin-bottom: 0.75rem;">
+        <div class="gp-accordion-box gp-accordion-sub" id="accordion-photos-desc">
           <button type="button" class="gp-accordion-trigger gp-sub-trigger" aria-expanded="false" aria-controls="photos-desc-content">
-            <span class="gp-trigger-text">💡 Orientações sobre as fotos do estabelecimento</span>
+            <span class="gp-trigger-text">Quais fotos enviar</span>
             <span class="gp-accordion-icon" aria-hidden="true">▾</span>
           </button>
           <div class="gp-accordion-content" id="photos-desc-content">
-            <p>Envie fotos gerais da pousada (Fachada, Recepção, Áreas comuns, Piscina, Restaurante/Café e Vista). As fotos dos quartos são anexadas em cada acomodação acima.</p>
-            <p class="gp-photos-category-hint" style="margin-top: 0.35rem;">💡 A primeira imagem selecionada será utilizada como capa principal do estabelecimento no portal.</p>
+            <p>Fachada, recepção, áreas comuns e vista. Foto de quarto vai no quarto, acima.</p>
+            <p class="gp-photos-category-hint">A primeira foto é a capa.</p>
           </div>
         </div>
 
-        <div class="gp-field" style="margin-top: 0.75rem;">
+        <div class="gp-field">
           <label class="gp-label" for="est-photos-input">Imagens (máx. 5MB cada)</label>
           <input class="gp-input" type="file" id="est-photos-input" accept="image/jpeg,image/png,image/webp" multiple>
         </div>
@@ -632,10 +618,9 @@
       <section id="gp-summary-panel" class="gp-summary-panel" aria-label="Resumo do Cadastro da Pousada">
         <div class="gp-summary-header">
           <div class="gp-summary-title-wrap">
-            <span class="gp-summary-icon">📊</span>
-            <h3 class="gp-summary-title">Resumo Geral da Pousada</h3>
+            <h3 class="gp-summary-title">Resumo da pousada</h3>
           </div>
-          <span class="gp-summary-badge-live">Tempo Real</span>
+          <span class="gp-summary-live">Tempo Real</span>
         </div>
         <div class="gp-summary-grid">
           <div class="gp-summary-card">
@@ -643,11 +628,11 @@
             <strong class="gp-summary-card-value" id="summary-room-types">0 tipos</strong>
           </div>
           <div class="gp-summary-card">
-            <span class="gp-summary-card-label">Total de Unidades Físicas</span>
+            <span class="gp-summary-card-label">Unidades</span>
             <strong class="gp-summary-card-value" id="summary-total-units">0 unidades</strong>
           </div>
           <div class="gp-summary-card">
-            <span class="gp-summary-card-label">Capacidade Máxima Total</span>
+            <span class="gp-summary-card-label">Capacidade total</span>
             <strong class="gp-summary-card-value" id="summary-total-capacity">0 hóspedes</strong>
           </div>
           <div class="gp-summary-card">
@@ -662,9 +647,9 @@
             <div class="gp-summary-collective-val" id="summary-collective-rate">R$ 350,00</div>
           </div>
           <div class="gp-summary-pricing-col gp-summary-private-col">
-            <div class="gp-summary-subheading">Tabela de Preços Privativos (por ocupação)</div>
+            <div class="gp-summary-subheading">Privativo por ocupação</div>
             <div class="gp-summary-priv-table" id="summary-private-rates">
-              <!-- Badges de 1 a 6 hóspedes gerados dinamicamente -->
+              <!-- Taxas de 1 a 6 hóspedes, geradas pelo JS -->
             </div>
           </div>
         </div>
@@ -679,17 +664,17 @@
       <div class="gp-field gp-change-reason" id="gp-change-reason-wrap" hidden>
         <label class="gp-label" for="est-change-reason">Motivo da alteração *</label>
         <textarea class="gp-input" id="est-change-reason" rows="2" maxlength="500"
-          placeholder="Ex.: troquei o preço do quarto Matinho e adicionei uma cama de solteiro."></textarea>
-        <small class="gp-hint">O Max recebe esse motivo junto com o que mudou no cadastro.</small>
+          placeholder="Ex.: preço do quarto e uma cama nova."></textarea>
+        <small class="gp-hint">Vai para a análise com o que mudou.</small>
       </div>
 
       <!-- Barra de Ações: Salvar Rascunho & Enviar -->
       <div class="gp-form-actions">
         <button type="button" class="gp-btn gp-btn-ghost" id="btn-save-draft">
-          💾 Salvar Rascunho / Continuar Depois
+          Salvar rascunho
         </button>
         <button type="submit" class="gp-btn gp-btn-primary" id="btn-submit-est">
-          Enviar Cadastro para Análise
+          Enviar para análise
         </button>
       </div>
     </form>

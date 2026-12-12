@@ -607,3 +607,47 @@ body.gp-menu-open {
     box-shadow: none;
   }
 }
+
+/* ============================================================
+   REFORMA 12/12/2026 (Max) — NAV COMPARTILHADO (nav.js)
+   Escopado e indispensável: o menu aparece em páginas já
+   reformadas e nas de acesso; sem isto o botão do menu
+   (barras em CSS, sem emoji) e o contador em texto (sem
+   pílula) ficariam sem estilo onde a página não tem CSS
+   próprio do cabeçalho. Só estas classes novas e os
+   alvos ≥52px do próprio menu; o resto do base não muda.
+   ============================================================ */
+.gp-menu-bars {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 22px;
+  height: 22px;
+}
+.gp-menu-bars > span {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.gp-nav-count {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin-left: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #F4C400;
+  white-space: nowrap;
+}
+.gp-nav-count--danger { color: #FCA5A5; }
+.gp-menu-toggle { min-width: 52px; min-height: 52px; }
+.gp-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 52px;
+}
+.gp-nav-logout { min-height: 52px; }

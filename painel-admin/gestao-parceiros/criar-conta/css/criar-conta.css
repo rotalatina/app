@@ -366,3 +366,289 @@
   font-size: 0.88rem;
   color: var(--text-secondary);
 }
+
+/* ============================================================
+   REFORMA 12/12/2026 (Max) — ACESSO DO PARCEIRO
+   Mesma linguagem aprovada nas abas da pousada: Bricolage
+   Grotesque nos títulos, Outfit no texto e botões,
+   azul-petróleo / azul-marinho / amarelo #F4C400 / areia,
+   sem pílulas (contador e status = ponto + texto), sem
+   frases longas, sem emojis, respiro generoso, alvos
+   ≥52px, mobile primeiro. Tudo escopado em body#partner-access-root;
+   base.css não muda por esta página. Só visual/textos:
+   lógica, RPCs, IDs e handlers intactos.
+   ============================================================ */
+body#partner-access-root {
+  --rl-yellow: #F4C400;
+  --rl-teal: #2EB8A6;
+  --rl-petrol: #0E5A63;
+  --rl-navy: #0A1C2A;
+  --rl-sand: #E8DCC4;
+  --rl-sand-dim: rgba(232, 220, 196, 0.55);
+  --rl-line: rgba(232, 220, 196, 0.14);
+  --rl-surface: rgba(255, 255, 255, 0.025);
+  --rl-muted: #9DB4C0;
+  --rl-ink: #F8FAFC;
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  color: var(--rl-ink);
+}
+body#partner-access-root h1, body#partner-access-root h2, body#partner-access-root h3 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+}
+body#partner-access-root .gp-eyebrow {
+  display: block;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+  margin-bottom: 0.65rem;
+}
+body#partner-access-root .gp-muted { color: var(--rl-muted); }
+
+/* ---------- Cabeçalho compartilhado (nav.js), sem pílula ---------- */
+body#partner-access-root .gp-header {
+  background: rgba(10, 28, 42, 0.92);
+  border-bottom: 1px solid var(--rl-line);
+}
+body#partner-access-root .gp-brand { min-height: 52px; }
+body#partner-access-root .gp-brand-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  color: var(--rl-ink);
+}
+body#partner-access-root .gp-brand-sub { color: var(--rl-muted); }
+body#partner-access-root .gp-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 52px;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  color: var(--rl-muted);
+}
+body#partner-access-root .gp-nav-link:hover, body#partner-access-root .gp-nav-link.is-active {
+  color: var(--rl-ink);
+  background: rgba(232, 220, 196, 0.07);
+  text-decoration: none;
+}
+body#partner-access-root .gp-nav-count {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--rl-yellow);
+  white-space: nowrap;
+}
+body#partner-access-root .gp-nav-count--danger { color: #FCA5A5; }
+body#partner-access-root .gp-menu-toggle {
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 12px;
+  color: var(--rl-ink);
+}
+body#partner-access-root .gp-nav-logout { min-height: 52px; }
+
+/* ---------- Botões, campos e alertas ---------- */
+body#partner-access-root .gp-btn {
+  min-height: 52px;
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+body#partner-access-root .gp-btn-primary {
+  background: var(--rl-yellow) !important;
+  border: 1px solid var(--rl-yellow) !important;
+  color: #10131A !important;
+  box-shadow: none !important;
+}
+body#partner-access-root .gp-btn-primary:hover:not(:disabled) {
+  background: #FFD21F !important;
+  border-color: #FFD21F !important;
+  color: #10131A !important;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(244, 196, 0, 0.22) !important;
+}
+body#partner-access-root .gp-btn-ghost {
+  background: transparent;
+  border: 1px solid var(--rl-line);
+  color: var(--rl-sand);
+}
+body#partner-access-root .gp-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(232, 220, 196, 0.4);
+  color: var(--rl-ink);
+}
+body#partner-access-root .gp-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--rl-sand);
+}
+body#partner-access-root .gp-input {
+  min-height: 52px;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--rl-line);
+  background: rgba(10, 28, 42, 0.55);
+  color: var(--rl-ink);
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+}
+body#partner-access-root .gp-input::placeholder { color: var(--rl-sand-dim); }
+body#partner-access-root .gp-input:focus {
+  border-color: var(--rl-teal);
+  box-shadow: 0 0 0 3px rgba(46, 184, 166, 0.22);
+}
+body#partner-access-root .gp-error-text { color: #FCA5A5; font-size: 0.82rem; }
+body#partner-access-root .gp-alert {
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+body#partner-access-root .gp-alert-info {
+  background: rgba(46, 184, 166, 0.1);
+  border: 1px solid rgba(46, 184, 166, 0.35);
+  color: #CCFBF1;
+}
+body#partner-access-root .gp-alert-danger {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #FEE2E2;
+}
+body#partner-access-root .gp-alert-success {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #D1FAE5;
+}
+body#partner-access-root .gp-btn:focus-visible, body#partner-access-root a:focus-visible,
+body#partner-access-root button:focus-visible, body#partner-access-root input:focus-visible {
+  outline: 2px solid var(--rl-teal);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body#partner-access-root *, body#partner-access-root *::before, body#partner-access-root *::after { transition: none !important; }
+}
+
+/* ---------- Acesso: intro editorial + cartão ---------- */
+body#partner-access-root .gp-main { padding: 2.75rem 1.25rem 4.5rem; }
+body#partner-access-root .gp-intro-panel .gp-eyebrow { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
+body#partner-access-root .gp-intro-panel .gp-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.05;
+  margin-bottom: 1rem;
+}
+body#partner-access-root .gp-intro-panel .gp-lead {
+  color: var(--rl-sand);
+  font-size: 1.02rem;
+  line-height: 1.55;
+  max-width: 420px;
+}
+body#partner-access-root .gp-form-card {
+  background: rgba(10, 28, 42, 0.82) !important;
+  border: 1px solid var(--rl-line) !important;
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45) !important;
+  padding: 2rem;
+}
+body#partner-access-root .gp-session-banner {
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+body#partner-access-root .gp-session-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+body#partner-access-root .gp-tabs {
+  gap: 0.5rem;
+  background: rgba(10, 28, 42, 0.55);
+  border: 1px solid var(--rl-line);
+  border-radius: 14px;
+  padding: 0.35rem;
+  margin-bottom: 1.75rem;
+}
+body#partner-access-root .gp-tab {
+  min-height: 52px;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--rl-muted);
+}
+body#partner-access-root .gp-tab:hover { color: var(--rl-ink); }
+body#partner-access-root .gp-tab.is-active {
+  background: rgba(14, 90, 99, 0.45);
+  color: var(--rl-ink);
+  box-shadow: none;
+}
+body#partner-access-root .gp-form-header { margin-bottom: 1.5rem; }
+body#partner-access-root .gp-form-header h2 { font-size: 1.5rem; margin-bottom: 0.35rem; }
+body#partner-access-root .gp-form-header p { color: var(--rl-muted); font-size: 0.92rem; }
+body#partner-access-root .gp-form-grid { gap: 1.15rem; }
+body#partner-access-root .gp-password-wrap .gp-input { min-height: 56px; padding-right: 6.5rem; }
+body#partner-access-root .gp-toggle-pass {
+  right: 0.25rem;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0.5rem 0.7rem;
+  border: none;
+  background: transparent;
+  color: var(--rl-sand);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+body#partner-access-root .gp-toggle-pass:hover { color: var(--rl-yellow); background: transparent; }
+body#partner-access-root .gp-link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0.4rem 0.25rem;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  color: var(--rl-teal);
+}
+body#partner-access-root .gp-link-btn:hover { color: var(--rl-yellow); }
+body#partner-access-root .gp-login-links { margin-top: 0.25rem; }
+body#partner-access-root .gp-strength-bar { height: 6px; border-radius: 3px; background: rgba(232, 220, 196, 0.14); }
+body#partner-access-root .gp-strength-label { color: var(--rl-muted); font-size: 0.82rem; }
+body#partner-access-root .gp-consents { margin-top: 1.5rem; gap: 0.25rem; }
+body#partner-access-root .gp-checkbox-row {
+  align-items: center;
+  min-height: 52px;
+  gap: 0.7rem;
+  color: var(--rl-sand);
+  font-size: 0.92rem;
+}
+body#partner-access-root .gp-checkbox-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin-top: 0;
+  accent-color: var(--rl-teal);
+}
+body#partner-access-root .gp-checkbox-row a { color: var(--rl-teal); font-weight: 700; }
+body#partner-access-root .gp-submit-btn { margin-top: 1.5rem; }
+body#partner-access-root .gp-form-footer {
+  margin-top: 1.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rl-line);
+  color: var(--rl-muted);
+  font-size: 0.92rem;
+}
+@media (max-width: 640px) {
+  body#partner-access-root .gp-main { padding: 2rem 1rem 3.5rem; }
+  body#partner-access-root .gp-signup-layout { gap: 1.75rem; }
+  body#partner-access-root .gp-form-card { padding: 1.5rem 1.25rem; }
+  body#partner-access-root .gp-session-actions .gp-btn { flex: 1 1 100%; }
+}

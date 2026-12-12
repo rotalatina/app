@@ -6,7 +6,7 @@
   <title>Área de Transporte Marítimo | Gestão de Parceiros — Rota Latina</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../componentes/css/base.css">
   <link rel="stylesheet" href="../painel-parceiro/estabelecimento/css/estabelecimento.css">
   <link rel="stylesheet" href="../componentes/css/nicho-area.css">
@@ -24,13 +24,13 @@
 
   <main class="gp-est-area-main">
     <div id="est-area-loading" class="gp-card gp-est-area-card">
-      <p class="gp-muted">Carregando área exclusiva de transporte marítimo...</p>
+      <p class="gp-muted">Carregando transporte marítimo…</p>
     </div>
 
     <div id="est-area-not-found" class="gp-card gp-est-area-card" hidden>
       <h1>Estabelecimento não encontrado</h1>
-      <p class="gp-muted">Não foi possível localizar a operação marítima solicitada na sua conta.</p>
-      <a class="gp-btn gp-btn-primary" href="../painel-parceiro/index.html" style="margin-top: 1rem;">Voltar ao Dashboard Geral</a>
+      <p class="gp-muted">Não encontramos esta operação na sua conta.</p>
+      <a class="gp-btn gp-btn-primary gp-niche-back" href="../painel-parceiro/index.html">Voltar ao início</a>
     </div>
 
     <div id="est-area-content" hidden>
@@ -39,15 +39,15 @@
           <div class="gp-est-area-hero-info">
             <span class="gp-eyebrow" id="est-area-type">Transporte Marítimo</span>
             <h1 id="est-area-name">—</h1>
-            <p class="gp-muted" style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
-              Status: <span id="est-area-status" class="gp-status-pill gp-status--pending">—</span>
-              <span id="est-access-role-badge" class="gp-status-pill gp-status--review" hidden></span>
-              <span id="est-area-location" style="color:var(--text-secondary);font-size:0.875rem;">📍 Ilha Grande</span>
+            <p class="gp-est-status-line">
+              <span class="gp-est-status-label">Status</span>
+              <span id="est-area-status" class="gp-status-text gp-status--pending">—</span>
+              <span id="est-access-role-badge" class="gp-status-text gp-status-text--role" hidden></span>
             </p>
           </div>
           <div class="gp-est-area-actions">
             <a class="gp-btn gp-btn-ghost" href="../painel-parceiro/index.html">← Home</a>
-            <a class="gp-btn gp-btn-secondary" id="btn-edit-establishment" href="../cadastro-estabelecimento/index.html">✏️ Cadastro</a>
+            <a class="gp-btn gp-btn-secondary" id="btn-edit-establishment" href="../cadastro-estabelecimento/index.html">Cadastro</a>
           </div>
         </div>
         <div class="gp-est-hero-photo-wrap" id="est-hero-photo-wrap" hidden>
@@ -61,157 +61,155 @@
 
       <nav class="gp-est-nav-tabs" role="tablist" aria-label="Navegação de Transporte Marítimo">
         <button type="button" class="gp-est-tab-btn active" role="tab" id="tab-btn-visao-geral" data-tab="visao-geral" aria-controls="panel-visao-geral" aria-selected="true">
-          <span class="gp-tab-icon">📊</span>
           <span class="gp-tab-label">Visão Geral</span>
         </button>
         <button type="button" class="gp-est-tab-btn" role="tab" id="tab-btn-validacao" data-tab="validacao" aria-controls="panel-validacao" aria-selected="false">
-          <span class="gp-tab-icon">⚓</span>
-          <span class="gp-tab-label">Embarque / Vouchers</span>
+          <span class="gp-tab-label">Embarque</span>
         </button>
       </nav>
 
       <!-- ABA 1: VISÃO GERAL -->
       <section id="panel-visao-geral" class="gp-est-panel active" role="tabpanel" aria-labelledby="tab-btn-visao-geral">
-        <div id="est-curation-alert-box" style="margin-bottom: 1.5rem;" hidden></div>
+        <div id="est-curation-alert-box" hidden></div>
 
         <section id="niche-metrics-grid" class="gp-metrics-grid" aria-label="Indicadores da embarcação"></section>
 
-        <section class="gp-card" style="margin-bottom: 1.5rem;" aria-label="Rotas e Passeios">
-          <div style="margin-bottom: 1rem;">
-            <span class="gp-eyebrow">Operação Marítima</span>
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Rotas, Travessias & Passeios</h2>
+        <section class="gp-card gp-niche-card" aria-label="Rotas e Passeios">
+          <div class="gp-niche-head">
+            <span class="gp-eyebrow">Operação</span>
+            <h2>Rotas e Passeios</h2>
           </div>
           <div id="niche-operational-details"></div>
         </section>
 
-        <section class="gp-card" style="margin-bottom: 1.5rem;" aria-label="Contatos e Localização">
-          <div style="margin-bottom: 1rem;">
+        <section class="gp-card gp-niche-card" aria-label="Contatos">
+          <div class="gp-niche-head">
             <span class="gp-eyebrow">Identificação</span>
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Contatos & Localização</h2>
+            <h2>Contatos</h2>
           </div>
           <div id="niche-contact-details"></div>
         </section>
 
-        <section class="gp-card" id="est-general-photos-section" style="margin-bottom: 1.5rem;" aria-label="Fotos Gerais da Embarcação">
-          <div style="margin-bottom: 1rem;">
-            <span class="gp-eyebrow">Identidade Visual & Apresentação</span>
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Fotos Gerais da Embarcação</h2>
-            <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
-              A primeira imagem é a Capa Oficial (photos[0]) exibida no Portal e no Painel Administrativo.
-            </p>
+        <section class="gp-card gp-niche-card" id="est-general-photos-section" aria-label="Fotos">
+          <div class="gp-niche-head">
+            <span class="gp-eyebrow">Apresentação</span>
+            <h2>Fotos</h2>
+            <p class="gp-muted gp-niche-note">A primeira foto é a capa.</p>
           </div>
           <div id="est-general-photos-container" class="gp-photos-grid"></div>
         </section>
 
         <details class="gp-card" id="panel-curadoria">
           <summary>Histórico de pareceres</summary>
-          <div id="niche-curation-list" style="margin-top: 1rem;"></div>
+          <div id="niche-curation-list" class="gp-niche-curation"></div>
         </details>
       </section>
 
       <!-- ABA 2: EMBARQUE / VALIDAÇÃO DE VOUCHERS, HISTÓRICO E EQUIPE -->
       <section id="panel-validacao" class="gp-est-panel" role="tabpanel" aria-labelledby="tab-btn-validacao">
-        <div id="niche-voucher-unavailable" class="gp-alert gp-alert-info" hidden style="margin-bottom: 1.5rem;">
-          Nenhum serviço de validação marítima está habilitado para este estabelecimento no momento.
+        <div id="niche-voucher-unavailable" class="gp-alert gp-alert-info gp-niche-unavailable" hidden>
+          Nenhum serviço de validação habilitado.
         </div>
 
         <section id="gp-qr-scanner-slot" class="gp-card gp-qr-slot" aria-label="Leitor de Voucher de Embarque">
-          <span class="gp-eyebrow">Embarque e Atividades Aquáticas</span>
-          <h2>Leitor e Validador de Voucher (QR Code)</h2>
-          <p class="gp-muted">Escaneie ou informe o código do participante (Flexboat, Escuna, Táxi Boat, Lancha, Water Bike, Caiaque e outros). A elegibilidade aparece na tela antes da confirmação.</p>
+          <div class="gp-qr-head">
+            <span class="gp-eyebrow">Embarque</span>
+            <h2>Validador de Voucher</h2>
+          </div>
 
-          <div id="voucher-camera-container" class="gp-camera-box" style="margin-top: 1.25rem;">
+          <div id="voucher-camera-container" class="gp-camera-box">
             <div id="voucher-camera-viewfinder" class="gp-camera-viewfinder" hidden>
               <video id="voucher-video-stream" class="gp-camera-video" playsinline autoplay muted></video>
               <div class="gp-scanner-overlay"><div class="gp-scanner-laser"></div></div>
-              <button type="button" id="btn-stop-camera" class="gp-btn gp-btn-danger gp-btn-sm" style="position:absolute;bottom:12px;right:12px;z-index:10;">Parar Câmera</button>
+              <button type="button" id="btn-stop-camera" class="gp-btn gp-btn-danger gp-btn-stop-camera">Parar Câmera</button>
             </div>
             <div id="voucher-camera-placeholder" class="gp-camera-placeholder">
-              <p style="font-size: 0.9rem; margin: 0.5rem 0 0.25rem; font-weight: 600;">Escanear QR Code com a Câmera</p>
-              <span class="gp-muted" style="font-size: 0.8rem;">Aponte para o voucher digital ou impresso do participante</span>
-              <div style="display:flex;gap:0.65rem;flex-wrap:wrap;justify-content:center;margin-top:0.85rem;">
-                <button type="button" id="btn-start-camera" class="gp-btn gp-btn-primary gp-btn-sm">📷 Abrir Câmera</button>
-                <label class="gp-btn gp-btn-ghost gp-btn-sm" style="cursor:pointer;">
-                  📁 Carregar Imagem do QR
-                  <input type="file" id="voucher-file-input" accept="image/*" style="display: none;">
+              <span class="gp-camera-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.2l1.5-2.2a1 1 0 0 1 .83-.45h6.04a1 1 0 0 1 .83.45L17.3 6h1.2A2.5 2.5 0 0 1 21 8.5v8A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-8Z"/><circle cx="12" cy="12.5" r="3.6"/></svg></span>
+              <p class="gp-camera-title">Escanear QR Code</p>
+              <div class="gp-camera-actions">
+                <button type="button" id="btn-start-camera" class="gp-btn gp-btn-primary">Abrir Câmera</button>
+                <label class="gp-btn gp-btn-ghost gp-niche-file-label">
+                  Enviar imagem do QR
+                  <input type="file" id="voucher-file-input" accept="image/*" class="gp-niche-file-input">
                 </label>
               </div>
             </div>
           </div>
 
-          <div class="gp-field" style="margin-top: 1.25rem;">
-            <label class="gp-label" for="voucher-code-input">Código do Voucher / Credencial *</label>
-            <input type="text" id="voucher-code-input" class="gp-input" placeholder="Ex.: BDC-TR-12345" style="text-transform: uppercase;">
+          <div class="gp-voucher-form"><div class="gp-field">
+            <label class="gp-label" for="voucher-code-input">Código do Voucher</label>
+              <input type="text" id="voucher-code-input" class="gp-input gp-voucher-code" placeholder="Ex.: BDC-TR-12345" autocomplete="off" autocapitalize="characters" spellcheck="false">
           </div>
-          <div style="margin-top: 0.85rem; display: flex; gap: 0.65rem; flex-wrap: wrap;">
-            <button type="button" id="btn-validate-voucher" class="gp-btn gp-btn-primary">Verificar Voucher</button>
+          <div class="gp-voucher-actions">
+            <button type="button" id="btn-validate-voucher" class="gp-btn gp-btn-primary">Conferir Voucher</button>
             <button type="button" id="btn-clear-voucher" class="gp-btn gp-btn-ghost">Limpar</button>
           </div>
-          <div id="voucher-preview-card" hidden></div>
-          <div id="voucher-feedback-box" class="gp-alert" hidden style="margin-top: 1rem;"></div>
+          <div id="voucher-preview-card" class="gp-voucher-preview" hidden aria-live="polite"></div>
+          <div id="voucher-feedback-box" class="gp-alert" hidden aria-live="polite"></div>
+          </div>
         </section>
 
-        <section id="niche-history-section" class="gp-card" style="margin-top: 1.5rem;" aria-label="Histórico de Embarques e Atendimentos">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <section id="niche-history-section" class="gp-card gp-niche-card" aria-label="Histórico">
+          <div class="gp-niche-head gp-niche-head--row">
             <div>
-              <span class="gp-eyebrow">Registro Operacional</span>
-              <h2 style="font-size:1.2rem;font-weight:700;margin:0;">Histórico de Atendimentos</h2>
+              <span class="gp-eyebrow">Embarques</span>
+              <h2>Histórico</h2>
             </div>
-            <div style="display:flex;align-items:center;gap:0.65rem;">
-              <span id="niche-history-count" class="gp-status-pill gp-status--review">0 atendimentos</span>
-              <button type="button" id="btn-refresh-niche-history" class="gp-btn gp-btn-ghost gp-btn-sm">↻ Atualizar</button>
+            <div class="gp-niche-head-side">
+              <span id="niche-history-count" class="gp-niche-count">0 atendimentos</span>
+              <button type="button" id="btn-refresh-niche-history" class="gp-btn gp-btn-ghost">Atualizar</button>
             </div>
           </div>
           <div id="niche-history-list"></div>
         </section>
 
-        <details class="gp-card" id="panel-cadastro-equipe" style="margin-top: 1.5rem;">
+        <details class="gp-card" id="panel-cadastro-equipe">
           <summary>Cadastro e Equipe</summary>
-          <section id="gp-establishment-staff-section" class="gp-card" style="margin-top:1rem;" aria-label="Gestão de Funcionários">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem;">
+          <section id="gp-establishment-staff-section" aria-label="Equipe">
+            <div class="gp-niche-head gp-niche-head--row">
               <div>
-                <span class="gp-eyebrow">Equipe de Embarque</span>
-                <h2 style="font-size:1.15rem;font-weight:700;margin:0;">Funcionários Autorizados</h2>
+                <span class="gp-eyebrow">Equipe</span>
+                <h2>Pessoas Autorizadas</h2>
               </div>
-              <button type="button" id="btn-toggle-invite-staff" class="gp-btn gp-btn-primary gp-btn-sm">+ Autorizar Funcionário</button>
+              <button type="button" id="btn-toggle-invite-staff" class="gp-btn gp-btn-secondary">+ Autorizar Pessoa</button>
             </div>
 
-            <div id="staff-invite-box" class="gp-card" hidden style="background: rgba(15,23,42,0.9); border: 1px solid rgba(56,189,248,0.3); border-radius: 10px; margin-bottom: 1.25rem; padding: 1rem;">
+            <div id="staff-invite-box" class="gp-niche-invite" hidden>
               <form id="form-invite-staff" autocomplete="off">
                 <div class="gp-form-grid-2">
                   <div class="gp-field">
-                    <label class="gp-label" for="staff-name">Nome Completo *</label>
-                    <input type="text" id="staff-name" class="gp-input" placeholder="Digite o nome completo" required>
+                    <label class="gp-label" for="staff-name">Nome completo</label>
+                    <input type="text" id="staff-name" class="gp-input" placeholder="Nome completo" required>
                   </div>
                   <div class="gp-field">
-                    <label class="gp-label" for="staff-email">E-mail *</label>
-                    <input type="email" id="staff-email" class="gp-input" placeholder="Digite o e-mail" required>
+                    <label class="gp-label" for="staff-email">E-mail</label>
+                    <input type="email" id="staff-email" class="gp-input" placeholder="nome@exemplo.com" required>
                   </div>
                 </div>
-                <div class="gp-field" style="margin-top:0.75rem;">
-                  <span class="gp-label">Funções / Permissões * <span class="gp-muted" style="font-weight:400;">(selecione uma ou mais)</span></span>
-                  <div id="staff-roles-group" class="gp-staff-roles-group" style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.35rem;">
-                    <label style="display:flex;align-items:flex-start;gap:0.55rem;padding:0.55rem 0.7rem;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.6);cursor:pointer;">
-                      <input type="checkbox" name="staff-roles" value="scanner" checked style="margin-top:0.2rem;">
-                      <span><strong style="color:#F8FAFC;font-size:0.88rem;">Validador de Voucher (Scanner)</strong><br><span class="gp-muted" style="font-size:0.78rem;">Acesso exclusivo ao leitor QR Code e confirmação de embarques/atividades.</span></span>
+                <div class="gp-field gp-niche-roles-field">
+                  <span class="gp-label">Funções <span class="gp-label-note">(uma ou mais)</span></span>
+                  <div id="staff-roles-group" class="gp-staff-roles-group">
+                    <label class="gp-niche-role-option">
+                      <input type="checkbox" name="staff-roles" value="scanner" checked>
+                      <span><strong>Validador de Voucher</strong><span class="gp-muted">Só o leitor de voucher.</span></span>
                     </label>
-                    <label style="display:flex;align-items:flex-start;gap:0.55rem;padding:0.55rem 0.7rem;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.6);cursor:pointer;">
-                      <input type="checkbox" name="staff-roles" value="manager" style="margin-top:0.2rem;">
-                      <span><strong style="color:#F8FAFC;font-size:0.88rem;">Gerente Operacional</strong><br><span class="gp-muted" style="font-size:0.78rem;">Visão geral, histórico de atendimentos e acompanhamento operacional (sem editar cadastro ou equipe).</span></span>
+                    <label class="gp-niche-role-option">
+                      <input type="checkbox" name="staff-roles" value="manager">
+                      <span><strong>Gerente</strong><span class="gp-muted">Visão geral e histórico. Sem editar cadastro e equipe.</span></span>
                     </label>
                   </div>
                 </div>
-                <div style="display:flex;gap:0.65rem;margin-top:0.9rem;">
-                  <button type="submit" id="btn-submit-invite-staff" class="gp-btn gp-btn-primary gp-btn-sm">Autorizar Acesso</button>
-                  <button type="button" id="btn-cancel-invite-staff" class="gp-btn gp-btn-ghost gp-btn-sm">Cancelar</button>
+                <div class="gp-niche-invite-actions">
+                  <button type="submit" id="btn-submit-invite-staff" class="gp-btn gp-btn-primary">Autorizar</button>
+                  <button type="button" id="btn-cancel-invite-staff" class="gp-btn gp-btn-ghost">Cancelar</button>
                 </div>
               </form>
             </div>
 
-            <div id="staff-invite-msg" class="gp-alert" hidden style="margin-bottom: 0.75rem;"></div>
-            <div id="staff-loading" class="gp-muted" hidden style="padding: 0.75rem 0;">Carregando equipe autorizada...</div>
-            <div id="staff-empty" class="gp-muted" hidden style="padding: 0.75rem 0;">Nenhuma pessoa autorizada para este estabelecimento ainda.</div>
-            <div id="staff-list" class="gp-staff-grid" hidden style="display: grid; gap: 0.75rem;"></div>
+            <div id="staff-invite-msg" class="gp-alert" hidden aria-live="polite"></div>
+            <div id="staff-loading" class="gp-muted gp-niche-staff-note" hidden>Carregando equipe…</div>
+            <div id="staff-empty" class="gp-muted gp-niche-staff-note" hidden>Nenhuma pessoa autorizada ainda.</div>
+            <div id="staff-list" class="gp-staff-grid" hidden></div>
           </section>
         </details>
       </section>
@@ -223,6 +221,6 @@
   <script src="../componentes/js/partner-core.js?v=1.0"></script>
   <script src="../componentes/js/room-inventory.js"></script>
   <script src="../componentes/js/nav.js"></script>
-  <script src="../componentes/js/nicho-area.js?v=2.0"></script>
+  <script src="../componentes/js/nicho-area.js?v=2.1"></script>
 </body>
 </html>

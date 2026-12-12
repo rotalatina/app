@@ -25,9 +25,9 @@
     if (/\d/.test(pwd)) score += 1;
     if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
 
-    if (score <= 1) return { score: score, label: 'fraca (use 8+ caracteres, letras e números)', color: '#EF4444', percent: 25 };
-    if (score === 2) return { score: score, label: 'média', color: '#F59E0B', percent: 55 };
-    if (score === 3) return { score: score, label: 'boa', color: '#0EA5E9', percent: 80 };
+    if (score <= 1) return { score: score, label: 'fraca', color: '#EF4444', percent: 25 };
+    if (score === 2) return { score: score, label: 'média', color: '#F4C400', percent: 55 };
+    if (score === 3) return { score: score, label: 'boa', color: '#2EB8A6', percent: 80 };
     return { score: score, label: 'forte', color: '#10B981', percent: 100 };
   }
 
@@ -40,25 +40,25 @@
     var passwordConfirm = String(values.passwordConfirm || '');
 
     if (name.length < 3 || name.indexOf(' ') === -1) {
-      errors.fullName = 'Informe seu nome completo (nome e sobrenome).';
+      errors.fullName = 'Informe nome e sobrenome.';
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errors.email = 'Informe um e-mail válido.';
     }
     if (phoneDigits.length < 10 || phoneDigits.length > 11) {
-      errors.phone = 'Informe um telefone/WhatsApp válido com DDD.';
+      errors.phone = 'Telefone com DDD inválido.';
     }
     if (password.length < 8) {
-      errors.password = 'A senha deve ter no mínimo 8 caracteres.';
+      errors.password = 'Mínimo de 8 caracteres.';
     }
     if (!passwordConfirm || password !== passwordConfirm) {
       errors.passwordConfirm = 'As senhas não coincidem.';
     }
     if (!values.acceptTerms) {
-      errors.acceptTerms = 'É necessário aceitar os Termos de Uso.';
+      errors.acceptTerms = 'Aceite os Termos de Uso.';
     }
     if (!values.acceptPrivacy) {
-      errors.acceptPrivacy = 'É necessário aceitar a Política de Privacidade.';
+      errors.acceptPrivacy = 'Aceite a Política de Privacidade.';
     }
 
     return { valid: Object.keys(errors).length === 0, errors: errors };
@@ -123,7 +123,7 @@
       if (resetDoneStatus) {
         resetDoneStatus.hidden = false;
         resetDoneStatus.className = 'gp-alert gp-alert-info gp-form-status';
-        resetDoneStatus.textContent = 'Senha atualizada com sucesso! Entre com sua nova senha.';
+        resetDoneStatus.textContent = 'Senha atualizada. Entre com a nova senha.';
       }
       try {
         if (global.history && typeof global.history.replaceState === 'function') {
@@ -165,7 +165,7 @@
         if (!res.valid) {
           loginStatus.hidden = false;
           loginStatus.className = 'gp-alert gp-alert-danger gp-form-status';
-          loginStatus.textContent = 'Preencha e-mail e senha válidos para continuar.';
+          loginStatus.textContent = 'E-mail ou senha inválidos.';
           return;
         }
 
@@ -173,7 +173,7 @@
         if (!client) {
           loginStatus.hidden = false;
           loginStatus.className = 'gp-alert gp-alert-danger gp-form-status';
-          loginStatus.textContent = 'Serviço de autenticação indisponível no momento.';
+          loginStatus.textContent = 'Serviço indisponível. Tente de novo.';
           return;
         }
 
@@ -201,7 +201,7 @@
         if (authRes.error) {
           var msg = authRes.error.message || 'Não foi possível entrar.';
           if (/email not confirmed/i.test(msg)) {
-            msg = 'Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada antes de entrar.';
+            msg = 'E-mail não confirmado. Confira sua caixa de entrada.';
           } else if (/invalid login credentials/i.test(msg)) {
             msg = 'E-mail ou senha inválidos.';
           }
@@ -216,7 +216,7 @@
           try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
           loginStatus.hidden = false;
           loginStatus.className = 'gp-alert gp-alert-danger gp-form-status';
-          loginStatus.textContent = 'A identidade autenticada não corresponde ao e-mail informado. Tente novamente.';
+          loginStatus.textContent = 'Conta diferente do e-mail informado. Tente de novo.';
           return;
         }
 
@@ -242,7 +242,7 @@
         if (!res.valid) {
           forgotStatus.hidden = false;
           forgotStatus.className = 'gp-alert gp-alert-danger gp-form-status';
-          forgotStatus.textContent = 'Informe um e-mail válido para solicitar a recuperação.';
+          forgotStatus.textContent = 'Informe um e-mail válido.';
           return;
         }
 
@@ -250,7 +250,7 @@
         if (!client) {
           forgotStatus.hidden = false;
           forgotStatus.className = 'gp-alert gp-alert-danger gp-form-status';
-          forgotStatus.textContent = 'Serviço de autenticação indisponível no momento.';
+          forgotStatus.textContent = 'Serviço indisponível. Tente de novo.';
           return;
         }
 
@@ -268,7 +268,7 @@
 
         forgotStatus.hidden = false;
         forgotStatus.className = 'gp-alert gp-alert-info gp-form-status';
-        forgotStatus.textContent = 'Se o e-mail estiver cadastrado, enviaremos um link para redefinir sua senha.';
+        forgotStatus.textContent = 'Se o e-mail estiver cadastrado, o link vai chegar.';
       });
     }
 
@@ -286,12 +286,12 @@
         e.preventDefault();
         var pwd = String(resetPass.value || '');
         var pwd2 = String(resetPassConfirm.value || '');
-        errResetPass.textContent = pwd.length < 8 ? 'A senha deve ter no mínimo 8 caracteres.' : '';
+        errResetPass.textContent = pwd.length < 8 ? 'Mínimo de 8 caracteres.' : '';
         errResetPassConfirm.textContent = (!pwd2 || pwd !== pwd2) ? 'As senhas não coincidem.' : '';
         if (pwd.length < 8 || !pwd2 || pwd !== pwd2) {
           resetStatus.hidden = false;
           resetStatus.className = 'gp-alert gp-alert-danger gp-form-status';
-          resetStatus.textContent = 'Corrija os campos de senha antes de salvar.';
+          resetStatus.textContent = 'Confira a nova senha.';
           return;
         }
         var client = global.GPAuth && global.GPAuth.getClient();
@@ -307,7 +307,7 @@
         }
         resetStatus.hidden = false;
         resetStatus.className = 'gp-alert gp-alert-info gp-form-status';
-        resetStatus.textContent = 'Senha atualizada com sucesso. Redirecionando...';
+        resetStatus.textContent = 'Senha atualizada. Redirecionando…';
         global.location.replace('../painel-parceiro/index.html');
       });
     }
@@ -340,14 +340,13 @@
           if (!cardEl || document.getElementById('gp-active-session-banner')) return;
           var banner = document.createElement('div');
           banner.id = 'gp-active-session-banner';
-          banner.className = 'gp-alert gp-alert-info';
-          banner.style.cssText = 'margin-bottom:1rem;display:flex;flex-direction:column;gap:0.6rem;';
+          banner.className = 'gp-alert gp-alert-info gp-session-banner';
           var safeEmail = String(activeUser.email || '').replace(/[<>&"]/g, '');
           banner.innerHTML =
             '<div><strong>Sessão ativa:</strong> ' + safeEmail + '</div>' +
-            '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
-              '<a class="gp-btn gp-btn-primary gp-btn-sm" href="../painel-parceiro/index.html">Continuar nesta conta</a>' +
-              '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" id="btn-switch-active-account">Sair e usar outra conta</button>' +
+            '<div class="gp-session-actions">' +
+              '<a class="gp-btn gp-btn-primary" href="../painel-parceiro/index.html">Continuar</a>' +
+              '<button type="button" class="gp-btn gp-btn-ghost" id="btn-switch-active-account">Usar outra conta</button>' +
             '</div>';
           cardEl.insertBefore(banner, cardEl.firstChild);
           var switchBtn = document.getElementById('btn-switch-active-account');
@@ -458,7 +457,7 @@
       if (!result.valid) {
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-        statusEl.textContent = 'Revise os campos destacados antes de continuar.';
+        statusEl.textContent = 'Confira os campos destacados.';
         return;
       }
 
@@ -466,7 +465,7 @@
       if (!client) {
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-        statusEl.textContent = 'Serviço de autenticação indisponível no momento.';
+        statusEl.textContent = 'Serviço indisponível. Tente de novo.';
         return;
       }
 
@@ -507,7 +506,7 @@
       if (signUpRes.error) {
         var signUpErrMsg = signUpRes.error.message || 'Não foi possível criar a conta.';
         if (/already registered|already exists/i.test(signUpErrMsg)) {
-          signUpErrMsg = 'Este e-mail já possui uma conta cadastrada. Acesse pela aba "Acessar minha conta" ou use "Esqueci minha senha".';
+          signUpErrMsg = 'E-mail já cadastrado. Entre ou use "Esqueci minha senha".';
         }
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
@@ -520,7 +519,7 @@
       if (createdUser && Array.isArray(createdUser.identities) && createdUser.identities.length === 0) {
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-        statusEl.textContent = 'Este e-mail já possui uma conta cadastrada. Acesse pela aba "Acessar minha conta" ou use "Esqueci minha senha".';
+        statusEl.textContent = 'E-mail já cadastrado. Entre ou use "Esqueci minha senha".';
         return;
       }
 
@@ -530,7 +529,7 @@
           try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
           statusEl.hidden = false;
           statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-          statusEl.textContent = 'Não foi possível confirmar a identidade da nova conta. Tente novamente.';
+          statusEl.textContent = 'Não foi possível confirmar a conta. Tente de novo.';
           return;
         }
         try { if (global.sessionStorage) global.sessionStorage.clear(); } catch (_) {}
@@ -541,7 +540,7 @@
       statusEl.hidden = false;
       statusEl.className = 'gp-alert gp-alert-info gp-form-status';
       statusEl.textContent =
-        'Conta criada! Verifique seu e-mail para confirmar o cadastro antes de fazer login.';
+        'Conta criada. Confirme pelo e-mail para entrar.';
     });
   }
 

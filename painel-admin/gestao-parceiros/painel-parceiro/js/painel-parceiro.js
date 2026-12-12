@@ -76,8 +76,8 @@
   }
 
   var TYPE_LABELS = {
-    pousada: 'Pousada / Hospedagem',
-    restaurante: 'Restaurante / Bar',
+    pousada: 'Pousada',
+    restaurante: 'Restaurante',
     flexboat: 'Transporte Marítimo',
     outros: 'Serviços'
   };
@@ -85,19 +85,19 @@
   var STATUS_MAP = {
     draft: { label: 'Rascunho', cls: 'gp-status--review' },
     approved: { label: 'Aprovado', cls: 'gp-status--approved' },
-    submitted: { label: 'Aguardando Análise', cls: 'gp-status--submitted' },
-    in_review: { label: 'Em Análise', cls: 'gp-status--review' },
-    awaiting_corrections: { label: 'Correções Solicitadas', cls: 'gp-status--corrections' },
+    submitted: { label: 'Aguardando análise', cls: 'gp-status--submitted' },
+    in_review: { label: 'Em análise', cls: 'gp-status--review' },
+    awaiting_corrections: { label: 'Correções solicitadas', cls: 'gp-status--corrections' },
     rejected: { label: 'Rejeitado', cls: 'gp-status--rejected' },
     suspended: { label: 'Suspenso', cls: 'gp-status--suspended' },
     archived: { label: 'Arquivado', cls: 'gp-status--archived' }
   };
 
   function getFallbackIcon(type) {
-    if (type === 'restaurante') return '🍽️';
-    if (type === 'flexboat') return '⛵';
-    if (type === 'outros') return '⭐';
-    return '🏨';
+    if (type === 'restaurante') return 'R';
+    if (type === 'flexboat') return 'T';
+    if (type === 'outros') return 'S';
+    return 'P';
   }
 
   function renderEstablishments(listEl, emptyEl, items) {
@@ -147,51 +147,47 @@
           '</div>';
       }
 
-      var city = est.city || 'Araçatiba, Ilha Grande';
-      var state = est.state ? ' — ' + est.state : '';
-      var locationText = city + state;
-
       var decisionReason = est.corrections_message || est.review_notes || est.suspension_reason || (est.curation && est.curation.decision_reason) || '';
       var decisionDate = est.updated_at ? new Date(est.updated_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
       var curationFeedbackHtml = '';
       if (rawStatus === 'awaiting_corrections') {
         curationFeedbackHtml =
-          '<div class="gp-curation-alert gp-curation-alert--corrections" style="margin-top:0.75rem;padding:0.75rem;border-radius:6px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);font-size:0.84rem;color:#FDE68A;">' +
-            '<div style="font-weight:700;display:flex;align-items:center;gap:0.35rem;color:#FBBF24;">' +
-              '⚠️ Ação Necessária: Correções Solicitadas' +
-              (decisionDate ? '<span style="font-size:0.75rem;font-weight:normal;opacity:0.8;margin-left:auto;">' + decisionDate + '</span>' : '') +
+          '<div class="gp-curation-alert gp-curation-alert--corrections">' +
+            '<div class="gp-curation-alert-head">' +
+              '<span>Correções solicitadas</span>' +
+              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') +
             '</div>' +
-            (est.corrections_message ? '<div style="margin-top:0.4rem;color:#FFFBEB;"><strong>Mensagem da Curadoria:</strong> ' + est.corrections_message + '</div>' : '') +
-            (est.review_notes && est.review_notes !== est.corrections_message ? '<div style="margin-top:0.25rem;font-size:0.78rem;opacity:0.9;"><strong>Parecer:</strong> ' + est.review_notes + '</div>' : '') +
-            '<div style="margin-top:0.5rem;font-size:0.78rem;color:#FDE68A;text-decoration:underline;">Clique no card para abrir o formulário e enviar os ajustes solicitados.</div>' +
+            (est.corrections_message ? '<div class="gp-curation-alert-text"><strong>Mensagem:</strong> ' + est.corrections_message + '</div>' : '') +
+            (est.review_notes && est.review_notes !== est.corrections_message ? '<div class="gp-curation-alert-text"><strong>Parecer:</strong> ' + est.review_notes + '</div>' : '') +
+            '<div class="gp-curation-alert-action">Abra o cadastro para ajustar.</div>' +
           '</div>';
       } else if (rawStatus === 'approved') {
         curationFeedbackHtml =
-          '<div class="gp-curation-alert gp-curation-alert--approved" style="margin-top:0.75rem;padding:0.6rem 0.75rem;border-radius:6px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);font-size:0.82rem;color:#A7F3D0;">' +
-            '<div style="font-weight:700;color:#34D399;display:flex;align-items:center;gap:0.35rem;">' +
-              '✓ Cadastro Aprovado pela Curadoria' +
-              (decisionDate ? '<span style="font-size:0.75rem;font-weight:normal;opacity:0.8;margin-left:auto;">' + decisionDate + '</span>' : '') +
+          '<div class="gp-curation-alert gp-curation-alert--approved">' +
+            '<div class="gp-curation-alert-head">' +
+              '<span>Aprovado</span>' +
+              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') +
             '</div>' +
-            (decisionReason ? '<div style="margin-top:0.25rem;color:#ECFDF5;font-size:0.8rem;">' + decisionReason + '</div>' : '') +
+            (decisionReason ? '<div class="gp-curation-alert-text">' + decisionReason + '</div>' : '') +
           '</div>';
       } else if (rawStatus === 'rejected') {
         curationFeedbackHtml =
-          '<div class="gp-curation-alert gp-curation-alert--rejected" style="margin-top:0.75rem;padding:0.75rem;border-radius:6px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);font-size:0.82rem;color:#FECACA;">' +
-            '<div style="font-weight:700;color:#F87171;display:flex;align-items:center;gap:0.35rem;">' +
-              '✕ Proposta Rejeitada' +
-              (decisionDate ? '<span style="font-size:0.75rem;font-weight:normal;opacity:0.8;margin-left:auto;">' + decisionDate + '</span>' : '') +
+          '<div class="gp-curation-alert gp-curation-alert--rejected">' +
+            '<div class="gp-curation-alert-head">' +
+              '<span>Rejeitado</span>' +
+              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') +
             '</div>' +
-            (decisionReason ? '<div style="margin-top:0.25rem;color:#FEF2F2;"><strong>Motivo:</strong> ' + decisionReason + '</div>' : '') +
+            (decisionReason ? '<div class="gp-curation-alert-text"><strong>Motivo:</strong> ' + decisionReason + '</div>' : '') +
           '</div>';
       } else if (rawStatus === 'suspended') {
         curationFeedbackHtml =
-          '<div class="gp-curation-alert gp-curation-alert--suspended" style="margin-top:0.75rem;padding:0.75rem;border-radius:6px;background:rgba(100,116,139,0.15);border:1px solid rgba(100,116,139,0.35);font-size:0.82rem;color:#E2E8F0;">' +
-            '<div style="font-weight:700;color:#CBD5E1;display:flex;align-items:center;gap:0.35rem;">' +
-              '⏸ Cadastro Suspenso' +
-              (decisionDate ? '<span style="font-size:0.75rem;font-weight:normal;opacity:0.8;margin-left:auto;">' + decisionDate + '</span>' : '') +
+          '<div class="gp-curation-alert gp-curation-alert--suspended">' +
+            '<div class="gp-curation-alert-head">' +
+              '<span>Suspenso</span>' +
+              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') +
             '</div>' +
-            (decisionReason ? '<div style="margin-top:0.25rem;"><strong>Motivo:</strong> ' + decisionReason + '</div>' : '') +
+            (decisionReason ? '<div class="gp-curation-alert-text"><strong>Motivo:</strong> ' + decisionReason + '</div>' : '') +
           '</div>';
       }
 
@@ -203,35 +199,34 @@
         : (est.partner_role ? [String(est.partner_role).toLowerCase()] : []);
       var isScannerOnlyCard = isCollaboratorOnly && estRoles.length === 1 && estRoles[0] === 'scanner';
       var roleLabelDisplay = est.partner_roles_label || est.partner_role_label || '';
-      var rolePillHtml = isCollaboratorOnly && roleLabelDisplay
-        ? '<span class="gp-status-pill" style="background:rgba(56,189,248,0.16);color:#38BDF8;border:1px solid rgba(56,189,248,0.35);font-size:0.74rem;">Funções: ' + roleLabelDisplay + '</span>'
+      var roleTextHtml = isCollaboratorOnly && roleLabelDisplay
+        ? ' · ' + roleLabelDisplay
         : '';
       var isDraftCard = rawStatus === 'draft' || rawStatus === 'in_progress';
       var cardPrimaryHref = resolveEstablishmentHref(est);
       var primaryActionLabel = isDraftCard
-        ? 'Continuar rascunho →'
-        : (isScannerOnlyCard ? 'Abrir Leitor de Voucher →' : 'Acessar Área →');
+        ? 'Continuar rascunho'
+        : (isScannerOnlyCard ? 'Abrir leitor' : 'Acessar área');
 
       return (
         '<div class="gp-est-item gp-est-card">' +
-          '<a href="' + cardPrimaryHref + '" class="gp-est-card-link-wrap" style="text-decoration:none;color:inherit;display:block;">' +
+          '<a href="' + cardPrimaryHref + '" class="gp-est-card-link-wrap">' +
             '<div class="gp-est-card-cover">' +
               coverHtml +
-              '<span class="gp-est-card-badge-type">' + typeLabel + '</span>' +
             '</div>' +
             '<div class="gp-est-card-content">' +
               '<div class="gp-est-card-header">' +
                 '<h3 class="gp-est-card-name">' + name + '</h3>' +
-                (isScannerOnlyCard ? '' : '<span class="gp-status-pill ' + statusInfo.cls + '">' + statusInfo.label + '</span>') +
+                (isScannerOnlyCard ? '' : '<span class="gp-status-text ' + statusInfo.cls + '">' + statusInfo.label + '</span>') +
               '</div>' +
-              '<p class="gp-est-card-meta">📍 ' + locationText + (rolePillHtml ? ' ' + rolePillHtml : '') + '</p>' +
+              '<p class="gp-est-card-meta">' + typeLabel + roleTextHtml + '</p>' +
               (isScannerOnlyCard ? '' : curationFeedbackHtml) +
             '</div>' +
           '</a>' +
-          '<div class="gp-est-card-actions" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;padding:0.75rem 1rem;border-top:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.15);border-radius:0 0 8px 8px;">' +
-            '<a href="' + cardPrimaryHref + '" class="gp-btn gp-btn-primary gp-btn-sm" style="flex:1;min-width:140px;text-align:center;">' + primaryActionLabel + '</a>' +
+          '<div class="gp-est-card-actions">' +
+            '<a href="' + cardPrimaryHref + '" class="gp-btn gp-btn-primary gp-btn-sm gp-est-card-primary">' + primaryActionLabel + '</a>' +
             (canEditEst && !isDraftCard ? '<a href="../cadastro-estabelecimento/index.html?id=' + id + '" class="gp-btn gp-btn-ghost gp-btn-sm">Editar</a>' : '') +
-            (canDeleteEst ? '<button type="button" class="gp-btn gp-btn-danger-outline gp-btn-sm gp-btn-trash-est" data-est-id="' + id + '" data-est-name="' + name.replace(/"/g, '&quot;') + '" title="Mover este estabelecimento para a Lixeira">🗑️ Excluir</button>' : '') +
+            (canDeleteEst ? '<button type="button" class="gp-btn gp-btn-danger-outline gp-btn-sm gp-btn-trash-est" data-est-id="' + id + '" data-est-name="' + name.replace(/"/g, '&quot;') + '" title="Mover para a lixeira">Excluir</button>' : '') +
           '</div>' +
         '</div>'
       );
@@ -269,36 +264,33 @@
 
       var countdownHtml = '';
       if (isExpired) {
-        countdownHtml = '<span class="gp-trash-countdown-badge gp-trash-countdown-badge--expired">Prazo expirado — Em arquivamento permanente</span>';
+        countdownHtml = '<span class="gp-status-text gp-status--rejected">Prazo expirado</span>';
       } else {
         var days = Math.floor(diffMs / (24 * 60 * 60 * 1000));
         var hours = Math.floor((diffMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
         var mins = Math.floor((diffMs % (60 * 60 * 1000)) / (60 * 1000));
         if (days >= 1) {
-          countdownHtml = '<span class="gp-trash-countdown-badge gp-trash-countdown-badge--warning">⏱️ Expira em ' + days + ' dia' + (days > 1 ? 's' : '') + (hours > 0 ? ', ' + hours + 'h' : '') + '</span>';
+          countdownHtml = '<span class="gp-status-text gp-status--review">Expira em ' + days + ' dia' + (days > 1 ? 's' : '') + (hours > 0 ? ', ' + hours + 'h' : '') + '</span>';
         } else {
-          countdownHtml = '<span class="gp-trash-countdown-badge gp-trash-countdown-badge--danger">⚠️ Expira em ' + hours + 'h ' + mins + 'min</span>';
+          countdownHtml = '<span class="gp-status-text gp-status--rejected">Expira em ' + hours + 'h ' + mins + 'min</span>';
         }
       }
 
       return (
         '<article class="gp-trash-card" data-est-id="' + id + '">' +
           '<div class="gp-trash-card-head">' +
-            '<div>' +
-              '<h3 class="gp-trash-card-title">' + name + '</h3>' +
-              '<span class="gp-trash-card-id" title="ID do Estabelecimento">ID: ' + id + '</span>' +
-            '</div>' +
-            '<span class="gp-status-pill gp-status--archived">🗑️ Na Lixeira</span>' +
+            '<h3 class="gp-trash-card-title">' + name + '</h3>' +
+            '<span class="gp-status-text gp-status--archived">Na lixeira</span>' +
           '</div>' +
           '<div class="gp-trash-meta-grid">' +
-            '<div><strong>Tipo:</strong> ' + typeLabel + '</div>' +
-            '<div><strong>Excluído em:</strong> ' + deletedDateFormatted + '</div>' +
-            '<div><strong>Prazo Restante:</strong> ' + countdownHtml + '</div>' +
+            '<div>' + typeLabel + '</div>' +
+            '<div>Excluído em ' + deletedDateFormatted + '</div>' +
+            '<div>' + countdownHtml + '</div>' +
           '</div>' +
           '<div class="gp-trash-card-actions">' +
             (isExpired
-              ? '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" disabled title="O prazo de 5 dias expirou. Este cadastro não pode mais ser restaurado pelo parceiro.">Prazo expirado</button>'
-              : '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm gp-btn-restore-est" data-est-id="' + id + '" data-est-name="' + name.replace(/"/g, '&quot;') + '">♻️ Recuperar cadastro</button>'
+              ? '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" disabled title="Prazo de 5 dias expirado.">Prazo expirado</button>'
+              : '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm gp-btn-restore-est" data-est-id="' + id + '" data-est-name="' + name.replace(/"/g, '&quot;') + '">Recuperar</button>'
             ) +
           '</div>' +
         '</article>'
@@ -311,21 +303,12 @@
     var toast = document.createElement('div');
     toast.className = 'gp-toast gp-toast--' + (type || 'info');
     toast.textContent = msg;
-    toast.style.cssText =
-      'position:fixed;bottom:24px;right:24px;z-index:99999;padding:12px 20px;border-radius:8px;' +
-      'color:#FFF;font-size:0.9rem;font-weight:600;box-shadow:0 10px 15px -3px rgba(0,0,0,0.5);' +
-      'transition:opacity 0.25s ease, transform 0.25s ease;transform:translateY(10px);opacity:0;' +
-      (type === 'error' ? 'background:#EF4444;border:1px solid #DC2626;' :
-       type === 'success' ? 'background:#10B981;border:1px solid #059669;' :
-       'background:#1E293B;border:1px solid #38BDF8;');
     document.body.appendChild(toast);
     setTimeout(function () {
-      toast.style.transform = 'translateY(0)';
-      toast.style.opacity = '1';
+      toast.classList.add('is-visible');
     }, 10);
     setTimeout(function () {
-      toast.style.transform = 'translateY(10px)';
-      toast.style.opacity = '0';
+      toast.classList.remove('is-visible');
       setTimeout(function () {
         if (toast.parentNode) toast.parentNode.removeChild(toast);
       }, 300);
@@ -384,7 +367,7 @@
           establishmentName: est.display_name || est.name || 'Estabelecimento',
           action: h.action || (isMsg ? 'message' : 'notice'),
           type: h.type || (isMsg ? 'admin_message' : 'status_update'),
-          senderLabel: h.sender_label || h.sender || 'Curadoria Oficial',
+          senderLabel: h.sender_label || h.sender || 'Curadoria',
           reason: cleanReason,
           correctionsMessage: correctionsMsg,
           date: h.decided_at || h.created_at || est.updated_at || est.created_at,
@@ -402,7 +385,7 @@
           establishmentName: est.display_name || est.name || 'Estabelecimento',
           action: est.status === 'awaiting_corrections' ? 'awaiting_corrections' : 'notice',
           type: 'admin_message',
-          senderLabel: 'Curadoria Oficial',
+          senderLabel: 'Curadoria',
           reason: (est.review_notes && !isTechnicalLog(est.review_notes)) ? est.review_notes : '',
           correctionsMessage: est.corrections_message,
           date: est.updated_at || est.created_at,
@@ -418,7 +401,7 @@
           establishmentName: est.display_name || est.name || 'Estabelecimento',
           action: est.status || 'notice',
           type: 'admin_message',
-          senderLabel: 'Curadoria Oficial',
+          senderLabel: 'Curadoria',
           reason: est.review_notes,
           correctionsMessage: '',
           date: est.updated_at || est.created_at,
@@ -534,19 +517,19 @@
     emptyEl.hidden = true;
     inboxEl.hidden = false;
 
-    var actionBadgeMap = {
-      approved: { label: '✓ Aprovado', cls: 'gp-inbox-badge--approved' },
-      awaiting_corrections: { label: '⚠️ Correções Solicitadas', cls: 'gp-inbox-badge--corrections' },
-      rejected: { label: '✕ Proposta Rejeitada', cls: 'gp-inbox-badge--rejected' },
-      suspended: { label: '⏸ Cadastro Suspenso', cls: 'gp-inbox-badge--suspended' },
-      notice: { label: 'Comunicado da Curadoria', cls: 'gp-inbox-badge--notice' },
-      message: { label: 'Comunicado da Curadoria', cls: 'gp-inbox-badge--notice' },
-      admin_message: { label: 'Comunicado da Curadoria', cls: 'gp-inbox-badge--notice' },
-      lodging_sold: { label: 'Quarto vendido', cls: 'gp-inbox-badge--approved' }
+    var actionStatusMap = {
+      approved: { label: 'Aprovado', cls: 'gp-status--approved' },
+      awaiting_corrections: { label: 'Correções solicitadas', cls: 'gp-status--corrections' },
+      rejected: { label: 'Rejeitado', cls: 'gp-status--rejected' },
+      suspended: { label: 'Suspenso', cls: 'gp-status--suspended' },
+      notice: { label: 'Comunicado', cls: 'gp-status--submitted' },
+      message: { label: 'Comunicado', cls: 'gp-status--submitted' },
+      admin_message: { label: 'Comunicado', cls: 'gp-status--submitted' },
+      lodging_sold: { label: 'Quarto vendido', cls: 'gp-status--approved' }
     };
 
     inboxEl.innerHTML = messages.map(function (msg) {
-      var badge = actionBadgeMap[msg.action] || actionBadgeMap.notice;
+      var statusInfo = actionStatusMap[msg.action] || actionStatusMap.notice;
       var dateFormatted = msg.date
         ? new Date(msg.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
         : 'Recente';
@@ -569,7 +552,7 @@
       if (officialParecer) {
         parecerHtml =
           '<div class="gp-inbox-parecer-block">' +
-            '<span class="gp-inbox-label">Parecer da Curadoria:</span>' +
+            '<span class="gp-inbox-label">Parecer:</span>' +
             '<div class="gp-inbox-text">' + officialParecer + '</div>' +
           '</div>';
       }
@@ -580,7 +563,7 @@
         '<article class="gp-inbox-card" data-msg-id="' + msg.id + '">' +
           '<header class="gp-inbox-card-header">' +
             '<div class="gp-inbox-card-heading">' +
-              '<span class="gp-inbox-badge ' + badge.cls + '">' + badge.label + '</span>' +
+              '<span class="gp-status-text ' + statusInfo.cls + '">' + statusInfo.label + '</span>' +
               '<h3 class="gp-inbox-est-name">' + msg.establishmentName + '</h3>' +
             '</div>' +
             '<time class="gp-inbox-date" datetime="' + (msg.date || '') + '">' + dateFormatted + '</time>' +
@@ -589,11 +572,11 @@
           parecerHtml +
           '<footer class="gp-inbox-card-footer">' +
             (msg.type !== 'lodging_sold' && msg.isActionRequired && msg.establishment && msg.establishment.can_edit_establishment === true && (msg.establishment.partner_is_owner === true || msg.establishment.is_admin_view === true)
-              ? '<a href="../cadastro-estabelecimento/index.html?id=' + estId + '" class="gp-btn gp-btn-primary gp-btn-sm gp-inbox-action-primary">✏️ Abrir Cadastro e Reenviar Correções</a>'
+              ? '<a href="../cadastro-estabelecimento/index.html?id=' + estId + '" class="gp-btn gp-btn-primary gp-btn-sm gp-inbox-action-primary">Abrir cadastro</a>'
               : ''
             ) +
             (msg.establishmentId
-              ? '<a href="' + resolveEstablishmentHref(msg.establishment || { id: msg.establishmentId }) + '" class="gp-btn gp-btn-ghost gp-btn-sm gp-inbox-action-secondary">Ver Área do Estabelecimento →</a>'
+              ? '<a href="' + resolveEstablishmentHref(msg.establishment || { id: msg.establishmentId }) + '" class="gp-btn gp-btn-ghost gp-btn-sm gp-inbox-action-secondary">Ver estabelecimento</a>'
               : ''
             ) +
           '</footer>' +
@@ -626,7 +609,7 @@
 
     var client = global.GPAuth && global.GPAuth.getClient();
     if (!client) {
-      loadingEl.textContent = 'Erro ao inicializar cliente de autenticação.';
+      loadingEl.textContent = 'Erro ao carregar. Recarregue a página.';
       return;
     }
 
@@ -716,14 +699,11 @@
       var banner = document.createElement('div');
       banner.id = 'gp-access-denied-banner';
       banner.setAttribute('role', 'alert');
-      banner.style.cssText =
-        'margin:0 0 1.25rem 0;padding:1rem 1.25rem;border-radius:10px;' +
-        'background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.45);' +
-        'color:#FEE2E2;font-size:0.92rem;line-height:1.45;display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;';
+      banner.className = 'gp-home-alert';
       var msgHtml = deniedReason === 'revoked'
-        ? '<div><strong style="color:#FCA5A5;display:block;margin-bottom:0.25rem;">Acesso ao estabelecimento revogado ou desativado</strong>Sua autorização para este estabelecimento não está mais ativa. Sua conta global continua preservada, mas o acesso delegado só pode ser restabelecido mediante uma nova autorização válida do proprietário.</div>'
-        : '<div><strong style="color:#FCA5A5;display:block;margin-bottom:0.25rem;">Acesso não autorizado</strong>Você não possui permissão administrativa ou vínculo ativo para executar esta operação.</div>';
-      banner.innerHTML = msgHtml + '<button type="button" aria-label="Fechar aviso" style="background:transparent;border:none;color:#FCA5A5;font-size:1.1rem;cursor:pointer;padding:0.15rem 0.4rem;">✕</button>';
+        ? '<div><strong>Acesso revogado</strong>Sua autorização não está mais ativa. Peça uma nova ao proprietário.</div>'
+        : '<div><strong>Acesso não autorizado</strong>Sem permissão para esta operação.</div>';
+      banner.innerHTML = msgHtml + '<button type="button" class="gp-home-alert-close" aria-label="Fechar aviso">×</button>';
       var closeBtn = banner.querySelector('button');
       if (closeBtn) {
         closeBtn.addEventListener('click', function () { banner.remove(); });
@@ -750,7 +730,7 @@
           }
           if (freshCtx.link_result && freshCtx.link_result.linked_count > 0) {
             var nLinkedCtx = freshCtx.link_result.linked_count;
-            showToast('Seu acesso foi vinculado automaticamente a ' + nLinkedCtx + (nLinkedCtx === 1 ? ' estabelecimento.' : ' estabelecimentos.'), 'success');
+            showToast('Acesso vinculado a ' + nLinkedCtx + (nLinkedCtx === 1 ? ' estabelecimento.' : ' estabelecimentos.'), 'success');
           }
         }
       } catch (entryErr) {
@@ -770,7 +750,7 @@
               okRpc = true;
               if (rpcPayload.link_result && rpcPayload.link_result.linked_count > 0) {
                 var nLinked = rpcPayload.link_result.linked_count;
-                showToast('Seu acesso foi vinculado automaticamente a ' + nLinked + (nLinked === 1 ? ' estabelecimento.' : ' estabelecimentos.'), 'success');
+                showToast('Acesso vinculado a ' + nLinked + (nLinked === 1 ? ' estabelecimento.' : ' estabelecimentos.'), 'success');
               }
             }
           }
@@ -840,18 +820,18 @@
       if (npTrashSec) npTrashSec.hidden = true;
 
       var npEyebrow = document.querySelector('.gp-dash-hero .gp-eyebrow');
-      if (npEyebrow) npEyebrow.textContent = 'PORTAL DOS PARCEIROS — NOVO PARCEIRO';
+      if (npEyebrow) npEyebrow.textContent = 'NOVO PARCEIRO';
       var npHeroBtn = document.getElementById('btn-new-establishment');
       if (npHeroBtn) npHeroBtn.textContent = 'Cadastrar meu estabelecimento';
       var npSecTitle = document.getElementById('est-section-title');
-      if (npSecTitle) npSecTitle.textContent = 'Bem-vindo ao Portal dos Parceiros';
+      if (npSecTitle) npSecTitle.textContent = 'Bem-vindo';
       var npEmptyEl = document.getElementById('establishments-empty');
       if (npEmptyEl) {
         var npH3 = npEmptyEl.querySelector('h3');
         var npP = npEmptyEl.querySelector('p');
         var npCta = document.getElementById('btn-empty-new-establishment');
-        if (npH3) npH3.textContent = 'Comece cadastrando seu estabelecimento';
-        if (npP) npP.textContent = 'Sua conta já está autenticada. Inicie o cadastro do seu estabelecimento para enviar à curadoria Rota Latina — Bachatas do Caribe 2027.';
+        if (npH3) npH3.textContent = 'Cadastre seu estabelecimento';
+        if (npP) npP.textContent = 'Envie para análise da curadoria.';
         if (npCta) npCta.textContent = 'Cadastrar meu estabelecimento';
       }
     }
@@ -884,9 +864,9 @@
       var inboxSectionEl = document.getElementById('caixa-entrada');
       if (inboxSectionEl) inboxSectionEl.hidden = true;
       var estSectionTitleEl = document.getElementById('est-section-title');
-      if (estSectionTitleEl) estSectionTitleEl.textContent = 'Validação de Vouchers';
+      if (estSectionTitleEl) estSectionTitleEl.textContent = 'Validação';
       var heroEyebrowEl = document.querySelector('.gp-dash-hero .gp-eyebrow');
-      if (heroEyebrowEl) heroEyebrowEl.textContent = 'ÁREA DO VALIDADOR DE VOUCHER';
+      if (heroEyebrowEl) heroEyebrowEl.textContent = 'VALIDADOR';
     }
 
     function updateMetricsUI() {
@@ -1060,25 +1040,25 @@
     function renderBellDropdown() {
       if (!bellDropdownList) return;
       if (!inboxMessages || !inboxMessages.length) {
-        bellDropdownList.innerHTML = '<div style="padding:1rem;text-align:center;color:#94A3B8;font-size:0.85rem;">Nenhuma notificação recebida até o momento.</div>';
+        bellDropdownList.innerHTML = '<div class="gp-bell-empty">Nenhuma notificação.</div>';
         return;
       }
 
       bellDropdownList.innerHTML = inboxMessages.slice(0, 10).map(function (msg, idx) {
-        var unreadMark = !msg.read ? '<span style="width:8px;height:8px;border-radius:50%;background:#EF4444;display:inline-block;" title="Não lida"></span>' : '';
+        var unreadMark = !msg.read ? '<span class="gp-bell-unread-dot" title="Não lida"></span>' : '';
         var dt = msg.date
           ? new Date(msg.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
           : 'Recente';
-        var txt = msg.correctionsMessage || (!isTechnicalLog(msg.reason) ? msg.reason : '') || 'Comunicado da curadoria';
+        var txt = msg.correctionsMessage || (!isTechnicalLog(msg.reason) ? msg.reason : '') || 'Comunicado';
 
         return (
-          '<div class="partner-bell-item" data-msg-idx="' + idx + '" style="padding:0.65rem;border-radius:8px;background:' + (!msg.read ? 'rgba(56,189,248,0.1)' : 'rgba(255,255,255,0.03)') + ';border:1px solid ' + (!msg.read ? 'rgba(56,189,248,0.3)' : 'rgba(255,255,255,0.06)') + ';cursor:pointer;transition:background 0.15s ease;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.35rem;font-size:0.75rem;color:#94A3B8;">' +
-              '<span style="font-weight:700;color:#38BDF8;display:flex;align-items:center;gap:0.35rem;">' + unreadMark + (msg.senderLabel || 'Curadoria Oficial') + '</span>' +
+          '<div class="partner-bell-item' + (!msg.read ? ' is-unread' : '') + '" data-msg-idx="' + idx + '">' +
+            '<div class="gp-bell-item-head">' +
+              '<span class="gp-bell-item-sender">' + unreadMark + (msg.senderLabel || 'Curadoria') + '</span>' +
               '<span>' + dt + '</span>' +
             '</div>' +
-            '<div style="font-size:0.82rem;font-weight:600;color:#F8FAFC;margin-top:0.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + msg.establishmentName + '</div>' +
-            '<div style="font-size:0.78rem;color:#CBD5E1;margin-top:0.2rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + txt + '</div>' +
+            '<div class="gp-bell-item-name">' + msg.establishmentName + '</div>' +
+            '<div class="gp-bell-item-text">' + txt + '</div>' +
           '</div>'
         );
       }).join('');
@@ -1250,7 +1230,7 @@
       if (modalTrash) modalTrash.hidden = true;
       if (btnConfirmTrash) {
         btnConfirmTrash.disabled = false;
-        btnConfirmTrash.textContent = 'Mover para a Lixeira';
+        btnConfirmTrash.textContent = 'Mover para a lixeira';
       }
     }
 
@@ -1259,7 +1239,7 @@
     var backdrop = modalTrash && modalTrash.querySelector('.gp-modal-backdrop');
     if (backdrop) backdrop.addEventListener('click', closeTrashModal);
 
-    // Delegação de clique para "🗑️ Excluir" nos cards (OS 84753: bloqueio deny-by-default)
+    // Delegação de clique para "Excluir" nos cards (bloqueio deny-by-default)
     document.addEventListener('click', function (e) {
       var trashBtn = e.target.closest && e.target.closest('.gp-btn-trash-est');
       if (trashBtn) {
@@ -1268,7 +1248,7 @@
         var estId = trashBtn.getAttribute('data-est-id');
         var targetEstCheck = establishments.find(function (it) { return String(it.id) === String(estId); });
         if (!targetEstCheck || targetEstCheck.can_delete_establishment !== true || targetEstCheck.partner_is_owner !== true) {
-          showToast('Você não tem permissão para excluir este estabelecimento.', 'error');
+          showToast('Sem permissão para excluir.', 'error');
           refreshDashboardContext();
           return;
         }
@@ -1285,7 +1265,7 @@
         var targetEst = establishments.find(function (e) { return String(e.id) === String(estId); });
         if (!targetEst || targetEst.can_delete_establishment !== true || targetEst.partner_is_owner !== true) {
           closeTrashModal();
-          showToast('Operação bloqueada: apenas o proprietário pode excluir este estabelecimento.', 'error');
+          showToast('Só o proprietário pode excluir.', 'error');
           await refreshDashboardContext();
           return;
         }
@@ -1301,9 +1281,9 @@
 
           if (rpcRes && rpcRes.error) {
             console.error('RPC soft delete falhou:', rpcRes.error);
-            showToast('Erro ao mover para a lixeira: ' + (rpcRes.error.message || 'Falha no servidor'), 'error');
+            showToast('Erro ao mover: ' + (rpcRes.error.message || 'falha no servidor'), 'error');
             btnConfirmTrash.disabled = false;
-            btnConfirmTrash.textContent = 'Mover para a Lixeira';
+            btnConfirmTrash.textContent = 'Mover para a lixeira';
             if (String(rpcRes.error.code || '') === '42501' || /permiss|autoriz|revog|propriet/i.test(String(rpcRes.error.message || ''))) {
               closeTrashModal();
               await refreshDashboardContext();
@@ -1333,17 +1313,17 @@
           updateTrashUI();
 
           closeTrashModal();
-          showToast('Estabelecimento "' + estName + '" movido para a Lixeira. Você tem até 5 dias para recuperá-lo.', 'info');
+          showToast('"' + estName + '" na lixeira. Recupere em até 5 dias.', 'info');
         } catch (err) {
           console.error('Erro ao mover para a lixeira:', err);
-          showToast('Erro ao mover para a lixeira: ' + (err.message || err), 'error');
+          showToast('Erro ao mover: ' + (err.message || err), 'error');
           btnConfirmTrash.disabled = false;
-          btnConfirmTrash.textContent = 'Mover para a Lixeira';
+          btnConfirmTrash.textContent = 'Mover para a lixeira';
         }
       });
     }
 
-    // Delegação de clique para "♻️ Recuperar cadastro" na Lixeira
+    // Delegação de clique para "Recuperar" na Lixeira
     document.addEventListener('click', async function (e) {
       var restoreBtn = e.target.closest && e.target.closest('.gp-btn-restore-est');
       if (restoreBtn) {
@@ -1357,7 +1337,7 @@
         try {
           var targetEst = establishments.find(function (it) { return String(it.id) === String(estId); });
           if (!targetEst || targetEst.can_delete_establishment !== true || targetEst.partner_is_owner !== true) {
-            showToast('Operação bloqueada: apenas o proprietário pode recuperar este estabelecimento.', 'error');
+            showToast('Só o proprietário pode recuperar.', 'error');
             await refreshDashboardContext();
             return;
           }
@@ -1368,11 +1348,11 @@
 
           if (rpcRes && rpcRes.error) {
             if (rpcRes.error.message && (rpcRes.error.message.includes('ERR_TRASH_EXPIRED') || rpcRes.error.message.includes('expirou'))) {
-              showToast('Não foi possível recuperar: o prazo de 5 dias expirou.', 'error');
+              showToast('Prazo de 5 dias expirado.', 'error');
               return;
             }
             console.error('RPC restore falhou:', rpcRes.error);
-            showToast('Erro ao recuperar: ' + (rpcRes.error.message || 'Falha no servidor'), 'error');
+            showToast('Erro ao recuperar: ' + (rpcRes.error.message || 'falha no servidor'), 'error');
             if (String(rpcRes.error.code || '') === '42501' || /permiss|autoriz|revog|propriet/i.test(String(rpcRes.error.message || ''))) {
               await refreshDashboardContext();
             }
@@ -1396,13 +1376,13 @@
           updateMetricsUI();
           updateTrashUI();
 
-          showToast('Estabelecimento "' + estName + '" recuperado com sucesso! Situação: Aguardando Análise.', 'success');
+          showToast('"' + estName + '" recuperado. Aguardando análise.', 'success');
         } catch (err) {
           console.error('Erro ao recuperar estabelecimento:', err);
           showToast('Erro ao recuperar: ' + (err.message || err), 'error');
         } finally {
           restoreBtn.disabled = false;
-          restoreBtn.textContent = '♻️ Recuperar cadastro';
+          restoreBtn.textContent = 'Recuperar';
         }
       }
     });

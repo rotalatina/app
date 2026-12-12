@@ -19,7 +19,7 @@
   var pendingExchangeActionData = null;
   var currentClient = null;
 
-  var GP_STAFF_EMPTY_TEXT = 'Nenhuma pessoa autorizada para este estabelecimento ainda.';
+  var GP_STAFF_EMPTY_TEXT = 'Nenhuma pessoa autorizada.';
   var gpStaffSubmitInFlight = false;
   var gpCurrentEffectiveAccess = null;
   var gpStaffMsgTimer = null;
@@ -209,12 +209,12 @@
     }
     if (s && s.has_auth_account) {
       return {
-        label: 'Aguardando o primeiro acesso',
+        label: 'Aguardando primeiro acesso',
         cls: 'gp-staff-badge--pending'
       };
     }
     return {
-      label: 'Aguardando criação da conta',
+      label: 'Aguardando conta',
       cls: 'gp-staff-badge--pending'
     };
   }
@@ -230,7 +230,7 @@
 
     emptyEl.hidden = true;
     listEl.hidden = false;
-    var roleLabelsMap = { scanner: 'Validador de Voucher', manager: 'Gerente Operacional' };
+    var roleLabelsMap = { scanner: 'Validador de voucher', manager: 'Gerente' };
     listEl.innerHTML = authArr.map(function (s) {
       var rolesArr = Array.isArray(s.roles) && s.roles.length
         ? s.roles.map(function (r) { return String(r || '').toLowerCase(); })
@@ -258,31 +258,31 @@
               '<span class="gp-staff-badge ' + accBadge.cls + '">' + gpEscapeHtml(accBadge.label) + '</span>' +
               activeBadge +
             '</div>' +
-            '<div class="gp-muted" style="font-size:0.8125rem;">' + gpEscapeHtml(s.email || '—') + '</div>' +
-            '<div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.35rem;">' + roleBadgesHtml + '</div>' +
-            (createdLine ? '<div class="gp-muted" style="font-size:0.75rem;margin-top:0.2rem;">' + gpEscapeHtml(createdLine) + '</div>' : '') +
-            '<div class="gp-staff-roles-editor" data-roles-editor="' + gpEscapeHtml(s.id) + '" hidden style="margin-top:0.65rem;padding:0.65rem;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.3);">' +
-              '<div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.4rem;">Funções atribuídas (marque uma ou mais):</div>' +
-              '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.84rem;color:#F8FAFC;margin-bottom:0.3rem;cursor:pointer;">' +
-                '<input type="checkbox" data-edit-role="scanner"' + (hasScanner ? ' checked' : '') + '> Validador de Voucher (Scanner)' +
+            '<div class="gp-staff-email">' + gpEscapeHtml(s.email || '—') + '</div>' +
+            '<div class="gp-staff-roles-line">' + roleBadgesHtml + '</div>' +
+            (createdLine ? '<div class="gp-staff-created">' + gpEscapeHtml(createdLine) + '</div>' : '') +
+            '<div class="gp-staff-roles-editor" data-roles-editor="' + gpEscapeHtml(s.id) + '" hidden>' +
+              '<div class="gp-staff-editor-title">Funções</div>' +
+              '<label class="gp-staff-editor-option">' +
+                '<input type="checkbox" data-edit-role="scanner"' + (hasScanner ? ' checked' : '') + '> Validador de voucher' +
               '</label>' +
-              '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.84rem;color:#F8FAFC;margin-bottom:0.5rem;cursor:pointer;">' +
-                '<input type="checkbox" data-edit-role="manager"' + (hasManager ? ' checked' : '') + '> Gerente Operacional (Manager)' +
+              '<label class="gp-staff-editor-option">' +
+                '<input type="checkbox" data-edit-role="manager"' + (hasManager ? ' checked' : '') + '> Gerente' +
               '</label>' +
-              '<div style="display:flex;gap:0.45rem;flex-wrap:wrap;">' +
-                '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm" data-save-roles="' + gpEscapeHtml(s.id) + '">Salvar funções</button>' +
-                '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-cancel-roles="' + gpEscapeHtml(s.id) + '">Cancelar</button>' +
+              '<div class="gp-staff-editor-actions">' +
+                '<button type="button" class="gp-btn gp-btn-primary" data-save-roles="' + gpEscapeHtml(s.id) + '">Salvar funções</button>' +
+                '<button type="button" class="gp-btn gp-btn-ghost" data-cancel-roles="' + gpEscapeHtml(s.id) + '">Cancelar</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
           '<div class="gp-staff-actions">' +
-            '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-open-roles-editor="' + gpEscapeHtml(s.id) + '">Editar funções</button>' +
+            '<button type="button" class="gp-btn gp-btn-ghost" data-open-roles-editor="' + gpEscapeHtml(s.id) + '">Editar funções</button>' +
             (isLinked
-              ? '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" data-toggle-staff="' + gpEscapeHtml(s.id) + '" data-active="' + (s.is_active ? 'true' : 'false') + '">' +
+              ? '<button type="button" class="gp-btn gp-btn-ghost" data-toggle-staff="' + gpEscapeHtml(s.id) + '" data-active="' + (s.is_active ? 'true' : 'false') + '">' +
                   (s.is_active ? 'Pausar' : 'Ativar') +
                 '</button>'
               : '') +
-            '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" style="color:#ef4444;" data-remove-staff="' + gpEscapeHtml(s.id) + '" data-staff-name="' + gpEscapeHtml(displayName) + '">Excluir</button>' +
+            '<button type="button" class="gp-btn gp-btn-ghost gp-staff-remove" data-remove-staff="' + gpEscapeHtml(s.id) + '" data-staff-name="' + gpEscapeHtml(displayName) + '">Excluir</button>' +
           '</div>' +
         '</div>'
       );
@@ -384,12 +384,12 @@
           .filter(function (r) { return r === 'scanner' || r === 'manager'; });
 
         if (!fullName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          gpShowStaffMessage('danger', 'Informe um nome completo e um e-mail válido antes de autorizar o acesso.');
+          gpShowStaffMessage('danger', 'Informe nome e e-mail válido.');
           return;
         }
 
         if (!selectedRoles.length) {
-          gpShowStaffMessage('danger', 'Selecione pelo menos uma permissão (Validador de Voucher e/ou Gerente Operacional).');
+          gpShowStaffMessage('danger', 'Selecione ao menos uma função.');
           return;
         }
 
@@ -399,7 +399,7 @@
           submitBtn.disabled = true;
           submitBtn.textContent = 'Salvando...';
         }
-        gpShowStaffMessage('info', 'Registrando autorização de acesso...');
+        gpShowStaffMessage('info', 'Autorizando...');
 
         try {
           var data = await gpCallStaffRpc(client, 'bdc2027_partner_staff_authorize_roles', {
@@ -415,7 +415,7 @@
 
           gpShowStaffMessage(
             'success',
-            data.message || ('Autorização registrada para ' + email + '. O acesso será liberado automaticamente quando a pessoa entrar ou criar conta com este e-mail.'),
+            data.message || ('Autorizado: ' + email + '. O acesso libera ao entrar com este e-mail.'),
             7000
           );
           gpResetStaffFormFields();
@@ -461,7 +461,7 @@
             ? Array.prototype.slice.call(srBox.querySelectorAll('input[data-edit-role]:checked')).map(function (cb) { return cb.getAttribute('data-edit-role'); })
             : [];
           if (!newRoles.length) {
-            gpShowStaffMessage('danger', 'Mantenha ao menos uma função marcada ou clique em "Excluir" para revogar completamente o acesso.', 7000);
+            gpShowStaffMessage('danger', 'Mantenha ao menos uma função, ou exclua a pessoa.', 7000);
             return;
           }
           saveRolesBtn.disabled = true;
@@ -474,7 +474,7 @@
             if (!srData || srData.success !== true) {
               throw new Error((srData && srData.message) || 'O servidor não confirmou a atualização das funções.');
             }
-            gpShowToast('Funções do colaborador atualizadas.', 'success');
+            gpShowToast('Funções atualizadas.', 'success');
             await loadStaffList(client, estId);
           } catch (srErr) {
             gpShowToast((srErr && srErr.message) || 'Falha ao atualizar funções.', 'danger');
@@ -519,7 +519,7 @@
         if (removeEl) {
           var rmId = removeEl.getAttribute('data-remove-staff');
           var rmName = removeEl.getAttribute('data-staff-name') || 'esta pessoa';
-          if (confirm('Deseja excluir a autorização de ' + rmName + '? O acesso a este estabelecimento será revogado imediatamente.')) {
+          if (confirm('Excluir ' + rmName + '? O acesso é revogado na hora.')) {
             removeEl.disabled = true;
             try {
               var revData = await gpCallStaffRpc(client, 'bdc2027_partner_staff_revoke_authorization', {
@@ -780,20 +780,20 @@
       var status = row && row.status;
       var message = (row && row.message) || 'Não foi possível validar o voucher.';
       var participantName = row && row.participant_name;
-      var title = '✕ VOUCHER RECUSADO';
+      var title = 'Voucher recusado';
       var kind = 'danger';
 
       if (status === 'duplicate' || status === 'already_redeemed') {
-        title = '⚠ VOUCHER JÁ UTILIZADO';
+        title = 'Voucher já utilizado';
         kind = 'warning';
       } else if (status === 'wrong_establishment') {
-        title = '✕ OUTRA POUSADA';
+        title = 'Outra pousada';
       } else if (status === 'wrong_category') {
-        title = '✕ SERVIÇO INCOMPATÍVEL';
+        title = 'Serviço incompatível';
       } else if (status === 'unauthorized') {
-        title = '✕ SEM DIREITO A ESTE SERVIÇO';
+        title = 'Sem direito a este serviço';
       } else if (status === 'service_required') {
-        title = '✕ SELECIONE O SERVIÇO';
+        title = 'Selecione o serviço';
         kind = 'warning';
       }
 
@@ -945,7 +945,7 @@
           clearPreview();
           codeInput.value = '';
           setFeedback('success',
-            '<strong>✓ VOUCHER VÁLIDO E RESGATADO!</strong><br>' +
+            '<strong>Voucher válido e resgatado</strong><br>' +
             'Participante: <strong>' + gpEscapeHtml(participantName) + '</strong><br>' +
             'Serviço: ' + gpEscapeHtml(serviceLabel(pending.serviceType, row)) + '<br>' +
             '<span class="gp-muted gp-voucher-redeemed-at">Horário: ' +
@@ -1257,39 +1257,39 @@
       }
 
       if (!history.length) {
-        historyList.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;">Nenhum parecer registrado ainda. O cadastro está sob análise inicial.</p>';
+        historyList.innerHTML = '<p class="gp-rep-empty gp-rep-empty--left">Nenhum parecer ainda.</p>';
       } else {
         history.sort(function (a, b) {
           return new Date(b.decided_at || 0) - new Date(a.decided_at || 0);
         });
 
         var actionLabels = {
-          approved: { text: 'Aprovado', color: '#34D399', bg: 'rgba(16,185,129,0.1)' },
-          awaiting_corrections: { text: 'Correções Solicitadas', color: '#FBBF24', bg: 'rgba(245,158,11,0.1)' },
-          rejected: { text: 'Rejeitado', color: '#F87171', bg: 'rgba(239,68,68,0.1)' },
-          suspended: { text: 'Suspenso', color: '#CBD5E1', bg: 'rgba(148,163,184,0.1)' },
-          submitted: { text: 'Enviado para Análise', color: '#38BDF8', bg: 'rgba(56,189,248,0.1)' },
-          message: { text: 'Mensagem da Curadoria', color: '#38BDF8', bg: 'rgba(56,189,248,0.15)' },
-          admin_message: { text: 'Mensagem da Curadoria', color: '#38BDF8', bg: 'rgba(56,189,248,0.15)' },
-          notice: { text: 'Comunicado da Curadoria', color: '#38BDF8', bg: 'rgba(56,189,248,0.15)' }
+          approved: { text: 'Aprovado', color: '#34D399' },
+          awaiting_corrections: { text: 'Correções solicitadas', color: '#FCD34D' },
+          rejected: { text: 'Rejeitado', color: '#FCA5A5' },
+          suspended: { text: 'Suspenso', color: '#94A3B8' },
+          submitted: { text: 'Em análise', color: '#7DD3FC' },
+          message: { text: 'Mensagem', color: '#7DD3FC' },
+          admin_message: { text: 'Mensagem', color: '#7DD3FC' },
+          notice: { text: 'Comunicado', color: '#7DD3FC' }
         };
 
         historyList.innerHTML = history.map(function (item) {
           var act = actionLabels[item.action] || actionLabels[item.type] || actionLabels.submitted;
           var dt = item.decided_at || item.created_at
             ? new Date(item.decided_at || item.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-            : 'Data não registrada';
+            : '—';
           var msgBody = item.text || item.corrections_message || item.message || '';
           var notesBody = item.review_notes || item.reason || '';
 
           return (
             '<div class="gp-curation-item">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.35rem;">' +
-                '<span style="background:' + act.bg + ';color:' + act.color + ';padding:3px 10px;border-radius:4px;font-weight:700;font-size:0.8rem;">' + act.text + '</span>' +
-                '<span style="font-size:0.78rem;color:#94A3B8;">' + dt + '</span>' +
+              '<div class="gp-rep-curation-head">' +
+                '<span class="gp-rep-status" style="color:' + act.color + ';">' + act.text + '</span>' +
+                '<span class="gp-rep-date">' + gpEscapeHtml(dt) + '</span>' +
               '</div>' +
-              (msgBody ? '<div style="margin-top:0.5rem;font-size:0.875rem;color:#FFFBEB;line-height:1.45;"><strong>' + (item.action === 'message' || item.type === 'admin_message' ? 'Mensagem da Curadoria:' : 'Solicitação:') + '</strong> ' + msgBody + '</div>' : '') +
-              (notesBody && notesBody !== msgBody ? '<div style="margin-top:0.35rem;font-size:0.82rem;color:#CBD5E1;line-height:1.4;"><strong>Parecer:</strong> ' + notesBody + '</div>' : '') +
+              (msgBody ? '<p class="gp-rep-curation-msg">' + gpEscapeHtml(msgBody) + '</p>' : '') +
+              (notesBody && notesBody !== msgBody ? '<p class="gp-rep-curation-notes">' + gpEscapeHtml(notesBody) + '</p>' : '') +
             '</div>'
           );
         }).join('');
@@ -1339,7 +1339,7 @@
     if (!container) return;
     var toast = document.createElement('div');
     toast.className = 'gp-toast ' + (type === 'success' ? 'gp-toast--success' : type === 'danger' ? 'gp-toast--danger' : '');
-    toast.textContent = (type === 'success' ? '✓ ' : type === 'danger' ? '⚠️ ' : 'ℹ️ ') + message;
+    toast.textContent = message;
     container.appendChild(toast);
     setTimeout(function () {
       toast.style.opacity = '0';
@@ -2187,11 +2187,11 @@
       }
 
       gpCloseUnitBlockConfirm(card);
-      gpShowToast('Unidade bloqueada com sucesso.', 'success');
+      gpShowToast('Quarto bloqueado.', 'success');
     } catch (err) {
       console.warn('Erro ao bloquear unidade:', err);
       gpSetUnitFeedback(card, 'block', (err && err.message) || 'Falha ao bloquear a unidade. Nada foi confirmado.', 'error');
-      gpShowToast('Falha ao bloquear unidade.', 'danger');
+      gpShowToast('Falha ao bloquear o quarto.', 'danger');
     } finally {
       gpSetUnitButtonBusy(confirmBtn, false);
     }
@@ -2539,7 +2539,7 @@
       var cover = photos.length ? gpUnitPhotoUrl(photos[0]) : '';
       var coverHtml = cover
         ? '<div class="gp-map-unit-cover"><img src="' + gpEscapeHtml(cover) + '" alt="Foto de ' + cardTitle + '" loading="lazy" draggable="false"></div>'
-        : '<div class="gp-map-unit-cover gp-map-unit-cover--empty" aria-hidden="true">🛏️</div>';
+        : '<div class="gp-map-unit-cover gp-map-unit-cover--empty" aria-hidden="true"></div>';
       var cardCapacityLine = state.capacity
         ? state.capacity + (state.capacity === 1 ? ' vaga' : ' vagas')
         : 'Vagas não informadas';
@@ -2767,8 +2767,8 @@
     var capVal = (roomParent && (roomParent.commercial_capacity || roomParent.capacity)) || (unitInfo && unitInfo.capacity) || 2;
     var bathVal = roomParent ? (roomParent.bathroom_type === 'shared' || roomParent.bathroom_type === 'compartilhado' ? 'Banheiro Compartilhado' : 'Banheiro Privativo') : 'Privativo';
 
-    if (titleEl) titleEl.textContent = '🛏️ ' + uName + ' (' + rName + ')';
-    if (roomNameEl) roomNameEl.textContent = rName + (unitInfo && unitInfo.unit_code ? ' [Cód: ' + unitInfo.unit_code + ']' : '');
+    if (titleEl) titleEl.textContent = (uName === rName ? uName : uName + ' — ' + rName);
+    if (roomNameEl) roomNameEl.textContent = rName;
     if (canonicalIdEl) canonicalIdEl.textContent = canonicalUnitId;
     if (capInfoEl) capInfoEl.textContent = capVal + (capVal === 1 ? ' hóspede' : ' hóspedes') + ' • ' + bathVal;
 
@@ -2776,17 +2776,17 @@
     if (statusBadgeEl) {
       var stHtml = '';
       if (unitInfo && unitInfo.has_overlap) {
-        stHtml = '<span class="gp-status-pill gp-status--conflict">⚠️ Conflito de Período</span>';
+        stHtml = '<span class="gp-status-text gp-status--conflict">Conflito de período</span>';
       } else if (unitInfo && (unitInfo.is_temporarily_blocked || unitInfo.unit_status === 'maintenance' || unitInfo.is_unavailable)) {
-        stHtml = '<span class="gp-status-pill gp-status--suspended">Manutenção / Bloqueado</span>';
+        stHtml = '<span class="gp-status-text gp-status--suspended">Bloqueado</span>';
       } else if (unitInfo && (unitInfo.current_occupancy === 'occupied_current' || unitInfo.operational_state === 'checked_in')) {
-        stHtml = '<span class="gp-status-pill gp-status--occupied-now">Ocupado Agora</span>';
+        stHtml = '<span class="gp-status-text gp-status--occupied-now">Ocupado agora</span>';
       } else if (unitInfo && unitInfo.current_occupancy === 'reserved_future') {
-        stHtml = '<span class="gp-status-pill gp-status--reserved-future">Reserva Futura</span>';
+        stHtml = '<span class="gp-status-text gp-status--reserved-future">Reserva futura</span>';
       } else if (unitInfo && unitInfo.period_availability === 'available') {
-        stHtml = '<span class="gp-status-pill gp-status--approved">Disponível</span>';
+        stHtml = '<span class="gp-status-text gp-status--approved">Disponível</span>';
       } else {
-        stHtml = '<span class="gp-status-pill gp-status--suspended">Indisponível</span>';
+        stHtml = '<span class="gp-status-text gp-status--suspended">Indisponível</span>';
       }
       statusBadgeEl.innerHTML = stHtml;
     }
@@ -2802,7 +2802,7 @@
       if (!unitRes.length) {
         resListEl.innerHTML =
           '<div class="gp-empty-state" style="padding: 1.25rem 1rem; background: rgba(0,0,0,0.2); border-radius: 6px;">' +
-            '<p class="gp-muted" style="margin: 0; font-size: 0.85rem;">Nenhuma reserva vinculada a esta unidade no período consultado. Quarto livre para alocação.</p>' +
+            '<p class="gp-muted">Nenhuma reserva neste quarto.</p>' +
           '</div>';
       } else {
         resListEl.innerHTML = unitRes.map(function (r) {
@@ -2819,19 +2819,19 @@
           // de checkout concluido permanece (indicacao de estado, nao acao).
           var actionBtn = '';
           if (r.operational_state === 'checked_out') {
-            actionBtn = '<span class="gp-status-pill gp-status--archived">✓ Checkout Concluído</span>';
+            actionBtn = '<span class="gp-status-text gp-status--archived">Check-out concluído</span>';
           }
 
           var stBadge = r.operational_state === 'checked_in'
-            ? '<span class="gp-status-pill gp-status--review">Check-in Realizado</span>'
+            ? '<span class="gp-status-text gp-status--review">Check-in feito</span>'
             : r.operational_state === 'checked_out'
-            ? '<span class="gp-status-pill gp-status--archived">Check-out Realizado</span>'
-            : '<span class="gp-status-pill gp-status--approved">' + (r.status || 'Confirmado') + '</span>';
+            ? '<span class="gp-status-text gp-status--archived">Check-out feito</span>'
+            : '<span class="gp-status-text gp-status--approved">' + (r.status || 'Confirmado') + '</span>';
 
           return (
             '<div style="background: rgba(15,23,42,0.85); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.5rem;">' +
               '<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">' +
-                '<strong style="color: #F8FAFC; font-size: 0.95rem;">👤 ' + gNames + '</strong>' +
+                '<strong class="gp-unit-res-guest">' + gpEscapeHtml(gNames) + '</strong>' +
                 stBadge +
               '</div>' +
               '<div style="font-size: 0.82rem; color: #CBD5E1; display: flex; gap: 1rem; flex-wrap: wrap;">' +
@@ -2855,12 +2855,12 @@
       if (isBlocked) {
         var activeBlock = Array.isArray(currentBlocksData) ? currentBlocksData.find(function (b) { return b.canonical_unit_id === canonicalUnitId && b.status === 'active'; }) : null;
         if (activeBlock) {
-          blockActionContainer.innerHTML = '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm btn-action-release-block" data-block-id="' + activeBlock.block_id + '" style="border-color:rgba(16,185,129,0.5);color:#6EE7B7;">🔓 Liberar Bloqueio</button>';
+          blockActionContainer.innerHTML = '<button type="button" class="gp-btn gp-btn-primary btn-action-release-block" data-block-id="' + activeBlock.block_id + '">Liberar bloqueio</button>';
         } else {
-          blockActionContainer.innerHTML = '<span style="font-size:0.8rem;color:#FCA5A5;">⚠️ Unidade Bloqueada / Manutenção</span>';
+          blockActionContainer.innerHTML = '<span class="gp-status-text gp-status--suspended">Bloqueado</span>';
         }
       } else {
-        blockActionContainer.innerHTML = '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm btn-unit-modal-block" data-unit-id="' + canonicalUnitId + '" style="border-color:rgba(239,68,68,0.5);color:#FCA5A5;">🚫 Bloquear Unidade</button>';
+        blockActionContainer.innerHTML = '<button type="button" class="gp-btn gp-btn-secondary btn-unit-modal-block" data-unit-id="' + canonicalUnitId + '">Bloquear quarto</button>';
       }
     }
 
@@ -2977,11 +2977,11 @@
     listEl.innerHTML = blocks.map(function (b) {
       var isActive = b.status === 'active';
       var statusBadge = isActive
-        ? '<span class="gp-status-pill gp-status--suspended">🚫 Bloqueio Ativo</span>'
-        : '<span class="gp-status-pill gp-status--approved">🔓 Liberado</span>';
+        ? '<span class="gp-status-text gp-status--suspended">Bloqueado</span>'
+        : '<span class="gp-status-text gp-status--approved">Liberado</span>';
 
       var periodStr = formatReservaDate(b.start_date) + ' a ' + formatReservaDate(b.end_date);
-      var unitLabel = b.unit_label || 'Unidade Canônica';
+      var unitLabel = b.unit_label || 'Quarto';
       var reasonStr = b.reason || 'Manutenção';
       var notesStr = b.notes ? '<div style="margin-top:0.25rem;color:#94A3B8;font-size:0.83rem;"><em>Obs: ' + b.notes + '</em></div>' : '';
       var creatorStr = b.created_by_label ? ' • Criado por: ' + b.created_by_label : '';
@@ -2991,7 +2991,7 @@
       if (!isActive && b.released_at) {
         releaseInfo =
           '<div style="margin-top:0.35rem;font-size:0.8rem;color:#34D399;">' +
-            '✓ Liberado em ' + formatReservaDate(b.released_at.split('T')[0]) +
+            'Liberado em ' + formatReservaDate(b.released_at.split('T')[0]) +
             (b.released_by_label ? ' por ' + b.released_by_label : '') +
             (b.release_notes ? ' (' + b.release_notes + ')' : '') +
           '</div>';
@@ -3000,8 +3000,8 @@
       var actionBtn = '';
       if (isActive) {
         actionBtn =
-          '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm btn-action-release-block" data-block-id="' + b.block_id + '" style="border-color:#10B981;color:#6EE7B7;">' +
-            '🔓 Liberar Bloqueio' +
+          '<button type="button" class="gp-btn gp-btn-primary btn-action-release-block" data-block-id="' + b.block_id + '">' +
+            'Liberar bloqueio' +
           '</button>';
       }
 
@@ -3010,7 +3010,7 @@
           '<div class="gp-block-card-header">' +
             '<div>' +
               '<div style="font-weight:700;font-size:1rem;color:#F8FAFC;">' +
-                '🛏️ ' + unitLabel +
+                gpEscapeHtml(unitLabel) +
               '</div>' +
               '<div style="font-size:0.82rem;color:#94A3B8;margin-top:0.2rem;">' +
                 'Motivo: <strong style="color:#F59E0B;">' + reasonStr + '</strong>' +
@@ -3025,7 +3025,7 @@
           '</div>' +
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;border-top:1px solid rgba(255,255,255,0.06);padding-top:0.65rem;">' +
             '<div style="font-size:0.85rem;color:#E2E8F0;">' +
-              '📅 <strong>Período:</strong> ' + periodStr +
+              '<strong>Período:</strong> ' + periodStr +
             '</div>' +
             '<div>' +
               actionBtn +
@@ -3054,7 +3054,7 @@
     if (reasonSelect) reasonSelect.selectedIndex = 0;
     if (execBtn) {
       execBtn.disabled = false;
-      execBtn.textContent = '✓ Confirmar Bloqueio';
+      execBtn.textContent = 'Confirmar bloqueio';
     }
 
     var today = new Date().toISOString().split('T')[0];
@@ -3110,7 +3110,7 @@
 
     if (execBtn) {
       execBtn.disabled = true;
-      execBtn.textContent = 'Processando Bloqueio...';
+      execBtn.textContent = 'Bloqueando...';
     }
 
     try {
@@ -3134,7 +3134,7 @@
       var modal = document.getElementById('modal-create-block');
       if (modal) modal.hidden = true;
 
-      gpShowToast('Unidade bloqueada com sucesso!', 'success');
+      gpShowToast('Quarto bloqueado.', 'success');
 
       // Atualiza bloqueios e dados gerais
       refreshOpenSummary();
@@ -3148,7 +3148,7 @@
       }
       if (execBtn) {
         execBtn.disabled = false;
-        execBtn.textContent = '✓ Confirmar Bloqueio';
+        execBtn.textContent = 'Confirmar bloqueio';
       }
     }
   }
@@ -3168,14 +3168,14 @@
     var fbBox = document.getElementById('release-block-feedback-box');
     var execBtn = document.getElementById('btn-confirm-release-block-exec');
 
-    if (unitPreview) unitPreview.textContent = (block && block.unit_label) || 'Unidade Canônica';
+    if (unitPreview) unitPreview.textContent = (block && block.unit_label) || 'Quarto';
     if (datesPreview) datesPreview.textContent = block ? (formatReservaDate(block.start_date) + ' a ' + formatReservaDate(block.end_date)) : '—';
     if (reasonPreview) reasonPreview.textContent = (block && block.reason) || 'Manutenção';
     if (notesInput) notesInput.value = '';
     if (fbBox) fbBox.hidden = true;
     if (execBtn) {
       execBtn.disabled = false;
-      execBtn.textContent = '✓ Confirmar Liberação';
+      execBtn.textContent = 'Confirmar liberação';
     }
     modal.hidden = false;
   }
@@ -3195,7 +3195,7 @@
 
     if (execBtn) {
       execBtn.disabled = true;
-      execBtn.textContent = 'Processando Liberação...';
+      execBtn.textContent = 'Liberando...';
     }
 
     try {
@@ -3220,7 +3220,7 @@
       var uModal = document.getElementById('modal-unit-details');
       if (uModal) uModal.hidden = true;
 
-      gpShowToast('Bloqueio liberado com sucesso!', 'success');
+      gpShowToast('Bloqueio liberado.', 'success');
 
       // Atualiza bloqueios e dados gerais
       refreshOpenSummary();
@@ -3234,7 +3234,7 @@
       }
       if (execBtn) {
         execBtn.disabled = false;
-        execBtn.textContent = '✓ Confirmar Liberação';
+        execBtn.textContent = 'Confirmar liberação';
       }
     }
   }
@@ -3359,8 +3359,8 @@
 
     listEl.innerHTML = exchanges.map(function (ex) {
       var stateBadges = {
-        pending: '<span class="gp-status-text gp-status--pending">Pendente de Análise</span>',
-        approved: '<span class="gp-status-text gp-status--review">Aprovada (Aguardando Execução)</span>',
+        pending: '<span class="gp-status-text gp-status--pending">Pendente</span>',
+        approved: '<span class="gp-status-text gp-status--review">Aprovada</span>',
         executed: '<span class="gp-status-text gp-status--approved">Executada</span>',
         rejected: '<span class="gp-status-text gp-status--rejected">Recusada</span>',
         cancelled: '<span class="gp-status-text gp-status--suspended">Cancelada</span>'
@@ -3385,7 +3385,7 @@
       historyItems.push(
         '<div class="gp-exchange-history-step">' +
           '<div style="display:flex;align-items:center;gap:0.4rem;font-weight:600;color:#F8FAFC;">' +
-            '<span>📝 Solicitação de Troca</span>' +
+            '<span>Solicitação</span>' +
           '</div>' +
           '<div style="font-size:0.8rem;color:#94A3B8;margin-top:0.15rem;">' +
             'Registrada' + (requestDateStr ? ' em ' + requestDateStr : '') + requesterStr +
@@ -3398,7 +3398,7 @@
       if (ex.decided_at || ex.decided_by_label || ex.decision_notes || ex.state === 'approved' || ex.state === 'rejected' || ex.state === 'executed') {
         var isApproved = (ex.state === 'approved' || ex.state === 'executed');
         var isRejected = (ex.state === 'rejected');
-        var decideTitle = isApproved ? '✓ Solicitação Aprovada' : (isRejected ? '✕ Solicitação Recusada' : 'Decisão Registrada');
+        var decideTitle = isApproved ? 'Aprovada' : (isRejected ? 'Recusada' : 'Decisão');
         var decideColor = isApproved ? '#38BDF8' : (isRejected ? '#F87171' : '#E2E8F0');
         var decideDateStr = formatDateTime(ex.decided_at);
         var deciderStr = ex.decided_by_label ? (' por ' + ex.decided_by_label) : '';
@@ -3430,7 +3430,7 @@
         historyItems.push(
           '<div class="gp-exchange-history-step" style="border-top:1px solid rgba(255,255,255,0.06);padding-top:0.5rem;margin-top:0.5rem;">' +
             '<div style="display:flex;align-items:center;gap:0.4rem;font-weight:600;color:#FCA5A5;">' +
-              '<span>🚫 Solicitação Cancelada</span>' +
+              '<span>Cancelada</span>' +
             '</div>' +
             '<div style="font-size:0.8rem;color:#94A3B8;margin-top:0.15rem;">' +
               (cancelDateStr ? ('Cancelado em ' + cancelDateStr + cancellerStr) : (cancellerStr ? ('Cancelado' + cancellerStr) : 'Cancelamento registrado')) +
@@ -3451,10 +3451,10 @@
         historyItems.push(
           '<div class="gp-exchange-history-step" style="border-top:1px solid rgba(255,255,255,0.06);padding-top:0.5rem;margin-top:0.5rem;">' +
             '<div style="display:flex;align-items:center;gap:0.4rem;font-weight:600;color:#34D399;">' +
-              '<span>⚡ Troca Executada com Sucesso</span>' +
+              '<span>Troca executada</span>' +
             '</div>' +
             '<div style="font-size:0.8rem;color:#94A3B8;margin-top:0.15rem;">' +
-              (execDateStr ? ('Transferência atômica efetivada em ' + execDateStr + executorStr) : (executorStr ? ('Efetivado' + executorStr) : 'Transferência atômica efetivada')) +
+              (execDateStr ? ('Executada em ' + execDateStr + executorStr) : (executorStr ? ('Efetivado' + executorStr) : 'Executada')) +
             '</div>' +
             execNotesHtml +
           '</div>'
@@ -3465,20 +3465,20 @@
       var actionButtons = '';
       if (ex.state === 'pending') {
         actionButtons =
-          '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm btn-action-approve-exchange" data-exchange-id="' + ex.exchange_id + '" style="background:#0284C7;border-color:#0284C7;color:#fff;">✓ Aprovar</button>' +
-          '<button type="button" class="gp-btn gp-btn-secondary gp-btn-sm btn-action-reject-exchange" data-exchange-id="' + ex.exchange_id + '" style="border-color:#EF4444;color:#FCA5A5;">✕ Recusar</button>' +
-          '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm btn-action-cancel-exchange" data-exchange-id="' + ex.exchange_id + '">Cancelar</button>';
+          '<button type="button" class="gp-btn gp-btn-primary btn-action-approve-exchange" data-exchange-id="' + ex.exchange_id + '">Aprovar</button>' +
+          '<button type="button" class="gp-btn gp-btn-secondary gp-btn-danger-outline btn-action-reject-exchange" data-exchange-id="' + ex.exchange_id + '">Recusar</button>' +
+          '<button type="button" class="gp-btn gp-btn-ghost btn-action-cancel-exchange" data-exchange-id="' + ex.exchange_id + '">Cancelar</button>';
       } else if (ex.state === 'approved') {
         actionButtons =
-          '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm btn-action-execute-exchange" data-exchange-id="' + ex.exchange_id + '" style="background:#059669;border-color:#059669;color:#fff;font-weight:700;">⚡ Executar Troca de Quarto</button>' +
-          '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm btn-action-cancel-exchange" data-exchange-id="' + ex.exchange_id + '">Cancelar Solicitação</button>';
+          '<button type="button" class="gp-btn gp-btn-primary btn-action-execute-exchange" data-exchange-id="' + ex.exchange_id + '">Executar troca</button>' +
+          '<button type="button" class="gp-btn gp-btn-ghost btn-action-cancel-exchange" data-exchange-id="' + ex.exchange_id + '">Cancelar solicitação</button>';
       } else if (ex.state === 'executed') {
         var execDateBadge = ex.executed_at ? formatDateTime(ex.executed_at) : '';
-        actionButtons = '<span style="font-size:0.82rem;color:#34D399;font-weight:600;">✓ Transferência atômica concluída' + (execDateBadge ? ' em ' + execDateBadge : '') + '</span>';
+        actionButtons = '<span class="gp-status-text gp-status--approved">Troca concluída' + (execDateBadge ? ' em ' + execDateBadge : '') + '</span>';
       } else if (ex.state === 'rejected') {
-        actionButtons = '<span style="font-size:0.82rem;color:#F87171;font-weight:600;">✕ Solicitação recusada</span>';
+        actionButtons = '<span class="gp-status-text gp-status--rejected">Recusada</span>';
       } else if (ex.state === 'cancelled') {
-        actionButtons = '<span style="font-size:0.82rem;color:#94A3B8;font-weight:600;">🚫 Solicitação cancelada</span>';
+        actionButtons = '<span class="gp-status-text gp-status--archived">Cancelada</span>';
       }
 
       return (
@@ -3487,21 +3487,21 @@
             '<div>' +
               '<div class="gp-exchange-route">' +
                 '<span>' + gpEscapeHtml(fromLabel) + '</span>' +
-                '<span class="gp-exchange-route-arrow">➔</span>' +
+                '<span class="gp-exchange-route-arrow" aria-hidden="true">→</span>' +
                 '<span>' + gpEscapeHtml(toLabel) + '</span>' +
               '</div>' +
-              (guestLabel ? '<div style="font-size:0.85rem;color:#CBD5E1;margin-top:0.3rem;">Hóspede: <strong>👤 ' + guestLabel + '</strong></div>' : '') +
+              (guestLabel ? '<div class="gp-exchange-guest">Hóspede: <strong>' + gpEscapeHtml(guestLabel) + '</strong></div>' : '') +
             '</div>' +
             '<div>' +
               stBadge +
             '</div>' +
           '</div>' +
-          '<div style="font-size:0.84rem;color:#E2E8F0;background:rgba(255,255,255,0.02);padding:0.65rem 0.85rem;border-radius:6px;border:1px solid rgba(255,255,255,0.06);margin-bottom:0.75rem;">' +
+          '<div class="gp-exchange-reason">' +
             '<div><strong>Motivo:</strong> ' + reasonStr + '</div>' +
           '</div>' +
-          '<div class="gp-exchange-history-timeline" style="font-size:0.84rem;background:rgba(15,23,42,0.6);border:1px solid rgba(56,189,248,0.15);border-radius:6px;padding:0.75rem 0.85rem;margin-bottom:0.75rem;">' +
-            '<div style="font-size:0.75rem;text-transform:uppercase;color:#38BDF8;font-weight:700;letter-spacing:0.05em;margin-bottom:0.5rem;">' +
-              '⏳ Histórico do Ciclo Operacional' +
+          '<div class="gp-exchange-history-timeline">' +
+            '<div class="gp-exchange-history-title">' +
+              'Histórico' +
             '</div>' +
             historyItems.join('') +
           '</div>' +
@@ -3534,7 +3534,7 @@
     if (reasonSelect) reasonSelect.selectedIndex = 0;
     if (execBtn) {
       execBtn.disabled = false;
-      execBtn.textContent = '✓ Enviar Solicitação';
+      execBtn.textContent = 'Enviar solicitação';
     }
 
     var eligibleReservations = Array.isArray(currentReservationsData)
@@ -3629,7 +3629,7 @@
 
     if (execBtn) {
       execBtn.disabled = true;
-      execBtn.textContent = 'Enviando Solicitação...';
+      execBtn.textContent = 'Enviando...';
     }
 
     try {
@@ -3652,7 +3652,7 @@
       var modal = document.getElementById('modal-request-exchange');
       if (modal) modal.hidden = true;
 
-      gpShowToast('Solicitação de troca enviada com sucesso!', 'success');
+      gpShowToast('Solicitação enviada.', 'success');
 
       // Atualiza lista de trocas
       refreshOpenSummary();
@@ -3665,7 +3665,7 @@
       }
       if (execBtn) {
         execBtn.disabled = false;
-        execBtn.textContent = '✓ Enviar Solicitação';
+        execBtn.textContent = 'Enviar solicitação';
       }
     }
   }
@@ -3689,18 +3689,17 @@
     var execBtn = document.getElementById('btn-confirm-decide-exchange-exec');
 
     var isApproved = decision === 'approved';
-    if (eyebrowEl) eyebrowEl.textContent = isApproved ? 'Autorização de Troca' : 'Recusa de Troca';
+    if (eyebrowEl) eyebrowEl.textContent = 'Troca';
     if (titleEl) {
-      titleEl.textContent = isApproved ? '✓ Aprovar Solicitação de Troca' : '✕ Recusar Solicitação de Troca';
-      titleEl.style.color = isApproved ? '#38BDF8' : '#F87171';
+      titleEl.textContent = isApproved ? 'Aprovar solicitação' : 'Recusar solicitação';
     }
     if (descEl) {
       descEl.textContent = isApproved
-        ? 'Aprovar a solicitação autoriza o procedimento, mas NÃO executa a troca automaticamente. A execução é uma operação transacional independente.'
-        : 'Recusar a solicitação encerra o pedido. A reserva permanecerá na unidade de origem inalterada.';
+        ? 'Aprovar não executa a troca.'
+        : 'A reserva fica no quarto atual.';
     }
 
-    if (routePreview) routePreview.textContent = (ex ? ex.from_unit_label : 'Origem') + ' ➔ ' + (ex ? ex.to_unit_label : 'Destino');
+    if (routePreview) routePreview.textContent = (ex ? ex.from_unit_label : 'Origem') + ' → ' + (ex ? ex.to_unit_label : 'Destino');
     if (guestPreview) guestPreview.textContent = resolveReservationGuestLabel(ex && ex.reservation_id);
     if (reasonPreview) reasonPreview.textContent = (ex && ex.reason) || 'Motivo operacional';
     if (notesInput) notesInput.value = '';
@@ -3708,9 +3707,8 @@
 
     if (execBtn) {
       execBtn.disabled = false;
-      execBtn.textContent = isApproved ? '✓ Confirmar Aprovação' : '✕ Confirmar Recusa';
-      execBtn.style.background = isApproved ? '#0284C7' : '#DC2626';
-      execBtn.style.borderColor = isApproved ? '#0284C7' : '#DC2626';
+      execBtn.textContent = isApproved ? 'Confirmar aprovação' : 'Confirmar recusa';
+      execBtn.classList.toggle('gp-btn-danger', !isApproved);
     }
     modal.hidden = false;
   }
@@ -3730,7 +3728,7 @@
 
     if (execBtn) {
       execBtn.disabled = true;
-      execBtn.textContent = 'Gravando Decisão...';
+      execBtn.textContent = 'Salvando...';
     }
 
     try {
@@ -3753,7 +3751,7 @@
       if (modal) modal.hidden = true;
 
       var decStr = pendingExchangeActionData.decision === 'approved' ? 'aprovada' : 'recusada';
-      gpShowToast('Solicitação de troca ' + decStr + ' com sucesso!', 'success');
+      gpShowToast('Solicitação ' + decStr + '.', 'success');
 
       // Atualiza lista de trocas
       refreshOpenSummary();
@@ -3766,7 +3764,7 @@
       }
       if (execBtn) {
         execBtn.disabled = false;
-        execBtn.textContent = 'Confirmar Decisão';
+        execBtn.textContent = 'Confirmar decisão';
       }
     }
   }
@@ -3786,7 +3784,7 @@
     var fbBox = document.getElementById('execute-exchange-feedback-box');
     var execBtn = document.getElementById('btn-confirm-execute-exchange-exec');
 
-    if (routePreview) routePreview.textContent = (ex ? ex.from_unit_label : 'Origem') + ' ➔ ' + (ex ? ex.to_unit_label : 'Destino');
+    if (routePreview) routePreview.textContent = (ex ? ex.from_unit_label : 'Origem') + ' → ' + (ex ? ex.to_unit_label : 'Destino');
     if (guestPreview) guestPreview.textContent = resolveReservationGuestLabel(ex && ex.reservation_id);
     if (datesPreview) datesPreview.textContent = ex && ex.requested_at ? ('Solicitado em ' + formatDateTime(ex.requested_at)) : 'Período oficial do evento';
     if (notesInput) notesInput.value = '';
@@ -3794,7 +3792,7 @@
 
     if (execBtn) {
       execBtn.disabled = false;
-      execBtn.textContent = '⚡ Confirmar e Executar Troca';
+      execBtn.textContent = 'Confirmar e executar';
     }
     modal.hidden = false;
   }
@@ -3814,7 +3812,7 @@
 
     if (execBtn) {
       execBtn.disabled = true;
-      execBtn.textContent = 'Executando Troca Atômica...';
+      execBtn.textContent = 'Executando troca...';
     }
 
     try {
@@ -3835,7 +3833,7 @@
       var modal = document.getElementById('modal-execute-exchange');
       if (modal) modal.hidden = true;
 
-      gpShowToast('Troca de acomodação executada com sucesso!', 'success');
+      gpShowToast('Troca executada.', 'success');
 
       // Recarrega trocas, reservas e mapa em tempo real
       refreshOpenSummary();
@@ -3849,7 +3847,7 @@
       }
       if (execBtn) {
         execBtn.disabled = false;
-        execBtn.textContent = '⚡ Confirmar e Executar Troca';
+        execBtn.textContent = 'Confirmar e executar';
       }
     }
   }
@@ -3868,14 +3866,14 @@
     var fbBox = document.getElementById('cancel-exchange-feedback-box');
     var execBtn = document.getElementById('btn-confirm-cancel-exchange-exec');
 
-    if (routePreview) routePreview.textContent = (ex ? ex.from_unit_label : 'Origem') + ' ➔ ' + (ex ? ex.to_unit_label : 'Destino');
+    if (routePreview) routePreview.textContent = (ex ? ex.from_unit_label : 'Origem') + ' → ' + (ex ? ex.to_unit_label : 'Destino');
     if (guestPreview) guestPreview.textContent = resolveReservationGuestLabel(ex && ex.reservation_id);
     if (notesInput) notesInput.value = '';
     if (fbBox) fbBox.hidden = true;
 
     if (execBtn) {
       execBtn.disabled = false;
-      execBtn.textContent = 'Confirmar Cancelamento';
+      execBtn.textContent = 'Confirmar cancelamento';
     }
     modal.hidden = false;
   }
@@ -3895,7 +3893,7 @@
 
     if (execBtn) {
       execBtn.disabled = true;
-      execBtn.textContent = 'Cancelando Solicitação...';
+      execBtn.textContent = 'Cancelando...';
     }
 
     try {
@@ -3916,7 +3914,7 @@
       var modal = document.getElementById('modal-cancel-exchange');
       if (modal) modal.hidden = true;
 
-      gpShowToast('Solicitação de troca cancelada.', 'success');
+      gpShowToast('Solicitação cancelada.', 'success');
 
       // Atualiza lista de trocas
       refreshOpenSummary();
@@ -5511,7 +5509,7 @@
     if (!btn || !est) return;
 
     var isAfterCorrections = est.status === 'awaiting_corrections' || (est.corrections_message && String(est.corrections_message).trim().length > 0);
-    btn.textContent = isAfterCorrections ? '🚀 Reenviar para análise' : '🚀 Enviar para análise';
+    btn.textContent = isAfterCorrections ? 'Reenviar para análise' : 'Enviar para análise';
 
     btn.onclick = async function () {
       btn.disabled = true;
@@ -5573,7 +5571,7 @@
           statusEl.className = 'gp-status-text gp-status--pending';
         }
 
-        btn.textContent = '✓ Enviado com sucesso';
+        btn.textContent = 'Enviado';
         btn.style.background = '#059669';
         btn.style.borderColor = '#059669';
 
@@ -5598,13 +5596,13 @@
     var unitSelHist = document.getElementById('rep-filter-hist-unit');
     if (!unitSelPeriodo && !unitSelHist) return;
 
-    var optionsHtml = '<option value="">Todas as Unidades</option>';
+    var optionsHtml = '<option value="">Todos os quartos</option>';
     if (Array.isArray(currentUnitsData)) {
       currentUnitsData.forEach(function (u) {
         var uId = u.canonical_unit_id || u.unit_id || u.id;
         var label = u.unit_label || (u.room_title + (u.unit_code ? ' - Unidade ' + u.unit_code : ''));
         if (uId && label) {
-          optionsHtml += '<option value="' + uId + '">' + label + '</option>';
+          optionsHtml += '<option value="' + gpEscapeHtml(uId) + '">' + gpEscapeHtml(label) + '</option>';
         }
       });
     }
@@ -5626,8 +5624,8 @@
       var el = document.getElementById('rep-metric-' + metric);
       if (el) el.textContent = Number.isSafeInteger(value) && value >= 0 ? String(value) : '\u2014';
     }
-    if (!client || !innId) { clear('Selecione um estabelecimento com sess\u00e3o ativa.'); return; }
-    clear('Carregando resumo...');
+    if (!client || !innId) { clear('Sem sess\u00e3o ativa'); return; }
+    clear('Carregando\u2026');
     try {
       var res = await client.rpc('bdc2027_partner_get_lodging_summary', {
         p_inn_id: innId, p_start_date: startDate || null, p_end_date: endDate || null
@@ -5651,9 +5649,9 @@
       set('approved-ex', x.approved);
       set('executed-ex', x.executed);
       set('rejected-ex', x.rejected);
-      if (badge) badge.textContent = data.period ? 'Per\u00edodo: ' + formatDateBR(data.period.start_date) + ' a ' + formatDateBR(data.period.end_date) : 'Resumo atualizado';
+      if (badge) badge.textContent = data.period ? formatDateBR(data.period.start_date) + ' a ' + formatDateBR(data.period.end_date) : 'Atualizado';
     } catch (err) {
-      if (seq === summaryReqSeq) clear('Falha ao carregar o resumo. Reabra os relat\u00f3rios para tentar novamente.');
+      if (seq === summaryReqSeq) clear('N\u00e3o carregou');
     }
   }
 
@@ -5724,28 +5722,26 @@
 
         var stateLabels = {
           confirmed: { label: 'Confirmada', cls: 'gp-status--approved' },
-          checked_in: { label: 'Check-in Realizado', cls: 'gp-status--review' },
-          checked_out: { label: 'Checkout Realizado', cls: 'gp-status--archived' },
-          hold: { label: 'Retenção (Hold)', cls: 'gp-status--pending' },
+          checked_in: { label: 'Check-in', cls: 'gp-status--review' },
+          checked_out: { label: 'Check-out', cls: 'gp-status--archived' },
+          hold: { label: 'Retida', cls: 'gp-status--pending' },
           cancelled: { label: 'Cancelada', cls: 'gp-status--rejected' }
         };
-        var st = stateLabels[it.operational_state] || { label: it.operational_state || 'Confirmada', cls: 'gp-status--approved' };
+        var st = stateLabels[it.operational_state] || { label: '—', cls: 'gp-status--archived' };
 
         var guestsText = (it.guests || []).map(function (g) {
-          return (g.name || 'Hóspede') + (g.cpf_masked ? ' <span style="font-family:monospace;color:#94A3B8;font-size:0.75rem;">[' + g.cpf_masked + ']</span>' : '');
-        }).join('<br>') || '<span style="color:#94A3B8;">Alocação de hóspedes em processamento</span>';
+          return gpEscapeHtml(g.name || 'Hóspede') + (g.cpf_masked ? ' <span class="gp-rep-cpf">' + gpEscapeHtml(g.cpf_masked) + '</span>' : '');
+        }).join('<br>') || '<span class="gp-rep-muted">—</span>';
+        var roomLabel = it.unit_label || ((it.room_title || '—') + (it.unit_code ? ' · ' + it.unit_code : ''));
 
         return (
           '<tr>' +
-            '<td style="font-weight:700;color:#F8FAFC;">' + (it.order_code || 'BDC-2027') + '</td>' +
-            '<td>' +
-              '<div style="font-weight:700;color:#38BDF8;">' + (it.unit_label || (it.room_title + (it.unit_code ? ' - Quarto ' + it.unit_code : ''))) + '</div>' +
-              '<div style="font-size:0.75rem;color:#94A3B8;">' + (it.room_title || '') + '</div>' +
-            '</td>' +
-            '<td><span class="gp-status-pill ' + modeBadgeCls + '">' + modeLabel + '</span></td>' +
-            '<td><span class="gp-status-pill ' + st.cls + '">' + st.label + '</span></td>' +
+            '<td class="gp-rep-order">' + gpEscapeHtml(it.order_code || '—') + '</td>' +
+            '<td class="gp-rep-room">' + gpEscapeHtml(roomLabel) + '</td>' +
+            '<td><span class="gp-status-text ' + modeBadgeCls + '">' + modeLabel + '</span></td>' +
+            '<td><span class="gp-status-text ' + st.cls + '">' + st.label + '</span></td>' +
             '<td>' + formatDateBR(it.check_in_date) + ' a ' + formatDateBR(it.check_out_date) + '</td>' +
-            '<td style="text-align:center;font-weight:700;">' + (it.nights || 2) + '</td>' +
+            '<td class="gp-rep-nights">' + (it.nights === null || it.nights === undefined ? '—' : gpEscapeHtml(it.nights)) + '</td>' +
             '<td>' + guestsText + '</td>' +
           '</tr>'
         );
@@ -5802,36 +5798,36 @@
       var cardsHtml = units.map(function (u) {
         var statusBadgeHtml = '';
         if (u.temporal_status === 'blocked' || u.is_blocked) {
-          statusBadgeHtml = '<span class="gp-status-pill gp-status--occupied-now">● Bloqueada</span>';
+          statusBadgeHtml = '<span class="gp-status-text gp-status--occupied-now">Bloqueado</span>';
         } else if (u.temporal_status === 'occupied' || u.is_occupied) {
-          statusBadgeHtml = '<span class="gp-status-pill gp-status--reserved-future">● Ocupada</span>';
+          statusBadgeHtml = '<span class="gp-status-text gp-status--reserved-future">Ocupado</span>';
         } else {
-          statusBadgeHtml = '<span class="gp-status-pill gp-status--approved">● Disponível</span>';
+          statusBadgeHtml = '<span class="gp-status-text gp-status--approved">Disponível</span>';
         }
 
+        var periodStateLabels = { confirmed: 'Confirmada', checked_in: 'Check-in', checked_out: 'Check-out', hold: 'Retida', cancelled: 'Cancelada' };
         var occPeriodsHtml = (u.occupied_periods || []).map(function (p) {
-          return '<div>• Reserva: ' + formatDateBR(p.start) + ' a ' + formatDateBR(p.end) + ' (' + (p.status || 'ocupado') + ')</div>';
-        }).join('') || '<div style="color:#94A3B8;">Nenhuma reserva ativa no período</div>';
+          var pState = periodStateLabels[p.status];
+          return '<div>Reserva · ' + formatDateBR(p.start) + ' a ' + formatDateBR(p.end) + (pState ? ' · ' + pState : '') + '</div>';
+        }).join('') || '<div class="gp-rep-muted">Sem reservas no período.</div>';
 
         var blkPeriodsHtml = (u.blocked_periods || []).map(function (b) {
-          return '<div style="color:#F59E0B;">• Bloqueio: ' + formatDateBR(b.start) + ' a ' + formatDateBR(b.end) + (b.reason ? ' — ' + b.reason : '') + '</div>';
+          return '<div class="gp-rep-blocked">Bloqueio · ' + formatDateBR(b.start) + ' a ' + formatDateBR(b.end) + (b.reason ? ' — ' + gpEscapeHtml(b.reason) : '') + '</div>';
         }).join('');
+        var occRoomLabel = u.unit_label || ((u.room_title || '—') + (u.unit_code ? ' · ' + u.unit_code : ''));
 
         return (
           '<div class="gp-occupancy-card">' +
             '<div class="gp-occupancy-card-header">' +
-              '<div>' +
-                '<h4 style="margin:0 0 0.2rem 0;font-size:1rem;color:#F8FAFC;">' + (u.unit_label || (u.room_title + ' - Unidade ' + u.unit_code)) + '</h4>' +
-                '<div style="font-size:0.78rem;color:#94A3B8;">Acomodação: ' + (u.room_title || 'Quarto') + '</div>' +
-              '</div>' +
-              '<div>' + statusBadgeHtml + '</div>' +
+              '<h4>' + gpEscapeHtml(occRoomLabel) + '</h4>' +
+              statusBadgeHtml +
             '</div>' +
-            '<div style="display:flex;gap:1.5rem;font-size:0.82rem;margin:0.25rem 0;">' +
-              '<div><span class="gp-muted">Capacidade Física:</span> <strong>' + (u.physical_capacity || 2) + ' hóspedes</strong></div>' +
-              '<div><span class="gp-muted">Comercial:</span> <strong>' + (u.commercial_capacity || 2) + ' vagas</strong></div>' +
+            '<div class="gp-rep-capacity">' +
+              '<span>Capacidade <strong>' + (u.physical_capacity === null || u.physical_capacity === undefined ? '—' : gpEscapeHtml(u.physical_capacity)) + '</strong></span>' +
+              '<span>Vagas <strong>' + (u.commercial_capacity === null || u.commercial_capacity === undefined ? '—' : gpEscapeHtml(u.commercial_capacity)) + '</strong></span>' +
             '</div>' +
             '<div class="gp-occupancy-periods-box">' +
-              '<div style="font-weight:700;margin-bottom:0.35rem;color:#E2E8F0;">Períodos Ocupados / Bloqueados:</div>' +
+              '<div class="gp-rep-periods-title">Períodos</div>' +
               occPeriodsHtml +
               blkPeriodsHtml +
             '</div>' +
@@ -5898,22 +5894,30 @@
 
         var dtStr = ev.timestamp ? new Date(ev.timestamp).toLocaleString('pt-BR') : '—';
         var detailsObj = (ev.details && typeof ev.details === 'object') ? ev.details : {};
-        var detailsSummary = '';
-        if (detailsObj.notes) detailsSummary += 'Nota: ' + detailsObj.notes + ' ';
-        if (detailsObj.reason) detailsSummary += 'Motivo: ' + detailsObj.reason + ' ';
-        if (detailsObj.to_unit_label) detailsSummary += 'Destino: ' + detailsObj.to_unit_label + ' ';
+        var detailParts = [];
+        if (detailsObj.notes) detailParts.push('Nota: ' + detailsObj.notes);
+        if (detailsObj.reason) detailParts.push('Motivo: ' + detailsObj.reason);
+        if (detailsObj.to_unit_label) detailParts.push('Destino: ' + detailsObj.to_unit_label);
+        var actionLabelsHist = {
+          check_in: 'Check-in', check_out: 'Check-out',
+          block_created: 'Bloqueio criado', block_released: 'Bloqueio liberado',
+          exchange_requested: 'Troca solicitada', exchange_approved: 'Troca aprovada',
+          exchange_rejected: 'Troca recusada', exchange_executed: 'Troca executada',
+          exchange_cancelled: 'Troca cancelada'
+        };
+        var actionText = ev.action_label || actionLabelsHist[ev.action] || 'Evento';
 
         return (
           '<div class="' + actionCls + '">' +
             '<div class="gp-history-header">' +
-              '<div style="display:flex;align-items:center;gap:0.5rem;">' +
-                '<strong style="color:#F8FAFC;font-size:0.9rem;">' + (ev.action_label || ev.action) + '</strong>' +
-                (ev.unit_label ? '<span class="gp-status-pill gp-status--approved" style="font-size:0.7rem;">' + ev.unit_label + '</span>' : '') +
+              '<div class="gp-rep-history-title">' +
+                '<strong>' + gpEscapeHtml(actionText) + '</strong>' +
+                (ev.unit_label ? '<span class="gp-rep-unit">' + gpEscapeHtml(ev.unit_label) + '</span>' : '') +
               '</div>' +
-              '<div class="gp-history-timestamp">' + dtStr + '</div>' +
+              '<div class="gp-history-timestamp">' + gpEscapeHtml(dtStr) + '</div>' +
             '</div>' +
-            '<div style="font-size:0.84rem;color:#E2E8F0;">' + (detailsSummary || 'Evento operacional registrado no inventário.') + '</div>' +
-            '<div class="gp-history-actor">Operador / Ator: ' + (ev.actor_label || 'Sistema Oficial') + '</div>' +
+            (detailParts.length ? '<div class="gp-rep-history-details">' + gpEscapeHtml(detailParts.join(' · ')) + '</div>' : '') +
+            (ev.actor_label ? '<div class="gp-history-actor">Operador: ' + gpEscapeHtml(ev.actor_label) + '</div>' : '') +
           '</div>'
         );
       }).join('');
@@ -5957,7 +5961,7 @@
       var res = await client.rpc('bdc2027_partner_export_lodging_csv', rpcParams);
 
       if (res.error || !res.data || res.data.success === false) {
-        alert('Não foi possível exportar o arquivo CSV: ' + ((res.error && res.error.message) || (res.data && res.data.error) || 'Erro desconhecido'));
+        alert('Não exportou: ' + ((res.error && res.error.message) || (res.data && res.data.error) || 'erro desconhecido'));
         return;
       }
 
@@ -6002,7 +6006,7 @@
         subtabBtns.forEach(function (b) {
           var isTarget = b.getAttribute('data-subtab') === targetId;
           b.classList.toggle('active', isTarget);
-          b.style.color = isTarget ? '#F8FAFC' : '#94A3B8';
+          b.style.color = '';
         });
 
         subpanels.forEach(function (p) {

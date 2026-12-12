@@ -156,3 +156,242 @@
     text-align: left;
   }
 }
+
+/* ============================================================
+   REFORMA 12/12/2026 (Max) — ACEITAR CONVITE
+   Mesma linguagem aprovada nas abas da pousada: Bricolage
+   Grotesque nos títulos, Outfit no texto e botões,
+   azul-petróleo / azul-marinho / amarelo #F4C400 / areia,
+   sem pílulas (contador e status = ponto + texto), sem
+   frases longas, sem emojis, respiro generoso, alvos
+   ≥52px, mobile primeiro. Tudo escopado em body#partner-invite-root;
+   base.css não muda por esta página. Só visual/textos:
+   lógica, RPCs, IDs e handlers intactos.
+   ============================================================ */
+body#partner-invite-root {
+  --rl-yellow: #F4C400;
+  --rl-teal: #2EB8A6;
+  --rl-petrol: #0E5A63;
+  --rl-navy: #0A1C2A;
+  --rl-sand: #E8DCC4;
+  --rl-sand-dim: rgba(232, 220, 196, 0.55);
+  --rl-line: rgba(232, 220, 196, 0.14);
+  --rl-surface: rgba(255, 255, 255, 0.025);
+  --rl-muted: #9DB4C0;
+  --rl-ink: #F8FAFC;
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  color: var(--rl-ink);
+}
+body#partner-invite-root h1, body#partner-invite-root h2, body#partner-invite-root h3 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+}
+body#partner-invite-root .gp-eyebrow {
+  display: block;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+  margin-bottom: 0.65rem;
+}
+body#partner-invite-root .gp-muted { color: var(--rl-muted); }
+
+/* ---------- Cabeçalho compartilhado (nav.js), sem pílula ---------- */
+body#partner-invite-root .gp-header {
+  background: rgba(10, 28, 42, 0.92);
+  border-bottom: 1px solid var(--rl-line);
+}
+body#partner-invite-root .gp-brand { min-height: 52px; }
+body#partner-invite-root .gp-brand-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  color: var(--rl-ink);
+}
+body#partner-invite-root .gp-brand-sub { color: var(--rl-muted); }
+body#partner-invite-root .gp-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 52px;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  color: var(--rl-muted);
+}
+body#partner-invite-root .gp-nav-link:hover, body#partner-invite-root .gp-nav-link.is-active {
+  color: var(--rl-ink);
+  background: rgba(232, 220, 196, 0.07);
+  text-decoration: none;
+}
+body#partner-invite-root .gp-nav-count {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--rl-yellow);
+  white-space: nowrap;
+}
+body#partner-invite-root .gp-nav-count--danger { color: #FCA5A5; }
+body#partner-invite-root .gp-menu-toggle {
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 12px;
+  color: var(--rl-ink);
+}
+body#partner-invite-root .gp-nav-logout { min-height: 52px; }
+
+/* ---------- Botões, campos e alertas ---------- */
+body#partner-invite-root .gp-btn {
+  min-height: 52px;
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+body#partner-invite-root .gp-btn-primary {
+  background: var(--rl-yellow) !important;
+  border: 1px solid var(--rl-yellow) !important;
+  color: #10131A !important;
+  box-shadow: none !important;
+}
+body#partner-invite-root .gp-btn-primary:hover:not(:disabled) {
+  background: #FFD21F !important;
+  border-color: #FFD21F !important;
+  color: #10131A !important;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(244, 196, 0, 0.22) !important;
+}
+body#partner-invite-root .gp-btn-ghost {
+  background: transparent;
+  border: 1px solid var(--rl-line);
+  color: var(--rl-sand);
+}
+body#partner-invite-root .gp-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(232, 220, 196, 0.4);
+  color: var(--rl-ink);
+}
+body#partner-invite-root .gp-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--rl-sand);
+}
+body#partner-invite-root .gp-input {
+  min-height: 52px;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--rl-line);
+  background: rgba(10, 28, 42, 0.55);
+  color: var(--rl-ink);
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+}
+body#partner-invite-root .gp-input::placeholder { color: var(--rl-sand-dim); }
+body#partner-invite-root .gp-input:focus {
+  border-color: var(--rl-teal);
+  box-shadow: 0 0 0 3px rgba(46, 184, 166, 0.22);
+}
+body#partner-invite-root .gp-error-text { color: #FCA5A5; font-size: 0.82rem; }
+body#partner-invite-root .gp-alert {
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+body#partner-invite-root .gp-alert-info {
+  background: rgba(46, 184, 166, 0.1);
+  border: 1px solid rgba(46, 184, 166, 0.35);
+  color: #CCFBF1;
+}
+body#partner-invite-root .gp-alert-danger {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #FEE2E2;
+}
+body#partner-invite-root .gp-alert-success {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #D1FAE5;
+}
+body#partner-invite-root .gp-btn:focus-visible, body#partner-invite-root a:focus-visible,
+body#partner-invite-root button:focus-visible, body#partner-invite-root input:focus-visible {
+  outline: 2px solid var(--rl-teal);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body#partner-invite-root *, body#partner-invite-root *::before, body#partner-invite-root *::after { transition: none !important; }
+}
+
+/* ---------- Convite: cartão editorial ---------- */
+body#partner-invite-root .gp-accept-main { padding: 2.5rem 1.25rem; }
+body#partner-invite-root .gp-accept-card {
+  max-width: 520px;
+  padding: 2.25rem;
+  border-radius: 18px;
+  border: 1px solid var(--rl-line);
+  background: rgba(10, 28, 42, 0.92);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+}
+body#partner-invite-root .gp-accept-brand h1 { font-size: 1.9rem; line-height: 1.1; margin: 0 0 1.75rem; }
+body#partner-invite-root .gp-accept-state { padding: 2rem 0; }
+body#partner-invite-root .gp-accept-spinner {
+  border-color: rgba(46, 184, 166, 0.25);
+  border-top-color: var(--rl-teal);
+}
+body#partner-invite-root .gp-accept-invalid-msg { margin: 0.35rem 0 0; }
+body#partner-invite-root .gp-accept-invalid-actions { margin-top: 1rem; }
+body#partner-invite-root .gp-accept-summary {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+body#partner-invite-root .gp-accept-summary-row { font-size: 0.95rem; }
+body#partner-invite-root .gp-accept-summary-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+}
+body#partner-invite-root .gp-accept-role { color: var(--rl-teal); }
+body#partner-invite-root .gp-accept-note { font-size: 0.9rem; margin-bottom: 1.5rem; }
+body#partner-invite-root .gp-accept-panel { border-top: 1px solid var(--rl-line); padding-top: 1.5rem; }
+body#partner-invite-root .gp-accept-panel h2 { font-size: 1.3rem; margin-bottom: 0.4rem; }
+body#partner-invite-root .gp-accept-panel-note { font-size: 0.9rem; margin-bottom: 1.15rem; }
+body#partner-invite-root .gp-accept-tabs { gap: 0.5rem; margin-bottom: 1.25rem; }
+body#partner-invite-root .gp-accept-tab {
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--rl-line);
+  background: transparent;
+  color: var(--rl-muted);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+body#partner-invite-root .gp-accept-tab.is-active {
+  border-color: rgba(46, 184, 166, 0.55);
+  background: rgba(14, 90, 99, 0.45);
+  color: var(--rl-ink);
+}
+body#partner-invite-root .gp-accept-panel .gp-field { margin-bottom: 1.1rem; }
+body#partner-invite-root .gp-accept-session-info { color: var(--rl-sand); font-size: 0.95rem; margin-bottom: 1.15rem; }
+body#partner-invite-root .gp-accept-actions { gap: 0.65rem; }
+body#partner-invite-root .gp-accept-feedback { margin-top: 1.15rem; }
+@media (max-width: 640px) {
+  body#partner-invite-root .gp-accept-main { padding: 1.5rem 1rem; align-items: flex-start; }
+  body#partner-invite-root .gp-accept-card { padding: 1.75rem 1.35rem; }
+  body#partner-invite-root .gp-accept-invalid-actions .gp-btn { width: 100%; }
+}

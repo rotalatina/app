@@ -6,26 +6,137 @@
   <title>Termos de Uso | Gestão de Parceiros — Rota Latina</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="componentes/css/base.css">
   <style>
-    .gp-doc-main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-    .gp-doc-card { padding: 2rem; }
-    .gp-doc-badge { display: inline-block; margin-bottom: 1rem; font-size: 0.78rem; font-weight: 700; color: var(--gold-primary); background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); padding: 0.3rem 0.75rem; border-radius: var(--radius-full); }
-    .gp-doc-card h1 { font-size: 1.75rem; font-weight: 800; margin-bottom: 0.5rem; }
-    .gp-doc-meta { color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1.5rem; }
-    .gp-doc-card h2 { font-size: 1.1rem; font-weight: 700; margin: 1.5rem 0 0.5rem; color: var(--text-primary); }
-    .gp-doc-card p, .gp-doc-card li { color: var(--text-secondary); font-size: 0.94rem; line-height: 1.65; }
-    .gp-doc-card ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; }
-    .gp-doc-actions { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle); display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    /* REFORMA 12/12/2026 (Max) — casca do documento legal:
+       Bricolage Grotesque nos títulos, Outfit no texto,
+       azul-petróleo / azul-marinho / amarelo #F4C400 / areia,
+       sem pílula (aviso = ponto + texto), respiro generoso,
+       alvos ≥52px, mobile primeiro. Texto jurídico intacto. */
+    body#partner-doc-root {
+      --rl-yellow: #F4C400;
+      --rl-teal: #2EB8A6;
+      --rl-sand: #E8DCC4;
+      --rl-sand-dim: rgba(232, 220, 196, 0.55);
+      --rl-line: rgba(232, 220, 196, 0.14);
+      --rl-surface: rgba(255, 255, 255, 0.025);
+      --rl-muted: #9DB4C0;
+      --rl-ink: #F8FAFC;
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      color: var(--rl-ink);
+    }
+    body#partner-doc-root .gp-header {
+      background: rgba(10, 28, 42, 0.92);
+      border-bottom: 1px solid var(--rl-line);
+    }
+    body#partner-doc-root .gp-brand { min-height: 52px; }
+    body#partner-doc-root .gp-brand-title {
+      font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+      font-weight: 800;
+      color: var(--rl-ink);
+    }
+    body#partner-doc-root .gp-brand-sub { color: var(--rl-muted); }
+    body#partner-doc-root .gp-nav-count { color: var(--rl-yellow); }
+    body#partner-doc-root .gp-doc-main { max-width: 860px; margin: 0 auto; padding: 2.75rem 1.25rem 4.5rem; }
+    body#partner-doc-root .gp-doc-card {
+      padding: 2.5rem;
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+      border-radius: 18px;
+      box-shadow: none;
+    }
+    body#partner-doc-root .gp-doc-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--rl-yellow);
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+    }
+    body#partner-doc-root .gp-doc-note::before {
+      content: '';
+      flex: 0 0 auto;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    body#partner-doc-root .gp-doc-card h1 {
+      font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+      font-size: clamp(1.7rem, 5vw, 2.4rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      color: var(--rl-ink);
+      margin-bottom: 0.75rem;
+    }
+    body#partner-doc-root .gp-doc-meta { color: var(--rl-muted); font-size: 0.92rem; line-height: 1.6; margin-bottom: 2rem; }
+    body#partner-doc-root .gp-doc-meta strong { color: var(--rl-sand); }
+    body#partner-doc-root .gp-doc-card h2 {
+      font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin: 2rem 0 0.6rem;
+      color: var(--rl-ink);
+    }
+    body#partner-doc-root .gp-doc-card p,
+    body#partner-doc-root .gp-doc-card li { color: var(--rl-muted); font-size: 0.98rem; line-height: 1.7; }
+    body#partner-doc-root .gp-doc-card ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.5rem; }
+    body#partner-doc-root .gp-doc-actions {
+      margin-top: 2.5rem;
+      padding-top: 1.75rem;
+      border-top: 1px solid var(--rl-line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    body#partner-doc-root .gp-btn {
+      min-height: 52px;
+      padding: 0.8rem 1.5rem;
+      border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    body#partner-doc-root .gp-btn-primary {
+      background: var(--rl-yellow) !important;
+      border: 1px solid var(--rl-yellow) !important;
+      color: #10131A !important;
+      box-shadow: none !important;
+    }
+    body#partner-doc-root .gp-btn-primary:hover {
+      background: #FFD21F !important;
+      border-color: #FFD21F !important;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(244, 196, 0, 0.22) !important;
+    }
+    body#partner-doc-root .gp-btn:focus-visible,
+    body#partner-doc-root a:focus-visible {
+      outline: 2px solid var(--rl-teal);
+      outline-offset: 3px;
+    }
+    @media (max-width: 640px) {
+      body#partner-doc-root .gp-doc-main { padding: 2rem 1rem 3.5rem; }
+      body#partner-doc-root .gp-doc-card { padding: 1.75rem 1.35rem; }
+      body#partner-doc-root .gp-doc-actions .gp-btn { flex: 1 1 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body#partner-doc-root *, body#partner-doc-root *::before, body#partner-doc-root *::after { transition: none !important; }
+    }
   </style>
 </head>
-<body>
+<body id="partner-doc-root">
   <div id="gp-header-root" data-active="painel-parceiro" data-home-href="criar-conta/index.html" data-logo-src="../../img-videos/logos/logo-rota-latina-emblema.png"></div>
 
   <main class="gp-doc-main">
     <article class="gp-card gp-doc-card">
-      <span class="gp-doc-badge">Versão preliminar em elaboração — sujeita a revisão jurídica</span>
+      <span class="gp-doc-note">Versão preliminar em elaboração — sujeita a revisão jurídica</span>
       <h1>Termos de Uso — Gestão de Parceiros Rota Latina</h1>
       <p class="gp-doc-meta">
         Operadora responsável: <strong>[Pendente de preenchimento — Razão Social / CNPJ]</strong> •
@@ -57,7 +168,7 @@
       </p>
 
       <div class="gp-doc-actions">
-        <a class="gp-btn gp-btn-primary" href="criar-conta/index.html#signup">Voltar ao cadastro / login</a>
+        <a class="gp-btn gp-btn-primary" href="criar-conta/index.html#signup">Voltar ao acesso</a>
       </div>
     </article>
   </main>

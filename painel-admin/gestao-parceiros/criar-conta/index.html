@@ -6,11 +6,11 @@
   <title>Acesso à Gestão de Parceiros | Rota Latina — Bachatas do Caribe 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../componentes/css/base.css">
   <link rel="stylesheet" href="css/criar-conta.css">
 </head>
-<body>
+<body id="partner-access-root">
   <!-- Background Cinematográfico Ilha Grande -->
   <div class="gp-video-bg-container" aria-hidden="true">
     <video
@@ -31,12 +31,9 @@
   <main class="gp-main">
     <section class="gp-signup-layout" aria-labelledby="portal-entry-title">
       <aside class="gp-intro-panel">
-        <span class="gp-eyebrow">Portal de Parceiros Oficial</span>
+        <span class="gp-eyebrow">Portal de Parceiros</span>
         <h1 id="portal-entry-title" class="gp-title">Gestão de Parceiros Rota Latina</h1>
-        <p class="gp-lead">
-          Acesse sua conta ou cadastre-se para gerenciar hospedagens, restaurantes, transporte marítimo
-          e serviços integrados ao <strong>Bachatas do Caribe 2027</strong>.
-        </p>
+        <p class="gp-lead">Hospedagem, restaurante e transporte no <strong>Bachatas do Caribe 2027</strong>.</p>
       </aside>
 
       <div class="gp-card gp-form-card">
@@ -50,7 +47,7 @@
             aria-controls="panel-login"
             data-view="login"
           >
-            Acessar minha conta
+            Entrar
           </button>
           <button
             type="button"
@@ -61,15 +58,15 @@
             aria-controls="panel-signup"
             data-view="signup"
           >
-            Criar minha conta
+            Criar conta
           </button>
         </div>
 
         <!-- FLUXO 1: LOGIN -->
         <section id="panel-login" role="tabpanel" aria-labelledby="tab-login" data-view-panel="login">
           <div class="gp-form-header">
-            <h2>Acessar minha conta</h2>
-            <p>Entre com seu e-mail e senha de parceiro.</p>
+            <h2>Entrar</h2>
+            <p>E-mail e senha de parceiro.</p>
           </div>
 
           <form id="partner-login-form" novalidate>
@@ -129,15 +126,15 @@
 
           <footer class="gp-form-footer">
             Ainda não tem conta?
-            <button type="button" class="gp-link-btn" data-switch-view="signup">Criar minha conta</button>
+            <button type="button" class="gp-link-btn" data-switch-view="signup">Criar conta</button>
           </footer>
         </section>
 
         <!-- FLUXO 2: CRIAR CONTA -->
         <section id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" data-view-panel="signup" hidden>
           <div class="gp-form-header">
-            <h2>Criar minha conta</h2>
-            <p>Todos os campos marcados com * são obrigatórios.</p>
+            <h2>Criar conta</h2>
+            <p>Campos com * são obrigatórios.</p>
           </div>
 
           <form id="partner-signup-form" novalidate>
@@ -264,13 +261,13 @@
             <div id="form-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
 
             <button type="submit" class="gp-btn gp-btn-primary gp-submit-btn" id="btn-submit-signup">
-              Criar Conta de Parceiro
+              Criar conta
             </button>
           </form>
 
           <footer class="gp-form-footer">
-            Já possui uma conta de parceiro?
-            <button type="button" class="gp-link-btn" data-switch-view="login">Acessar minha conta</button>
+            Já tem conta?
+            <button type="button" class="gp-link-btn" data-switch-view="login">Entrar</button>
           </footer>
         </section>
 
@@ -278,7 +275,7 @@
         <section id="panel-forgot" data-view-panel="forgot" hidden>
           <div class="gp-form-header">
             <h2>Recuperar senha</h2>
-            <p>Informe o e-mail cadastrado para solicitar a recuperação de acesso.</p>
+            <p>Informe seu e-mail cadastrado.</p>
           </div>
 
           <form id="partner-forgot-form" novalidate>
@@ -301,7 +298,7 @@
             <div id="forgot-status" class="gp-alert gp-form-status" role="status" aria-live="polite" hidden></div>
 
             <button type="submit" class="gp-btn gp-btn-primary gp-submit-btn" id="btn-submit-forgot">
-              Solicitar recuperação
+              Enviar link
             </button>
           </form>
 
@@ -315,8 +312,8 @@
         <!-- FLUXO 4: REDEFINIR SENHA (LINK DE RECUPERAÇÃO) -->
         <section id="panel-reset" data-view-panel="reset" hidden>
           <div class="gp-form-header">
-            <h2>Definir nova senha</h2>
-            <p>Escolha uma nova senha com no mínimo 8 caracteres.</p>
+            <h2>Nova senha</h2>
+            <p>Mínimo de 8 caracteres.</p>
           </div>
 
           <form id="partner-reset-form" novalidate>

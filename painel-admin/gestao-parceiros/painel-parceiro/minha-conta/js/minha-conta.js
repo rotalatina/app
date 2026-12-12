@@ -20,17 +20,17 @@
     var name = String(values.fullName || '').trim();
     var phoneDigits = String(values.phone || '').replace(/\D/g, '');
     if (name.length < 3 || name.indexOf(' ') === -1) {
-      errors.fullName = 'Informe seu nome completo (nome e sobrenome).';
+      errors.fullName = 'Informe nome e sobrenome.';
     }
     if (phoneDigits.length < 10 || phoneDigits.length > 11) {
-      errors.phone = 'Informe um telefone/WhatsApp válido com DDD.';
+      errors.phone = 'Telefone com DDD inválido.';
     }
     return { valid: Object.keys(errors).length === 0, errors: errors };
   }
 
   function formatAcceptance(isoDate, version) {
     if (!isoDate && !version) return 'Não registrado';
-    var dateStr = isoDate ? new Date(isoDate).toLocaleDateString('pt-BR') : 'Data não informada';
+    var dateStr = isoDate ? new Date(isoDate).toLocaleDateString('pt-BR') : 'Sem data';
     return version ? dateStr + ' (versão ' + version + ')' : dateStr;
   }
 
@@ -41,7 +41,7 @@
 
     var client = global.GPAuth && global.GPAuth.getClient();
     if (!client) {
-      loadingEl.textContent = 'Erro ao inicializar cliente de autenticação.';
+      loadingEl.textContent = 'Erro ao iniciar o acesso.';
       return;
     }
 
@@ -130,7 +130,7 @@
       if (!res.valid) {
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-        statusEl.textContent = 'Revise os campos destacados antes de salvar.';
+        statusEl.textContent = 'Confira os campos destacados.';
         return;
       }
 
@@ -147,7 +147,7 @@
       if (updateRes.error) {
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-        statusEl.textContent = updateRes.error.message || 'Não foi possível atualizar os dados.';
+        statusEl.textContent = updateRes.error.message || 'Não foi possível salvar.';
         return;
       }
 
@@ -162,7 +162,7 @@
 
       statusEl.hidden = false;
       statusEl.className = 'gp-alert gp-alert-info gp-form-status';
-      statusEl.textContent = 'Dados da conta atualizados com sucesso.';
+      statusEl.textContent = 'Dados atualizados.';
     });
   }
 

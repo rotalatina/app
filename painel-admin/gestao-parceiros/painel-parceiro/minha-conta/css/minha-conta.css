@@ -93,3 +93,228 @@
 .gp-save-btn {
   margin-top: 1.25rem;
 }
+
+/* ============================================================
+   REFORMA 12/12/2026 (Max) — MINHA CONTA
+   Mesma linguagem aprovada nas abas da pousada: Bricolage
+   Grotesque nos títulos, Outfit no texto e botões,
+   azul-petróleo / azul-marinho / amarelo #F4C400 / areia,
+   sem pílulas (contador e status = ponto + texto), sem
+   frases longas, sem emojis, respiro generoso, alvos
+   ≥52px, mobile primeiro. Tudo escopado em body#partner-account-root;
+   base.css não muda por esta página. Só visual/textos:
+   lógica, RPCs, IDs e handlers intactos.
+   ============================================================ */
+body#partner-account-root {
+  --rl-yellow: #F4C400;
+  --rl-teal: #2EB8A6;
+  --rl-petrol: #0E5A63;
+  --rl-navy: #0A1C2A;
+  --rl-sand: #E8DCC4;
+  --rl-sand-dim: rgba(232, 220, 196, 0.55);
+  --rl-line: rgba(232, 220, 196, 0.14);
+  --rl-surface: rgba(255, 255, 255, 0.025);
+  --rl-muted: #9DB4C0;
+  --rl-ink: #F8FAFC;
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  color: var(--rl-ink);
+}
+body#partner-account-root h1, body#partner-account-root h2, body#partner-account-root h3 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+}
+body#partner-account-root .gp-eyebrow {
+  display: block;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+  margin-bottom: 0.65rem;
+}
+body#partner-account-root .gp-muted { color: var(--rl-muted); }
+
+/* ---------- Cabeçalho compartilhado (nav.js), sem pílula ---------- */
+body#partner-account-root .gp-header {
+  background: rgba(10, 28, 42, 0.92);
+  border-bottom: 1px solid var(--rl-line);
+}
+body#partner-account-root .gp-brand { min-height: 52px; }
+body#partner-account-root .gp-brand-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  color: var(--rl-ink);
+}
+body#partner-account-root .gp-brand-sub { color: var(--rl-muted); }
+body#partner-account-root .gp-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 52px;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  color: var(--rl-muted);
+}
+body#partner-account-root .gp-nav-link:hover, body#partner-account-root .gp-nav-link.is-active {
+  color: var(--rl-ink);
+  background: rgba(232, 220, 196, 0.07);
+  text-decoration: none;
+}
+body#partner-account-root .gp-nav-count {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--rl-yellow);
+  white-space: nowrap;
+}
+body#partner-account-root .gp-nav-count--danger { color: #FCA5A5; }
+body#partner-account-root .gp-menu-toggle {
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 12px;
+  color: var(--rl-ink);
+}
+body#partner-account-root .gp-nav-logout { min-height: 52px; }
+
+/* ---------- Botões, campos e alertas ---------- */
+body#partner-account-root .gp-btn {
+  min-height: 52px;
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+body#partner-account-root .gp-btn-primary {
+  background: var(--rl-yellow) !important;
+  border: 1px solid var(--rl-yellow) !important;
+  color: #10131A !important;
+  box-shadow: none !important;
+}
+body#partner-account-root .gp-btn-primary:hover:not(:disabled) {
+  background: #FFD21F !important;
+  border-color: #FFD21F !important;
+  color: #10131A !important;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(244, 196, 0, 0.22) !important;
+}
+body#partner-account-root .gp-btn-ghost {
+  background: transparent;
+  border: 1px solid var(--rl-line);
+  color: var(--rl-sand);
+}
+body#partner-account-root .gp-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(232, 220, 196, 0.4);
+  color: var(--rl-ink);
+}
+body#partner-account-root .gp-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--rl-sand);
+}
+body#partner-account-root .gp-input {
+  min-height: 52px;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--rl-line);
+  background: rgba(10, 28, 42, 0.55);
+  color: var(--rl-ink);
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+}
+body#partner-account-root .gp-input::placeholder { color: var(--rl-sand-dim); }
+body#partner-account-root .gp-input:focus {
+  border-color: var(--rl-teal);
+  box-shadow: 0 0 0 3px rgba(46, 184, 166, 0.22);
+}
+body#partner-account-root .gp-error-text { color: #FCA5A5; font-size: 0.82rem; }
+body#partner-account-root .gp-alert {
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+body#partner-account-root .gp-alert-info {
+  background: rgba(46, 184, 166, 0.1);
+  border: 1px solid rgba(46, 184, 166, 0.35);
+  color: #CCFBF1;
+}
+body#partner-account-root .gp-alert-danger {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #FEE2E2;
+}
+body#partner-account-root .gp-alert-success {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #D1FAE5;
+}
+body#partner-account-root .gp-btn:focus-visible, body#partner-account-root a:focus-visible,
+body#partner-account-root button:focus-visible, body#partner-account-root input:focus-visible {
+  outline: 2px solid var(--rl-teal);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body#partner-account-root *, body#partner-account-root *::before, body#partner-account-root *::after { transition: none !important; }
+}
+
+/* ---------- Conta: título editorial + cartão ---------- */
+body#partner-account-root .gp-account-main { max-width: 780px; padding: 2.75rem 1.25rem 4.5rem; }
+body#partner-account-root .gp-account-topbar { align-items: flex-end; margin-bottom: 2rem; }
+body#partner-account-root .gp-account-topbar h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.08; }
+body#partner-account-root .gp-account-card {
+  padding: 2.25rem;
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 18px;
+  box-shadow: none;
+}
+body#partner-account-root .gp-account-summary {
+  gap: 0.6rem;
+  padding-bottom: 1.75rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid var(--rl-line);
+}
+body#partner-account-root .gp-summary-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+  margin-bottom: 0.35rem;
+}
+body#partner-account-root #account-email-display { font-size: 1.1rem; color: var(--rl-ink); overflow-wrap: anywhere; }
+body#partner-account-root .gp-account-note { color: var(--rl-muted); font-size: 0.9rem; line-height: 1.5; }
+body#partner-account-root .gp-form-grid { gap: 1.15rem; }
+body#partner-account-root .gp-legal-meta {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rl-line);
+  gap: 1.25rem;
+}
+body#partner-account-root .gp-legal-item {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  font-size: 0.95rem;
+  color: var(--rl-sand);
+}
+body#partner-account-root .gp-save-btn { margin-top: 1.75rem; }
+@media (max-width: 640px) {
+  body#partner-account-root .gp-account-main { padding: 2rem 1rem 3.5rem; }
+  body#partner-account-root .gp-account-topbar { align-items: stretch; }
+  body#partner-account-root .gp-account-topbar .gp-btn { width: 100%; }
+  body#partner-account-root .gp-account-card { padding: 1.75rem 1.35rem; }
+  body#partner-account-root .gp-save-btn { width: 100%; }
+}

@@ -17,12 +17,12 @@
     var navHtml = '';
     if (mode === 'portal') {
       navHtml =
-        '<button type="button" class="gp-menu-toggle" id="gp-menu-toggle" aria-expanded="false" aria-controls="gp-portal-nav" aria-label="Abrir menu">☰</button>' +
+        '<button type="button" class="gp-menu-toggle" id="gp-menu-toggle" aria-expanded="false" aria-controls="gp-portal-nav" aria-label="Abrir menu"><span class="gp-menu-bars" aria-hidden="true"><span></span><span></span><span></span></span></button>' +
         '<nav class="gp-nav gp-portal-nav" id="gp-portal-nav" aria-label="Navegação do portal de parceiros">' +
           '<a class="gp-nav-link' + (active === 'dashboard' ? ' is-active' : '') + '" href="' + basePrefix + 'index.html">Dashboard</a>' +
           '<a class="gp-nav-link' + (active === 'estabelecimentos' ? ' is-active' : '') + '" href="' + basePrefix + 'index.html#meus-estabelecimentos">Estabelecimentos</a>' +
-          '<a class="gp-nav-link' + (active === 'mensagens' ? ' is-active' : '') + '" href="' + basePrefix + 'index.html#caixa-entrada">Caixa de Entrada <span id="nav-inbox-badge" class="gp-nav-badge" style="display:none;background:#F59E0B;color:#0F172A;font-weight:700;font-size:0.75rem;padding:2px 6px;border-radius:10px;margin-left:4px;">0</span></a>' +
-          '<a class="gp-nav-link' + (active === 'lixeira' ? ' is-active' : '') + '" href="' + basePrefix + 'index.html#lixeira">Lixeira <span id="nav-trash-badge" class="gp-nav-badge" style="display:none;background:#EF4444;color:#FFFFFF;font-weight:700;font-size:0.75rem;padding:2px 6px;border-radius:10px;margin-left:4px;">0</span></a>' +
+          '<a class="gp-nav-link' + (active === 'mensagens' ? ' is-active' : '') + '" href="' + basePrefix + 'index.html#caixa-entrada">Caixa de Entrada <span id="nav-inbox-badge" class="gp-nav-count" style="display:none;">0</span></a>' +
+          '<a class="gp-nav-link' + (active === 'lixeira' ? ' is-active' : '') + '" href="' + basePrefix + 'index.html#lixeira">Lixeira <span id="nav-trash-badge" class="gp-nav-count gp-nav-count--danger" style="display:none;">0</span></a>' +
           '<a class="gp-nav-link' + (active === 'minha-conta' ? ' is-active' : '') + '" href="' + basePrefix + 'minha-conta/index.html">Minha Conta</a>' +
           '<button type="button" class="gp-btn gp-btn-ghost gp-nav-logout" id="gp-nav-logout">Sair</button>' +
         '</nav>';

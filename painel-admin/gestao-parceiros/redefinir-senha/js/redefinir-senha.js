@@ -17,9 +17,9 @@
     if (/\d/.test(pwd)) score += 1;
     if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
 
-    if (score <= 1) return { score: score, label: 'fraca (use 8+ caracteres, letras e números)', color: '#EF4444', percent: 25 };
-    if (score === 2) return { score: score, label: 'média', color: '#F59E0B', percent: 55 };
-    if (score === 3) return { score: score, label: 'boa', color: '#0EA5E9', percent: 80 };
+    if (score <= 1) return { score: score, label: 'fraca', color: '#EF4444', percent: 25 };
+    if (score === 2) return { score: score, label: 'média', color: '#F4C400', percent: 55 };
+    if (score === 3) return { score: score, label: 'boa', color: '#2EB8A6', percent: 80 };
     return { score: score, label: 'forte', color: '#10B981', percent: 100 };
   }
 
@@ -31,7 +31,7 @@
     if (!pwd) {
       errors.password = 'Informe a nova senha.';
     } else if (pwd.length < 8) {
-      errors.password = 'A senha deve ter no mínimo 8 caracteres.';
+      errors.password = 'Mínimo de 8 caracteres.';
     }
 
     if (!pwd2) {
@@ -74,23 +74,23 @@
   function formatRecoveryError(code, description) {
     var raw = String(code || '') + ' ' + String(description || '');
     if (/expired|otp_expired|invalid|already|used|access_denied/i.test(raw)) {
-      return 'Este link de recuperação é inválido, expirou ou já foi utilizado. Solicite um novo link abaixo.';
+      return 'Link inválido, expirado ou já usado. Peça um novo.';
     }
-    return 'Não foi possível validar o link de recuperação. Solicite um novo link abaixo.';
+    return 'Não foi possível validar o link. Peça um novo.';
   }
 
   function formatUpdateError(err) {
     var msg = String((err && err.message) || '');
     if (/same password|different from the old/i.test(msg)) {
-      return 'A nova senha deve ser diferente da senha atual.';
+      return 'Use uma senha diferente da atual.';
     }
     if (/weak|at least|length|characters/i.test(msg)) {
-      return 'A senha não atende aos requisitos mínimos de segurança (mínimo 8 caracteres).';
+      return 'Senha fraca. Mínimo de 8 caracteres.';
     }
     if (/session|jwt|expired|unauthorized|not authenticated/i.test(msg)) {
-      return 'Sua sessão de recuperação expirou. Solicite um novo link de recuperação.';
+      return 'Sessão expirada. Peça um novo link.';
     }
-    return 'Não foi possível atualizar a senha no momento. Tente novamente ou solicite um novo link.';
+    return 'Não foi possível salvar. Tente de novo.';
   }
 
   function scrubRecoveryUrl() {
@@ -208,7 +208,7 @@
 
     var client = global.GPAuth && global.GPAuth.getClient();
     if (!client || !client.auth) {
-      setView('invalid', 'Serviço de autenticação indisponível no momento.');
+      setView('invalid', 'Serviço indisponível. Tente de novo.');
       return;
     }
 
@@ -243,18 +243,18 @@
               authorizeRecovery();
             } else if (!recoveryAuthorized) {
               scrubRecoveryUrl();
-              setView('invalid', 'Este link de recuperação é inválido, expirou ou já foi utilizado. Solicite um novo link abaixo.');
+              setView('invalid', 'Link inválido, expirado ou já usado. Peça um novo.');
               return;
             }
           }
         } else {
-          setView('invalid', 'Fluxo de validação de código indisponível neste navegador.');
+          setView('invalid', 'Validação indisponível neste navegador.');
           return;
         }
       } catch (_) {
         if (!recoveryAuthorized) {
           scrubRecoveryUrl();
-          setView('invalid', 'Este link de recuperação é inválido, expirou ou já foi utilizado. Solicite um novo link abaixo.');
+          setView('invalid', 'Link inválido, expirado ou já usado. Peça um novo.');
           return;
         }
       }
@@ -270,17 +270,17 @@
             authorizeRecovery();
           } else if (!recoveryAuthorized) {
             scrubRecoveryUrl();
-            setView('invalid', 'Este link de recuperação é inválido, expirou ou já foi utilizado. Solicite um novo link abaixo.');
+            setView('invalid', 'Link inválido, expirado ou já usado. Peça um novo.');
             return;
           }
         } else {
-          setView('invalid', 'Validação de token de recuperação indisponível no momento.');
+          setView('invalid', 'Validação indisponível no momento.');
           return;
         }
       } catch (_) {
         if (!recoveryAuthorized) {
           scrubRecoveryUrl();
-          setView('invalid', 'Este link de recuperação é inválido, expirou ou já foi utilizado. Solicite um novo link abaixo.');
+          setView('invalid', 'Link inválido, expirado ou já usado. Peça um novo.');
           return;
         }
       }
@@ -300,12 +300,12 @@
           authorizeRecovery();
         } else {
           scrubRecoveryUrl();
-          setView('invalid', 'Este link de recuperação é inválido, expirou ou já foi utilizado. Solicite um novo link abaixo.');
+          setView('invalid', 'Link inválido, expirado ou já usado. Peça um novo.');
           return;
         }
       } catch (_) {
         scrubRecoveryUrl();
-        setView('invalid', 'Este link de recuperação é inválido, expirou ou já foi utilizado. Solicite um novo link abaixo.');
+        setView('invalid', 'Link inválido, expirado ou já usado. Peça um novo.');
         return;
       }
     } else {
@@ -315,7 +315,7 @@
       if (!recoveryAuthorized) {
         setView(
           'invalid',
-          'Para redefinir sua senha, acesse pelo link enviado para o seu e-mail ou solicite uma nova recuperação em "Esqueci minha senha".'
+          'Abra pelo link do e-mail ou peça um novo.'
         );
       }
     }
@@ -325,7 +325,7 @@
       if (isSubmitting) return;
 
       if (!recoveryAuthorized) {
-        setView('invalid', 'Sua sessão de recuperação não é válida ou expirou. Solicite um novo link abaixo.');
+        setView('invalid', 'Sessão expirada. Peça um novo link.');
         return;
       }
 
@@ -338,7 +338,7 @@
       if (!res.valid) {
         statusEl.hidden = false;
         statusEl.className = 'gp-alert gp-alert-danger gp-form-status';
-        statusEl.textContent = 'Corrija os campos destacados antes de salvar.';
+        statusEl.textContent = 'Confira os campos destacados.';
         successBox.hidden = true;
         successBox.style.display = 'none';
         return;
@@ -348,7 +348,7 @@
       var originalBtnText = saveBtn ? saveBtn.textContent : 'Salvar nova senha';
       if (saveBtn) {
         saveBtn.disabled = true;
-        saveBtn.textContent = 'Salvando nova senha...';
+        saveBtn.textContent = 'Salvando…';
       }
       statusEl.hidden = true;
 

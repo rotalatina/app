@@ -50,7 +50,7 @@
       var t = document.getElementById('accept-invalid-title');
       var m = document.getElementById('accept-invalid-msg');
       if (t) t.textContent = title || 'Convite indisponível';
-      if (m) m.textContent = message || 'Este link de convite não é mais válido.';
+      if (m) m.textContent = message || 'Este convite não é mais válido.';
     }
   }
 
@@ -68,7 +68,7 @@
         body: JSON.stringify(payload)
       });
     } catch (netErr) {
-      throw new Error('Não foi possível conectar ao servidor de convites. Verifique sua conexão.');
+      throw new Error('Sem conexão com o servidor. Tente de novo.');
     }
 
     var data = null;
@@ -144,21 +144,21 @@
     var origText = triggerBtn ? triggerBtn.textContent : '';
     if (triggerBtn) {
       triggerBtn.disabled = true;
-      triggerBtn.textContent = 'Ativando acesso...';
+      triggerBtn.textContent = 'Ativando…';
     }
-    setFeedback('Confirmando convite e ativando permissões...', 'info');
+    setFeedback('Confirmando convite…', 'info');
 
     try {
       var sRes = await client.auth.getSession();
       var tokenJwt = sRes && sRes.data && sRes.data.session && sRes.data.session.access_token;
       if (!tokenJwt) {
-        throw new Error('Sessão não autenticada. Entre com o e-mail convidado para aceitar.');
+        throw new Error('Entre com o e-mail do convite.');
       }
 
       var res = await callStaffEdge({ action: 'accept', token: inviteToken }, tokenJwt);
       var data = res && res.data;
       if (!data || data.success !== true || data.status !== 'active' || !data.establishment_id) {
-        throw new Error((data && (data.error || data.message)) || 'Não foi possível confirmar a ativação do convite.');
+        throw new Error((data && (data.error || data.message)) || 'Não foi possível ativar o convite.');
       }
 
       // Consultar permissoes efetivas (conforme contrato) antes de redirecionar
@@ -166,13 +166,13 @@
         await callStaffEdge({ action: 'get_access', establishment_id: data.establishment_id }, tokenJwt);
       } catch (accErr) {}
 
-      setFeedback('Convite aceito e acesso ativado! Redirecionando para o Portal de Parceiros...', 'success');
+      setFeedback('Convite aceito. Redirecionando…', 'success');
       var target = '../painel-parceiro/estabelecimento/index.html?id=' + encodeURIComponent(data.establishment_id);
       setTimeout(function () {
         window.location.href = target;
       }, 900);
     } catch (err) {
-      setFeedback((err && err.message) || 'Não foi possível concluir a aceitação do convite.', 'error');
+      setFeedback((err && err.message) || 'Não foi possível aceitar o convite.', 'error');
       if (triggerBtn) {
         triggerBtn.disabled = false;
         triggerBtn.textContent = origText;
@@ -218,7 +218,7 @@
         var password = String((document.getElementById('login-password') || {}).value || '');
         var btn = document.getElementById('btn-accept-login');
         if (btn) btn.disabled = true;
-        setFeedback('Entrando...', 'info');
+        setFeedback('Entrando…', 'info');
         try {
           var res = await client.auth.signInWithPassword({ email: email, password: password });
           if (res.error) throw res.error;
@@ -240,15 +240,15 @@
         var confirm = String((document.getElementById('signup-password-confirm') || {}).value || '');
         var btn = document.getElementById('btn-accept-signup');
         if (pass.length < 8) {
-          setFeedback('A senha deve ter no mínimo 8 caracteres.', 'error');
+          setFeedback('Mínimo de 8 caracteres.', 'error');
           return;
         }
         if (pass !== confirm) {
-          setFeedback('As senhas digitadas não conferem.', 'error');
+          setFeedback('As senhas não coincidem.', 'error');
           return;
         }
         if (btn) btn.disabled = true;
-        setFeedback('Criando conta...', 'info');
+        setFeedback('Criando conta…', 'info');
         try {
           var res = await client.auth.signUp({
             email: email,
@@ -263,7 +263,7 @@
             setFeedback('', '');
             await renderStepForSession(client);
           } else {
-            setFeedback('Conta criada! Confirme seu e-mail pelo link enviado e volte a esta página para aceitar o convite.', 'success');
+            setFeedback('Conta criada. Confirme pelo e-mail e volte aqui.', 'success');
           }
         } catch (err) {
           setFeedback((err && err.message) || 'Não foi possível criar a conta.', 'error');
@@ -280,15 +280,15 @@
         var confirm = String((document.getElementById('new-pass-confirm') || {}).value || '');
         var btn = document.getElementById('btn-set-password');
         if (pass.length < 8) {
-          setFeedback('A senha deve ter no mínimo 8 caracteres.', 'error');
+          setFeedback('Mínimo de 8 caracteres.', 'error');
           return;
         }
         if (pass !== confirm) {
-          setFeedback('As senhas digitadas não conferem.', 'error');
+          setFeedback('As senhas não coincidem.', 'error');
           return;
         }
         if (btn) btn.disabled = true;
-        setFeedback('Salvando senha...', 'info');
+        setFeedback('Salvando senha…', 'info');
         try {
           var upd = await client.auth.updateUser({ password: pass });
           if (upd.error) throw upd.error;
@@ -321,13 +321,13 @@
     var params = new URLSearchParams(window.location.search || '');
     inviteToken = String(params.get('token') || '').trim();
     if (!inviteToken) {
-      showInvalid('Link incompleto', 'O link de convite não contém um token válido. Solicite um novo convite ao estabelecimento.');
+      showInvalid('Link incompleto', 'Link sem token válido. Peça um novo convite.');
       return;
     }
 
     var client = global.GPAuth && global.GPAuth.getClient();
     if (!client) {
-      showInvalid('Erro de inicialização', 'Não foi possível inicializar a autenticação do portal.');
+      showInvalid('Erro ao iniciar', 'Não foi possível iniciar o acesso.');
       return;
     }
 
@@ -336,12 +336,12 @@
       var prevRes = await callStaffEdge({ action: 'get_invite_preview', token: inviteToken }, null);
       previewData = prevRes && prevRes.data;
     } catch (err) {
-      showInvalid('Convite inválido', (err && err.message) || 'Não foi possível validar este convite.');
+      showInvalid('Convite inválido', (err && err.message) || 'Não foi possível validar o convite.');
       return;
     }
 
     if (!previewData || previewData.valid !== true) {
-      showInvalid('Convite indisponível', (previewData && previewData.message) || 'Este convite não está mais válido ou já foi utilizado.');
+      showInvalid('Convite indisponível', (previewData && previewData.message) || 'Convite inválido ou já usado.');
       return;
     }
 
@@ -370,7 +370,7 @@
     }
 
     if (authCb.error) {
-      setFeedback(authCb.errorDescription || 'O link de autenticação expirou ou já foi utilizado. Você ainda pode entrar ou criar sua conta abaixo.', 'error');
+      setFeedback(authCb.errorDescription || 'Link expirado ou já usado. Entre ou crie sua conta.', 'error');
       cleanAuthParamsFromUrl();
     } else if (authCb.accessToken && authCb.refreshToken) {
       try {

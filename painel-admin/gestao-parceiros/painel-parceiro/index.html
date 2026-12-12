@@ -6,11 +6,11 @@
   <title>Dashboard do Parceiro | Gestão de Parceiros — Rota Latina</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../componentes/css/base.css">
   <link rel="stylesheet" href="css/painel-parceiro.css">
 </head>
-<body>
+<body id="partner-home-root">
   <div
     id="gp-header-root"
     data-active="dashboard"
@@ -25,13 +25,13 @@
       <nav class="gp-sidebar-nav">
         <a class="gp-sidebar-link is-active" href="index.html">Dashboard</a>
         <a class="gp-sidebar-link" href="#meus-estabelecimentos">Estabelecimentos</a>
-        <a class="gp-sidebar-link" href="#caixa-entrada" id="sidebar-inbox-link" style="display:flex;align-items:center;justify-content:space-between;">
-          <span>Caixa de Entrada</span>
-          <span id="sidebar-inbox-badge" class="gp-nav-badge" style="display:none;background:#F59E0B;color:#0F172A;font-weight:700;font-size:0.75rem;padding:2px 7px;border-radius:10px;">0</span>
+        <a class="gp-sidebar-link gp-sidebar-link--count" href="#caixa-entrada" id="sidebar-inbox-link">
+          <span>Caixa de entrada</span>
+          <span id="sidebar-inbox-badge" class="gp-home-count" hidden>0</span>
         </a>
-        <a class="gp-sidebar-link" href="#lixeira" id="sidebar-trash-link" style="display:flex;align-items:center;justify-content:space-between;">
-          <span>🗑️ Lixeira</span>
-          <span id="sidebar-trash-badge" class="gp-nav-badge" style="display:none;background:#EF4444;color:#FFFFFF;font-weight:700;font-size:0.75rem;padding:2px 7px;border-radius:10px;">0</span>
+        <a class="gp-sidebar-link gp-sidebar-link--count" href="#lixeira" id="sidebar-trash-link">
+          <span>Lixeira</span>
+          <span id="sidebar-trash-badge" class="gp-home-count gp-home-count--danger" hidden>0</span>
         </a>
         <a class="gp-sidebar-link" href="../cadastro-estabelecimento/index.html">+ Novo cadastro</a>
         <a class="gp-sidebar-link" href="minha-conta/index.html">Minha Conta</a>
@@ -40,25 +40,25 @@
 
     <main class="gp-dash-main">
       <div id="dash-loading" class="gp-card gp-dash-card">
-        <p class="gp-muted">Verificando sessão autenticada...</p>
+        <p class="gp-muted">Carregando…</p>
       </div>
 
       <div id="dash-content" hidden>
-        <!-- Topbar Independente da Dashboard com Sino de Notificações (OS 84625) -->
+        <!-- Topbar com sino de notificações -->
         <div class="gp-dash-topbar">
           <div class="gp-dash-topbar-brand">
             <span class="gp-dash-topbar-breadcrumb">Gestão de Parceiros &rsaquo; <strong>Dashboard</strong></span>
           </div>
           <div class="gp-dash-topbar-actions">
-            <!-- Sino de Notificações do Parceiro com Dropdown Interativo (Área Independente) -->
+            <!-- Sino de notificações -->
             <div id="partner-bell-container" class="gp-partner-bell-wrap">
-              <button type="button" class="gp-partner-bell-btn" id="btn-partner-bell" aria-expanded="false" aria-haspopup="true" title="Ver notificações e comunicados da curadoria">
-                <span class="gp-partner-bell-icon" aria-hidden="true">🔔</span>
-                <span id="partner-bell-badge" class="gp-nav-badge" style="display:none;">0</span>
+              <button type="button" class="gp-partner-bell-btn" id="btn-partner-bell" aria-expanded="false" aria-haspopup="true" title="Notificações" aria-label="Notificações">
+                <svg class="gp-partner-bell-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+                <span id="partner-bell-badge" class="gp-home-count gp-home-count--bell" hidden>0</span>
               </button>
-              <div id="partner-bell-dropdown" class="gp-partner-bell-dropdown" style="display:none;">
+              <div id="partner-bell-dropdown" class="gp-partner-bell-dropdown" hidden>
                 <div class="gp-partner-bell-dropdown-header">
-                  <span class="gp-partner-bell-dropdown-title">Notificações e Avisos</span>
+                  <span class="gp-partner-bell-dropdown-title">Notificações</span>
                   <a href="#caixa-entrada" id="partner-bell-view-all">Ver tudo</a>
                 </div>
                 <div id="partner-bell-dropdown-list" class="gp-partner-bell-dropdown-list">
@@ -75,17 +75,17 @@
             <h1 id="dash-greeting">Olá, Parceiro</h1>
             <p class="gp-dash-account-meta">
               <span id="dash-email">—</span>
-              <span class="gp-status-pill gp-status--approved" id="dash-status-pill">Conta ativa</span>
+              <span class="gp-status-text gp-status--approved" id="dash-status-pill">Conta ativa</span>
             </p>
           </div>
           <div class="gp-dash-actions">
             <a class="gp-btn gp-btn-primary" href="../cadastro-estabelecimento/index.html" id="btn-new-establishment">
-              + Cadastrar estabelecimento
+              Cadastrar estabelecimento
             </a>
           </div>
         </header>
 
-        <!-- Grid de 4 Métricas Reais com Títulos de Uma Única Palavra -->
+        <!-- Métricas -->
         <section class="gp-metrics-grid" aria-label="Resumo dos estabelecimentos">
           <article class="gp-card gp-metric-card">
             <span class="gp-metric-label">Cadastrados</span>
@@ -105,24 +105,24 @@
           </article>
         </section>
 
-        <!-- Seção Meus Estabelecimentos com Busca, Filtros e Lista Real -->
+        <!-- Meus estabelecimentos -->
         <section id="meus-estabelecimentos" class="gp-card gp-establishments-section" aria-labelledby="est-section-title">
           <div class="gp-section-head">
             <h2 id="est-section-title">Meus Estabelecimentos</h2>
             <div class="gp-filters-bar">
-              <input class="gp-input gp-filter-search" type="search" id="est-search" placeholder="Buscar por nome..." aria-label="Buscar estabelecimento por nome">
+              <input class="gp-input gp-filter-search" type="search" id="est-search" placeholder="Buscar por nome" aria-label="Buscar estabelecimento por nome">
               <select class="gp-input gp-filter-select" id="est-filter-type" aria-label="Filtrar por tipo">
                 <option value="">Todos os tipos</option>
                 <option value="pousada">Pousada</option>
                 <option value="restaurante">Restaurante</option>
-                <option value="flexboat">Transporte Marítimo / Flexboat</option>
+                <option value="flexboat">Transporte Marítimo</option>
                 <option value="outros">Outros</option>
               </select>
               <select class="gp-input gp-filter-select" id="est-filter-status" aria-label="Filtrar por situação">
                 <option value="">Todas as situações</option>
                 <option value="approved">Aprovado</option>
-                <option value="pending">Pendente / Em análise</option>
-                <option value="rejected">Rejeitado / Suspenso</option>
+                <option value="pending">Em análise</option>
+                <option value="rejected">Rejeitado ou suspenso</option>
               </select>
             </div>
           </div>
@@ -130,77 +130,68 @@
           <div id="establishments-list" class="gp-est-list" hidden></div>
 
           <div id="establishments-empty" class="gp-empty-state">
-            <div class="gp-empty-icon" aria-hidden="true">🏨</div>
-            <h3>Nenhum estabelecimento encontrado</h3>
-            <p>Cadastre seu primeiro estabelecimento para iniciar a análise da curadoria Rota Latina.</p>
+            <h3>Nenhum estabelecimento</h3>
+            <p>Cadastre o primeiro para análise.</p>
             <a class="gp-btn gp-btn-primary" href="../cadastro-estabelecimento/index.html" id="btn-empty-new-establishment">
-              Cadastrar primeiro estabelecimento
+              Cadastrar estabelecimento
             </a>
           </div>
         </section>
 
-        <!-- Seção Caixa de Entrada (OS 84625 - Simplificado para "Caixa de entrada") -->
+        <!-- Caixa de entrada -->
         <section id="caixa-entrada" class="gp-card gp-inbox-section" aria-labelledby="inbox-title">
           <div class="gp-inbox-section-head">
             <h2 id="inbox-title" class="gp-inbox-main-title">Caixa de entrada</h2>
-            <span class="gp-status-pill gp-status--corrections" id="inbox-count-badge" style="display:none;font-weight:700;">0 pendências</span>
+            <span class="gp-home-count gp-home-count--section" id="inbox-count-badge" hidden>0 pendências</span>
           </div>
 
           <div id="inbox-list" class="gp-inbox-list" hidden></div>
 
           <div id="inbox-empty" class="gp-empty-state">
-            <div class="gp-empty-icon" aria-hidden="true">📬</div>
-            <h3>Nenhuma mensagem pendente</h3>
-            <p>Você não possui solicitações de ajuste ou mensagens pendentes da curadoria no momento.</p>
+            <h3>Nenhuma mensagem</h3>
+            <p>Nada pendente da curadoria.</p>
           </div>
         </section>
 
-        <!-- Seção Lixeira de Estabelecimentos (OS 84626) -->
+        <!-- Lixeira -->
         <section id="lixeira" class="gp-card gp-trash-section" aria-labelledby="trash-title" hidden>
           <div class="gp-trash-section-head">
-            <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
-              <h2 id="trash-title" class="gp-trash-main-title" style="margin:0;font-size:1.15rem;font-weight:700;">🗑️ Lixeira de Estabelecimentos</h2>
-              <span class="gp-status-pill gp-status--archived" id="trash-count-badge" style="display:none;font-weight:700;">0 itens</span>
+            <div class="gp-trash-head-row">
+              <h2 id="trash-title" class="gp-trash-main-title">Lixeira</h2>
+              <span class="gp-home-count gp-home-count--section" id="trash-count-badge" hidden>0 itens</span>
             </div>
-            <p class="gp-trash-desc" style="color:var(--text-secondary,#94A3B8);font-size:0.88rem;margin-top:0.4rem;line-height:1.45;">
-              Os estabelecimentos nesta lixeira podem ser recuperados pelo prazo de <strong>até 5 dias</strong> a contar da exclusão. Após esse período, o cadastro será encerrado e arquivado permanentemente.
-            </p>
+            <p class="gp-trash-desc">Recuperável por <strong>5 dias</strong>. Depois, arquivado.</p>
           </div>
 
           <div id="trash-list" class="gp-trash-list" hidden></div>
 
           <div id="trash-empty" class="gp-empty-state">
-            <div class="gp-empty-icon" aria-hidden="true">🗑️</div>
-            <h3>Sua lixeira está vazia</h3>
-            <p>Nenhum estabelecimento foi enviado para a lixeira recentemente.</p>
+            <h3>Lixeira vazia</h3>
+            <p>Nada aqui.</p>
           </div>
         </section>
       </div>
     </main>
   </div>
 
-  <!-- Modal de Confirmação de Envio para a Lixeira (OS 84626) -->
+  <!-- Modal da lixeira -->
   <div id="modal-confirm-trash" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-trash-title">
     <div class="gp-modal-backdrop"></div>
     <div class="gp-modal-container">
       <header class="gp-modal-header">
-        <h3 id="modal-trash-title">Mover estabelecimento para a Lixeira?</h3>
-        <button type="button" class="gp-modal-close" id="btn-close-trash-modal" aria-label="Fechar">✕</button>
+        <h3 id="modal-trash-title">Mover para a lixeira?</h3>
+        <button type="button" class="gp-modal-close" id="btn-close-trash-modal" aria-label="Fechar">×</button>
       </header>
       <div class="gp-modal-body">
-        <p id="modal-trash-msg" style="margin-top:0;">
-          O estabelecimento <strong id="modal-trash-est-name">este estabelecimento</strong> sairá imediatamente da sua listagem ativa e da fila de análise da curadoria.
+        <p id="modal-trash-msg">
+          <strong id="modal-trash-est-name">Este estabelecimento</strong> sai da lista e da análise.
         </p>
-        <div style="margin:1rem 0;padding:0.85rem;border-radius:6px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);font-size:0.85rem;color:#FDE68A;line-height:1.45;">
-          ⏱️ <strong>Prazo de Recuperação:</strong> Você terá <strong>até 5 dias</strong> para recuperá-lo na sua Lixeira. Após esse prazo, o cadastro será encerrado e arquivado permanentemente.
-        </div>
-        <p style="font-size:0.82rem;color:var(--text-secondary,#94A3B8);margin-bottom:0;line-height:1.4;">
-          Ao ser recuperado dentro do prazo, o cadastro retornará com a situação <em>Pendente de Análise</em> e precisará de nova aprovação da curadoria para ser liberado.
-        </p>
+        <p class="gp-modal-note">Recuperável por <strong>5 dias</strong> na Lixeira. Depois, arquivado.</p>
+        <p class="gp-modal-note gp-modal-note--muted">Ao recuperar, volta para análise.</p>
       </div>
       <footer class="gp-modal-footer">
         <button type="button" class="gp-btn gp-btn-ghost" id="btn-cancel-trash">Cancelar</button>
-        <button type="button" class="gp-btn gp-btn-danger" id="btn-confirm-trash-action">Mover para a Lixeira</button>
+        <button type="button" class="gp-btn gp-btn-danger" id="btn-confirm-trash-action">Mover para a lixeira</button>
       </footer>
     </div>
   </div>

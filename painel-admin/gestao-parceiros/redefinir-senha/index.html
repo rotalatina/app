@@ -6,28 +6,28 @@
   <title>Redefinir Senha | Gestão de Parceiros — Rota Latina</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../componentes/css/base.css">
   <link rel="stylesheet" href="css/redefinir-senha.css">
 </head>
-<body>
+<body id="partner-reset-root">
   <div id="gp-header-root" data-active="painel-parceiro" data-home-href="../criar-conta/index.html"></div>
 
   <main class="gp-reset-main">
     <section class="gp-card gp-reset-card" aria-labelledby="reset-title">
       <div class="gp-reset-header">
-        <span class="gp-eyebrow">Recuperação de Acesso</span>
+        <span class="gp-eyebrow">Portal de Parceiros</span>
         <h1 id="reset-title">Redefinir senha</h1>
-        <p id="reset-subtitle">Defina uma nova senha segura para acessar sua conta de parceiro.</p>
+        <p id="reset-subtitle">Nova senha da sua conta de parceiro.</p>
       </div>
 
       <div id="reset-loading-box" class="gp-reset-loading" role="status" aria-live="polite">
         <span class="gp-reset-spinner" aria-hidden="true"></span>
-        <span>Validando link de recuperação...</span>
+        <span>Validando link…</span>
       </div>
 
       <div id="reset-invalid-box" class="gp-alert gp-alert-danger gp-reset-alert" role="alert" hidden>
-        <p id="reset-invalid-msg">Este link de recuperação é inválido ou expirou.</p>
+        <p id="reset-invalid-msg">Link inválido ou expirado.</p>
         <div class="gp-reset-actions-inline">
           <a class="gp-btn gp-btn-primary" href="../criar-conta/index.html#forgot">Solicitar novo link</a>
           <a class="gp-btn gp-btn-ghost" href="../criar-conta/index.html">Voltar ao login</a>
@@ -111,7 +111,7 @@
       </form>
 
       <div id="reset-success-box" class="gp-alert gp-alert-info gp-reset-alert" role="status" hidden>
-        <p id="reset-success-msg">Senha redefinida com sucesso! Redirecionando para a tela de login...</p>
+        <p id="reset-success-msg">Senha redefinida. Redirecionando para o login…</p>
         <div class="gp-reset-actions-inline">
           <a class="gp-btn gp-btn-primary" href="../criar-conta/index.html?reset=success">Voltar ao login</a>
         </div>
