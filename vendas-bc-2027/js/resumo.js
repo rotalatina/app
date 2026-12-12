@@ -13,6 +13,16 @@
     var state = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
 
     if (!state.packageCode) {
+      /* Pergunta 14 (Max, 11/12/2026): resumo aberto direto pelo link com
+         o estado vazio — o ?codigo= se perdia no redirecionamento
+         silencioso para o index. Quando há um código em jogo e nenhum
+         aplicado, mostra o aviso para colar o código de novo em vez de
+         redirecionar; sem código em jogo, redireciona como antes. */
+      var lostCode = lostRoomShareCode(state);
+      if (lostCode) {
+        await enterRoomShareRecovery(state);
+        return;
+      }
       if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
         window.BC_SOFT_NAV.navigate('./index.html#formatos');
       } else {
@@ -800,6 +810,10 @@
   }
 
   function renderOrderBreakdown(state) {
+    /* Sem pacote não há o que detalhar (modo de recuperação, pergunta
+       14): deixa os "—"/R$ 0 estáticos da página em vez de escrever
+       "Pacote undefined". No fluxo normal o pacote sempre existe aqui. */
+    if (!state || !state.packageCode) return;
     var pkgNameEl = document.getElementById('review-pkg-name');
     var pkgPriceEl = document.getElementById('review-pkg-price');
     var pkgDescEl = document.getElementById('review-pkg-desc');
@@ -1330,6 +1344,77 @@
   }
 
   /* ---------------------------------------------------------
+     MODO DE RECUPERAÇÃO DO CÓDIGO (pergunta 14, Max 11/12/2026)
+     Resumo aberto direto pelo link com o estado vazio: o ?codigo=
+     se perdia no redirecionamento silencioso para o index. Quando há
+     um código em jogo (?codigo= na URL ou provisório guardado) e
+     nenhum código aplicado, o resumo fica na tela com um aviso
+     pedindo para colar o código de novo, usando o MESMO campo e a
+     MESMA validação de sempre. Sem código em jogo, o resumo
+     redireciona para o index como antes; com o código já aplicado
+     ou no fluxo normal, nada muda.
+     A validação no servidor exige o pacote (a RPC devolve
+     PACKAGE_NOT_FOUND sem ele), então neste modo o Validar só
+     guarda o código e manda escolher o pacote — a validação de
+     verdade acontece no resumo, com o pacote escolhido (mesmo
+     caminho do autoValidate). Por isso o autoValidate também não
+     roda sem pacote (ver abaixo).
+     --------------------------------------------------------- */
+  var roomShareRecoveryMode = false;
+
+  /* Há um código perdido? Devolve o código (URL primeiro, depois o
+     provisório guardado) ou null. Código já aplicado não é perdido. */
+  function lostRoomShareCode(state) {
+    if (validatedRoomShare(state)) return null;
+    var st = state || {};
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      var urlCode = normalizeRoomShareCode(params.get('codigo'));
+      if (ROOM_SHARE_CODE_RE.test(urlCode)) return urlCode;
+    } catch (e) {}
+    var saved = normalizeRoomShareCode(st.roomShareCode);
+    if (ROOM_SHARE_CODE_RE.test(saved)) return saved;
+    return null;
+  }
+
+  /* Volta para a escolha do pacote levando o código junto (mesmo
+     padrão de adicionais.js: index.html?codigo=...#formatos). */
+  function goToPackagePicker() {
+    var st = freshState();
+    var url = './index.html#formatos';
+    var code = String(st.roomShareCode || '');
+    if (ROOM_SHARE_CODE_RE.test(code)) url = './index.html?codigo=' + encodeURIComponent(code) + '#formatos';
+    if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
+      window.BC_SOFT_NAV.navigate(url);
+    } else {
+      window.location.href = url;
+    }
+  }
+
+  async function enterRoomShareRecovery(state) {
+    roomShareRecoveryMode = true;
+    /* Guarda o código da URL como provisório (a mesma leitura do fluxo
+       normal): o campo já nasce preenchido e o código viaja para o index. */
+    readRoomShareCodeParam(state);
+    if (window.BC_SALE_STATE && window.BC_SALE_STATE.renderFlowHeader) {
+      window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'resumo', './adicionais.html');
+    }
+    /* Sem pedido não há contagem nem pagamento: esconde a contagem
+       (o relógio de 10 min devolveria ao index) e o painel de pagamento
+       (montado sozinho por checkout-payment.js, outro script). */
+    var countdown = document.getElementById('resumo-countdown');
+    if (countdown) countdown.style.display = 'none';
+    renderRoomShareCode(freshState());
+    await checkUserAndRenderAuthCard(freshState());
+    setTimeout(function () {
+      var panel = document.getElementById('checkout-payment-plan');
+      if (panel) panel.style.display = 'none';
+    }, 0);
+    var box = document.getElementById('room-share-code-box');
+    if (box && typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ---------------------------------------------------------
      CAMPO DO CÓDIGO DO QUARTO COMPARTILHADO (acompanhante)
      O código já vem preenchido quando ele veio pelo link do convite
      (?codigo=) ou foi digitado na hospedagem. Validar exige login: o
@@ -1348,7 +1433,17 @@
     var v = validatedRoomShare(st);
     var code = String(st.roomShareCode || '');
     var inputStyle = 'flex:1;min-width:180px;box-sizing:border-box;background:#040915;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:0.7rem 0.9rem;color:#FFF;font-size:0.9rem;outline:none;text-transform:uppercase;';
-    var html = '<span class="flow-mod-tag" style="margin-bottom:0.75rem;">Quarto compartilhado</span>' +
+    var html = '';
+    /* Pergunta 14: o aviso vive junto do campo (é re-renderizado com
+       ele) e o botão volta para a escolha do pacote levando o código. */
+    if (roomShareRecoveryMode) {
+      html += '<div id="room-share-recovery-notice" role="alert" style="background:rgba(4,9,21,0.7);border:1.5px solid rgba(244,196,0,0.5);border-radius:14px;padding:1rem 1.1rem;margin-bottom:1rem;">' +
+        '<div style="font-size:1rem;font-weight:800;color:#FFF;margin-bottom:0.4rem;">Você chegou direto ao resumo</div>' +
+        '<p style="font-size:0.85rem;color:var(--muted);line-height:1.55;margin:0 0 0.9rem 0;">A sua escolha não veio junto e o código do quarto compartilhado se perdeu no caminho. Cole o código do convite no campo abaixo — ele fica guardado e vale quando você escolher o pacote.</p>' +
+        '<button type="button" data-room-share-action="choose-package" class="btn btn-gold" style="padding:0.7rem 1.2rem;">Escolher meu pacote</button>' +
+      '</div>';
+    }
+    html += '<span class="flow-mod-tag" style="margin-bottom:0.75rem;">Quarto compartilhado</span>' +
       '<p style="font-size:0.82rem;color:var(--muted);margin:0.25rem 0 1rem 0;">Vai dividir um quarto já reservado? Informe o código do convite para validar o seu lugar no quarto — sem o código, o quarto não é validado para você.</p>';
     if (v && v.code) {
       html += '<div style="background:rgba(4,9,21,0.6);border:1px solid rgba(63,184,176,0.4);border-radius:14px;padding:1rem 1.1rem;margin-bottom:0.9rem;">' +
@@ -1393,6 +1488,7 @@
         if (!t || typeof t.getAttribute !== 'function') return;
         var action = t.getAttribute('data-room-share-action');
         if (action === 'validate') { validateRoomShareFromBox(); }
+        else if (action === 'choose-package') { goToPackagePicker(); }
         else if (action === 'clear') {
           window.BC_SALE_STATE.saveState({ roomShareCode: null, roomShareValidated: null });
           roomShareNotice = null;
@@ -1445,6 +1541,16 @@
       renderRoomShareCode(freshState());
       return;
     }
+    /* Sem pacote ainda (resumo aberto direto, pergunta 14): a RPC exige
+       o pacote e devolveria PACKAGE_NOT_FOUND — não chama o servidor.
+       Guarda o código (provisório, como sem login) e manda escolher o
+       pacote; a validação acontece no resumo, com o pacote escolhido. */
+    if (!freshState().packageCode) {
+      window.BC_SALE_STATE.saveState({ roomShareCode: code });
+      roomShareNotice = { kind: 'info', text: 'Código ' + code + ' guardado. Agora escolha seu pacote para validar o desconto — a validação acontece no resumo.' };
+      renderRoomShareCode(freshState());
+      return;
+    }
     if (!buyerEmailForRead) {
       window.BC_SALE_STATE.saveState({ roomShareCode: code });
       roomShareNotice = { kind: 'error', text: 'Entre na sua conta para validar o código — o código só vale comprando com o mesmo e-mail que a compradora registrou para você.' };
@@ -1461,6 +1567,9 @@
     var code = String(st.roomShareCode || '');
     if (!code || !ROOM_SHARE_CODE_RE.test(code)) return;
     if (st.lodging && st.lodging.innId) return;
+    /* Sem pacote a RPC devolveria PACKAGE_NOT_FOUND (pergunta 14): o
+       código fica provisório e é validado no resumo, com o pacote. */
+    if (!st.packageCode) return;
     if (!buyerEmailForRead) return;
     if (validatedRoomShare(st) && validatedRoomShare(st).code === code) return;
     await runRoomShareValidation(code);
