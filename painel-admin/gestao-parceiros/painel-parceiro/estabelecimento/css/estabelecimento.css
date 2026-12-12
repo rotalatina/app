@@ -4338,12 +4338,13 @@ body.gp-cselect-mobile-open {
   padding-bottom: 2rem;
 }
 
-/* Respiro entre o titulo do painel e o conteudo aberto
-   (Max, 12/12/2026, mobile): o eyebrow nao cola mais no
-   titulo "Lista de Check-in / Check-out" / "Cadastro e Equipe". */
+/* Espaco GRANDE entre o titulo do painel e o eyebrow
+   (Max, 12/12/2026, mobile): o titulo respira como
+   cabecalho de secao, claramente separado do subtitulo
+   "RECEPÇÃO" / "EQUIPE DE ATENDIMENTO". */
 #panel-checkin-checkout #panel-checkin-list > .gp-checkin-head,
 #panel-checkin-checkout #gp-establishment-staff-section.gp-card {
-  margin-top: 0.9rem;
+  margin-top: 2.6rem;
 }
 
 /* ---------- Cadastro e Equipe ---------- */
@@ -4914,11 +4915,11 @@ body.gp-cselect-mobile-open {
     padding: 1.35rem 0.1rem 0.95rem;
   }
 
-  /* Mobile primeiro (Max, 12/12/2026): mesmo ritmo, um
-     degrau abaixo do desktop para nao virar buraco. */
+  /* Mobile (Max, 12/12/2026): espaco grande entre o titulo
+     do painel e o eyebrow, so um degrau abaixo do desktop. */
   #panel-checkin-checkout #panel-checkin-list > .gp-checkin-head,
   #panel-checkin-checkout #gp-establishment-staff-section.gp-card {
-    margin-top: 0.7rem;
+    margin-top: 2.2rem;
   }
 
   #panel-checkin-checkout #panel-checkin-list .gp-eyebrow {
@@ -4970,7 +4971,8 @@ body.gp-cselect-mobile-open {
     display: none !important;
   }
 
-  #panel-checkin-checkout #panel-checkin-list > .gp-checkin-head {
+  #panel-checkin-checkout #panel-checkin-list > .gp-checkin-head,
+  #panel-checkin-checkout #gp-establishment-staff-section.gp-card {
     margin-top: 0;
   }
 
