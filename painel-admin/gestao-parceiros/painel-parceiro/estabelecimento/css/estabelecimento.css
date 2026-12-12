@@ -5775,21 +5775,39 @@ body.gp-cselect-mobile-open {
 
 #panel-hospedes-reservas .gp-map-unit-top {
   display: flex;
-  justify-content: space-between;
+  /* Status embaixo do nome (Max, 12/12/2026): o nome do quarto
+     ganha a largura inteira do card e nao quebra. */
+  flex-direction: column;
+  justify-content: flex-start;
   align-items: flex-start;
-  gap: 0.8rem;
+  gap: 0.35rem;
   margin-bottom: 0.45rem;
+}
+
+#panel-hospedes-reservas .gp-map-unit-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#panel-hospedes-reservas .gp-map-unit-status {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 #panel-hospedes-reservas .gp-map-unit-name {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
-  font-size: 1.3rem;
+  font-size: clamp(1.12rem, 1.7vw, 1.3rem);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.15;
   margin: 0;
   color: var(--rl-ink);
-  overflow-wrap: anywhere;
+  /* Nome do quarto nunca quebra no meio da palavra (Max,
+     12/12/2026: "Piraputang / a"): quebra so entre palavras e,
+     se nao couber ao lado do status, o status desce. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 #panel-hospedes-reservas .gp-map-unit-summary {
@@ -8758,7 +8776,9 @@ body.gp-cselect-mobile-open {
   line-height: 1.15;
   margin: 0;
   color: var(--rl-ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 #panel-hospedes-reservas .gp-lista-room-meta {

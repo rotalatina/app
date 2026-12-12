@@ -1668,6 +1668,56 @@
     list.push(String(value));
   }
 
+  // Pessoas nomeadas dentro da unidade, na MESMA conta da Lista
+  // por quarto (gpBuildRoomList): participantes pagos nomeados no
+  // resumo + acompanhante vinculado pelo codigo, dedupe por
+  // participante. Nao e seats/seats_taken: privativo vendido
+  // bloqueia todas as vagas no inventario, mas com 1 comprador o
+  // certo e "1 de 5 ocupadas" (Max, 12/12/2026). Mapa e Lista
+  // bebem daqui para nunca discordarem.
+  function gpUnitOccupiedPeople(unit, reservations) {
+    if (unit && unit.canonical_unit_id
+        && typeof gpBuildRoomList === 'function'
+        && typeof currentUnitsData !== 'undefined'
+        && Array.isArray(currentUnitsData) && currentUnitsData.length) {
+      var orderedUnits = (typeof gpApplySavedUnitOrder === 'function')
+        ? gpApplySavedUnitOrder(currentUnitsData)
+        : currentUnitsData;
+      var roomList = gpBuildRoomList(orderedUnits, reservations);
+      for (var i = 0; i < roomList.rooms.length; i++) {
+        if (roomList.rooms[i].unitId === unit.canonical_unit_id) {
+          return roomList.rooms[i].names.length;
+        }
+      }
+    }
+    var seen = {};
+    var people = 0;
+    (Array.isArray(reservations) ? reservations : []).forEach(function (r) {
+      if (!r || r.is_blocking !== true) return;
+      if (!unit || r.canonical_unit_id !== unit.canonical_unit_id) return;
+      (Array.isArray(r.guests) ? r.guests : []).forEach(function (g) {
+        var name = String((g && (g.name || g.full_name)) || '').trim();
+        if (!name) return;
+        var key = (g && g.participant_id)
+          ? 'p:' + g.participant_id
+          : 'n:' + r.id + ':' + name.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = true;
+        people += 1;
+      });
+    });
+    if (!people && unit && Array.isArray(unit.guest_names)) {
+      var seenNames = {};
+      unit.guest_names.forEach(function (n) {
+        var name = String(n || '').trim();
+        if (!name || seenNames[name.toLowerCase()]) return;
+        seenNames[name.toLowerCase()] = true;
+        people += 1;
+      });
+    }
+    return people;
+  }
+
   // Ocupacao, modalidade e disponibilidade calculadas a partir das reservas reais
   // que a tela ja carrega. O periodo de referencia e o filtro consultado;
   // sem filtro, a referencia e hoje.
@@ -1785,8 +1835,12 @@
       }
     }
 
+    // seatsTaken/seatsAvailable = vagas bloqueadas no inventario
+    // (status/disponibilidade). "Ocupadas" na tela conta pessoas
+    // nomeadas: occupiedPeople, mesma conta da Lista.
     var seatsTaken = capacity ? Math.min(occupiedPeriodSeats, capacity) : occupiedPeriodSeats;
     var seatsAvailable = capacity ? Math.max(capacity - seatsTaken, 0) : null;
+    var occupiedPeople = gpUnitOccupiedPeople(unit, reservations);
 
     var status;
     if (unit && (unit.unit_status === 'maintenance' || unit.is_temporarily_blocked)) {
@@ -1809,6 +1863,7 @@
       capacity: capacity,
       seatsTaken: seatsTaken,
       seatsAvailable: seatsAvailable,
+      occupiedPeople: occupiedPeople,
       hasPeriodReservation: hasPeriodReservation,
       hasCurrentReservation: hasCurrentReservation,
       currentSeats: currentSeats,
@@ -2256,8 +2311,8 @@
       ? state.capacity + (state.capacity === 1 ? ' vaga' : ' vagas')
       : 'Vagas não informadas';
     var cardOccupiedLine = state.capacity
-      ? state.seatsTaken + ' de ' + state.capacity + ' ocupadas'
-      : state.seatsTaken + ' ocupadas';
+      ? state.occupiedPeople + ' de ' + state.capacity + ' ocupadas'
+      : state.occupiedPeople + ' ocupadas';
     var saleText = state.modalityLabel
       ? state.modalityLabel + (state.genderLabel ? ' • ' + state.genderLabel : '')
       : '';
@@ -2544,8 +2599,8 @@
         ? state.capacity + (state.capacity === 1 ? ' vaga' : ' vagas')
         : 'Vagas não informadas';
       var cardOccupiedLine = state.capacity
-        ? state.seatsTaken + ' de ' + state.capacity + ' ocupadas'
-        : state.seatsTaken + ' ocupadas';
+        ? state.occupiedPeople + ' de ' + state.capacity + ' ocupadas'
+        : state.occupiedPeople + ' ocupadas';
 
       return (
         '<article class="gp-map-unit-card" data-gp-unit-index="' + index + '" data-gp-unit-key="' + unitKey + '" draggable="true" tabindex="0">' +
