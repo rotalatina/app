@@ -410,7 +410,10 @@
         /* Mostra só o extra acima do crédito de R$ 350; tarifa coberta não soma nada. */
         var lodgingExtra = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingExtra === 'function')
           ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
-        var priceText = lodgingExtra > 0 ? ' (+R$ ' + Number(lodgingExtra).toLocaleString('pt-BR') + ')' : ' (sem acréscimo)';
+        var paidLodgingAddon = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function'
+          ? window.BC_SALE_STATE.lodgingAddonQty(state) > 0 : false;
+        var priceText = lodgingExtra > 0 ? ' (+R$ ' + Number(lodgingExtra).toLocaleString('pt-BR') + ')'
+          : (paidLodgingAddon ? ' (sem extra)' : ' (sem acréscimo)');
         lodgingNameEl.textContent = state.lodging.innName + ' • ' + modText + priceText;
         lodgingNameEl.style.color = 'var(--gold, #F4C400)';
         if (wrapLodgingInvite) wrapLodgingInvite.style.display = 'none';
@@ -504,24 +507,34 @@
             '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>' +
           '</article>';
         }
+        /* Sem seletor de quantidade (Max, 12/12/2026): o adicional é
+           para as pessoas do pedido. Só Adicionar — e, ativo, Escolher
+           pousada + Remover. */
+        var pessoasPedido = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function'
+          ? window.BC_SALE_STATE.ticketCount(state) : 1;
         if (currentQty > 0) {
           return '<article class="flow-addon-card has-extra" id="card-addon-' + safeCode + '">' +
             renderAddonMediaHtml(item) +
             '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
             '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
             descricaoHtml +
+            '<p class="addon-inclusion-note">Adicional ativo para ' + pessoasPedido + (pessoasPedido === 1 ? ' pessoa' : ' pessoas') + ' do pedido — escolha sua pousada.</p>' +
             '<div class="addon-card-actions">' +
-              '<div class="addon-qty" role="group" aria-label="Quantidade de ' + safeName + '">' +
-                '<button type="button" class="addon-qty-btn" data-addon-action="dec" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '" aria-label="Diminuir quantidade de ' + safeName + '"' + (currentQty <= 0 ? ' disabled' : '') + '>-</button>' +
-                '<span class="addon-qty-val" aria-live="polite">' + currentQty + '</span>' +
-                '<button type="button" class="addon-qty-btn" data-addon-action="inc" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '" aria-label="Aumentar quantidade de ' + safeName + '"' + (currentQty >= 10 ? ' disabled' : '') + '>+</button>' +
-              '</div>' +
+              '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>' +
+              '<button type="button" class="btn btn-sm btn-remove-addon" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '">Remover</button>' +
             '</div>' +
-            '<p class="addon-inclusion-note">Adicional ativo (' + currentQty + (currentQty === 1 ? ' pessoa' : ' pessoas') + ') — escolha sua pousada.</p>' +
-            '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>' +
           '</article>';
         }
-        /* qty 0: cai no card normal abaixo; Adicionar leva para a hospedagem. */
+        return '<article class="flow-addon-card" id="card-addon-' + safeCode + '">' +
+          renderAddonMediaHtml(item) +
+          '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
+          '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
+          descricaoHtml +
+          '<p class="addon-inclusion-note">Para ' + pessoasPedido + (pessoasPedido === 1 ? ' pessoa' : ' pessoas') + ' do pedido.</p>' +
+          '<div class="addon-card-actions">' +
+            '<button type="button" class="btn btn-gold btn-sm btn-add-addon" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '">Adicionar</button>' +
+          '</div>' +
+        '</article>';
       }
       var cardClass = 'flow-addon-card' + (currentQty > 0 ? ' has-extra' : '');
       var inclusionHtml = isIncludedInPkg
@@ -565,6 +578,22 @@
       });
     });
 
+    /* Remover o adicional Hospedagem: tira o adicional e a hospedagem
+       escolhida junto (sem seletor, é o caminho de desmarcar). */
+    container.querySelectorAll('.btn-remove-addon').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!window.BC_SALE_STATE) return;
+        try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (err) {}
+        if (window.BC_SALE_STATE.removeAddonByCode) window.BC_SALE_STATE.removeAddonByCode('hospedagem');
+        if (window.BC_SALE_STATE.removeLodging) window.BC_SALE_STATE.removeLodging();
+        var stRemoved = window.BC_SALE_STATE.getState();
+        renderAddonsGrid(stRemoved);
+        updateTopSummary(stRemoved);
+        updateBottomSummary();
+      });
+    });
+
     container.querySelectorAll('.btn-add-addon, .addon-qty-btn').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -579,60 +608,21 @@
             addon.price === null || addon.price === undefined || !Number.isFinite(Number(addon.price)) ||
             !window.BC_SALE_STATE || !window.BC_SALE_STATE.changeAddonUnits) return;
 
-        /* Adicional Hospedagem (Essencial/Monte): selecionar leva direto para
-           a escolha da pousada; tirar zera a hospedagem junto.
-           Quantidade (08/12/2026): a primeira seleção começa com a
-           quantidade de ingressos (hospedagem para todo mundo do pedido);
-           depois o cliente ajusta com −/+ de 1 a 10, sem sair da página. */
+        /* Adicional Hospedagem (Essencial/Monte), sem seletor de
+           quantidade (Max, 12/12/2026): Adicionar compra para as pessoas
+           do pedido (quantidade = ingressos) e leva direto para a
+           escolha da pousada. Remover é o botão próprio do card ativo. */
         if (slugify(addon.code || '') === 'hospedagem' && !isAddonIncludedInPackage(addon, findSelectedPackage(state.packageCode))) {
           var qtyBeforeHosp = window.BC_SALE_STATE.getAddonQuantity(addon.code);
-          var deltaHosp;
-          if (qtyBeforeHosp <= 0) {
-            var nTicketsHosp = 1;
-            try {
-              if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function') nTicketsHosp = window.BC_SALE_STATE.ticketCount();
-            } catch (e) {}
-            deltaHosp = Math.max(1, Math.min(10, nTicketsHosp));
+          if (qtyBeforeHosp > 0) return;
+          window.BC_SALE_STATE.changeAddonUnits(buildPayload(addon, false), 1);
+          try { sessionStorage.setItem('bc_add_lodging_intent', '1'); } catch (err) {}
+          var targetHosp = './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode || '');
+          if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
+            window.BC_SOFT_NAV.navigate(targetHosp);
           } else {
-            deltaHosp = btn.getAttribute('data-addon-action') === 'dec' ? -1 : 1;
+            window.location.href = targetHosp;
           }
-          if (qtyBeforeHosp + deltaHosp > 10) return;
-          window.BC_SALE_STATE.changeAddonUnits(buildPayload(addon, false), deltaHosp);
-          var qtyAfter = window.BC_SALE_STATE.getAddonQuantity(addon.code);
-          if (qtyAfter > 0 && qtyBeforeHosp <= 0) {
-            try { sessionStorage.setItem('bc_add_lodging_intent', '1'); } catch (e) {}
-            var targetHosp = './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode || '');
-            if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
-              window.BC_SOFT_NAV.navigate(targetHosp);
-            } else {
-              window.location.href = targetHosp;
-            }
-            return;
-          }
-          if (qtyAfter <= 0) {
-            try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
-            if (window.BC_SALE_STATE.removeLodging) window.BC_SALE_STATE.removeLodging();
-            var updatedStateHosp = window.BC_SALE_STATE.getState();
-            renderAddonsGrid(updatedStateHosp);
-            updateTopSummary(updatedStateHosp);
-            updateBottomSummary();
-            return;
-          }
-          /* Ajuste de quantidade: fica na página. Se o quarto privativo
-             salvo não comporta mais as pessoas hospedadas (P), limpa a
-             hospedagem para o cliente escolher um quarto que caiba. */
-          var stAfterQty = window.BC_SALE_STATE.getState();
-          if (stAfterQty.lodging && stAfterQty.lodging.mode === 'privativo' &&
-              Number(stAfterQty.lodging.guestsCount || 0) > 0 &&
-              window.BC_SALE_STATE.lodgingCoveredPersons &&
-              Number(stAfterQty.lodging.guestsCount) < window.BC_SALE_STATE.lodgingCoveredPersons(stAfterQty) &&
-              window.BC_SALE_STATE.removeLodging) {
-            window.BC_SALE_STATE.removeLodging();
-            stAfterQty = window.BC_SALE_STATE.getState();
-          }
-          renderAddonsGrid(stAfterQty);
-          updateTopSummary(stAfterQty);
-          updateBottomSummary();
           return;
         }
 

@@ -932,6 +932,10 @@
         ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
       var coveredPersons = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCoveredPersons === 'function')
         ? window.BC_SALE_STATE.lodgingCoveredPersons(state) : ticketCount;
+      /* Quem pagou o adicional Hospedagem não lê "incluso/sem
+         acréscimo": o extra zero é "sem extra" além do adicional. */
+      var paidLodgingAddon = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function')
+        ? window.BC_SALE_STATE.lodgingAddonQty(state) > 0 : false;
       var fullPrice = Number(state.lodging.price || 0);
       /* Perfil null = o cliente não escolheu (a trava do perfil coletivo
          impede escolher pousada sem perfil); nunca assumir "misto". */
@@ -946,7 +950,7 @@
             (profileLabel ? ' (Perfil ' + profileLabel + ').' : ' (Perfil a escolher).') +
             ' ' + coveredPersons + (coveredPersons > 1 ? ' pessoas hospedadas.' : ' pessoa hospedada.');
         }
-        if (lodgingExtra <= 0) lodgingDescEl.textContent += ' Sem acréscimo.';
+        if (lodgingExtra <= 0 && !paidLodgingAddon) lodgingDescEl.textContent += ' Sem acréscimo.';
       }
       if (lodgingLinesEl) {
         var rows = '';
@@ -960,7 +964,7 @@
           if (profileLabel) rows += detailLine('Perfil', profileLabel);
           rows += detailLine('Tarifa da pousada', formatBRL(fullPrice) + ' por pessoa × ' + coveredPersons + (coveredPersons > 1 ? ' pessoas' : ' pessoa'));
         }
-        rows += detailLine('Extra da hospedagem', lodgingExtra > 0 ? formatBRL(lodgingExtra) : 'Incluso no pacote');
+        rows += detailLine('Extra da hospedagem', lodgingExtra > 0 ? formatBRL(lodgingExtra) : (paidLodgingAddon ? 'Sem extra' : 'Incluso no pacote'));
         lodgingLinesEl.innerHTML = rows;
       }
       if (lodgingPriceEl) {
@@ -1022,13 +1026,15 @@
       } else {
         var hospQty = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function')
           ? window.BC_SALE_STATE.lodgingAddonQty(state) : 0;
-        var hospCovered = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingCoveredPersons === 'function')
-          ? window.BC_SALE_STATE.lodgingCoveredPersons(state) : ticketCount;
         addonsListEl.innerHTML = addons.map(function (item) {
           var qty = Number(item.quantity || 1);
           var unit = Number(item.unitPrice != null ? item.unitPrice : item.price || 0);
           var itemTotal = Number(item.lineTotal);
           if (!Number.isFinite(itemTotal)) itemTotal = unit * qty;
+          if (String((item.code || item.key || '')).toLowerCase() === 'hospedagem' && hospQty > 0) {
+            qty = ticketCount;
+            itemTotal = unit * ticketCount;
+          }
           var isExtra = item.isExtra === true;
           var detail = isExtra
             ? '<small class="review-extra-detail">Compra extra · ' + qty + 'x R$ ' +
@@ -1036,18 +1042,18 @@
               (item.includedInPackage ? ' · Já incluso no pacote' : '') +
               '</small>'
             : '';
-          /* O adicional Hospedagem (Essencial/Monte): mostra a quantidade Q
-             e as pessoas hospedadas — sem falar de crédito (o crédito
-             nunca aparece para o cliente; decisão do Max, 08/12/2026). */
+          /* O adicional Hospedagem (Essencial/Monte): linguagem de
+             pessoas do pedido, sem quantidade livre — e sem falar de
+             crédito (o crédito nunca aparece para o cliente). */
           var code = String((item.code || item.key || '')).toLowerCase();
           if (code === 'hospedagem' && hospQty > 0) {
-            detail += '<small class="review-extra-detail">' + hospQty + ' unidade' + (hospQty > 1 ? 's' : '') +
-              ' · ' + hospCovered + (hospCovered > 1 ? ' pessoas hospedadas' : ' pessoa hospedada') + '</small>';
+            detail += '<small class="review-extra-detail">Para ' + ticketCount +
+              (ticketCount > 1 ? ' pessoas do pedido' : ' pessoa do pedido') + '</small>';
           }
           return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
             '<div style="font-size:0.88rem;color:#FFF;">' +
               '<strong>' + (item.name || item.label || item.key) + '</strong>' +
-              (qty > 1 ? ' <small style="color:var(--muted);">(x' + qty + ')</small>' : '') +
+              (qty > 1 && code !== 'hospedagem' ? ' <small style="color:var(--muted);">(x' + qty + ')</small>' : '') +
               detail +
             '</div>' +
             '<div style="font-size:0.88rem;font-weight:700;color:var(--gold);">' +

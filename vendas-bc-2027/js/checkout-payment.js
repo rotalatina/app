@@ -125,14 +125,6 @@
     /* OS 84703: o carrinho guarda uma linha por adicional com a quantidade
        escolhida. Somente code e quantity cruzam a fronteira; nenhum preço do
        navegador é enviado ao registro do pedido. */
-    var addons = [];
-    (Array.isArray(st.addons) ? st.addons : []).forEach(function (item) {
-      var code = String((item && (item.code || item.key)) || '').trim();
-      if (!code) return;
-      var qty = Number(item.quantity);
-      addons.push({ code: code, quantity: Number.isFinite(qty) ? qty : 1 });
-    });
-
     /* Quantidade de ingressos (escolhida no resumo) e ficha simples dos
        demais participantes. Só nome, celular e e-mail cruzam a fronteira;
        nenhum preço do navegador é enviado — o backend recalcula tudo. */
@@ -140,6 +132,29 @@
     if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.ticketCount === 'function') {
       ticketCount = global.BC_SALE_STATE.ticketCount(st);
     }
+    var pkgIncludesLodgingPayload = (st.packageCode === 'experience' || st.packageCode === 'confort');
+    if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.packageIncludesLodging === 'function') {
+      try { pkgIncludesLodgingPayload = global.BC_SALE_STATE.packageIncludesLodging(st.packageCode); } catch (e) {}
+    }
+
+    var addons = [];
+    var hasLodgingAddon = false;
+    (Array.isArray(st.addons) ? st.addons : []).forEach(function (item) {
+      var code = String((item && (item.code || item.key)) || '').trim();
+      if (!code) return;
+      /* Adicional Hospedagem sem seletor (Max, 12/12/2026): comprado =
+         para as pessoas do pedido. A quantidade que cruza a fronteira é
+         sempre a dos ingressos; pacote com hospedagem inclusa não leva
+         o adicional. */
+      if (code.toLowerCase() === 'hospedagem') {
+        if (pkgIncludesLodgingPayload || hasLodgingAddon) return;
+        hasLodgingAddon = true;
+        addons.push({ code: code, quantity: ticketCount });
+        return;
+      }
+      var qty = Number(item.quantity);
+      addons.push({ code: code, quantity: Number.isFinite(qty) ? qty : 1 });
+    });
     var otherParticipants = [];
     (Array.isArray(st.participants) ? st.participants : []).forEach(function (p) {
       var name = String((p && p.full_name) || '').trim();
@@ -152,7 +167,11 @@
     });
 
     var lodging = null;
-    var lodgingAddonQty = 0;
+    /* lodging_addon_qty acompanha o adicional comprado, com ou sem
+       pousada escolhida: adicional + código do quarto (sem pousada)
+       continua levando a quantidade das pessoas do pedido — antes ela
+       ia 0 e o quote recusava a divergência com a lista de adicionais. */
+    var lodgingAddonQty = hasLodgingAddon ? ticketCount : 0;
     if (st.lodging && st.lodging.innId) {
       var lod = st.lodging;
       var pref = lod.profile ? [{
@@ -166,18 +185,14 @@
         desired_sharing_mode: profileToSharing(lod.profile)
       }] : [];
       var occupancy = Math.max(1, Number(lod.occupancy != null ? lod.occupancy : lod.guestsCount) || 1);
-      /* No coletivo, uma vaga por pessoa hospedada (P): no Experience/
-         Confort, a quantidade de ingressos; no Essencial/Monte, o maior
-         entre ingressos e unidades do adicional Hospedagem. No privativo,
-         o quarto é inteiro e a ocupação continua sendo a capacidade. */
+      /* No coletivo, uma vaga por pessoa do pedido (vagas = ingressos,
+         todos nomeados). No privativo, o quarto é inteiro e a ocupação
+         continua sendo a capacidade. */
       var bookingMode = lod.bookingMode || (lod.mode === 'privativo' ? 'private' : 'shared');
       var lodgingPeople = ticketCount;
       if (global.BC_SALE_STATE) {
         if (typeof global.BC_SALE_STATE.lodgingCoveredPersons === 'function') {
           try { lodgingPeople = global.BC_SALE_STATE.lodgingCoveredPersons(st); } catch (e) {}
-        }
-        if (typeof global.BC_SALE_STATE.lodgingAddonQty === 'function') {
-          try { lodgingAddonQty = global.BC_SALE_STATE.lodgingAddonQty(st) || 0; } catch (e) {}
         }
       }
       if (bookingMode === 'shared') {
@@ -484,6 +499,23 @@
       if (seenCodes[a.code]) throw new Error('O adicional ' + a.code + ' está duplicado no carrinho.');
       seenCodes[a.code] = true;
     });
+
+    /* Adicional Hospedagem: quantidade = pessoas do pedido, sempre.
+       Divergência (quantidade livre antiga ou payload montado à mão)
+       não fecha — nem com pousada, nem com código do quarto. */
+    var hospAddonLine = payload.addons.filter(function (a) {
+      return String(a.code || '').toLowerCase() === 'hospedagem';
+    })[0] || null;
+    var pkgIncludesLodgingCheck = (payload.package_code === 'experience' || payload.package_code === 'confort');
+    if (hospAddonLine && pkgIncludesLodgingCheck) {
+      throw new Error('Este pacote já inclui hospedagem; o adicional Hospedagem não se aplica.');
+    }
+    if (hospAddonLine && hospAddonLine.quantity !== Number(payload.participant_count || 1)) {
+      throw new Error('O adicional Hospedagem é para as pessoas do pedido.');
+    }
+    if (Number(payload.lodging_addon_qty || 0) !== (hospAddonLine ? hospAddonLine.quantity : 0)) {
+      throw new Error('O adicional Hospedagem é para as pessoas do pedido.');
+    }
 
     if (payload.lodging) {
       /* Guarda (09/12/2026): no Essencial/Monte a hospedagem só chega ao

@@ -231,9 +231,8 @@
   /* Regra de hospedagem (08/12/2026, quantidade do adicional Hospedagem):
      o pacote já cobre R$ 350 por pessoa com crédito — Experience/Confort
      no preço base (crédito 350 x ingressos); Essencial/Monte no adicional
-     de R$ 500 (crédito 350 x unidades do adicional, Q). Pessoas hospedadas
-     P = ingressos no Experience/Confort e max(ingressos, Q) no
-     Essencial/Monte. O card mostra só o extra acima do crédito; tarifa
+     de R$ 500 para as pessoas do pedido (sem seletor de quantidade;
+     crédito 350 x ingressos). Pessoas hospedadas = ingressos. O card mostra só o extra acima do crédito; tarifa
      coberta aparece como "Incluso no pacote". No privativo o preço do tier
      é o total do quarto e o extra é quarto − 350 x crédito; no coletivo a
      tarifa é por pessoa e o extra total é P x tarifa − 350 x crédito. */
@@ -262,6 +261,20 @@
       }
     } catch (e) {}
     return ticketCount();
+  }
+
+  /* Quem pagou o adicional Hospedagem (Essencial/Monte) não lê
+     "Incluso no pacote": tarifa coberta é "Sem extra" além do adicional. */
+  function paidLodgingAddon() {
+    try {
+      return !!(window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function' &&
+        window.BC_SALE_STATE.lodgingAddonQty() > 0);
+    } catch (e) { return false; }
+  }
+  function coveredDisplay() {
+    return paidLodgingAddon()
+      ? { display: 'Sem extra', unit: '', info: 'Tarifa coberta pelo adicional de hospedagem', extra: 0 }
+      : { display: 'Incluso no pacote', unit: '', info: 'Tarifa coberta pelo seu pacote', extra: 0 };
   }
 
   function lodgingExtraFor(listedPrice, persons) {
@@ -353,7 +366,7 @@
   function extraPriceDisplay(listedPrice, persons, unitSuffix) {
     var extra = lodgingExtraFor(listedPrice, persons);
     if (extra <= 0) {
-      return { display: 'Incluso no pacote', unit: '', info: 'Tarifa coberta pelo seu pacote', extra: 0 };
+      return coveredDisplay();
     }
     return { display: formatMoney(extra), unit: unitSuffix, info: 'Diferença acima da tarifa do pacote', extra: extra };
   }
@@ -361,7 +374,7 @@
   function extraPriceDisplayFor(listedPrice, mode, unitSuffix) {
     var extra = lodgingExtraTotal(listedPrice, mode);
     if (extra <= 0) {
-      return { display: 'Incluso no pacote', unit: '', info: 'Tarifa coberta pelo seu pacote', extra: 0 };
+      return coveredDisplay();
     }
     return { display: formatMoney(extra), unit: unitSuffix, info: 'Diferença acima da tarifa do pacote', extra: extra };
   }

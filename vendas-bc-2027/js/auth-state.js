@@ -75,6 +75,14 @@
         changed = true;
         return;
       }
+      /* Adicional Hospedagem (Max, 12/12/2026): sem seletor de quantidade.
+         Quem comprou comprou para as pessoas do pedido: a quantidade é
+         sempre a dos ingressos. Pacote com hospedagem inclusa não carrega
+         o adicional. Estado antigo com Q livre é normalizado na leitura. */
+      if (canonicalKey(item) === 'hospedagem' && packageIncludesLodging(parsed.packageCode)) {
+        changed = true;
+        return;
+      }
       var normalized = Object.assign({}, item);
       var key = canonicalKey(item);
       if (normalized.key !== key) {
@@ -90,6 +98,15 @@
       if (!Number.isFinite(quantity) || quantity < 1) {
         quantity = 1;
         changed = true;
+      }
+      if (key === 'hospedagem') {
+        var ticketsForAddon = Number(parsed.ticketCount);
+        ticketsForAddon = Number.isFinite(ticketsForAddon) && ticketsForAddon >= 1 ? Math.floor(ticketsForAddon) : 1;
+        if (quantity !== ticketsForAddon) {
+          quantity = ticketsForAddon;
+          normalized.quantity = quantity;
+          changed = true;
+        }
       }
       // OS 84695: a linha guarda somente unidades que o comprador selecionou.
       // A unidade inclusa no pacote nao entra neste array; cada unidade aqui e cobrada.
@@ -107,6 +124,36 @@
       try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
     }
     return parsed;
+  }
+
+  /* Normaliza o adicional Hospedagem num estado qualquer: presente no
+     Essencial/Monte = quantidade dos ingressos; ausente continua ausente;
+     pacote com hospedagem inclusa não carrega o adicional. */
+  function normalizeLodgingAddonState(state) {
+    if (!state || !Array.isArray(state.addons) || state.addons.length === 0) return state;
+    var tickets = Number(state.ticketCount);
+    tickets = Number.isFinite(tickets) && tickets >= 1 ? Math.floor(tickets) : 1;
+    var changed = false;
+    var next = [];
+    state.addons.forEach(function (item) {
+      if (canonicalKey(item) !== 'hospedagem') { next.push(item); return; }
+      if (packageIncludesLodging(state.packageCode)) { changed = true; return; }
+      var unit = Number(item.unitPrice != null ? item.unitPrice : item.price || 0);
+      if (!Number.isFinite(unit) || unit < 0) unit = 0;
+      if (Number(item.quantity) !== tickets || Number(item.chargeableQuantity) !== tickets ||
+          Number(item.lineTotal) !== Number((unit * tickets).toFixed(2))) {
+        changed = true;
+        next.push(Object.assign({}, item, {
+          quantity: tickets,
+          chargeableQuantity: tickets,
+          lineTotal: Number((unit * tickets).toFixed(2))
+        }));
+      } else {
+        next.push(item);
+      }
+    });
+    if (!changed) return state;
+    return Object.assign({}, state, { addons: next });
   }
 
   function getState() {
@@ -127,6 +174,7 @@
       var merged = Object.assign({}, current, patch, {
         updatedAt: new Date().toISOString()
       });
+      merged = normalizeLodgingAddonState(merged);
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
       return merged;
     } catch (e) {
@@ -189,17 +237,17 @@
     return Math.floor(n);
   }
 
-  /* Quantas unidades do adicional Hospedagem (R$ 500) o pedido tem
-     (Essencial/Monte). 0 quando o adicional não foi comprado. */
+  /* Adicional Hospedagem (R$ 500/pessoa, Essencial/Monte): sem seletor
+     de quantidade (Max, 12/12/2026). Comprado = para as pessoas do
+     pedido, então a quantidade é sempre a dos ingressos. 0 quando o
+     adicional não foi comprado (e sempre 0 no pacote com hospedagem
+     inclusa, que não compra o adicional). */
   function lodgingAddonQty(state) {
     var st = state || getState();
+    if (packageIncludesLodging(st.packageCode)) return 0;
     var list = Array.isArray(st.addons) ? st.addons : [];
-    var qty = 0;
-    list.forEach(function (item) {
-      var code = String((item && (item.code || item.key)) || '').toLowerCase();
-      if (code === LODGING_ADDON_CODE) qty += Number(item.quantity || 1) || 0;
-    });
-    return qty;
+    var has = list.some(function (item) { return canonicalKey(item) === LODGING_ADDON_CODE; });
+    return has ? ticketCount(st) : 0;
   }
 
   /* Quantas pessoas o crédito de R$ 350 cobre: no Experience/Confort, os
@@ -213,24 +261,20 @@
     return q > 0 ? q : 0;
   }
 
-  /* Quantas pessoas ficam hospedadas (P): no Experience/Confort, os
-     ingressos; no Essencial/Monte com o adicional, o maior entre ingressos
-     e unidades do adicional (o cliente pode comprar hospedagem para mais
-     gente do que os ingressos do pedido). Não depende da pousada já estar
-     escolhida: a lista de pousadas mostra o extra antes da escolha. */
+  /* Quantas pessoas ficam hospedadas (P): sempre as pessoas do pedido.
+     Sem quantidade livre do adicional, não existe vaga coletiva sem
+     nome: vagas = ingressos, todos nomeados nas fichas do resumo. */
   function lodgingCoveredPersons(state) {
     var st = state || getState();
-    if (packageIncludesLodging(st.packageCode)) return ticketCount(st);
-    var q = lodgingAddonQty(st);
-    if (q <= 0) return ticketCount(st);
-    return Math.max(ticketCount(st), q);
+    return ticketCount(st);
   }
 
   /* Valor extra da hospedagem que entra no total (08/12/2026, quantidade
      do adicional Hospedagem):
      Privativo: preço do quarto menos 350 x pessoas com crédito.
      Coletivo: P x tarifa menos 350 x pessoas com crédito.
-     Experience/Confort: crédito 350 x ingressos; Essencial/Monte: 350 x Q. */
+     Crédito: 350 x ingressos (Experience/Confort, ou Essencial/Monte
+     com o adicional comprado para as pessoas do pedido). */
   function lodgingExtraCharge(state) {
     var st = state || getState();
     var lod = st.lodging;
@@ -251,8 +295,9 @@
     var lodgingCost = lodgingExtraCharge(st);
     var addonsCost = (Array.isArray(st.addons) ? st.addons : []).reduce(function (sum, item) {
       if (isForbiddenAddon(item)) return sum;
+      if (canonicalKey(item) === LODGING_ADDON_CODE && packageIncludesLodging(st.packageCode)) return sum;
       var unit = Number(item.unitPrice != null ? item.unitPrice : item.price);
-      var qty = Number(item.quantity || 1);
+      var qty = canonicalKey(item) === LODGING_ADDON_CODE ? ticketCount(st) : Number(item.quantity || 1);
       if (!Number.isFinite(qty) || qty < 0) qty = 0;
       var chargeable = qty;
       var line;
@@ -326,7 +371,7 @@
 
   /* Guarda de seleção (09/12/2026): no Essencial/Monte, escolher a
      pousada/quarto sem o adicional Hospedagem compra o adicional na hora
-     (Q = nº de ingressos, 1–10) — é a mesma porta de entrada do fluxo
+     (para as pessoas do pedido) — é a mesma porta de entrada do fluxo
      (selecionar o adicional leva à hospedagem). Sem isso a pousada
      entrava na venda sem o adicional e o resumo a mostrava de graça;
      acesso direto por URL (hospedagem.html?pacote=essencial) caía no
@@ -335,7 +380,7 @@
   function setLodging(lodgingData) {
     var st = getState();
     if (!packageIncludesLodging(st.packageCode) && lodgingAddonQty(st) <= 0) {
-      var q = Math.max(1, Math.min(10, ticketCount(st)));
+      var q = ticketCount(st);
       var list = (Array.isArray(st.addons) ? st.addons.slice() : []);
       list.push(normalizeAddonRecord(
         { code: LODGING_ADDON_CODE, quantity: q },
@@ -534,7 +579,9 @@
       if (packageIncludesLodging(current.packageCode) && canonicalKey(saved) === LODGING_ADDON_CODE) return;
       var official = (saved.id && byId[String(saved.id)]) || byKey[canonicalKey(saved)];
       if (!official) return;
-      next.push(normalizeAddonRecord(saved, official));
+      var savedForRecord = canonicalKey(saved) === LODGING_ADDON_CODE
+        ? Object.assign({}, saved, { quantity: ticketCount(current) }) : saved;
+      next.push(normalizeAddonRecord(savedForRecord, official));
     });
 
     var changed = next.length !== current.addons.length ||
@@ -547,7 +594,9 @@
     if (isForbiddenAddon(addon)) return getState();
     var current = getState();
     var list = Array.isArray(current.addons) ? current.addons.slice() : [];
-    var record = normalizeAddonRecord(addon);
+    var record = canonicalKey(addon) === LODGING_ADDON_CODE
+      ? normalizeAddonRecord(Object.assign({}, addon, { quantity: ticketCount(current) }))
+      : normalizeAddonRecord(addon);
     var existingIndex = list.findIndex(function (item) { return sameAddon(item, record); });
 
     if (existingIndex > -1) {
@@ -575,6 +624,16 @@
   function adjustAddonQuantity(addon, delta) {
     var step = Number(delta);
     if (!Number.isFinite(step) || step === 0 || isForbiddenAddon(addon)) return getState();
+    /* Hospedagem sem seletor: somar = comprar para as pessoas do pedido;
+       tirar = remover o adicional inteiro. */
+    if (canonicalKey(addon) === LODGING_ADDON_CODE) {
+      if (step < 0) return removeAddonByCode(LODGING_ADDON_CODE);
+      var curAdj = getState();
+      var listAdj = (Array.isArray(curAdj.addons) ? curAdj.addons : [])
+        .filter(function (item) { return canonicalKey(item) !== LODGING_ADDON_CODE; });
+      listAdj.push(normalizeAddonRecord(Object.assign({}, addon, { quantity: ticketCount(curAdj) })));
+      return saveState({ addons: listAdj });
+    }
 
     var current = getState();
     var list = Array.isArray(current.addons) ? current.addons.slice() : [];
@@ -603,6 +662,18 @@
   function changeAddonUnits(addon, delta) {
     var step = Number(delta);
     if (!Number.isFinite(step) || step === 0 || isForbiddenAddon(addon)) return getState();
+    /* Hospedagem sem seletor (Max, 12/12/2026): não há quantidade livre.
+       Delta positivo compra para as pessoas do pedido (quantidade =
+       ingressos); delta negativo remove o adicional inteiro. */
+    if (canonicalKey(addon) === LODGING_ADDON_CODE) {
+      if (step < 0) return removeAddonByCode(LODGING_ADDON_CODE);
+      var curHosp = getState();
+      if (packageIncludesLodging(curHosp.packageCode)) return curHosp;
+      var listHosp = (Array.isArray(curHosp.addons) ? curHosp.addons : [])
+        .filter(function (item) { return canonicalKey(item) !== LODGING_ADDON_CODE; });
+      listHosp.push(normalizeAddonRecord(Object.assign({}, addon, { quantity: ticketCount(curHosp) })));
+      return saveState({ addons: listHosp });
+    }
 
     var current = getState();
     var list = Array.isArray(current.addons) ? current.addons.slice() : [];
@@ -636,6 +707,7 @@
   }
 
   function getAddonQuantity(key) {
+    if (lookupKey(key) === LODGING_ADDON_CODE) return lodgingAddonQty();
     var current = getState();
     var list = Array.isArray(current.addons) ? current.addons : [];
     var target = lookupKey(key);
@@ -651,7 +723,7 @@
     var found = list.find(function (item) { return canonicalKey(item) === target; });
     if (!found) return null;
     var unit = Number(found.unitPrice != null ? found.unitPrice : found.price || 0);
-    var qty = Number(found.quantity || 1);
+    var qty = canonicalKey(found) === LODGING_ADDON_CODE ? lodgingAddonQty(current) : Number(found.quantity || 1);
     var line = Number(found.lineTotal);
     if (!Number.isFinite(line)) line = unit * qty;
     return { quantity: qty, unitPrice: unit, lineTotal: line, isExtra: found.isExtra === true };
