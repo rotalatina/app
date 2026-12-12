@@ -1344,8 +1344,23 @@
     var user = (global.AdminAuth && typeof global.AdminAuth.getUser === 'function') ? global.AdminAuth.getUser() : null;
     var adminEmail = (user && user.email) || 'rotalatina86@gmail.com';
 
+    // Auditoria 12/12/2026: o select fala 'coletivo'/'privativo', mas o
+    // banco so aceita 'shared'/'private' (CHECK) — a alocacao era
+    // recusada sempre. E a reserva precisa do room_id da unidade
+    // nova, senao o gatilho de capacidade recusa a troca de quarto.
+    var dbBookingMode = bookingMode === 'privativo' ? 'private' : 'shared';
+
     if (client) {
       var persistError = null;
+      var unitRoomId = null;
+      try {
+        var unitRes = await client
+          .from('app_bdc2027_room_units')
+          .select('room_id')
+          .eq('id', unitId)
+          .maybeSingle();
+        if (!unitRes.error && unitRes.data) unitRoomId = unitRes.data.room_id;
+      } catch (errUnit) { /* sem room_id, o banco recusa troca de quarto */ }
       try {
         for (var i = 0; i < state.selectedGuestIds.length; i++) {
           var guestId = state.selectedGuestIds[i];
@@ -1353,16 +1368,18 @@
           var reservationId = guest ? (guest.reservationId || guest.id) : guestId;
 
           // Atualização oficial na tabela app_bdc2027_lodging_reservations (dispara triggers bdc2027_unit_capacity e bdc2027_reservation_history_log)
+          var patch = {
+            inn_id: catalogInnId,
+            unit_id: unitId,
+            unit_label: unitName,
+            booking_mode: dbBookingMode,
+            unit_assignment_pending: false,
+            notes: 'Alocado via Central Admin por ' + adminEmail
+          };
+          if (unitRoomId) patch.room_id = unitRoomId;
           var upd = await client
             .from('app_bdc2027_lodging_reservations')
-            .update({
-              inn_id: catalogInnId,
-              unit_id: unitId,
-              unit_label: unitName,
-              booking_mode: bookingMode,
-              unit_assignment_pending: false,
-              notes: 'Alocado via Central Admin por ' + adminEmail
-            })
+            .update(patch)
             .eq('id', reservationId);
           if (upd.error) { persistError = upd.error; break; }
         }

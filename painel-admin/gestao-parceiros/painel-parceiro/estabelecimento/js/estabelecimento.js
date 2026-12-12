@@ -4100,14 +4100,6 @@
         return;
       }
 
-      var reqExBtn = e.target.closest('.btn-action-request-exchange');
-      if (reqExBtn) {
-        e.preventDefault();
-        var resId = reqExBtn.getAttribute('data-res-id');
-        openRequestExchangeModal(resId);
-        return;
-      }
-
       var appExBtn = e.target.closest('.btn-action-approve-exchange');
       if (appExBtn) {
         e.preventDefault();
@@ -4209,9 +4201,6 @@
       var roomName = r.room_name || '';
       var roomDisplay = unitLabel || roomName || 'Quarto';
 
-      var checkinStr = formatReservaDate(r.check_in_date) + (r.check_in_time ? ' às ' + formatReservaTime(r.check_in_time) : '');
-      var checkoutStr = formatReservaDate(r.check_out_date) + (r.check_out_time ? ' às ' + formatReservaTime(r.check_out_time) : '');
-
       // Modalidade vem de booking_mode ('private'/'shared'), nao de
       // sharing_mode (preferencia de genero: feminino/masculino/misto).
       // 'exclusive' nao existe no banco — por isso tudo caia em
@@ -4222,20 +4211,10 @@
         modeLabel += ' — ' + genderLabels.join(' · ');
       }
 
-      // Decisao 53 (Max, 11/12/2026): sem check-in por reserva. O unico
-      // mecanismo de check e o leitor/validador de voucher; a caixinha
-      // da lista de check-in/out marca o resgate por pessoa. So o selo
-      // de checkout concluido permanece (indicacao de estado, nao acao).
-      var actionBtn = '';
-      if (r.operational_state === 'checked_out') {
-        actionBtn = '<span class="gp-status-text gp-status--archived">Checkout Concluído</span>';
-      }
-
-      // Botão de Solicitação de Troca de Quarto (OS 84639)
-      var exchangeBtn = '';
-      if (r.status !== 'cancelled' && r.status !== 'expired' && r.operational_state !== 'checked_out') {
-        exchangeBtn = '<button type="button" class="gp-btn gp-btn-secondary btn-action-request-exchange" data-res-id="' + gpEscapeHtml(r.id) + '" data-guest="' + gpEscapeHtml(guestNames) + '" data-unit="' + gpEscapeHtml(roomDisplay) + '">Trocar Quarto</button>';
-      }
+      // Sem botao de troca na gestao (Max, 12/12/2026): antes do
+      // evento quem quer trocar procura o Max, que faz manualmente
+      // no painel admin; durante o evento e entre a hospedagem e o
+      // hospede. Troca de quarto e so no admin.
 
       return (
         '<div class="gp-reserva-card">' +
@@ -4250,15 +4229,12 @@
               statusText +
             '</div>' +
           '</div>' +
+          // Card enxuto (Max, 12/12/2026): sem datas do evento —
+          // os cards se acumulam conforme as vendas e descem a tela.
           '<div class="gp-reserva-meta-grid">' +
-            '<div><span>Check-in</span><strong>' + gpEscapeHtml(checkinStr) + '</strong></div>' +
-            '<div><span>Check-out</span><strong>' + gpEscapeHtml(checkoutStr) + '</strong></div>' +
             '<div><span>Vagas</span><strong>' + gpEscapeHtml(r.seats || r.occupancy || 1) + '</strong></div>' +
             '<div><span>Modalidade</span><strong>' + gpEscapeHtml(modeLabel) + '</strong></div>' +
           '</div>' +
-          ((exchangeBtn || actionBtn)
-            ? '<div class="gp-reserva-actions">' + exchangeBtn + actionBtn + '</div>'
-            : '') +
         '</div>'
       );
     }).join('');

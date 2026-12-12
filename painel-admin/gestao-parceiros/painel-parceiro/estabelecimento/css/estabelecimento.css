@@ -5398,6 +5398,7 @@ body.gp-cselect-mobile-open {
   border: none;
   border-radius: 0;
   box-shadow: none;
+  min-width: 0;
   padding: 0.2rem 1.4rem;
   display: flex;
   flex-direction: column;
@@ -5416,8 +5417,9 @@ body.gp-cselect-mobile-open {
   font-family: 'Outfit', sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--rl-sand-dim);
 }
 
@@ -5451,7 +5453,7 @@ body.gp-cselect-mobile-open {
   justify-content: space-between;
   gap: 1rem;
   min-height: 52px;
-  padding: 1.5rem 0.1rem 1.2rem;
+  padding: 1.5rem clamp(1.15rem, 4vw, 2rem) 1.2rem 0.1rem;
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-size: 1.25rem;
   font-weight: 700;
@@ -5547,8 +5549,8 @@ body.gp-cselect-mobile-open {
 #panel-hospedes-reservas .gp-hosp-list {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
-  margin-top: 1.7rem;
+  gap: 0.8rem;
+  margin-top: 1.3rem;
 }
 
 #panel-hospedes-reservas .gp-reserva-card {
@@ -5556,10 +5558,10 @@ body.gp-cselect-mobile-open {
   border: 1px solid var(--rl-line);
   border-radius: 16px;
   box-shadow: none;
-  padding: 1.45rem 1.4rem 1.25rem;
+  padding: 1.1rem 1.25rem 1rem;
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 0.8rem;
   transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
@@ -5578,7 +5580,7 @@ body.gp-cselect-mobile-open {
 
 #panel-hospedes-reservas .gp-reserva-guest {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -5588,7 +5590,8 @@ body.gp-cselect-mobile-open {
 }
 
 #panel-hospedes-reservas .gp-reserva-room {
-  margin: 0.45rem 0 0;
+  margin: 0.25rem 0 0;
+  font-size: 0.92rem;
   color: var(--rl-sand);
   font-weight: 600;
 }
@@ -5602,9 +5605,10 @@ body.gp-cselect-mobile-open {
 
 #panel-hospedes-reservas .gp-reserva-meta-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem 1.4rem;
-  padding-top: 1.1rem;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 0.8rem 2.6rem;
+  padding-top: 0.8rem;
   border-top: 1px solid var(--rl-line);
   background: none;
   border-left: none;
@@ -5624,17 +5628,9 @@ body.gp-cselect-mobile-open {
 }
 
 #panel-hospedes-reservas .gp-reserva-meta-grid strong {
-  font-size: 0.98rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--rl-ink);
-}
-
-#panel-hospedes-reservas .gp-reserva-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.7rem;
-  flex-wrap: wrap;
 }
 
 /* ---------- Mapa de Quartos ---------- */
@@ -5656,7 +5652,7 @@ body.gp-cselect-mobile-open {
   justify-content: space-between;
   gap: 1rem;
   min-height: 52px;
-  padding: 1.9rem 0.1rem 1.2rem;
+  padding: 1.9rem clamp(1.15rem, 4vw, 2rem) 1.2rem 0.1rem;
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-size: 1.35rem;
   font-weight: 700;
@@ -6084,20 +6080,29 @@ body.gp-cselect-mobile-open {
     grid-template-columns: 1fr;
   }
 
-  #panel-hospedes-reservas .gp-reserva-meta-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   #panel-hospedes-reservas .gp-reserva-states {
     align-items: flex-start;
   }
 
-  #panel-hospedes-reservas .gp-reserva-actions .gp-btn {
-    width: 100%;
+  #panel-hospedes-reservas .gp-reserva-guest {
+    font-size: 1.02rem;
+  }
+
+  #panel-hospedes-reservas .gp-reserva-room {
+    font-size: 0.88rem;
+  }
+
+  #panel-hospedes-reservas .gp-reserva-meta-grid strong {
+    font-size: 0.88rem;
   }
 
   #panel-hospedes-reservas .gp-hosp-counters .gp-metric-card {
-    padding: 0.2rem 0.9rem;
+    padding: 0.2rem 0.7rem;
+  }
+
+  #panel-hospedes-reservas .gp-metric-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
   }
 
   #panel-hospedes-reservas .gp-hosp-counters .gp-metric-card:first-child {
@@ -6116,7 +6121,7 @@ body.gp-cselect-mobile-open {
   }
 
   #panel-hospedes-reservas .gp-reserva-card {
-    padding: 1.3rem 1.15rem 1.1rem;
+    padding: 0.95rem 1rem 0.85rem;
   }
 
   #panel-hospedes-reservas .gp-res-filters-actions {
