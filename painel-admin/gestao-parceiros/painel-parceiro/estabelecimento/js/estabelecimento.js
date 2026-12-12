@@ -2508,6 +2508,7 @@
       }
     } catch (_) {}
     renderUnitCardsMap(next);
+    if (typeof gpRenderRoomList === 'function') gpRenderRoomList();
     gpPersistUnitMapOrder(next);
   }
 
@@ -4142,102 +4143,283 @@
     });
   }
 
-  function renderReservationsList(reservations, estId) {
-    var emptyEl = document.getElementById('est-reservas-empty');
-    var listEl = document.getElementById('est-reservas-list');
-    var emptyDescEl = document.getElementById('est-reservas-empty-desc');
-    if (!listEl) return;
+  // ============================================================
+  // LISTA POR QUARTO (Max, 12/12/2026): Filtros e card do
+  // hospede morreram desta aba. Seletor [Mapa | Lista]; a lista
+  // nasce do cadastro (todos os quartos, vagas numeradas) e os
+  // nomes preenchem os numeros conforme a venda. Fonte unica,
+  // sem ilha: as MESMAS units + reservations de
+  // bdc2027_partner_get_lodging_reservations que alimentam o
+  // Mapa — quartos/capacidades do cadastro, nomes vivos de
+  // app_bdc2027_participants (nomeados no resumo depois de pago
+  // + acompanhante vinculado pelo codigo do quarto; declarado
+  // sem comprar/vincular nao ocupa numero; cancelado fora).
+  // ============================================================
+  function gpBuildRoomList(units, reservations) {
+    var unitList = Array.isArray(units) ? units : [];
+    var resList = (Array.isArray(reservations) ? reservations : []).filter(function (r) {
+      // So reserva viva ocupa numero: confirmada, check-in ou hold
+      // valido (aguardando quitacao). Cancelada/expirada/check-out
+      // nao preenchem (is_blocking da RPC, mesma regra do mapa).
+      return r && r.is_blocking === true;
+    });
 
-    if (!reservations || !reservations.length) {
-      if (emptyEl) emptyEl.hidden = false;
-      listEl.hidden = true;
-      if (emptyDescEl) {
-        emptyDescEl.textContent = 'Nada por aqui neste período.';
-      }
-      return;
+    var seenGuests = {};
+    var hospedes = 0;
+    function collectNames(res) {
+      var out = [];
+      (Array.isArray(res.guests) ? res.guests : []).forEach(function (g) {
+        var name = String((g && (g.name || g.full_name)) || '').trim();
+        if (!name) return;
+        // Dedupe por participante: o acompanhante vinculado aparece
+        // na reserva da dona e pode ter reserva propria — um numero
+        // so. Sem participant_id (payload antigo), dedupe por nome
+        // dentro da mesma reserva.
+        var key = (g && g.participant_id)
+          ? 'p:' + g.participant_id
+          : 'n:' + res.id + ':' + name.toLowerCase();
+        if (seenGuests[key]) return;
+        seenGuests[key] = true;
+        hospedes += 1;
+        out.push({
+          name: name,
+          participantId: (g && g.participant_id) || null,
+          isCompanion: !!(g && g.is_companion),
+          hold: res.status === 'hold'
+        });
+      });
+      return out;
     }
 
-    if (emptyEl) emptyEl.hidden = true;
-    listEl.hidden = false;
-
-    listEl.innerHTML = reservations.map(function (r) {
-      var guestNames = Array.isArray(r.guests) && r.guests.length > 0
-        ? r.guests.map(function (g) { return g.name || 'Participante'; }).join(', ')
-        : 'Participante Confirmado';
-
-      // Status: ponto + texto com cor, sem pilula (Max, 12/12/2026).
-      var statusText = '';
-      if (r.status === 'confirmed') {
-        statusText = '<span class="gp-status-text gp-status--approved">Confirmado</span>';
-      } else if (r.status === 'pending') {
-        var expText = r.hold_expires_at
-          ? ' (Expira: ' + formatReservaDate(r.hold_expires_at) + ' ' + formatReservaTime(r.hold_expires_at.split('T')[1]) + ')'
-          : '';
-        statusText = '<span class="gp-status-text gp-status--pending">Pendente' + expText + '</span>';
-      } else if (r.status === 'cancelled') {
-        statusText = '<span class="gp-status-text gp-status--rejected">Cancelado</span>';
-      } else if (r.status === 'expired') {
-        statusText = '<span class="gp-status-text gp-status--suspended">Expirado</span>';
-      } else {
-        statusText = '<span class="gp-status-text gp-status--pending">' + gpEscapeHtml(r.status || 'Pendente') + '</span>';
+    var rooms = unitList.map(function (unit) {
+      var capacity = gpUnitCapacityValue(unit);
+      if (!capacity) {
+        var avail = Number(unit && unit.seats_available);
+        var taken = Number(unit && unit.seats_taken);
+        if (isFinite(avail) && avail >= 0 && isFinite(taken)) capacity = avail + taken;
       }
+      var unitRes = resList.filter(function (r) {
+        return r.canonical_unit_id && unit.canonical_unit_id
+          && r.canonical_unit_id === unit.canonical_unit_id;
+      });
+      var modes = [];
+      var names = [];
+      unitRes.forEach(function (r) {
+        var mode = gpReservationMode(r);
+        if (mode && modes.indexOf(mode) === -1) modes.push(mode);
+        names = names.concat(collectNames(r));
+      });
+      var blocked = unit.unit_status === 'maintenance' || unit.is_temporarily_blocked;
+      var inactive = unit.unit_status === 'inactive' || unit.is_unavailable;
+      return {
+        unitId: unit.canonical_unit_id || null,
+        name: gpResolveUnitDisplayName(unit),
+        capacity: capacity || 0,
+        // Como foi vendido; quarto nao vendido nao ganha
+        // modalidade inventada.
+        modeLabel: gpModalityLabel(modes),
+        blockedLabel: blocked ? 'Bloqueado' : (inactive ? 'Indisponível' : ''),
+        sold: unitRes.length > 0,
+        names: names
+      };
+    });
 
-      var opText = '';
-      if (r.operational_state === 'checked_in') {
-        opText = '<span class="gp-status-text gp-status--review">Check-in Realizado</span>';
-      } else if (r.operational_state === 'checked_out') {
-        opText = '<span class="gp-status-text gp-status--archived">Check-out Realizado</span>';
+    // Coletivo ainda sem alocacao (Max aloca depois, na Central):
+    // o nome comprado nao some da lista.
+    var awaiting = resList.filter(function (r) { return !r.canonical_unit_id; })
+      .map(function (r) {
+        return {
+          roomName: String(r.room_name || 'Quarto').trim(),
+          modeLabel: gpModalityLabel([gpReservationMode(r)].filter(Boolean)) || 'Coletivo',
+          names: collectNames(r)
+        };
+      });
+
+    var vendidos = rooms.filter(function (room) { return room.sold; }).length;
+    return {
+      rooms: rooms,
+      awaiting: awaiting,
+      metrics: {
+        // Vagas do cadastro, sem subtracao de disponiveis:
+        // privativo de 5 vendido para um casal nao e 50-5 nem 50-2.
+        vagas: rooms.reduce(function (sum, room) { return sum + room.capacity; }, 0),
+        // Nomes dentro, incluindo aguardando alocacao.
+        hospedes: hospedes,
+        quartos: rooms.length,
+        vendidos: vendidos,
+        faltam: rooms.length - vendidos
       }
+    };
+  }
 
-      var overlapText = r.has_overlap
-        ? '<span class="gp-status-text gp-status--conflict">Conflito de Período</span>'
-        : '';
+  function gpListaRowsHtml(names, capacity) {
+    // Vagas numeradas do cadastro; nome pago preenche o numero.
+    // Nome alem da capacidade nao some: o numero continua.
+    var total = Math.max(capacity || 0, names.length);
+    if (!total) return '<p class="gp-lista-empty">Vagas não informadas.</p>';
+    var rows = '';
+    for (var i = 0; i < total; i++) {
+      var guest = names[i];
+      rows += '<li class="gp-lista-row' + (guest ? ' is-filled' : '') + '">' +
+        '<span class="gp-lista-num">' + (i + 1) + '</span>' +
+        (guest
+          ? '<span class="gp-lista-name">' + gpEscapeHtml(guest.name) + '</span>' +
+            (guest.hold ? '<span class="gp-lista-flag">Aguardando quitação</span>' : '')
+          : '<span class="gp-lista-dash" aria-hidden="true">—</span>') +
+        '</li>';
+    }
+    return '<ol class="gp-lista-rows">' + rows + '</ol>';
+  }
 
-      // Nome do quarto uma vez so: unidade e quarto sao a mesma
-      // coisa na tela (Max, 12/12/2026 — "Piraputanga — Piraputanga"
-      // e duplicata visual). O nome especifico da unidade vence;
-      // UUID nao aparece.
-      var unitLabel = r.unit_label || r.unit_code || '';
-      var roomName = r.room_name || '';
-      var roomDisplay = unitLabel || roomName || 'Quarto';
-
-      // Modalidade vem de booking_mode ('private'/'shared'), nao de
-      // sharing_mode (preferencia de genero: feminino/masculino/misto).
-      // 'exclusive' nao existe no banco — por isso tudo caia em
-      // "Compartilhado". O sufixo de genero so vale no coletivo.
-      var modeLabel = gpReservationMode(r) === 'private' ? 'Privativo' : 'Coletivo';
-      var genderLabels = gpReservationGenderLabels(r);
-      if (genderLabels.length) {
-        modeLabel += ' — ' + genderLabels.join(' · ');
-      }
-
-      // Sem botao de troca na gestao (Max, 12/12/2026): antes do
-      // evento quem quer trocar procura o Max, que faz manualmente
-      // no painel admin; durante o evento e entre a hospedagem e o
-      // hospede. Troca de quarto e so no admin.
-
-      return (
-        '<div class="gp-reserva-card">' +
-          '<div class="gp-reserva-header">' +
-            '<div class="gp-reserva-heading">' +
-              '<h3 class="gp-reserva-guest">' + gpEscapeHtml(guestNames) + '</h3>' +
-              '<p class="gp-reserva-room">' + gpEscapeHtml(roomDisplay) + '</p>' +
-            '</div>' +
-            '<div class="gp-reserva-states">' +
-              overlapText +
-              opText +
-              statusText +
-            '</div>' +
+  function gpRoomListBlockHtml(room) {
+    var meta = room.modeLabel
+      ? '<span class="gp-status-text gp-status--modality">' + gpEscapeHtml(room.modeLabel) + '</span>'
+      : (room.blockedLabel
+        ? '<span class="gp-lista-blocked">' + gpEscapeHtml(room.blockedLabel) + '</span>'
+        : '');
+    return (
+      '<article class="gp-lista-room">' +
+        '<div class="gp-lista-room-head">' +
+          '<div class="gp-lista-room-titles">' +
+            '<h4 class="gp-lista-room-name">' + gpEscapeHtml(room.name) + '</h4>' +
+            (meta ? '<p class="gp-lista-room-meta">' + meta + '</p>' : '') +
           '</div>' +
-          // Card enxuto (Max, 12/12/2026): sem datas do evento —
-          // os cards se acumulam conforme as vendas e descem a tela.
-          '<div class="gp-reserva-meta-grid">' +
-            '<div><span>Vagas</span><strong>' + gpEscapeHtml(r.seats || r.occupancy || 1) + '</strong></div>' +
-            '<div><span>Modalidade</span><strong>' + gpEscapeHtml(modeLabel) + '</strong></div>' +
+          '<div class="gp-lista-room-capacity" aria-label="' + room.capacity + (room.capacity === 1 ? ' vaga' : ' vagas') + '">' +
+            '<strong>' + room.capacity + '</strong>' +
+            '<span>' + (room.capacity === 1 ? 'vaga' : 'vagas') + '</span>' +
           '</div>' +
-        '</div>'
-      );
-    }).join('');
+        '</div>' +
+        gpListaRowsHtml(room.names, room.capacity) +
+      '</article>'
+    );
+  }
+
+  function gpAwaitingListBlockHtml(group) {
+    return (
+      '<article class="gp-lista-room is-awaiting">' +
+        '<div class="gp-lista-room-head">' +
+          '<div class="gp-lista-room-titles">' +
+            '<h4 class="gp-lista-room-name">Aguardando alocação</h4>' +
+            '<p class="gp-lista-room-meta">' +
+              '<span class="gp-status-text gp-status--modality">' + gpEscapeHtml(group.modeLabel) + '</span>' +
+              '<span class="gp-lista-awaiting-room">' + gpEscapeHtml(group.roomName) + '</span>' +
+            '</p>' +
+          '</div>' +
+        '</div>' +
+        gpListaRowsHtml(group.names, group.names.length) +
+      '</article>'
+    );
+  }
+
+  function gpRenderRoomList() {
+    var orderedUnits = (typeof gpApplySavedUnitOrder === 'function')
+      ? gpApplySavedUnitOrder(currentUnitsData)
+      : currentUnitsData;
+    var data = gpBuildRoomList(orderedUnits, currentReservationsData);
+    var setMetric = function (id, value) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
+    setMetric('hosp-summary-vagas', data.metrics.vagas);
+    setMetric('hosp-summary-hospedes', data.metrics.hospedes);
+    setMetric('hosp-summary-quartos', data.metrics.quartos);
+    setMetric('hosp-summary-vendidos', data.metrics.vendidos);
+    setMetric('hosp-summary-faltam', data.metrics.faltam);
+    setMetric('hosp-count-mapa', data.metrics.quartos || '');
+    setMetric('hosp-count-lista', data.metrics.hospedes || '');
+    var container = document.getElementById('est-lista-quartos');
+    if (container) {
+      container.innerHTML = data.rooms.length || data.awaiting.length
+        ? data.rooms.map(gpRoomListBlockHtml).join('') + data.awaiting.map(gpAwaitingListBlockHtml).join('')
+        : '<p class="gp-lista-empty">Nenhum quarto cadastrado.</p>';
+    }
+    return data;
+  }
+
+  function gpListaCsvCell(value) {
+    return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+  }
+
+  // Planilha da lista ja carregada, mesmo padrao do CSV do
+  // check-in: vaga vazia entra com hospede em branco.
+  function gpExportRoomListCsv() {
+    var orderedUnits = (typeof gpApplySavedUnitOrder === 'function')
+      ? gpApplySavedUnitOrder(currentUnitsData)
+      : currentUnitsData;
+    var data = gpBuildRoomList(orderedUnits, currentReservationsData);
+    if (!data.rooms.length && !data.awaiting.length) {
+      alert('A lista de quartos ainda não foi carregada.');
+      return;
+    }
+    var rows = [['Quarto', 'Vaga', 'Hóspede', 'Modalidade', 'Situação'].map(gpListaCsvCell).join(',')];
+    var pushRoom = function (roomName, modeLabel, names, capacity) {
+      var total = Math.max(capacity || 0, names.length);
+      for (var i = 0; i < total; i++) {
+        var guest = names[i];
+        rows.push([
+          roomName,
+          i + 1,
+          guest ? guest.name : '',
+          modeLabel || '',
+          guest ? (guest.hold ? 'Aguardando quitação' : 'Confirmado') : ''
+        ].map(gpListaCsvCell).join(','));
+      }
+    };
+    data.rooms.forEach(function (room) {
+      pushRoom(room.name, room.modeLabel || room.blockedLabel, room.names, room.capacity);
+    });
+    data.awaiting.forEach(function (group) {
+      pushRoom('Aguardando alocação — ' + group.roomName, group.modeLabel, group.names, group.names.length);
+    });
+    var now = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '_' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    var csv = '\uFEFF' + rows.join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'lista_quartos_' + stamp + '.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  // Seletor [Mapa | Lista], mesmo espirito do Check-in/Check-out.
+  var gpHospView = 'mapa';
+
+  function gpApplyHospView() {
+    var viewMapa = document.getElementById('hosp-view-mapa');
+    var viewLista = document.getElementById('hosp-view-lista');
+    if (viewMapa) viewMapa.hidden = gpHospView !== 'mapa';
+    if (viewLista) viewLista.hidden = gpHospView !== 'lista';
+    ['mapa', 'lista'].forEach(function (view) {
+      var btn = document.getElementById('hosp-switch-' + view);
+      if (!btn) return;
+      var active = gpHospView === view;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+
+  function gpBindHospSwitch() {
+    ['mapa', 'lista'].forEach(function (view) {
+      var btn = document.getElementById('hosp-switch-' + view);
+      if (!btn || btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', function () {
+        gpHospView = view;
+        gpApplyHospView();
+      });
+    });
+    var exportBtn = document.getElementById('btn-export-lista-quartos-csv');
+    if (exportBtn && exportBtn.dataset.bound !== 'true') {
+      exportBtn.dataset.bound = 'true';
+      exportBtn.addEventListener('click', gpExportRoomListCsv);
+    }
+    gpApplyHospView();
   }
 
   var inventoryRequest = 0;
@@ -5242,152 +5424,55 @@
     }
   }
 
-  async function loadEstablishmentReservations(client, estId, filters) {
+  async function loadEstablishmentReservations(client, estId) {
     currentClient = client;
     currentEstId = estId;
     setupModalDismissals();
+    gpBindHospSwitch();
+    gpEnhanceAllSelectsAndDates(document);
 
-    var emptyEl = document.getElementById('est-reservas-empty');
-    var emptyDescEl = document.getElementById('est-reservas-empty-desc');
-    var listEl = document.getElementById('est-reservas-list');
     var loadingEl = document.getElementById('est-reservas-loading');
     var errorEl = document.getElementById('est-reservas-error');
     var errorMsgEl = document.getElementById('est-reservas-error-msg');
     var retryBtn = document.getElementById('btn-retry-reservas');
 
-    var totalUnitsEl = document.getElementById('reserva-summary-total-units');
-    var availUnitsEl = document.getElementById('reserva-summary-available-units');
-    var currOccEl = document.getElementById('reserva-summary-current-occupied');
-    var futureResEl = document.getElementById('reserva-summary-future-reserved');
-
-    var startInput = document.getElementById('est-reserva-filter-start');
-    var endInput = document.getElementById('est-reserva-filter-end');
-    var unitSelect = document.getElementById('est-reserva-filter-unit');
-    var searchInput = document.getElementById('est-reserva-filter-search');
-    var statusSelect = document.getElementById('est-reserva-filter-status');
-    var filterBtn = document.getElementById('btn-filter-reservas');
-    var clearBtn = document.getElementById('btn-clear-filter-reservas');
-
-    if (!listEl) return;
+    if (retryBtn && !retryBtn.dataset.bound) {
+      retryBtn.dataset.bound = 'true';
+      retryBtn.addEventListener('click', function () {
+        loadEstablishmentReservations(client, estId);
+      });
+    }
 
     if (!client || !estId) {
-      if (emptyEl) emptyEl.hidden = false;
-      if (listEl) listEl.hidden = true;
       if (loadingEl) loadingEl.hidden = true;
       return;
     }
 
-    // Decisao 53 (Max, 11/12/2026): sem check-in por reserva — os
-    // botoes de check-in/check-out por reserva, os modais de
-    // confirmacao (modal-checkin-confirm / modal-checkout-confirm) e
-    // as funcoes openCheckinModal / openCheckoutModal /
-    // executeCheckinOperation / executeCheckoutOperation foram
-    // removidos. O unico mecanismo de check e o leitor/validador de
-    // voucher; a caixinha da lista de check-in/out marca o resgate
-    // por pessoa.
-
-    // Filtro instantâneo no cliente ao digitar ou alterar status
-    function applyClientFilters() {
-      var term = (searchInput && searchInput.value) ? searchInput.value.toLowerCase().trim() : '';
-      var stFilter = (statusSelect && statusSelect.value) ? statusSelect.value : '';
-
-      var filtered = currentReservationsData.slice();
-      if (term) {
-        filtered = filtered.filter(function (r) {
-          var names = Array.isArray(r.guests) ? r.guests.map(function (g) { return g.name || ''; }).join(' ').toLowerCase() : '';
-          var unit = (r.unit_label || r.unit_code || '').toLowerCase();
-          return names.includes(term) || unit.includes(term) || String(r.id).includes(term);
-        });
-      }
-
-      if (stFilter) {
-        filtered = filtered.filter(function (r) {
-          if (stFilter === 'confirmed') return r.status === 'confirmed' && r.operational_state !== 'checked_in' && r.operational_state !== 'checked_out';
-          if (stFilter === 'checked_in') return r.operational_state === 'checked_in';
-          if (stFilter === 'checked_out') return r.operational_state === 'checked_out';
-          if (stFilter === 'pending') return r.status === 'pending';
-          if (stFilter === 'cancelled') return r.status === 'cancelled' || r.status === 'expired';
-          return true;
-        });
-      }
-
-      renderReservationsList(filtered, estId);
-    }
-
-    if (searchInput && !searchInput.dataset.bound) {
-      searchInput.dataset.bound = 'true';
-      searchInput.addEventListener('input', applyClientFilters);
-    }
-    gpEnhanceAllSelectsAndDates(document);
-
-    if (statusSelect && !statusSelect.dataset.bound) {
-      statusSelect.dataset.bound = 'true';
-      statusSelect.addEventListener('change', applyClientFilters);
-    }
-
-    // Configura listeners de filtro no backend apenas uma vez
-    if (filterBtn && !filterBtn.dataset.bound) {
-      filterBtn.dataset.bound = 'true';
-      filterBtn.addEventListener('click', function () {
-        var f = {
-          startDate: (startInput && startInput.value) || null,
-          endDate: (endInput && endInput.value) || null,
-          unitId: (unitSelect && unitSelect.value) || null
-        };
-        loadEstablishmentReservations(client, estId, f);
-      });
-    }
-
-    if (clearBtn && !clearBtn.dataset.bound) {
-      clearBtn.dataset.bound = 'true';
-      clearBtn.addEventListener('click', function () {
-        if (startInput) startInput.value = '';
-        if (endInput) endInput.value = '';
-        if (unitSelect) unitSelect.value = '';
-        if (searchInput) searchInput.value = '';
-        if (statusSelect) statusSelect.value = '';
-        gpSyncAllCustomControls();
-        loadEstablishmentReservations(client, estId, null);
-      });
-    }
-
-    if (retryBtn && !retryBtn.dataset.bound) {
-      retryBtn.dataset.bound = 'true';
-      retryBtn.addEventListener('click', function () {
-        var f = {
-          startDate: (startInput && startInput.value) || null,
-          endDate: (endInput && endInput.value) || null,
-          unitId: (unitSelect && unitSelect.value) || null
-        };
-        loadEstablishmentReservations(client, estId, f);
-      });
-    }
-
+    // Decisao 53 (Max, 11/12/2026): sem check-in por reserva — o
+    // unico mecanismo de check e o leitor/validador de voucher.
+    // Max, 12/12/2026: Filtros e card do hospede morreram; Mapa e
+    // Lista leem o inventario completo, sem filtro de periodo.
     var request = ++inventoryRequest;
     currentUnitsData = [];
     currentReservationsData = [];
-    [totalUnitsEl, availUnitsEl, currOccEl, futureResEl].forEach(function (el) { if (el) el.textContent = '—'; });
-    // Estado Loading
+    ['hosp-summary-vagas', 'hosp-summary-hospedes', 'hosp-summary-quartos',
+     'hosp-summary-vendidos', 'hosp-summary-faltam',
+     'hosp-count-mapa', 'hosp-count-lista'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = id.indexOf('count') === -1 ? '—' : '';
+    });
     if (loadingEl) loadingEl.hidden = false;
     if (errorEl) errorEl.hidden = true;
-    if (emptyEl) emptyEl.hidden = true;
-    listEl.hidden = true;
 
     try {
-      var rpcParams = {
+      gpUnitMapPeriodFilters = { startDate: null, endDate: null };
+      var res = await client.rpc('bdc2027_partner_get_lodging_reservations', {
         p_inn_id: gpResolveOperationalInnId(currentEstablishmentData, estId),
-        p_start_date: (filters && filters.startDate) ? filters.startDate : null,
-        p_end_date: (filters && filters.endDate) ? filters.endDate : null,
-        p_unit_id: (filters && filters.unitId) ? filters.unitId : null
-      };
-      gpUnitMapPeriodFilters = {
-        startDate: rpcParams.p_start_date || null,
-        endDate: rpcParams.p_end_date || null
-      };
-
-      var res = await client.rpc('bdc2027_partner_get_lodging_reservations', rpcParams);
+        p_start_date: null,
+        p_end_date: null,
+        p_unit_id: null
+      });
       if (request !== inventoryRequest) return;
-
       if (loadingEl) loadingEl.hidden = true;
 
       if (res.error || !res.data || res.data.success === false) {
@@ -5402,7 +5487,6 @@
       }
 
       var payload = res.data;
-      var summary = payload.summary || {};
       var units = Array.isArray(payload.units) ? payload.units : [];
       var reservations = Array.isArray(payload.reservations) ? payload.reservations : [];
 
@@ -5410,33 +5494,8 @@
       unitMapLoaded = true;
       currentReservationsData = reservations;
 
-      // Contadores da mesma fonte do mapa: period_availability
-      // (ocupacao do periodo/evento). OCUPADAS lia current_occupancy
-      // (hoje) e dizia 0 com o Piraputanga vendido 5 de 5 para o
-      // evento (Max, 12/12/2026). Unidade coletiva parcial conta
-      // como ocupada: livres + ocupadas + bloqueadas = unidades.
-      var availUnitsCount = units.filter(function (u) { return u.period_availability === 'available'; }).length;
-      var currOccCount = units.filter(function (u) { return u.period_availability === 'occupied' || u.period_availability === 'partially_available'; }).length;
-      var futureResCount = new Set(reservations.filter(function (r) {
-        return r.canonical_unit_id && ['confirmed_future', 'pending_future'].includes(r.operational_state);
-      }).map(function (r) { return r.canonical_unit_id; })).size;
-
-      if (totalUnitsEl) totalUnitsEl.textContent = summary.total_units !== undefined ? summary.total_units : units.length;
-      if (availUnitsEl) availUnitsEl.textContent = availUnitsCount;
-      if (currOccEl) currOccEl.textContent = currOccCount;
-      if (futureResEl) futureResEl.textContent = futureResCount;
-
-      // Popula select de unidades canônicas se necessário
-      if (unitSelect && !(filters && filters.unitId)) {
-        var currentSel = (filters && filters.unitId) || unitSelect.value || '';
-        unitSelect.innerHTML = '<option value="">Todas as Unidades</option>' + gpBuildUnitSelectOptionsHtml(units);
-        unitSelect.value = currentSel;
-        gpSyncAllCustomControls();
-        unitSelect.dataset.populated = 'true';
-      }
-
       // Sincroniza unidades do Mapa de Quartos com disponibilidade em tempo real
-      if (!rpcParams.p_unit_id && currentEstablishmentData) {
+      if (currentEstablishmentData) {
         var op = currentEstablishmentData.operational_details || {};
         if (typeof op === 'string') op = JSON.parse(op);
         (op.rooms || []).forEach(function (room) {
@@ -5451,13 +5510,9 @@
         currentEstablishmentData.operational_details = op;
         renderEstablishmentFullData(currentEstablishmentData);
       }
-      // O mapa sempre representa o inventario completo; filtros de reserva nao o reduzem.
-      if (!rpcParams.p_unit_id) {
-        syncRoomMapUnits(units);
-      }
-
-      // Renderiza reservas aplicando busca se houver
-      applyClientFilters();
+      syncRoomMapUnits(units);
+      // Lista e metricas da mesma resposta que alimenta o Mapa.
+      gpRenderRoomList();
 
       // OS 84639: Carrega Bloqueios de Unidades e Solicitações de Troca
       try {

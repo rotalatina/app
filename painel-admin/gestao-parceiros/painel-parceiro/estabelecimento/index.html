@@ -369,7 +369,11 @@
            ÁREA 3: HÓSPEDES E RESERVAS (OS 84637 / OS 84638 / OS 84639)
            ============================================================ -->
       <section id="panel-hospedes-reservas" class="gp-est-panel" role="tabpanel" aria-labelledby="tab-btn-hospedes-reservas">
-        <!-- SUBPAINEL 3.1: RESERVAS & OCUPAÇÃO -->
+        <!-- SUBPAINEL 3.1: RESERVAS & OCUPAÇÃO
+             Max, 12/12/2026: Filtros e card do hospede morreram.
+             Seletor [Mapa | Lista] como o do Check-in/Check-out:
+             Mapa no lugar onde ficava o Filtros, Lista por quarto
+             com vagas numeradas na outra posicao. -->
         <div id="subpanel-reservas-lista" class="gp-subpanel active">
           <section class="gp-card gp-hosp-card" aria-label="Reservas e Ocupação">
             <div class="gp-hosp-head">
@@ -377,71 +381,37 @@
               <h2>Reservas e Ocupação</h2>
             </div>
 
-            <!-- Resumo Operacional de Unidades e Reservas -->
+            <!-- Metricas (Max, 12/12/2026): vagas do cadastro,
+                 hospedes com nome dentro, quartos/vendidos/faltam.
+                 Sem subtracao de vagas disponiveis. -->
             <div id="est-reservas-summary-cards" class="gp-metrics-grid gp-hosp-counters">
               <div class="gp-metric-card">
-                <span class="gp-metric-label">Unidades</span>
-                <span class="gp-metric-value" id="reserva-summary-total-units">—</span>
+                <span class="gp-metric-label">Vagas</span>
+                <span class="gp-metric-value" id="hosp-summary-vagas">—</span>
               </div>
               <div class="gp-metric-card">
-                <span class="gp-metric-label">Livres</span>
-                <span class="gp-metric-value gp-metric-success" id="reserva-summary-available-units">—</span>
+                <span class="gp-metric-label">Hóspedes</span>
+                <span class="gp-metric-value gp-metric-success" id="hosp-summary-hospedes">—</span>
               </div>
               <div class="gp-metric-card">
-                <span class="gp-metric-label">Ocupadas</span>
-                <span class="gp-metric-value gp-metric-occupied" id="reserva-summary-current-occupied">—</span>
+                <span class="gp-metric-label">Quartos</span>
+                <span class="gp-metric-value" id="hosp-summary-quartos">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Vendidos</span>
+                <span class="gp-metric-value gp-metric-occupied" id="hosp-summary-vendidos">—</span>
+              </div>
+              <div class="gp-metric-card">
+                <span class="gp-metric-label">Faltam</span>
+                <span class="gp-metric-value" id="hosp-summary-faltam">—</span>
               </div>
             </div>
 
-            <!-- Barra de Filtros Operacionais (OS 84638 — expansível igual Mapa de Quartos) -->
-            <details class="gp-card gp-res-filters-details" id="est-reservas-filters-details">
-              <summary class="gp-res-filters-summary">
-                <span>Filtros</span>
-              </summary>
-              <div class="gp-res-filters-grid">
-                <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-search">Buscar hóspede</label>
-                  <input type="text" id="est-reserva-filter-search" class="gp-input" placeholder="Nome do hóspede">
-                </div>
-                <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-status">Estado</label>
-                  <select id="est-reserva-filter-status" class="gp-input">
-                    <option value="">Todos os Estados</option>
-                    <option value="confirmed">Confirmadas</option>
-                    <option value="checked_in">Check-in Realizado</option>
-                    <option value="checked_out">Checkout Realizado</option>
-                    <option value="pending">Pendentes</option>
-                    <option value="cancelled">Canceladas / Expiradas</option>
-                  </select>
-                </div>
-                <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-unit">Quarto</label>
-                  <select id="est-reserva-filter-unit" class="gp-input">
-                    <option value="">Todas as Unidades</option>
-                  </select>
-                </div>
-                <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-start">Início</label>
-                  <input type="date" id="est-reserva-filter-start" class="gp-input">
-                </div>
-                <div class="gp-field">
-                  <label class="gp-label" for="est-reserva-filter-end">Fim</label>
-                  <input type="date" id="est-reserva-filter-end" class="gp-input">
-                </div>
-                <div class="gp-res-filters-actions">
-                  <button type="button" id="btn-filter-reservas" class="gp-btn gp-btn-primary">Filtrar</button>
-                  <button type="button" id="btn-clear-filter-reservas" class="gp-btn gp-btn-ghost">Limpar</button>
-                </div>
-              </div>
-            </details>
-
-            <!-- Estado de Carregamento (Loading) -->
             <div id="est-reservas-loading" class="gp-hosp-loading" hidden>
               <div class="gp-spinner" aria-hidden="true"></div>
               <div>Carregando reservas...</div>
             </div>
 
-            <!-- Estado de Erro (Resiliente, Não-Destrutivo) -->
             <div id="est-reservas-error" class="gp-alert gp-alert-danger gp-hosp-error" hidden>
               <div>
                 <strong>Não foi possível carregar as reservas</strong>
@@ -450,13 +420,48 @@
               <button type="button" id="btn-retry-reservas" class="gp-btn gp-btn-secondary">Tentar novamente</button>
             </div>
 
-            <div id="est-reservas-empty" class="gp-hosp-empty" hidden>
-              <h3>Nenhuma reserva</h3>
-              <p id="est-reservas-empty-desc">Nada por aqui neste período.</p>
+            <!-- Duas formas, uma tela (Max, 12/12/2026): clica e
+                 muda, sem descer a pagina. -->
+            <div class="gp-hosp-switch" role="tablist" aria-label="Mapa ou lista de quartos">
+              <button type="button" class="gp-hosp-switch-btn is-active" id="hosp-switch-mapa" data-hosp-view="mapa" role="tab" aria-selected="true" aria-controls="hosp-view-mapa">
+                <span class="gp-hosp-switch-label">Mapa</span>
+                <span class="gp-hosp-switch-count" id="hosp-count-mapa"></span>
+              </button>
+              <button type="button" class="gp-hosp-switch-btn" id="hosp-switch-lista" data-hosp-view="lista" role="tab" aria-selected="false" aria-controls="hosp-view-lista">
+                <span class="gp-hosp-switch-label">Lista</span>
+                <span class="gp-hosp-switch-count" id="hosp-count-lista"></span>
+              </button>
             </div>
 
-            <!-- Lista de Reservas Reais -->
-            <div id="est-reservas-list" class="gp-hosp-list" hidden></div>
+            <div id="hosp-view-mapa" role="tabpanel" aria-labelledby="hosp-switch-mapa">
+              <div id="panel-mapa-quartos">
+                <div id="subpanel-mapa-grid" class="gp-subpanel active">
+                  <div class="gp-map-head">
+                    <div>
+                      <span class="gp-eyebrow">Mapa</span>
+                      <h3 class="gp-map-title">Quartos e Unidades</h3>
+                    </div>
+                    <a id="btn-gerenciar-quartos" href="../../cadastro-estabelecimento/index.html" class="gp-btn gp-btn-secondary">
+                      Gerenciar no Cadastro
+                    </a>
+                  </div>
+                  <div id="est-rooms-container" class="gp-map-unit-grid" aria-live="polite">
+                    <!-- Cards independentes por unidade fisica montados via JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="hosp-view-lista" role="tabpanel" aria-labelledby="hosp-switch-lista" hidden>
+              <div class="gp-lista-head">
+                <div>
+                  <span class="gp-eyebrow">Lista</span>
+                  <h3 class="gp-lista-title">Por Quarto</h3>
+                </div>
+                <button type="button" id="btn-export-lista-quartos-csv" class="gp-btn gp-btn-secondary">Exportar Excel (CSV)</button>
+              </div>
+              <div id="est-lista-quartos" class="gp-lista-quartos" aria-live="polite"></div>
+            </div>
 
           </section>
         </div>
@@ -545,25 +550,6 @@
             </div>
           </section>
         </div>
-      <details class="gp-card" id="panel-mapa-quartos"><summary><span>Mapa de Quartos</span></summary>
-        <!-- OS 84729: mapa operacional em cards independentes por unidade fisica -->
-        <div id="subpanel-mapa-grid" class="gp-subpanel active">
-          <div class="gp-map-head">
-            <div>
-              <span class="gp-eyebrow">Mapa</span>
-              <h2 class="gp-map-title">Quartos e Unidades</h2>
-            </div>
-            <a id="btn-gerenciar-quartos" href="../../cadastro-estabelecimento/index.html" class="gp-btn gp-btn-secondary">
-              Gerenciar no Cadastro
-            </a>
-          </div>
-          <div id="est-rooms-container" class="gp-map-unit-grid" aria-live="polite">
-            <!-- Cards independentes por unidade fisica montados via JS -->
-          </div>
-        </div>
-
-        
-      </details>
       </section>
 
       <!-- ============================================================

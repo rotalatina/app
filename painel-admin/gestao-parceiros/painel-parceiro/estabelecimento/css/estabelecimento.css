@@ -8609,3 +8609,315 @@ body.gp-cselect-mobile-open {
     animation: none;
   }
 }
+
+/* ============================================================
+   LISTA POR QUARTO 12/12/2026 (Max) — ABA HÓSPEDES & RESERVAS
+   Filtros e card do hóspede morreram. Seletor [Mapa | Lista]
+   no espírito do Check-in/Check-out; métricas novas (vagas /
+   hóspedes / quartos / vendidos / faltam, sem subtração de
+   disponíveis); lista numerada por quarto. Escopado em
+   #panel-hospedes-reservas, mesma linguagem aprovada.
+   ============================================================ */
+
+/* Métricas: cinco números, fio fino, sem caixa. */
+#panel-hospedes-reservas .gp-hosp-counters {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+#panel-hospedes-reservas .gp-hosp-counters .gp-metric-value {
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seletor Mapa | Lista: sublinhado que acompanha. */
+#panel-hospedes-reservas .gp-hosp-switch {
+  display: flex;
+  gap: clamp(1.6rem, 5vw, 2.9rem);
+  border-bottom: 1px solid var(--rl-line);
+  margin: 2.2rem 0 0;
+}
+
+#panel-hospedes-reservas .gp-hosp-switch-btn {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 0 0 0.85rem;
+  min-height: 52px;
+  cursor: pointer;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: rgba(157, 180, 192, 0.65);
+  transition: color 0.2s ease;
+}
+
+#panel-hospedes-reservas .gp-hosp-switch-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--rl-yellow);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#panel-hospedes-reservas #hosp-switch-lista::after {
+  background: var(--rl-teal);
+}
+
+#panel-hospedes-reservas .gp-hosp-switch-btn:hover {
+  color: var(--rl-sand);
+}
+
+#panel-hospedes-reservas .gp-hosp-switch-btn.is-active {
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas .gp-hosp-switch-btn.is-active::after {
+  transform: scaleX(1);
+}
+
+#panel-hospedes-reservas .gp-hosp-switch-btn:focus-visible {
+  outline: 2px solid var(--rl-teal);
+  outline-offset: 3px;
+}
+
+#panel-hospedes-reservas .gp-hosp-switch-count {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--rl-sand-dim);
+  margin-left: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 0.35em;
+}
+
+/* Cabeçalho da Lista, irmão do cabeçalho do Mapa. */
+#panel-hospedes-reservas .gp-lista-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 2.2rem 0 1.7rem;
+}
+
+#panel-hospedes-reservas .gp-lista-head .gp-eyebrow {
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+#panel-hospedes-reservas .gp-lista-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  line-height: 1.08;
+  margin: 0;
+}
+
+/* Lista numerada por quarto. */
+#panel-hospedes-reservas .gp-lista-quartos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+#panel-hospedes-reservas .gp-lista-room {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+  padding: 1.25rem 1.35rem 1rem;
+}
+
+#panel-hospedes-reservas .gp-lista-room.is-awaiting {
+  background: rgba(244, 196, 0, 0.04);
+}
+
+#panel-hospedes-reservas .gp-lista-room-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--rl-line);
+}
+
+#panel-hospedes-reservas .gp-lista-room-name {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--rl-ink);
+  overflow-wrap: anywhere;
+}
+
+#panel-hospedes-reservas .gp-lista-room-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+  margin: 0.45rem 0 0;
+}
+
+#panel-hospedes-reservas .gp-lista-blocked,
+#panel-hospedes-reservas .gp-lista-awaiting-room {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rl-muted);
+}
+
+#panel-hospedes-reservas .gp-lista-blocked::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+#panel-hospedes-reservas .gp-lista-room-capacity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  flex: 0 0 auto;
+}
+
+#panel-hospedes-reservas .gp-lista-room-capacity strong {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--rl-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+#panel-hospedes-reservas .gp-lista-room-capacity span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+}
+
+#panel-hospedes-reservas .gp-lista-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#panel-hospedes-reservas .gp-lista-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  padding: 0.62rem 0;
+  border-bottom: 1px solid var(--rl-line);
+}
+
+#panel-hospedes-reservas .gp-lista-row:last-child {
+  border-bottom: none;
+}
+
+#panel-hospedes-reservas .gp-lista-num {
+  flex: 0 0 2ch;
+  text-align: right;
+  font-weight: 700;
+  color: var(--rl-sand-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+#panel-hospedes-reservas .gp-lista-name {
+  font-weight: 600;
+  color: var(--rl-ink);
+  overflow-wrap: anywhere;
+}
+
+#panel-hospedes-reservas .gp-lista-dash {
+  color: rgba(157, 180, 192, 0.45);
+}
+
+/* Aguardando quitação: texto âmbar com ponto, sem pílula. */
+#panel-hospedes-reservas .gp-lista-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #FBBF24;
+}
+
+#panel-hospedes-reservas .gp-lista-flag::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+#panel-hospedes-reservas .gp-lista-empty {
+  margin: 0;
+  padding: 1rem 0 0.4rem;
+  color: var(--rl-muted);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  #panel-hospedes-reservas .gp-lista-quartos {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Cinco métricas: 3 + 2, sem cortar rótulo. */
+  #panel-hospedes-reservas .gp-hosp-counters {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 1.1rem;
+  }
+
+  #panel-hospedes-reservas .gp-hosp-counters .gp-metric-card:nth-child(4) {
+    border-left: none;
+    padding-left: 0.1rem;
+  }
+
+  #panel-hospedes-reservas .gp-hosp-counters .gp-metric-value {
+    font-size: 1.85rem;
+  }
+
+  #panel-hospedes-reservas .gp-lista-head .gp-btn {
+    width: 100%;
+  }
+
+  #panel-hospedes-reservas .gp-lista-room {
+    padding: 1.05rem 1.1rem 0.85rem;
+  }
+
+  #panel-hospedes-reservas .gp-lista-room-name {
+    font-size: 1.08rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #panel-hospedes-reservas .gp-hosp-switch-btn,
+  #panel-hospedes-reservas .gp-hosp-switch-btn::after {
+    transition: none;
+  }
+}
