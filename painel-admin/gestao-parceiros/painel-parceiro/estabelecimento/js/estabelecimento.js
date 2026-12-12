@@ -2284,7 +2284,6 @@
                 '<span class="gp-map-modal__summary-item">' + gpEscapeHtml(saleText) + '</span>'
               : '') +
           '</div>' +
-          '<p class="gp-map-modal__period"><span>Período</span> ' + gpEscapeHtml(gpPeriodLabel(state.period)) + '</p>' +
           '<dl class="gp-map-modal__specs">' +
             '<div><dt>Banheiro</dt><dd>' + gpEscapeHtml(gpUnitBathroomShortLabel(unit)) + '</dd></div>' +
             '<div><dt>Camas</dt><dd>' + gpEscapeHtml(gpUnitBedsShortLabel(unit)) + '</dd></div>' +
