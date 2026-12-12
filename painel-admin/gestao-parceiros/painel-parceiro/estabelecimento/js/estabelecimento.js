@@ -1090,62 +1090,60 @@
       if (rawStatus === 'awaiting_corrections') {
         alertBox.hidden = false;
         alertBox.innerHTML =
-          '<div class="gp-curation-alert" style="border-radius:8px;background:rgba(245,158,11,0.12);border:1.5px solid rgba(245,158,11,0.45);color:#FDE68A;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">' +
-              '<strong style="font-size:1.05rem;color:#FBBF24;display:flex;align-items:center;gap:0.4rem;">⚠️ Ação Necessária: Correções Solicitadas pela Curadoria</strong>' +
-              (decisionDate ? '<span style="font-size:0.8rem;color:#CBD5E1;">' + decisionDate + '</span>' : '') +
+          '<div class="gp-curation-alert gp-vg-alert gp-vg-alert--corrections">' +
+            '<div class="gp-vg-alert-head">' +
+              '<strong>Correções solicitadas</strong>' +
+              (decisionDate ? '<span class="gp-vg-alert-date">' + gpEscapeHtml(decisionDate) + '</span>' : '') +
             '</div>' +
             (est.corrections_message || curation.corrections_message
-              ? '<div style="margin-top:0.65rem;background:rgba(0,0,0,0.25);padding:0.85rem 1.1rem;border-radius:6px;color:#FFFBEB;font-size:0.95rem;line-height:1.45;">' +
-                  '<strong>Mensagem da Curadoria:</strong> ' + (est.corrections_message || curation.corrections_message) +
-                '</div>'
+              ? '<div class="gp-vg-alert-msg">' + gpEscapeHtml(est.corrections_message || curation.corrections_message) + '</div>'
               : ''
             ) +
             (est.review_notes && est.review_notes !== (est.corrections_message || curation.corrections_message)
-              ? '<div style="margin-top:0.45rem;font-size:0.85rem;color:#CBD5E1;line-height:1.4;"><strong>Parecer:</strong> ' + est.review_notes + '</div>'
+              ? '<div class="gp-vg-alert-note"><strong>Parecer:</strong> ' + gpEscapeHtml(est.review_notes) + '</div>'
               : ''
             ) +
-            '<div style="margin-top:0.95rem;">' +
-              '<a href="../../cadastro-estabelecimento/index.html?id=' + encodeURIComponent(est.id) + '" class="gp-btn gp-btn-primary" style="font-weight:700;">' +
-                '✏️ Abrir Formulário e Reenviar Correções' +
+            '<div class="gp-vg-alert-actions">' +
+              '<a href="../../cadastro-estabelecimento/index.html?id=' + encodeURIComponent(est.id) + '" class="gp-btn gp-btn-primary">' +
+                'Abrir formulário e reenviar' +
               '</a>' +
             '</div>' +
           '</div>';
       } else if (rawStatus === 'approved') {
         alertBox.hidden = false;
         alertBox.innerHTML =
-          '<div class="gp-curation-alert" style="border-radius:8px;background:rgba(16,185,129,0.12);border:1.5px solid rgba(16,185,129,0.4);color:#A7F3D0;">' +
-            '<div style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:#34D399;font-size:1rem;">' +
-              '✓ Cadastro Aprovado Oficialmente pela Curadoria' +
-              (decisionDate ? '<span style="margin-left:auto;font-size:0.8rem;color:#CBD5E1;font-weight:normal;">' + decisionDate + '</span>' : '') +
+          '<div class="gp-curation-alert gp-vg-alert gp-vg-alert--approved">' +
+            '<div class="gp-vg-alert-head">' +
+              '<strong>Cadastro aprovado</strong>' +
+              (decisionDate ? '<span class="gp-vg-alert-date">' + gpEscapeHtml(decisionDate) + '</span>' : '') +
             '</div>' +
-            (decisionReason ? '<div style="margin-top:0.45rem;font-size:0.88rem;color:#ECFDF5;line-height:1.45;">' + decisionReason + '</div>' : '') +
+            (decisionReason ? '<div class="gp-vg-alert-note">' + gpEscapeHtml(decisionReason) + '</div>' : '') +
           '</div>';
       } else if (rawStatus === 'rejected') {
         alertBox.hidden = false;
         alertBox.innerHTML =
-          '<div class="gp-curation-alert" style="border-radius:8px;background:rgba(239,68,68,0.12);border:1.5px solid rgba(239,68,68,0.4);color:#FECACA;">' +
-            '<strong style="font-size:1rem;color:#F87171;">✕ Proposta Recusada pela Curadoria</strong>' +
-            (decisionReason ? '<div style="margin-top:0.45rem;font-size:0.88rem;line-height:1.45;"><strong>Motivo:</strong> ' + decisionReason + '</div>' : '') +
+          '<div class="gp-curation-alert gp-vg-alert gp-vg-alert--rejected">' +
+            '<strong>Proposta recusada</strong>' +
+            (decisionReason ? '<div class="gp-vg-alert-note"><strong>Motivo:</strong> ' + gpEscapeHtml(decisionReason) + '</div>' : '') +
           '</div>';
       } else if (rawStatus === 'suspended') {
         alertBox.hidden = false;
         alertBox.innerHTML =
-          '<div class="gp-curation-alert" style="border-radius:8px;background:rgba(148,163,184,0.12);border:1.5px solid rgba(148,163,184,0.4);color:#E2E8F0;">' +
-            '<strong style="font-size:1rem;color:#CBD5E1;">⏸ Cadastro Suspenso Temporariamente</strong>' +
-            (decisionReason ? '<div style="margin-top:0.45rem;font-size:0.88rem;line-height:1.45;"><strong>Motivo:</strong> ' + decisionReason + '</div>' : '') +
+          '<div class="gp-curation-alert gp-vg-alert gp-vg-alert--suspended">' +
+            '<strong>Cadastro suspenso</strong>' +
+            (decisionReason ? '<div class="gp-vg-alert-note"><strong>Motivo:</strong> ' + gpEscapeHtml(decisionReason) + '</div>' : '') +
           '</div>';
       } else {
         alertBox.hidden = true;
       }
     }
 
-    // 1.1 Fotos Gerais do Estabelecimento (Capa Oficial photos[0])
+    // 1.1 Fotos do estabelecimento (a primeira e a capa)
     var genPhotosContainer = document.getElementById('est-general-photos-container');
     var genPhotos = Array.isArray(est.photos) ? est.photos : [];
     if (genPhotosContainer) {
       if (genPhotos.length === 0) {
-        genPhotosContainer.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;">Nenhuma foto geral cadastrada.</p>';
+        genPhotosContainer.innerHTML = '<p class="gp-muted gp-vg-empty">Nenhuma foto cadastrada.</p>';
       } else {
         genPhotosContainer.innerHTML = genPhotos.map(function (p, idx) {
           var pUrl = resolvePhotoUrl(null, p);
@@ -1154,7 +1152,7 @@
             '<div class="gp-photo-card' + (isCover ? ' is-cover' : '') + '">' +
               '<img src="' + pUrl + '" alt="Foto ' + (idx + 1) + '" class="gp-photo-img">' +
               (isCover
-                ? '<span class="gp-photo-badge">⭐ CAPA OFICIAL (photos[0])</span>'
+                ? '<span class="gp-photo-badge">Capa</span>'
                 : '<span class="gp-photo-num">#' + (idx + 1) + '</span>'
               ) +
             '</div>'
@@ -1231,12 +1229,13 @@
         if (tierKeys.length > 0) {
           privateTiersEl.innerHTML = tierKeys.map(function (k) {
             var val = parseFloat(tiers[k] || 0).toFixed(2).replace('.', ',');
-            return '<span style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);color:#38BDF8;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;">' +
-              k + (k === '1' ? ' hóspede: ' : ' hóspedes: ') + '<strong>R$ ' + val + '</strong>' +
-            '</span>';
+            return '<div class="gp-vg-tier">' +
+              '<span>' + k + (k === '1' ? ' hóspede' : ' hóspedes') + '</span>' +
+              '<strong>R$ ' + val + '</strong>' +
+            '</div>';
           }).join('');
         } else {
-          privateTiersEl.innerHTML = '<span class="gp-muted" style="font-size:0.85rem;">Tabela sob consulta da curadoria.</span>';
+          privateTiersEl.innerHTML = '<span class="gp-muted gp-vg-empty">Sob consulta.</span>';
         }
       }
     }

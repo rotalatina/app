@@ -46,7 +46,7 @@
           </div>
           <div class="gp-est-area-actions">
             <a class="gp-btn gp-btn-ghost" href="../index.html">← Home</a>
-            <a class="gp-btn gp-btn-secondary" id="btn-edit-establishment" href="../../cadastro-estabelecimento/index.html">✏️ Cadastro</a>
+            <a class="gp-btn gp-btn-secondary" id="btn-edit-establishment" href="../../cadastro-estabelecimento/index.html">Cadastro</a>
           </div>
         </div>
         <div class="gp-est-hero-photo-wrap" id="est-hero-photo-wrap" hidden>
@@ -61,15 +61,12 @@
       <!-- Barra de Navegação das 7 Áreas Operacionais (Item 4.2 da OS 84629) -->
       <nav class="gp-est-nav-tabs" role="tablist" aria-label="Navegação da Gestão Operacional de Hospedagem">
         <button type="button" class="gp-est-tab-btn active" role="tab" id="tab-btn-visao-geral" data-tab="visao-geral" aria-controls="panel-visao-geral" aria-selected="true">
-          <span class="gp-tab-icon">📊</span>
           <span class="gp-tab-label">Visão Geral</span>
         </button>
         <button type="button" class="gp-est-tab-btn" role="tab" id="tab-btn-hospedes-reservas" data-tab="hospedes-reservas" aria-controls="panel-hospedes-reservas" aria-selected="false">
-          <span class="gp-tab-icon">👥</span>
           <span class="gp-tab-label">Hóspedes & Reservas</span>
         </button>
         <button type="button" class="gp-est-tab-btn" role="tab" id="tab-btn-checkin-checkout" data-tab="checkin-checkout" aria-controls="panel-checkin-checkout" aria-selected="false">
-          <span class="gp-tab-icon">🔑</span>
           <span class="gp-tab-label">Check-in / Check-out</span>
         </button>
 <!-- Abas Relatorios, Cadastro & Equipe e Curadoria & Pareceres removidas da navegacao (OS 84720). -->
@@ -86,63 +83,59 @@
         <section class="gp-metrics-grid" aria-label="Métricas da propriedade">
           <article class="gp-card gp-metric-card">
             <span class="gp-metric-label">Modalidade</span>
-            <strong class="gp-metric-value" id="stat-system" style="font-size:1.15rem;margin-top:0.35rem;">—</strong>
+            <strong class="gp-metric-value gp-vg-metric-text" id="stat-system">—</strong>
           </article>
           <article class="gp-card gp-metric-card">
             <span class="gp-metric-label">Acomodações</span>
             <strong class="gp-metric-value" id="stat-rooms">0 tipos</strong>
           </article>
           <article class="gp-card gp-metric-card">
-            <span class="gp-metric-label">Unidades Físicas</span>
+            <span class="gp-metric-label">Unidades</span>
             <strong class="gp-metric-value" id="stat-units">0 quartos</strong>
           </article>
           <article class="gp-card gp-metric-card">
-            <span class="gp-metric-label">Capacidade Máxima</span>
+            <span class="gp-metric-label">Capacidade</span>
             <strong class="gp-metric-value gp-metric-success" id="stat-capacity">0 hóspedes</strong>
           </article>
         </section>
 
         <!-- Detalhes Operacionais e Tarifas do Evento -->
-        <section class="gp-card" style="margin-bottom: 1.5rem;" aria-label="Regras Operacionais e Tarifas">
-          <div style="margin-bottom: 1rem;">
-            <span class="gp-eyebrow">Políticas do Evento</span>
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Regras de Hospedagem & Tarifas</h2>
-            <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
-              Parâmetros acordados para o Bachatas do Caribe 2027 (14 a 16/05/2027).
-            </p>
+        <section class="gp-card gp-vg-rules" aria-label="Regras Operacionais e Tarifas">
+          <div class="gp-vg-head">
+            <span class="gp-eyebrow">Evento · 14 a 16/05/2027</span>
+            <h2>Regras e Tarifas</h2>
           </div>
 
-          <div class="gp-form-grid-2" id="est-op-rules-top-grid" style="margin-bottom: 1rem;">
+          <div class="gp-form-grid-2 gp-vg-rules-top" id="est-op-rules-top-grid">
             <div class="gp-info-box">
-              <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Horários Oficiais do Evento</span>
-              <div style="margin-top: 0.35rem; font-size: 0.95rem; color: #F8FAFC;">
-                Check-in: <strong id="est-op-checkin">11:00</strong> | Check-out: <strong id="est-op-checkout">16:00</strong>
+              <span class="gp-vg-label">Horários</span>
+              <div class="gp-vg-hours">
+                <span>Check-in <strong id="est-op-checkin">11:00</strong></span>
+                <span>Check-out <strong id="est-op-checkout">16:00</strong></span>
               </div>
             </div>
             <div class="gp-info-box" id="est-op-collective-box">
-              <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Tarifa Coletiva (por pessoa)</span>
-              <div style="margin-top: 0.35rem; font-size: 1.15rem; font-weight: 800; color: #34D399;" id="est-op-collective">
+              <span class="gp-vg-label">Coletiva · por pessoa</span>
+              <div class="gp-vg-price" id="est-op-collective">
                 —
               </div>
             </div>
           </div>
 
           <div class="gp-info-box" id="est-op-private-tiers-box">
-            <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Tabela de Tarifas Privativas (por ocupação)</span>
-            <div id="est-op-private-tiers" style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.5rem;">
+            <span class="gp-vg-label">Privativa · por ocupação</span>
+            <div id="est-op-private-tiers" class="gp-vg-tiers">
               <!-- Badges de tarifas privativas -->
             </div>
           </div>
         </section>
 
-        <!-- Fotos Gerais do Estabelecimento (Capa Oficial photos[0]) -->
-        <section class="gp-card" id="est-general-photos-section" style="margin-bottom: 1.5rem;" aria-label="Fotos Gerais do Estabelecimento">
-          <div style="margin-bottom: 1rem;">
-            <span class="gp-eyebrow">Identidade Visual & Apresentação</span>
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Fotos Gerais do Estabelecimento</h2>
-            <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
-              A primeira imagem é a Capa Oficial (photos[0]) exibida no Portal, no Painel Administrativo e na Vitrine.
-            </p>
+        <!-- Fotos do estabelecimento -->
+        <section class="gp-card gp-vg-photos" id="est-general-photos-section" aria-label="Fotos do Estabelecimento">
+          <div class="gp-vg-head">
+            <span class="gp-eyebrow">Apresentação</span>
+            <h2>Fotos</h2>
+            <p class="gp-muted gp-vg-note">A primeira foto é a capa.</p>
           </div>
           <div id="est-general-photos-container" class="gp-photos-grid">
             <!-- Galeria de Fotos Gerais gerada dinamicamente via JS -->
@@ -406,14 +399,11 @@
         <section class="gp-card" aria-label="Histórico de Curadoria">
           <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem;">
             <div>
-              <span class="gp-eyebrow">Auditoria & Comunicações</span>
-              <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Histórico de Pareceres da Curadoria</h2>
-              <p class="gp-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
-                Registro histórico de decisões administrativas e solicitações da curadoria oficial.
-              </p>
+              <span class="gp-eyebrow">Curadoria</span>
+              <h2 class="gp-vg-sub-title">Histórico de pareceres</h2>
             </div>
             <a href="../index.html#caixa-entrada" class="gp-btn gp-btn-secondary gp-btn-sm">
-              📬 Ir para Caixa de Entrada Geral
+              Caixa de entrada
             </a>
           </div>
           <div id="est-curation-history-list" style="display: flex; flex-direction: column; gap: 0.75rem;">

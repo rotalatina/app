@@ -6160,3 +6160,675 @@ body.gp-cselect-mobile-open {
     animation: none;
   }
 }
+
+/* ============================================================
+   REFORMA 12/12/2026 (Max) — HERO + ABAS + ABA VISÃO GERAL
+   Mesma linguagem das abas Check-in/Check-out e Hóspedes &
+   Reservas aprovadas: Bricolage Grotesque nos títulos, Outfit
+   no texto/botões, paleta azul-petróleo/azul-marinho/amarelo
+   #F4C400/areia, sem pílulas (status = ponto + texto), sem
+   frases longas, sem emojis, respiro generoso, alvos ≥52px.
+   Escopo: #est-area-hero, .gp-est-nav-tabs e os blocos da
+   Visão Geral. Relatórios/Curadoria (details) só ganham o
+   summary editorial; o miolo fica para a rodada deles.
+   ============================================================ */
+#est-area-hero,
+.gp-est-nav-tabs,
+#panel-visao-geral {
+  --rl-yellow: #F4C400;
+  --rl-teal: #2EB8A6;
+  --rl-petrol: #0E5A63;
+  --rl-sand: #E8DCC4;
+  --rl-sand-dim: rgba(232, 220, 196, 0.55);
+  --rl-line: rgba(232, 220, 196, 0.14);
+  --rl-surface: rgba(255, 255, 255, 0.025);
+  --rl-muted: #9DB4C0;
+  --rl-ink: #F8FAFC;
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  color: var(--rl-ink);
+}
+
+#panel-visao-geral [hidden] {
+  display: none !important;
+}
+
+/* ---------- Hero ---------- */
+#est-area-hero.gp-est-area-hero {
+  align-items: end;
+  gap: 2rem;
+  margin-bottom: 0;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--rl-line);
+}
+
+#est-area-hero .gp-est-area-hero-left {
+  gap: 1.6rem;
+}
+
+#est-area-hero .gp-eyebrow {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+  margin-bottom: 0.9rem;
+}
+
+#est-area-hero h1 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(2.1rem, 4.5vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: var(--rl-ink);
+  margin: 0;
+}
+
+#est-area-hero .gp-est-status-line {
+  margin-top: 1.1rem;
+}
+
+#est-area-hero .gp-est-area-actions {
+  gap: 0.7rem;
+}
+
+#est-area-hero .gp-est-area-actions .gp-btn {
+  min-height: 52px;
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: transform 0.18s ease, background-color 0.18s ease,
+    border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#est-area-hero .gp-est-area-actions .gp-btn-ghost {
+  background: transparent;
+  border: 1px solid var(--rl-line);
+  color: var(--rl-sand);
+}
+
+#est-area-hero .gp-est-area-actions .gp-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(232, 220, 196, 0.4);
+  color: var(--rl-ink);
+  text-decoration: none;
+}
+
+#est-area-hero .gp-est-area-actions .gp-btn-secondary {
+  background: var(--rl-yellow);
+  border: 1px solid var(--rl-yellow);
+  color: #10131A;
+}
+
+#est-area-hero .gp-est-area-actions .gp-btn-secondary:hover {
+  background: #FFD21F;
+  border-color: #FFD21F;
+  color: #10131A;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(244, 196, 0, 0.22);
+  text-decoration: none;
+}
+
+#est-area-hero .gp-est-hero-photo-wrap {
+  width: 340px;
+}
+
+#est-area-hero .gp-est-hero-photo-frame {
+  border: 1px solid var(--rl-line);
+  border-radius: 18px;
+  box-shadow: 0 24px 50px rgba(2, 6, 23, 0.5);
+}
+
+#est-area-hero .gp-est-hero-photo-glow {
+  opacity: 0.32;
+}
+
+#est-area-hero .gp-btn:focus-visible,
+.gp-est-nav-tabs .gp-est-tab-btn:focus-visible,
+#panel-visao-geral summary:focus-visible,
+#panel-visao-geral .gp-btn:focus-visible {
+  outline: 2px solid var(--rl-teal);
+  outline-offset: 3px;
+}
+
+/* ---------- Abas: texto + sublinhado, sem caixa nem pílula ---------- */
+.gp-est-nav-tabs {
+  gap: 0.4rem;
+  padding: 0;
+  margin-bottom: 2.6rem;
+  border-bottom: 1px solid var(--rl-line);
+  scrollbar-width: none;
+}
+
+.gp-est-nav-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.gp-est-nav-tabs .gp-est-tab-btn {
+  position: relative;
+  min-height: 52px;
+  padding: 0.9rem 1.1rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--rl-muted);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  transition: color 0.18s ease;
+}
+
+.gp-est-nav-tabs .gp-est-tab-btn::after {
+  content: '';
+  position: absolute;
+  left: 1.1rem;
+  right: 1.1rem;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--rl-yellow);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gp-est-nav-tabs .gp-est-tab-btn:hover {
+  background: transparent;
+  border: none;
+  color: var(--rl-ink);
+}
+
+.gp-est-nav-tabs .gp-est-tab-btn.active {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--rl-ink);
+  font-weight: 700;
+}
+
+.gp-est-nav-tabs .gp-est-tab-btn.active::after {
+  transform: scaleX(1);
+}
+
+.gp-est-nav-tabs .gp-tab-label {
+  font-size: 0.98rem;
+}
+
+/* ---------- Visão Geral: base ---------- */
+#panel-visao-geral .gp-eyebrow {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rl-sand);
+  margin-bottom: 0.45rem;
+}
+
+#panel-visao-geral h2 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+}
+
+#panel-visao-geral .gp-muted {
+  color: var(--rl-muted);
+}
+
+#panel-visao-geral .gp-vg-head {
+  margin-bottom: 2.2rem;
+}
+
+#panel-visao-geral .gp-vg-head h2 {
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  line-height: 1.12;
+  margin: 0;
+}
+
+#panel-visao-geral .gp-vg-note {
+  margin: 0.7rem 0 0;
+  font-size: 0.92rem;
+}
+
+#panel-visao-geral .gp-vg-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+}
+
+#panel-visao-geral .gp-vg-empty {
+  font-size: 0.92rem;
+}
+
+/* Alerta da curadoria: fio lateral, sem caixa colorida */
+#panel-visao-geral #est-curation-alert-box {
+  margin-bottom: 2.4rem;
+}
+
+#panel-visao-geral .gp-vg-alert {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-left: 3px solid var(--rl-sand-dim);
+  border-radius: 14px;
+  padding: 1.4rem 1.5rem;
+  color: var(--rl-ink);
+}
+
+#panel-visao-geral .gp-vg-alert--approved { border-left-color: #34D399; }
+#panel-visao-geral .gp-vg-alert--corrections { border-left-color: var(--rl-yellow); }
+#panel-visao-geral .gp-vg-alert--rejected { border-left-color: #F87171; }
+#panel-visao-geral .gp-vg-alert--suspended { border-left-color: var(--rl-muted); }
+
+#panel-visao-geral .gp-vg-alert > strong,
+#panel-visao-geral .gp-vg-alert-head strong {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--rl-ink);
+}
+
+#panel-visao-geral .gp-vg-alert-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+
+#panel-visao-geral .gp-vg-alert-date {
+  font-size: 0.82rem;
+  color: var(--rl-muted);
+}
+
+#panel-visao-geral .gp-vg-alert-msg {
+  margin-top: 1rem;
+  padding: 1rem 1.15rem;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--rl-ink);
+}
+
+#panel-visao-geral .gp-vg-alert-note {
+  margin-top: 0.8rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--rl-muted);
+}
+
+#panel-visao-geral .gp-vg-alert-actions {
+  margin-top: 1.3rem;
+}
+
+#panel-visao-geral .gp-vg-alert-actions .gp-btn {
+  min-height: 52px;
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  background: var(--rl-yellow);
+  border: 1px solid var(--rl-yellow);
+  color: #10131A;
+}
+
+#panel-visao-geral .gp-vg-alert-actions .gp-btn:hover {
+  background: #FFD21F;
+  border-color: #FFD21F;
+  text-decoration: none;
+}
+
+/* Métricas: faixa editorial, número grande, sem caixas */
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  max-width: none;
+  margin-bottom: 3rem;
+  border-top: 1px solid var(--rl-line);
+  border-bottom: 1px solid var(--rl-line);
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card {
+  aspect-ratio: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 1.5rem 1.4rem 1.6rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card + .gp-metric-card {
+  border-left: 1px solid var(--rl-line);
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rl-sand-dim);
+  white-space: normal;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-value {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.08;
+  color: var(--rl-ink);
+  white-space: normal;
+  margin-top: 0;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] #stat-system {
+  font-size: clamp(1.05rem, 2vw, 1.3rem) !important;
+  line-height: 1.2;
+}
+
+#panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-success {
+  color: var(--rl-teal);
+}
+
+/* Regras e tarifas / Fotos: painel editorial */
+#panel-visao-geral > section.gp-vg-rules,
+#panel-visao-geral > section.gp-vg-photos {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 18px;
+  box-shadow: none;
+  padding: 2rem;
+  margin-bottom: 1.6rem;
+}
+
+#panel-visao-geral .gp-vg-rules-top {
+  margin-bottom: 0;
+}
+
+#panel-visao-geral .gp-vg-rules .gp-info-box {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rl-line);
+  border-radius: 0;
+  padding: 1.3rem 0 0;
+}
+
+#panel-visao-geral .gp-vg-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.2rem;
+  margin-top: 0.9rem;
+  font-size: 1rem;
+  color: var(--rl-muted);
+}
+
+#panel-visao-geral .gp-vg-hours strong {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--rl-ink);
+  margin-left: 0.45rem;
+}
+
+#panel-visao-geral .gp-vg-price {
+  margin-top: 0.9rem;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--rl-teal);
+}
+
+#panel-visao-geral .gp-vg-tiers {
+  margin-top: 0.6rem;
+}
+
+#panel-visao-geral .gp-vg-tier {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--rl-line);
+  font-size: 0.98rem;
+  color: var(--rl-muted);
+}
+
+#panel-visao-geral .gp-vg-tier:last-child {
+  border-bottom: none;
+  padding-bottom: 0.2rem;
+}
+
+#panel-visao-geral .gp-vg-tier strong {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--rl-ink);
+  white-space: nowrap;
+}
+
+/* Fotos */
+#panel-visao-geral .gp-photos-grid {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+#panel-visao-geral .gp-photo-card {
+  border: 1px solid var(--rl-line);
+  border-radius: 14px;
+}
+
+#panel-visao-geral .gp-photo-card.is-cover {
+  border-color: var(--rl-yellow);
+  box-shadow: none;
+}
+
+#panel-visao-geral .gp-photo-badge {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(8, 12, 21, 0.78);
+  color: var(--rl-sand);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.8rem;
+  border-radius: 0 10px 0 0;
+  box-shadow: none;
+}
+
+#panel-visao-geral .gp-photo-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rl-yellow);
+  flex: 0 0 auto;
+}
+
+#panel-visao-geral .gp-photo-num {
+  background: rgba(8, 12, 21, 0.72);
+  color: var(--rl-sand-dim);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.3rem 0.55rem;
+  border-radius: 8px;
+}
+
+/* Details (Relatórios / Histórico): summary editorial */
+#panel-visao-geral > details.gp-card {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rl-line);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: 0;
+}
+
+#panel-visao-geral > details.gp-card > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 1.1rem 0.2rem;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--rl-ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+#panel-visao-geral > details.gp-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+#panel-visao-geral > details.gp-card > summary::after {
+  content: '+';
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--rl-sand-dim);
+  line-height: 1;
+}
+
+#panel-visao-geral > details.gp-card[open] > summary::after {
+  content: '−';
+}
+
+#panel-visao-geral .gp-vg-sub-title {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+/* Desktop: desfaz a grade antiga métricas+regras lado a lado */
+@media (min-width: 900px) {
+  #panel-visao-geral.active {
+    display: block;
+  }
+
+  #panel-visao-geral.active > section.gp-metrics-grid[aria-label="Métricas da propriedade"] {
+    width: auto;
+    margin-bottom: 3rem;
+  }
+
+  #panel-visao-geral.active > section[aria-label="Regras Operacionais e Tarifas"] {
+    margin-bottom: 1.6rem !important;
+    padding: 2rem;
+    display: block;
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  #est-area-hero.gp-est-area-hero {
+    gap: 0;
+    padding-bottom: 1.7rem;
+  }
+
+  #est-area-hero .gp-est-hero-photo-wrap {
+    width: calc(100% + 2.5rem);
+    margin: -1.75rem -1.25rem 0.4rem;
+    max-height: 260px;
+  }
+
+  #est-area-hero .gp-est-area-hero-left {
+    gap: 1.4rem;
+  }
+
+  #est-area-hero h1 {
+    font-size: clamp(2rem, 9vw, 2.6rem);
+  }
+
+  #est-area-hero .gp-est-area-actions .gp-btn {
+    padding: 0.8rem 1rem;
+  }
+
+  .gp-est-nav-tabs {
+    margin-bottom: 2.2rem;
+  }
+
+  .gp-est-nav-tabs .gp-est-tab-btn {
+    padding: 0.9rem 0.85rem;
+    font-size: 0.94rem;
+  }
+
+  .gp-est-nav-tabs .gp-est-tab-btn::after {
+    left: 0.85rem;
+    right: 0.85rem;
+  }
+
+  #panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 2.4rem;
+  }
+
+  #panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card {
+    padding: 1.25rem 1.1rem 1.35rem;
+  }
+
+  #panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card:nth-child(3) {
+    border-left: none;
+    border-top: 1px solid var(--rl-line);
+  }
+
+  #panel-visao-geral > section.gp-metrics-grid[aria-label="Métricas da propriedade"] .gp-metric-card:nth-child(4) {
+    border-top: 1px solid var(--rl-line);
+  }
+
+  #panel-visao-geral > section.gp-vg-rules,
+  #panel-visao-geral > section.gp-vg-photos {
+    padding: 1.5rem 1.25rem;
+    border-radius: 16px;
+  }
+
+  #panel-visao-geral .gp-vg-head {
+    margin-bottom: 1.8rem;
+  }
+
+  #panel-visao-geral .gp-photos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  #panel-visao-geral .gp-vg-alert {
+    padding: 1.25rem;
+  }
+
+  #panel-visao-geral .gp-vg-alert-actions .gp-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #est-area-hero .gp-est-area-actions .gp-btn,
+  .gp-est-nav-tabs .gp-est-tab-btn,
+  .gp-est-nav-tabs .gp-est-tab-btn::after {
+    transition: none;
+  }
+}
