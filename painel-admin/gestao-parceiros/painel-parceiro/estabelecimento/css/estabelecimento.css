@@ -9073,3 +9073,135 @@ body.gp-cselect-mobile-open {
     display: none !important;
   }
 }
+
+/* ============================================================
+   SELETOR UNICO (Max, 12/12/2026) — [Mapa|Lista|Relatorios]
+   e [Check-in|Check-out|Equipe] no MESMO padrao.
+   Causa da diferenca: cada seletor nasceu numa rodada, com
+   classe e CSS proprios duplicados; o do check-in ficou sem
+   min-height, com margem diferente e rotulos mais longos,
+   estourando o mobile e cortando "Equipe". Agora os dois
+   usam .gp-view-switch* e esta regra unica manda nos dois.
+   As classes antigas ficam so para o JS/testes; cor do
+   sublinhado por posicao segue nas regras por id acima.
+   ============================================================ */
+#panel-hospedes-reservas .gp-view-switch,
+#panel-checkin-checkout .gp-view-switch {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: clamp(1.6rem, 5vw, 2.9rem);
+  border-bottom: 1px solid var(--rl-line);
+  margin: 2.2rem 0 0;
+}
+
+#panel-hospedes-reservas .gp-view-switch-btn,
+#panel-checkin-checkout .gp-view-switch-btn {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  background: none;
+  border: none;
+  padding: 0 0 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: rgba(157, 180, 192, 0.65);
+  transition: color 0.2s ease;
+}
+
+#panel-hospedes-reservas .gp-view-switch-btn::after,
+#panel-checkin-checkout .gp-view-switch-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--rl-yellow);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#panel-hospedes-reservas .gp-view-switch-btn:hover,
+#panel-checkin-checkout .gp-view-switch-btn:hover {
+  color: var(--rl-sand);
+}
+
+#panel-hospedes-reservas .gp-view-switch-btn.is-active,
+#panel-checkin-checkout .gp-view-switch-btn.is-active {
+  color: var(--rl-ink);
+}
+
+#panel-hospedes-reservas .gp-view-switch-btn.is-active::after,
+#panel-checkin-checkout .gp-view-switch-btn.is-active::after {
+  transform: scaleX(1);
+}
+
+#panel-hospedes-reservas .gp-view-switch-btn:focus-visible,
+#panel-checkin-checkout .gp-view-switch-btn:focus-visible {
+  outline: 2px solid var(--rl-teal);
+  outline-offset: 3px;
+}
+
+#panel-hospedes-reservas .gp-view-switch-count,
+#panel-checkin-checkout .gp-view-switch-count {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--rl-sand-dim);
+  margin-left: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 0.35em;
+}
+
+/* Respiro abaixo do seletor igual nas duas abas: o conteudo
+   abre com o mesmo cabecalho (eyebrow + titulo). */
+#panel-checkin-checkout #checkin-view-lista .gp-checkin-head {
+  align-items: flex-end;
+  margin: 2.2rem 0 1.7rem;
+  padding-bottom: 0;
+}
+
+#panel-checkin-checkout #panel-cadastro-equipe {
+  margin-top: 1.4rem;
+}
+
+@media (max-width: 640px) {
+  /* Tres posicoes inteiras no mobile, sem cortar a ultima:
+     fonte e respiro acompanham a largura da tela. */
+  #panel-hospedes-reservas .gp-view-switch,
+  #panel-checkin-checkout .gp-view-switch {
+    gap: clamp(0.65rem, 3.5vw, 1.6rem);
+  }
+
+  #panel-hospedes-reservas .gp-view-switch-btn,
+  #panel-checkin-checkout .gp-view-switch-btn {
+    font-size: clamp(0.92rem, 4.6vw, 1.35rem);
+    min-height: 52px;
+    white-space: nowrap;
+  }
+
+  #panel-hospedes-reservas .gp-view-switch-count,
+  #panel-checkin-checkout .gp-view-switch-count {
+    font-size: 0.72rem;
+    margin-left: 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #panel-hospedes-reservas .gp-view-switch-btn,
+  #panel-hospedes-reservas .gp-view-switch-btn::after,
+  #panel-checkin-checkout .gp-view-switch-btn,
+  #panel-checkin-checkout .gp-view-switch-btn::after {
+    transition: none;
+  }
+}

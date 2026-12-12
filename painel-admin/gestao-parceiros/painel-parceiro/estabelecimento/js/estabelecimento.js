@@ -1169,9 +1169,9 @@
     var statCapacity = document.getElementById('stat-capacity');
 
     var systemMap = {
-      hibrido: 'Híbrido (Coletivo e Privativo)',
-      coletivo: 'Coletivo por Vaga',
-      privativo: 'Privativo por Quarto'
+      hibrido: 'Híbrido',
+      coletivo: 'Coletivo',
+      privativo: 'Privativo'
     };
     var rawSys = String(op.hospitality_system || 'hibrido').toLowerCase();
     if (statSystem) statSystem.textContent = systemMap[rawSys] || rawSys;
