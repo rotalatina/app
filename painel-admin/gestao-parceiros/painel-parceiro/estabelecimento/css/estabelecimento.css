@@ -9333,3 +9333,178 @@ body.gp-cselect-mobile-open {
     white-space: nowrap;
   }
 }
+
+/* ============================================================
+   PADRONIZACAO RELATORIOS + CHECK-IN (Max, 12/12/2026)
+   Prints: Relatorios com moldura herdada dentro do painel de
+   Hospedes e Check-in dentro de painel azul-marinho, fora do
+   padrao de Mapa/Lista. Causa: Relatorios e o painel da lista
+   herdavam o .gp-card base (fundo navy, borda, sombra); a
+   regra antiga "#panel-relatorios .gp-rep" nem alcancava o
+   proprio elemento (id e classe no mesmo no). Esta camada,
+   escopada nas duas abas, e a fonte unica do tratamento:
+   mesmo fundo editorial de Hospedes, sem painel dentro de
+   painel, cabecalhos irmaos dos de Mapa/Lista.
+   ============================================================ */
+
+/* Relatorios: sem moldura, direto no fundo de Hospedes. */
+#panel-hospedes-reservas #hosp-view-relatorios {
+  padding-top: 0;
+}
+
+#panel-hospedes-reservas #panel-relatorios.gp-card.gp-rep {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* Cabecalho irmao de Mapa/Lista: eyebrow + titulo curto,
+   mesmo respiro abaixo do seletor. */
+#panel-hospedes-reservas #panel-relatorios .gp-rep-head {
+  margin: 2.2rem 0 1.7rem;
+}
+
+#panel-hospedes-reservas #panel-relatorios .gp-rep-head .gp-eyebrow {
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+#panel-hospedes-reservas #panel-relatorios .gp-rep-head h2 {
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  line-height: 1.08;
+  margin: 0;
+}
+
+/* Resumo sem fio duplicado: o cabecalho ja separa. */
+#panel-hospedes-reservas #panel-relatorios .gp-rep-summary {
+  border-top: none;
+  padding-top: 0;
+}
+
+#panel-hospedes-reservas #panel-relatorios .gp-rep-summary-head {
+  justify-content: flex-start;
+  margin-bottom: 1.2rem;
+}
+
+/* Check-in: validador e lista na MESMA superficie editorial
+   do cartao de Hospedes (gradiente petroleo, fio areia,
+   raio 20), sem o azul-marinho herdado do .gp-card base. */
+#panel-checkin-checkout .gp-qr-slot,
+#panel-checkin-checkout #panel-checkin-list.gp-card {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--rl-line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(14, 90, 99, 0.16), rgba(255, 255, 255, 0.015) 55%);
+  box-shadow: none;
+}
+
+#panel-checkin-checkout #panel-checkin-list.gp-card {
+  margin-top: 1.25rem;
+}
+
+/* Seletor no topo do painel: sem margem herdada acima. */
+#panel-checkin-checkout #panel-checkin-list .gp-view-switch {
+  margin-top: 0;
+}
+
+/* Cabecalhos irmaos de Mapa/Lista/Relatorios. */
+#panel-checkin-checkout #checkin-view-lista .gp-checkin-head,
+#panel-checkin-checkout #panel-cadastro-equipe {
+  margin: 2.2rem 0 0;
+}
+
+#panel-checkin-checkout .gp-checkin-head .gp-eyebrow,
+#panel-checkin-checkout #panel-cadastro-equipe .gp-eyebrow {
+  display: block;
+  margin-bottom: 0.8rem;
+  line-height: 1.4;
+}
+
+#panel-checkin-checkout .gp-checkin-head h2,
+#panel-checkin-checkout #panel-cadastro-equipe .gp-staff-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--rl-ink);
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  line-height: 1.08;
+  margin: 0;
+}
+
+#panel-checkin-checkout .gp-staff-head {
+  margin-bottom: 1.7rem;
+}
+
+/* Cards de quarto irmaos dos da Lista: mesma superficie,
+   nome, numero de vagas e respiro. */
+#panel-checkin-checkout .gp-checkin-unit-card {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+  padding: 1.25rem 1.35rem 1rem;
+  box-shadow: none;
+}
+
+#panel-checkin-checkout .gp-checkin-unit-name {
+  font-size: 1.2rem;
+  line-height: 1.15;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+#panel-checkin-checkout .gp-checkin-unit-capacity strong {
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--rl-ink);
+}
+
+#panel-checkin-checkout .gp-checkin-unit-capacity span {
+  margin-top: 0.1rem;
+  letter-spacing: 0.14em;
+  color: var(--rl-sand-dim);
+}
+
+/* Equipe: convite na superficie dos cards da Lista. */
+#panel-checkin-checkout .gp-staff-invite.gp-card {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  #panel-hospedes-reservas #panel-relatorios .gp-rep-head {
+    margin: 1.9rem 0 1.5rem;
+  }
+
+  #panel-checkin-checkout #checkin-view-lista .gp-checkin-head,
+  #panel-checkin-checkout #panel-cadastro-equipe {
+    margin-top: 1.9rem;
+  }
+
+  #panel-checkin-checkout .gp-checkin-unit-card {
+    padding: 1.15rem 1.1rem 0.85rem;
+  }
+
+  #panel-checkin-checkout .gp-checkin-unit-name {
+    font-size: 1.15rem;
+  }
+
+  #panel-checkin-checkout .gp-checkin-unit-capacity strong {
+    font-size: 1.55rem;
+  }
+}
+
+@media print {
+  #panel-checkin-checkout #panel-checkin-list.gp-card {
+    background: #fff;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin-top: 0;
+  }
+}
