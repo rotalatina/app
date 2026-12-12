@@ -4284,6 +4284,91 @@ body.gp-cselect-mobile-open {
   margin-top: 1.15rem;
 }
 
+/* Conferencia antes do resgate: nome grande, servico claro e botoes
+   de toque generosos para o celular da recepcao. */
+#panel-checkin-checkout .gp-voucher-preview {
+  margin-top: 1.35rem;
+  padding: 1.35rem;
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  border-left: 3px solid #34D399;
+  border-radius: 0 16px 16px 0;
+  background: rgba(52, 211, 153, 0.07);
+  font-family: 'Outfit', sans-serif;
+}
+
+#panel-checkin-checkout .gp-voucher-preview-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6EE7B7;
+}
+
+#panel-checkin-checkout .gp-voucher-preview-name {
+  margin-top: 0.55rem;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.55rem, 6vw, 2.15rem);
+  font-weight: 800;
+  line-height: 1.08;
+  color: var(--rl-ink);
+  overflow-wrap: anywhere;
+}
+
+#panel-checkin-checkout .gp-voucher-preview-service {
+  margin-top: 0.65rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--rl-sand);
+}
+
+#panel-checkin-checkout .gp-voucher-preview-place,
+#panel-checkin-checkout .gp-voucher-preview-code {
+  margin-top: 0.3rem;
+  color: var(--rl-muted);
+  overflow-wrap: anywhere;
+}
+
+#panel-checkin-checkout .gp-voucher-preview-code {
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+#panel-checkin-checkout .gp-voucher-preview-actions {
+  margin-top: 1.35rem;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+#panel-checkin-checkout .gp-voucher-preview-actions .gp-btn {
+  min-height: 56px;
+  padding: 0.95rem 1.6rem;
+  font-size: 1rem;
+}
+
+#panel-checkin-checkout .gp-voucher-preview-actions .gp-btn-primary {
+  flex: 1 1 220px;
+}
+
+#panel-checkin-checkout .gp-voucher-preview-actions .gp-btn-ghost {
+  flex: 0 1 160px;
+}
+
+#panel-checkin-checkout .gp-voucher-redeemed-at {
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 640px) {
+  #panel-checkin-checkout .gp-voucher-preview {
+    padding: 1.15rem;
+  }
+
+  #panel-checkin-checkout .gp-voucher-preview-actions .gp-btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
 /* ---------- Paineis expansiveis (Cadastro e Equipe / Lista) ---------- */
 #panel-checkin-checkout > details.gp-card {
   margin-top: 0;

@@ -555,6 +555,7 @@
     var btnClear = document.getElementById('btn-clear-voucher');
     var codeInput = document.getElementById('voucher-code-input');
     var serviceSelect = document.getElementById('voucher-service-select');
+    var previewCard = document.getElementById('voucher-preview-card');
     var feedbackBox = document.getElementById('voucher-feedback-box');
 
     // Elementos de Câmera e Scanner
@@ -563,71 +564,11 @@
     var cameraViewfinder = document.getElementById('voucher-camera-viewfinder');
     var cameraPlaceholder = document.getElementById('voucher-camera-placeholder');
     var videoStreamEl = document.getElementById('voucher-video-stream');
-
-    var activeStream = null;
-
-    function stopCameraStream() {
-      if (activeStream) {
-        activeStream.getTracks().forEach(function (track) { track.stop(); });
-        activeStream = null;
-      }
-      if (videoStreamEl) videoStreamEl.srcObject = null;
-      if (cameraViewfinder) cameraViewfinder.hidden = true;
-      if (cameraPlaceholder) cameraPlaceholder.hidden = false;
-    }
-
-    async function startCameraScanner() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (feedbackBox) {
-          feedbackBox.hidden = false;
-          feedbackBox.className = 'gp-alert gp-alert-warning';
-          feedbackBox.textContent = 'Acesso à câmera não suportado neste navegador. Digite o código do voucher.';
-        }
-        return;
-      }
-
-      try {
-        var constraints = {
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        };
-        var stream = await navigator.mediaDevices.getUserMedia(constraints);
-        activeStream = stream;
-        if (videoStreamEl) {
-          videoStreamEl.srcObject = stream;
-          videoStreamEl.play();
-        }
-        if (cameraPlaceholder) cameraPlaceholder.hidden = true;
-        if (cameraViewfinder) cameraViewfinder.hidden = false;
-        if (feedbackBox) {
-          feedbackBox.hidden = false;
-          feedbackBox.className = 'gp-alert gp-alert-info';
-          feedbackBox.textContent = 'Câmera ativada. Posicione o QR Code no centro da mira.';
-        }
-      } catch (camErr) {
-        console.warn('Erro ao acessar câmera:', camErr);
-        if (feedbackBox) {
-          feedbackBox.hidden = false;
-          feedbackBox.className = 'gp-alert gp-alert-warning';
-          feedbackBox.textContent = 'Permissão de câmera negada ou dispositivo indisponível. Utilize a digitação manual abaixo.';
-        }
-        stopCameraStream();
-      }
-    }
-
-    if (btnStartCamera) btnStartCamera.addEventListener('click', startCameraScanner);
-    if (btnStopCamera) btnStopCamera.addEventListener('click', stopCameraStream);
-
-    if (btnClear && codeInput && feedbackBox) {
-      btnClear.addEventListener('click', function () {
-        codeInput.value = '';
-        feedbackBox.hidden = true;
-        feedbackBox.textContent = '';
-        stopCameraStream();
-      });
-    }
+    var qrCanvasEl = document.getElementById('voucher-qr-canvas');
 
     if (!btnValidate || !codeInput || !feedbackBox) return;
+    if (btnValidate.dataset.voucherBound === 'true') return;
+    btnValidate.dataset.voucherBound = 'true';
 
     var lodgingServiceLabels = {
       hospedagem_checkin: 'Hospedagem — Check-in Pousada',
@@ -639,90 +580,438 @@
         if (!catRes.error && Array.isArray(catRes.data) && catRes.data.length) {
           allowedLodgingServices = catRes.data;
           serviceSelect.innerHTML = allowedLodgingServices.map(function (key) {
-            return '<option value="' + key + '">' + (lodgingServiceLabels[key] || key) + '</option>';
+            return '<option value="' + gpEscapeHtml(key) + '">' + gpEscapeHtml(lodgingServiceLabels[key] || key) + '</option>';
           }).join('');
+          if (typeof gpSyncAllCustomControls === 'function') gpSyncAllCustomControls();
         }
       }).catch(function () {});
     }
 
-    btnValidate.addEventListener('click', async function () {
-      var code = (codeInput.value || '').trim().toUpperCase();
-      var serviceType = serviceSelect ? serviceSelect.value : 'hospedagem_checkin';
+    var activeStream = null;
+    var scanTimer = null;
+    var scanGeneration = 0;
+    var barcodeDetector = null;
+    var barcodeDetectorFailed = false;
+    var pendingPreview = null;
+    var previewInFlight = false;
+    var confirmInFlight = false;
 
-      if (!code) {
-        feedbackBox.hidden = false;
-        feedbackBox.className = 'gp-alert gp-alert-danger';
-        feedbackBox.textContent = 'Por favor, informe ou escaneie o código do voucher.';
-        if (codeInput) codeInput.focus();
-        return;
-      }
+    function normalizeVoucherCode(rawValue) {
+      var raw = String(rawValue || '').trim().toUpperCase();
+      var shortMatch = raw.match(/\bBDC-\d{6}\b/);
+      return shortMatch ? shortMatch[0] : raw;
+    }
 
-      if (allowedLodgingServices.indexOf(serviceType) === -1) {
-        feedbackBox.hidden = false;
-        feedbackBox.className = 'gp-alert gp-alert-danger';
-        feedbackBox.textContent = 'Serviço não autorizado para estabelecimentos de hospedagem.';
-        return;
-      }
+    function selectedServiceType() {
+      return serviceSelect ? serviceSelect.value : 'hospedagem_checkin';
+    }
 
-      btnValidate.disabled = true;
+    function serviceLabel(serviceType, row) {
+      return lodgingServiceLabels[serviceType]
+        || (row && row.service_label)
+        || serviceType
+        || 'Serviço';
+    }
+
+    function setFeedback(kind, html) {
       feedbackBox.hidden = false;
-      feedbackBox.className = 'gp-alert gp-alert-info';
-      feedbackBox.textContent = 'Validando voucher no sistema...';
+      feedbackBox.className = 'gp-alert' + (kind ? ' gp-alert-' + kind : '');
+      feedbackBox.innerHTML = html;
+    }
+
+    function clearPreview() {
+      pendingPreview = null;
+      if (previewCard) {
+        previewCard.hidden = true;
+        previewCard.innerHTML = '';
+      }
+    }
+
+    function stopCameraStream() {
+      scanGeneration += 1;
+      if (scanTimer) {
+        clearTimeout(scanTimer);
+        scanTimer = null;
+      }
+      if (activeStream) {
+        activeStream.getTracks().forEach(function (track) { track.stop(); });
+        activeStream = null;
+      }
+      if (videoStreamEl) {
+        try { videoStreamEl.pause(); } catch (_) {}
+        videoStreamEl.srcObject = null;
+      }
+      if (cameraViewfinder) cameraViewfinder.hidden = true;
+      if (cameraPlaceholder) cameraPlaceholder.hidden = false;
+    }
+
+    function scheduleScan(generation, delay) {
+      if (generation !== scanGeneration || !activeStream) return;
+      scanTimer = setTimeout(function () {
+        scanCameraFrame(generation);
+      }, delay);
+    }
+
+    function decodeWithJsQr() {
+      if (!qrCanvasEl || typeof global.jsQR !== 'function') return '';
+      var sourceWidth = videoStreamEl.videoWidth || 0;
+      var sourceHeight = videoStreamEl.videoHeight || 0;
+      if (!sourceWidth || !sourceHeight) return '';
+
+      // 720px no maior lado lê bem o QR do voucher sem fritar o
+      // celular da recepção a cada frame.
+      var scale = Math.min(1, 720 / Math.max(sourceWidth, sourceHeight));
+      var width = Math.max(1, Math.round(sourceWidth * scale));
+      var height = Math.max(1, Math.round(sourceHeight * scale));
+      if (qrCanvasEl.width !== width) qrCanvasEl.width = width;
+      if (qrCanvasEl.height !== height) qrCanvasEl.height = height;
+
+      var ctx = qrCanvasEl.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return '';
+      ctx.drawImage(videoStreamEl, 0, 0, width, height);
+      var imageData = ctx.getImageData(0, 0, width, height);
+      var result = global.jsQR(imageData.data, width, height, {
+        inversionAttempts: 'attemptBoth'
+      });
+      return result && result.data ? String(result.data) : '';
+    }
+
+    async function scanCameraFrame(generation) {
+      if (generation !== scanGeneration || !activeStream) return;
+      if (!videoStreamEl || videoStreamEl.readyState < 2) {
+        scheduleScan(generation, 180);
+        return;
+      }
+
+      var decoded = '';
+      try {
+        if (barcodeDetector && !barcodeDetectorFailed) {
+          var codes = await barcodeDetector.detect(videoStreamEl);
+          if (codes && codes.length && codes[0].rawValue) {
+            decoded = String(codes[0].rawValue);
+          }
+        } else {
+          decoded = decodeWithJsQr();
+        }
+      } catch (scanErr) {
+        if (barcodeDetector && !barcodeDetectorFailed) {
+          // Alguns navegadores expõem BarcodeDetector mas falham na
+          // leitura; daqui em diante a reserva é o jsQR vendorizado.
+          barcodeDetectorFailed = true;
+          barcodeDetector = null;
+          scheduleScan(generation, 120);
+          return;
+        }
+        // Frame ilegível é o caso comum enquanto a pessoa posiciona
+        // o QR; a próxima tentativa acontece logo em seguida.
+      }
+
+      if (generation !== scanGeneration || !activeStream) return;
+      if (decoded) {
+        var code = normalizeVoucherCode(decoded);
+        stopCameraStream();
+        codeInput.value = code;
+        previewVoucher(code);
+        return;
+      }
+
+      scheduleScan(generation, barcodeDetector ? 260 : 170);
+    }
+
+    async function createBarcodeDetector() {
+      if (barcodeDetectorFailed || typeof global.BarcodeDetector !== 'function') return null;
+      try {
+        if (typeof global.BarcodeDetector.getSupportedFormats === 'function') {
+          var formats = await global.BarcodeDetector.getSupportedFormats();
+          if (!formats || formats.indexOf('qr_code') === -1) return null;
+        }
+        return new global.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (_) {
+        barcodeDetectorFailed = true;
+        return null;
+      }
+    }
+
+    async function startCameraScanner() {
+      if (previewInFlight || confirmInFlight) return;
+      clearPreview();
+      stopCameraStream();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setFeedback('warning', 'Acesso à câmera não suportado neste navegador. Digite o código do voucher.');
+        return;
+      }
+      if (typeof global.BarcodeDetector !== 'function' && typeof global.jsQR !== 'function') {
+        setFeedback('warning', 'Leitor de QR indisponível neste navegador. Digite o código do voucher.');
+        return;
+      }
 
       try {
-        var rpcRes = await client.rpc('bdc2027_partner_validate_voucher', {
+        var stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        activeStream = stream;
+        if (videoStreamEl) {
+          videoStreamEl.srcObject = stream;
+          try { await videoStreamEl.play(); } catch (_) {}
+        }
+        if (!activeStream) return;
+        if (cameraPlaceholder) cameraPlaceholder.hidden = true;
+        if (cameraViewfinder) cameraViewfinder.hidden = false;
+        setFeedback('info', 'Câmera ativada. Posicione o QR Code no centro da mira.');
+
+        barcodeDetector = await createBarcodeDetector();
+        if (!activeStream) return;
+        var generation = ++scanGeneration;
+        scheduleScan(generation, 80);
+      } catch (camErr) {
+        console.warn('Erro ao acessar câmera:', camErr);
+        stopCameraStream();
+        setFeedback('warning', 'Permissão de câmera negada ou dispositivo indisponível. Utilize a digitação manual abaixo.');
+      }
+    }
+
+    function renderRefusal(row) {
+      var status = row && row.status;
+      var message = (row && row.message) || 'Não foi possível validar o voucher.';
+      var participantName = row && row.participant_name;
+      var title = '✕ VOUCHER RECUSADO';
+      var kind = 'danger';
+
+      if (status === 'duplicate' || status === 'already_redeemed') {
+        title = '⚠ VOUCHER JÁ UTILIZADO';
+        kind = 'warning';
+      } else if (status === 'wrong_establishment') {
+        title = '✕ OUTRA POUSADA';
+      } else if (status === 'wrong_category') {
+        title = '✕ SERVIÇO INCOMPATÍVEL';
+      } else if (status === 'unauthorized') {
+        title = '✕ SEM DIREITO A ESTE SERVIÇO';
+      } else if (status === 'service_required') {
+        title = '✕ SELECIONE O SERVIÇO';
+        kind = 'warning';
+      }
+
+      var html = '<strong>' + gpEscapeHtml(title) + '</strong>';
+      if (participantName) {
+        html += '<br>Participante: <strong>' + gpEscapeHtml(participantName) + '</strong>';
+      }
+      html += '<br>' + gpEscapeHtml(message);
+      var redeemedAt = row && (row.already_redeemed_at || row.redeemed_at);
+      if (redeemedAt) {
+        html += '<br>Utilizado em: ' + gpEscapeHtml(new Date(redeemedAt).toLocaleString('pt-BR'));
+      }
+      if (row && row.operator_label) {
+        html += '<br>Operador: ' + gpEscapeHtml(row.operator_label);
+      }
+      setFeedback(kind, html);
+    }
+
+    function renderPreview(row, code, serviceType) {
+      if (!previewCard) return;
+      var participantName = row.participant_name || 'Participante';
+      var confirmLabel = serviceType === 'hospedagem_checkout'
+        ? 'Confirmar check-out'
+        : 'Confirmar check-in';
+      var codeHtml = /^BDC-\d{6}$/.test(code)
+        ? '<div class="gp-voucher-preview-code">' + gpEscapeHtml(code) + '</div>'
+        : '';
+
+      pendingPreview = {
+        code: code,
+        serviceType: serviceType,
+        participantName: participantName
+      };
+
+      previewCard.innerHTML =
+        '<div class="gp-voucher-preview-eyebrow">Confira antes de resgatar</div>' +
+        '<div class="gp-voucher-preview-name">' + gpEscapeHtml(participantName) + '</div>' +
+        '<div class="gp-voucher-preview-service">' + gpEscapeHtml(serviceLabel(serviceType, row)) + '</div>' +
+        (row.establishment_name
+          ? '<div class="gp-voucher-preview-place">' + gpEscapeHtml(row.establishment_name) + '</div>'
+          : '') +
+        codeHtml +
+        '<div class="gp-voucher-preview-actions">' +
+          '<button type="button" id="btn-confirm-voucher-exec" class="gp-btn gp-btn-primary">' + gpEscapeHtml(confirmLabel) + '</button>' +
+          '<button type="button" id="btn-cancel-voucher-preview" class="gp-btn gp-btn-ghost">Cancelar</button>' +
+        '</div>';
+      previewCard.hidden = false;
+      feedbackBox.hidden = true;
+      if (previewCard.scrollIntoView) {
+        previewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      var btnCancelPreview = document.getElementById('btn-cancel-voucher-preview');
+      if (btnCancelPreview) {
+        btnCancelPreview.addEventListener('click', function () {
+          if (confirmInFlight) return;
+          clearPreview();
+          setFeedback('info', 'Nada foi resgatado.');
+          codeInput.focus();
+        });
+      }
+
+      var btnConfirm = document.getElementById('btn-confirm-voucher-exec');
+      if (btnConfirm) {
+        btnConfirm.addEventListener('click', confirmPreview);
+      }
+    }
+
+    async function previewVoucher(codeOverride) {
+      if (previewInFlight || confirmInFlight) return;
+      var code = normalizeVoucherCode(
+        typeof codeOverride === 'string' ? codeOverride : codeInput.value
+      );
+      var serviceType = selectedServiceType();
+      codeInput.value = code;
+      clearPreview();
+      stopCameraStream();
+
+      if (!code) {
+        setFeedback('danger', 'Por favor, informe ou escaneie o código do voucher.');
+        codeInput.focus();
+        return;
+      }
+      if (allowedLodgingServices.indexOf(serviceType) === -1) {
+        setFeedback('danger', 'Serviço não autorizado para estabelecimentos de hospedagem.');
+        return;
+      }
+
+      previewInFlight = true;
+      btnValidate.disabled = true;
+      if (btnStartCamera) btnStartCamera.disabled = true;
+      setFeedback('info', 'Conferindo voucher...');
+
+      try {
+        var rpcRes = await client.rpc('bdc2027_partner_preview_voucher', {
           p_credential_code: code,
           p_establishment_id: estId,
           p_service_type: serviceType,
           p_device: 'web-scanner'
         });
-
         if (rpcRes.error) throw rpcRes.error;
-        var resultRow = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
-
-        if (!resultRow) {
-          feedbackBox.className = 'gp-alert gp-alert-danger';
-          feedbackBox.textContent = 'Resposta inválida do validador.';
+        var row = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
+        if (!row) {
+          setFeedback('danger', 'Resposta inválida do validador.');
           return;
         }
+        if (row.status === 'ok') {
+          renderPreview(row, code, serviceType);
+        } else {
+          renderRefusal(row);
+        }
+      } catch (previewErr) {
+        setFeedback('danger', 'Erro ao conferir voucher: ' + gpEscapeHtml((previewErr && previewErr.message) || 'Falha de comunicação.'));
+      } finally {
+        previewInFlight = false;
+        btnValidate.disabled = false;
+        if (btnStartCamera) btnStartCamera.disabled = false;
+      }
+    }
 
-        var st = resultRow.status;
-        var msg = resultRow.message || '';
-        var pName = resultRow.participant_name || 'Participante';
-        var svcLabel = lodgingServiceLabels[serviceType] || serviceType;
+    async function confirmPreview() {
+      if (!pendingPreview || confirmInFlight) return;
+      var pending = pendingPreview;
+      var btnConfirm = document.getElementById('btn-confirm-voucher-exec');
+      var btnCancelPreview = document.getElementById('btn-cancel-voucher-preview');
+      confirmInFlight = true;
+      if (btnConfirm) {
+        btnConfirm.disabled = true;
+        btnConfirm.textContent = 'Confirmando...';
+      }
+      if (btnCancelPreview) btnCancelPreview.disabled = true;
+      setFeedback('info', 'Registrando o resgate...');
 
-        if (st === 'valid' || st === 'success') {
-          feedbackBox.className = 'gp-alert gp-alert-success';
-          feedbackBox.innerHTML =
-            '<strong>✓ VOUCHER VÁLIDO E RESGATADO!</strong><br>' +
-            'Participante: <strong>' + pName + '</strong><br>' +
-            'Serviço: ' + svcLabel + '<br>' +
-            '<span class="gp-muted" style="font-size:0.8125rem;">Horário: ' + new Date(resultRow.redeemed_at || Date.now()).toLocaleTimeString('pt-BR') + '</span>';
+      try {
+        var rpcRes = await client.rpc('bdc2027_partner_confirm_voucher', {
+          p_credential_code: pending.code,
+          p_establishment_id: estId,
+          p_service_type: pending.serviceType,
+          p_device: 'web-scanner',
+          p_service_detail: null
+        });
+        if (rpcRes.error) throw rpcRes.error;
+        var row = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
+        if (!row) throw new Error('Resposta inválida do validador.');
+
+        if (row.status === 'valid' || row.status === 'success') {
+          var participantName = row.participant_name || pending.participantName || 'Participante';
+          var redeemedAt = row.redeemed_at || new Date().toISOString();
+          clearPreview();
           codeInput.value = '';
-          stopCameraStream();
+          setFeedback('success',
+            '<strong>✓ VOUCHER VÁLIDO E RESGATADO!</strong><br>' +
+            'Participante: <strong>' + gpEscapeHtml(participantName) + '</strong><br>' +
+            'Serviço: ' + gpEscapeHtml(serviceLabel(pending.serviceType, row)) + '<br>' +
+            '<span class="gp-muted gp-voucher-redeemed-at">Horário: ' +
+              gpEscapeHtml(new Date(redeemedAt).toLocaleTimeString('pt-BR')) +
+            '</span>');
           // Decisao 53: validou, a lista de check-in/out e relida
           // para o check aparecer na linha do hospede.
           loadCheckinList(client, estId);
-        } else if (st === 'duplicate' || st === 'already_redeemed') {
-          feedbackBox.className = 'gp-alert gp-alert-warning';
-          feedbackBox.innerHTML =
-            '<strong>⚠ VOUCHER JÁ UTILIZADO ANTERIORMENTE!</strong><br>' +
-            msg + '<br>' +
-            (resultRow.redeemed_at ? 'Resgatado em: ' + new Date(resultRow.redeemed_at).toLocaleString('pt-BR') + '<br>' : '') +
-            (resultRow.operator_label ? 'Operador: ' + resultRow.operator_label : '');
-        } else if (st === 'wrong_category') {
-          feedbackBox.className = 'gp-alert gp-alert-danger';
-          feedbackBox.innerHTML = '<strong>✕ SERVIÇO INCOMPATÍVEL COM ESTE ESTABELECIMENTO</strong><br>' + (msg || 'Este serviço pertence a outro nicho.');
         } else {
-          feedbackBox.className = 'gp-alert gp-alert-danger';
-          feedbackBox.innerHTML = '<strong>✕ VOUCHER RECUSADO</strong><br>' + msg;
+          clearPreview();
+          renderRefusal(row);
         }
-      } catch (valErr) {
-        feedbackBox.className = 'gp-alert gp-alert-danger';
-        feedbackBox.textContent = 'Erro ao processar voucher: ' + (valErr.message || 'Falha de comunicação.');
+      } catch (confirmErr) {
+        // Sem resposta definitiva, a prévia fica na tela para a
+        // recepção conferir a lista antes de tentar de novo.
+        setFeedback('danger',
+          'Erro ao confirmar voucher: ' + gpEscapeHtml((confirmErr && confirmErr.message) || 'Falha de comunicação.') +
+          '<br>Confira a lista antes de tentar de novo.');
+        if (btnConfirm) {
+          btnConfirm.disabled = false;
+          btnConfirm.textContent = pending.serviceType === 'hospedagem_checkout'
+            ? 'Confirmar check-out'
+            : 'Confirmar check-in';
+        }
+        if (btnCancelPreview) btnCancelPreview.disabled = false;
       } finally {
-        btnValidate.disabled = false;
+        confirmInFlight = false;
       }
+    }
+
+    if (btnStartCamera) btnStartCamera.addEventListener('click', startCameraScanner);
+    if (btnStopCamera) btnStopCamera.addEventListener('click', stopCameraStream);
+    btnValidate.addEventListener('click', function () { previewVoucher(); });
+
+    if (btnClear) {
+      btnClear.addEventListener('click', function () {
+        if (confirmInFlight) return;
+        codeInput.value = '';
+        clearPreview();
+        feedbackBox.hidden = true;
+        feedbackBox.textContent = '';
+        stopCameraStream();
+        codeInput.focus();
+      });
+    }
+
+    codeInput.addEventListener('input', function () {
+      if (pendingPreview && normalizeVoucherCode(codeInput.value) !== pendingPreview.code) {
+        clearPreview();
+      }
+    });
+    codeInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        previewVoucher();
+      }
+    });
+    if (serviceSelect) {
+      serviceSelect.addEventListener('change', function () {
+        if (pendingPreview && selectedServiceType() !== pendingPreview.serviceType) {
+          clearPreview();
+        }
+      });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stopCameraStream();
     });
   }
 

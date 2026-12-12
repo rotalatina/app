@@ -652,6 +652,7 @@
           <div id="voucher-camera-container" class="gp-camera-box">
             <div id="voucher-camera-viewfinder" class="gp-camera-viewfinder" hidden>
               <video id="voucher-video-stream" class="gp-camera-video" playsinline autoplay muted></video>
+              <canvas id="voucher-qr-canvas" hidden aria-hidden="true"></canvas>
               <div class="gp-scanner-overlay">
                 <div class="gp-scanner-laser"></div>
               </div>
@@ -684,10 +685,11 @@
               </div>
             </div>
             <div class="gp-voucher-actions">
-              <button type="button" id="btn-validate-voucher" class="gp-btn gp-btn-primary">Validar Voucher</button>
+              <button type="button" id="btn-validate-voucher" class="gp-btn gp-btn-primary">Conferir Voucher</button>
               <button type="button" id="btn-clear-voucher" class="gp-btn gp-btn-ghost">Limpar</button>
             </div>
-            <div id="voucher-feedback-box" class="gp-alert" hidden></div>
+            <div id="voucher-preview-card" class="gp-voucher-preview" hidden aria-live="polite"></div>
+            <div id="voucher-feedback-box" class="gp-alert" hidden aria-live="polite"></div>
           </div>
         </section>
 
@@ -1109,6 +1111,7 @@
   <script src="../../componentes/js/partner-core.js?v=1.1"></script>
   <script src="../../componentes/js/nav.js"></script>
   <script src="../../componentes/js/room-inventory.js?v=2.0"></script>
+  <script src="../../componentes/js/vendor/jsQR.js?v=1.4.0"></script>
   <script src="js/estabelecimento.js?v=1fe1eaa"></script>
 </body>
 </html>
