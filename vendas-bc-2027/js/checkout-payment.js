@@ -210,21 +210,28 @@
       }
     }
 
-    /* Acompanhantes de quarto da compradora (só quarto privativo): vivem
-       só no payload até a confirmação do pagamento — o código do quarto
-       só nasce depois. Cards vazios (vaga não usada) não entram. */
+    /* Declaração de ocupação (Max, 12/12/2026): quarto privativo com
+       vagas além dos ingressos exige a resposta sim/não do resumo.
+       "Não" (solo) não leva acompanhante nenhum; "Sim" (companions)
+       leva só as fichas completas, e count é o número delas. Sem
+       resposta ainda (prévia de preços), nenhum dos dois viaja — quem
+       trava é a validação do resumo + assertReady no Prosseguir. */
     var roomCompanions = [];
+    var roomDeclaration = null;
     if (lodging && lodging.booking_mode === 'private') {
-      (Array.isArray(st.roomCompanions) ? st.roomCompanions : []).forEach(function (c) {
-        var name = String((c && c.full_name) || '').trim();
-        var email = String((c && c.email) || '').trim();
-        if (!name || !email) return;
-        roomCompanions.push({
-          full_name: name,
-          email: email,
-          phone: String((c && c.phone) || '').trim()
-        });
-      });
+      var roomSlots = Math.max(0, Number(lodging.seats || 0) - ticketCount);
+      if (roomSlots > 0 && (st.roomDeclaration === 'solo' || st.roomDeclaration === 'companions')) {
+        if (st.roomDeclaration === 'companions') {
+          (Array.isArray(st.roomCompanions) ? st.roomCompanions : []).forEach(function (c) {
+            var name = String((c && c.full_name) || '').trim();
+            var email = String((c && c.email) || '').trim();
+            var phone = String((c && c.phone) || '').replace(/\D/g, '');
+            if (!name || !email || phone.length < 8) return;
+            roomCompanions.push({ full_name: name, email: email, phone: phone });
+          });
+        }
+        roomDeclaration = { mode: st.roomDeclaration, count: roomCompanions.length };
+      }
     }
     /* Código do quarto compartilhado (acompanhante): só quando validado
        no resumo e SEM hospedagem própria — o backend recusa lodging +
@@ -250,15 +257,17 @@
       installments: plan.installments,
       payment_method: plan.method
     };
+    if (roomDeclaration) orderPayload.room_declaration = roomDeclaration;
     if (roomCompanions.length) orderPayload.room_companions = roomCompanions;
     if (roomShareCode) orderPayload.room_share_code = roomShareCode;
     return orderPayload;
   }
 
   /* Dedução do quarto compartilhado exibida no resumo/modal: vem da RPC
-     de validação guardada no estado (discount_per_ticket × ingressos).
-     Zero sem código validado, com quarto próprio ou quando o pacote mudou
-     depois da validação. O total final cobrado vem do servidor. */
+     de validação guardada no estado (discount_per_ticket × participantes
+     DECLARADOS pela dona do quarto, não × todos os ingressos). Zero sem
+     código validado, com quarto próprio ou quando o pacote mudou depois
+     da validação. O total final cobrado vem do servidor. */
   function roomShareDiscount(state) {
     var st = state || {};
     var v = st.roomShareValidated;
@@ -267,11 +276,10 @@
     if (v.packageCode && st.packageCode && String(v.packageCode) !== String(st.packageCode)) return 0;
     var per = Number(v.discountPerTicket) || 0;
     if (per <= 0) return 0;
-    var n = 1;
-    if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.ticketCount === 'function') {
-      try { n = global.BC_SALE_STATE.ticketCount(st); } catch (e) { n = 1; }
-    }
-    return per * n;
+    var declared = (Array.isArray(v.participants) && v.participants.length)
+      ? v.participants.filter(function (p) { return p && p.status === 'declared'; }).length
+      : 1;
+    return per * declared;
   }
 
   /* NSU da cobrança (Decisão 73): gerado NO FRONTEND no Prosseguir,
@@ -457,7 +465,12 @@
     return messages[reason] || fallback || 'Não foi possível reservar a hospedagem agora. Tente novamente.';
   }
 
-  function assertReady(payload, user) {
+  /* opts.preview: a prévia de preços é só preço e roda com o payload
+     real, mesmo incompleto (declaração ainda sem resposta, fichas em
+     branco) — presença da declaração e e-mails distintos só travam no
+     Prosseguir. Coerência do que já veio trava sempre. */
+  function assertReady(payload, user, opts) {
+    var preview = !!(opts && opts.preview);
     if (!payload.package_code) throw new Error('Escolha um pacote antes de continuar.');
     if (!user || !user.email) throw new Error('Entre na sua conta para finalizar a compra.');
     if (!payload.buyer.full_name) throw new Error('Informe seu nome completo na sua conta.');
@@ -510,6 +523,49 @@
     if (payload.room_companions && payload.room_companions.length &&
         (!payload.lodging || payload.lodging.booking_mode !== 'private')) {
       throw new Error('Os acompanhantes de quarto só valem com quarto privativo.');
+    }
+
+    /* Declaração de ocupação (Max, 12/12/2026): quarto privativo com
+       vagas além dos ingressos só fecha com a resposta sim/não, e a
+       resposta tem que bater com os acompanhantes do payload. */
+    var decl = payload.room_declaration || null;
+    var companionsCount = (payload.room_companions || []).length;
+    if (decl) {
+      if (!payload.lodging || payload.lodging.booking_mode !== 'private') {
+        throw new Error('A declaração de ocupação só vale com quarto privativo.');
+      }
+      if (decl.mode !== 'solo' && decl.mode !== 'companions') {
+        throw new Error('Responda se vai dividir o quarto para continuar.');
+      }
+      if (!Number.isInteger(decl.count) || decl.count < 0) {
+        throw new Error('A declaração de ocupação está incompleta.');
+      }
+      if (decl.mode === 'solo' && (decl.count !== 0 || companionsCount !== 0)) {
+        throw new Error('Declaração "somente eu" não leva acompanhantes.');
+      }
+      if (decl.mode === 'companions' && (decl.count < 1 || decl.count !== companionsCount)) {
+        throw new Error('Indique pelo menos 1 acompanhante do quarto.');
+      }
+    } else if (!preview && payload.lodging && payload.lodging.booking_mode === 'private' &&
+        Number(payload.lodging.seats || 0) > Number(payload.participant_count || 1)) {
+      throw new Error('Responda se vai dividir o quarto para continuar.');
+    }
+
+    /* Código do quarto: e-mails distintos entre os participantes —
+       repetir o próprio e-mail na ficha do outro furaria a conferência
+       por e-mail da dona do quarto. */
+    if (!preview && payload.room_share_code) {
+      var seenEmails = {};
+      var allEmails = [payload.buyer.email].concat(
+        (payload.participants || []).map(function (p) { return p && p.email; }));
+      for (var ei = 0; ei < allEmails.length; ei++) {
+        var norm = String(allEmails[ei] || '').trim().toLowerCase();
+        if (!norm) continue;
+        if (seenEmails[norm]) {
+          throw new Error('E-mail repetido: cada participante precisa do próprio e-mail.');
+        }
+        seenEmails[norm] = true;
+      }
     }
   }
 
@@ -904,24 +960,12 @@
       ? await global.BC_SALE_STATE.getCurrentUser()
       : null;
     var payload = buildOrderPayload(st, user);
-    assertReady(payload, user);
-    /* Prévia é só preço (auditoria de nomes, 12/12/2026): o quote passou
-       a recusar nomes a menos que participant_count, mas a prévia roda ao
-       abrir o resumo, antes de a ficha ser preenchida — sem isto, os
-       valores somem e só voltam ao trocar o plano. As vagas ainda sem
-       nome entram com o nome do comprador SÓ nesta chamada de prévia (o
-       preço não depende dos nomes e a quantidade continua certa). A
-       recusa de verdade acontece no Prosseguir: validação da ficha no
-       confirmFinalStep + quote no servidor. */
-    if (Array.isArray(payload.participants) && payload.participant_count > 1) {
-      while (payload.participants.length < payload.participant_count - 1) {
-        payload.participants.push({
-          full_name: payload.buyer.full_name || 'Participante',
-          email: payload.buyer.email || '',
-          phone: payload.buyer.phone || ''
-        });
-      }
-    }
+    assertReady(payload, user, { preview: true });
+    /* Prévia é só preço no servidor (Max, 12/12/2026): vai o payload
+       real, mesmo incompleto — ficha em branco continua em branco e
+       declaração sem resposta continua ausente. Nada de preencher vaga
+       sem nome com os dados do comprador: a recusa de verdade acontece
+       no Prosseguir (validação do resumo + quote no servidor). */
     var preview = await callRpc(PLAN_FUNCTIONS.preview, {
       p_payload: payload,
       p_method: plan.method,

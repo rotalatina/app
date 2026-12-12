@@ -11,6 +11,7 @@
     establishments: [],
     adminBlockNotifs: [],
     adminSaleNotifs: [],
+    adminAttentionNotifs: [],
     accountsLoading: false,
     accountsError: null,
     establishmentsError: null,
@@ -941,6 +942,27 @@
     }
   }
 
+  // Sino: atenção (12/12/2026, quarto compartilhado). Falha de vínculo
+  // do acompanhante e pagamento confirmado sem pedido (quote recusada
+  // na confirmação) ficam gravados em app_bdc2027_admin_audit e
+  // aparecem no sino para revisão. Mesmo padrão dos bloqueios: o admin
+  // tem leitura na tabela e o sino nunca quebra se a leitura falhar.
+  async function loadAdminAttentionNotifs() {
+    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
+    if (!client) return;
+    try {
+      var res = await client
+        .from('app_bdc2027_admin_audit')
+        .select('id, entity_id, action, reason, new_value, created_at, actor_label')
+        .in('action', ['room_share_link_failed', 'gateway_quote_refused_admin_review'])
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (!res.error && Array.isArray(res.data)) state.adminAttentionNotifs = res.data;
+    } catch (e) {
+      console.warn('Sino: não foi possível carregar os itens de atenção.', e);
+    }
+  }
+
   function setAdminReadNotif(id) {
     var list = getAdminReadNotifs();
     if (!list.includes(id)) {
@@ -966,6 +988,9 @@
     });
     (state.adminSaleNotifs || []).forEach(function(s) {
       if (s.id) allIds.push('sale-' + s.id);
+    });
+    (state.adminAttentionNotifs || []).forEach(function(a) {
+      if (a.id) allIds.push('attention-' + a.id);
     });
     localStorage.setItem('bdc2027_admin_read_notifs', JSON.stringify(allIds));
     renderAdminNotifications();
@@ -1098,6 +1123,27 @@
       });
     });
 
+    // Sino: atenção (12/12/2026) — vínculo de quarto compartilhado que
+    // falhou e pagamento confirmado sem pedido, para revisão do admin.
+    (state.adminAttentionNotifs || []).forEach(function(a) {
+      var isLinkFailed = a.action === 'room_share_link_failed';
+      notifications.push({
+        id: 'attention-' + a.id,
+        estId: null,
+        innId: null,
+        estName: isLinkFailed ? 'Quarto compartilhado' : 'Pagamento',
+        estType: 'atenção',
+        responsible: escapeHtml(a.actor_label || 'Sistema'),
+        eventType: isLinkFailed ? 'Vínculo de quarto compartilhado falhou' : 'Pagamento confirmado sem pedido — revisar',
+        isResubmission: false,
+        kind: 'room_attention',
+        detail: a.reason ? String(a.reason) : '',
+        date: a.created_at,
+        status: 'Revisar',
+        read: readList.includes('attention-' + a.id)
+      });
+    });
+
     // Ordena do mais recente para o mais antigo
     notifications.sort(function(a, b) {
       return new Date(b.date || 0) - new Date(a.date || 0);
@@ -1119,10 +1165,10 @@
     listEl.innerHTML = notifications.map(function(n) {
       var dateFormatted = n.date ? new Date(n.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
       var bgStyle = n.read ? 'background: rgba(30,41,59,0.3); border: 1px solid rgba(255,255,255,0.06);' : 'background: rgba(14,165,233,0.12); border: 1px solid rgba(56,189,248,0.4);';
-      var tagColor = n.kind === 'unit_block' ? '#F87171' : (n.kind === 'sale' ? '#FACC15' : (n.isResubmission ? '#FBBF24' : '#34D399'));
-      var tagBg = n.kind === 'unit_block' ? 'rgba(239,68,68,0.2)' : (n.kind === 'sale' ? 'rgba(250,204,21,0.2)' : (n.isResubmission ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)'));
+      var tagColor = (n.kind === 'unit_block' || n.kind === 'room_attention') ? '#F87171' : (n.kind === 'sale' ? '#FACC15' : (n.isResubmission ? '#FBBF24' : '#34D399'));
+      var tagBg = (n.kind === 'unit_block' || n.kind === 'room_attention') ? 'rgba(239,68,68,0.2)' : (n.kind === 'sale' ? 'rgba(250,204,21,0.2)' : (n.isResubmission ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)'));
       var detailLine = n.detail ? '<div style="font-size:0.78rem;color:#CBD5E1;margin-top:0.15rem;">' + escapeHtml(n.detail) + '</div>' : '';
-      var actionLabel = n.kind === 'sale' ? 'Ver vendas →' : (n.kind === 'unit_block' ? 'Ver pousada na Central →' : 'Auditar estabelecimento →');
+      var actionLabel = n.kind === 'sale' ? 'Ver vendas →' : (n.kind === 'room_attention' ? 'Ver hospedagens vendidas →' : (n.kind === 'unit_block' ? 'Ver pousada na Central →' : 'Auditar estabelecimento →'));
 
       return (
         '<div class="admin-notif-item" data-notif-id="' + n.id + '" data-est-id="' + (n.estId || '') + '" data-kind="' + (n.kind || 'submission') + '" data-inn-id="' + (n.innId || '') + '" style="' + bgStyle + 'border-radius:6px;padding:0.65rem 0.75rem;cursor:pointer;transition:all 0.15s ease;">' +
@@ -1153,7 +1199,9 @@
         if (dd) dd.hidden = true;
         // Nova venda: abre a lista de hospedagens vendidas na Central
         // de Hospedagens (é lá que a venda aparece para o admin).
-        if (kind === 'sale') {
+        // Item de atenção (12/12/2026) vai para o mesmo lugar: é lá
+        // que o vínculo do quarto e o pedido são revisados.
+        if (kind === 'sale' || kind === 'room_attention') {
           var lodgingTabSale = document.querySelector('[data-tab="tab-lodging"]');
           if (lodgingTabSale && !lodgingTabSale.classList.contains('active')) lodgingTabSale.click();
           var soldSub = document.querySelector('[data-lodging-subtab="sold"]');
@@ -1203,6 +1251,7 @@
           await loadFromSupabase();
           await loadAdminBlockNotifs();
           await loadAdminSaleNotifs();
+          await loadAdminAttentionNotifs();
           renderAdminNotifications();
         } else {
           renderAdminNotifications();
@@ -1249,6 +1298,8 @@
       loadAdminBlockNotifs().then(function() {
         return loadAdminSaleNotifs();
       }).then(function() {
+        return loadAdminAttentionNotifs();
+      }).then(function() {
         renderAdminNotifications();
       }).catch(function() { /* o sino nunca quebra o painel */ });
       return;
@@ -1257,6 +1308,8 @@
       return loadAdminBlockNotifs();
     }).then(function() {
       return loadAdminSaleNotifs();
+    }).then(function() {
+      return loadAdminAttentionNotifs();
     }).then(function() {
       renderAdminNotifications();
     }).catch(function() { /* o sino nunca quebra o painel */ });
@@ -1654,8 +1707,11 @@
     initAdminNotificationsUI();
     // Fase 5: o sino conta os bloqueios de quarto desde o carregamento.
     // Vendas (11/12/2026): o sino também conta os pedidos pagos.
+    // Atenção (12/12/2026): vínculo falho e pagamento sem pedido.
     loadAdminBlockNotifs().then(function() {
       return loadAdminSaleNotifs();
+    }).then(function() {
+      return loadAdminAttentionNotifs();
     }).then(function() { renderAdminNotifications(); });
     // Sino: atualização automática a cada 60 s + ao voltar para a aba.
     startAdminBellAutoRefresh();

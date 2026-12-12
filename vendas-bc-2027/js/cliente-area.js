@@ -1713,6 +1713,69 @@
     // aparecendo apos o cancelamento da compradora, marcado como Cancelado.
     // Mesma classe de selo ja usada na aba Compras (ca-badge--cancelled).
     var shareCancelled = String(share.order_status || '').toLowerCase() === 'cancelled';
+
+    // Declaração de ocupação (12/12/2026, decisões 1–3): o estado vem do
+    // servidor (declaration). Pedido antigo sem declaração aparece como
+    // "Não declarado" — nunca como "somente eu". Com acompanhante na
+    // lista, o estado é o de acompanhantes declarados, mesmo que a
+    // declaração original tenha sido "somente eu" (adição posterior).
+    var declaration = (share.declaration && typeof share.declaration === 'object') ? share.declaration : null;
+    var declarationMode = declaration ? String(declaration.mode || '').toLowerCase() : '';
+    var companionsCount = (share.companions || []).length;
+    var declarationLabel = 'Não declarado';
+    var declarationDot = '#F4C400';
+    if (companionsCount > 0 || declarationMode === 'companions') {
+      declarationLabel = 'Acompanhantes declarados';
+      declarationDot = '#34D399';
+    } else if (declarationMode === 'solo') {
+      declarationLabel = 'Somente você';
+      declarationDot = 'var(--muted)';
+    }
+    var declarationHtml =
+      '<div style="display:flex;align-items:center;gap:0.45rem;font-size:0.88rem;color:#FFF;">' +
+        '<span style="width:8px;height:8px;border-radius:50%;background:' + declarationDot + ';flex-shrink:0;"></span>' +
+        declarationLabel +
+      '</div>';
+
+    // Vagas do quarto (12/12/2026): só aparecem quando o servidor manda
+    // os números; sem eles, nada é inventado na tela.
+    var remainingVagas = (share.remaining_vagas == null || isNaN(Number(share.remaining_vagas))) ? null : Number(share.remaining_vagas);
+    var roomCapacity = (share.room_capacity == null || isNaN(Number(share.room_capacity))) ? null : Number(share.room_capacity);
+    var vagasHtml = '';
+    if (remainingVagas != null) {
+      vagasHtml = '<div style="font-size:0.85rem;color:var(--muted);">' +
+        (remainingVagas === 1 ? '1 vaga restante' : remainingVagas + ' vagas restantes') +
+        (roomCapacity != null ? ' de ' + roomCapacity : '') +
+      '</div>';
+    }
+
+    // Adicionar acompanhante depois (12/12/2026, decisão 2): formulário
+    // só com vaga de DECLARAÇÃO livre e pedido não cancelado.
+    // declaration_remaining (capacidade − dona − declarados) é o limite
+    // do servidor; remaining_vagas é ocupação e pode sobrar com a
+    // declaração cheia (convidado que ainda não comprou). Backend antigo
+    // sem o campo: cai para remaining_vagas. O código do quarto continua
+    // aparecendo acima em qualquer estado, inclusive no "somente eu"
+    // (decisão 3).
+    var declarationRemaining = (share.declaration_remaining == null || isNaN(Number(share.declaration_remaining)))
+      ? remainingVagas : Number(share.declaration_remaining);
+    var addFormHtml = '';
+    if (!shareCancelled && declarationRemaining != null && declarationRemaining > 0) {
+      var addKey = String(share.order_code || share.code || '').replace(/[^A-Za-z0-9_-]/g, '');
+      addFormHtml =
+        '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
+          '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;">Adicionar acompanhante</div>' +
+          '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
+            '<input type="text" id="rs-add-name-' + addKey + '" class="ca-input" style="flex:1 1 180px;" placeholder="Nome completo" aria-label="Nome do acompanhante" autocomplete="name">' +
+            '<input type="tel" id="rs-add-phone-' + addKey + '" class="ca-input" style="flex:1 1 140px;" placeholder="Celular" aria-label="Celular do acompanhante" autocomplete="tel">' +
+            '<input type="email" id="rs-add-email-' + addKey + '" class="ca-input" style="flex:1 1 200px;" placeholder="E-mail" aria-label="E-mail do acompanhante" autocomplete="email">' +
+          '</div>' +
+          '<div style="margin-top:0.6rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">' +
+            '<button type="button" id="rs-add-btn-' + addKey + '" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.CUSTOMER_AREA.addRoomCompanion(\'' + escapeHtml(share.code || '') + '\', \'' + addKey + '\')">Adicionar acompanhante</button>' +
+            '<span id="rs-add-msg-' + addKey + '" style="font-size:0.82rem;color:var(--muted);" role="status"></span>' +
+          '</div>' +
+        '</div>';
+    }
     return (
       '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
         '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;display:flex;justify-content:space-between;align-items:center;gap:0.75rem;">' + shareTitle + (shareCancelled ? '<span class="ca-badge ca-badge--cancelled">Cancelado</span>' : '') + '</div>' +
@@ -1732,8 +1795,12 @@
           '<p style="font-size:0.82rem;color:var(--muted);margin:0.75rem 0 0;line-height:1.5;">Compartilhe este código com quem vai dividir o quarto com você. Sem ele, o quarto não é validado para o acompanhante.</p>' +
           '<div style="margin-top:0.75rem;">' +
             '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.25rem;">Quem divide o quarto com você</div>' +
-            (companionsHtml || '<p style="color:var(--muted);font-size:0.85rem;">Nenhum acompanhante declarado neste quarto.</p>') +
+            '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;padding:0.35rem 0;">' +
+              declarationHtml + vagasHtml +
+            '</div>' +
+            (companionsHtml || (declarationMode === 'solo' ? '' : '<p style="color:var(--muted);font-size:0.85rem;">Nenhum acompanhante declarado neste quarto.</p>')) +
           '</div>' +
+          addFormHtml +
         '</div>' +
       '</div>'
     );
@@ -1851,6 +1918,88 @@
       return 'Só a compradora do quarto pode corrigir este e-mail.';
     }
     return 'Não foi possível corrigir o e-mail. Confira o e-mail e tente de novo.';
+  }
+
+  // Decisão 2 (12/12/2026): adicionar acompanhante depois, na Minha
+  // Conta. Capacidade, e-mail único, convite e auditoria são do
+  // servidor (bdc2027_add_room_companion); aqui só a conferência básica
+  // dos campos e a mensagem curta de cada recusa.
+  async function addRoomCompanion(code, key) {
+    var safeKey = String(key || '').replace(/[^A-Za-z0-9_-]/g, '');
+    var nameInput = document.getElementById('rs-add-name-' + safeKey);
+    var phoneInput = document.getElementById('rs-add-phone-' + safeKey);
+    var emailInput = document.getElementById('rs-add-email-' + safeKey);
+    var btn = document.getElementById('rs-add-btn-' + safeKey);
+    var msgEl = document.getElementById('rs-add-msg-' + safeKey);
+    var fullName = nameInput ? String(nameInput.value || '').trim() : '';
+    var phone = phoneInput ? String(phoneInput.value || '').trim() : '';
+    var email = emailInput ? String(emailInput.value || '').trim().toLowerCase() : '';
+    function say(text, isError) {
+      if (msgEl) {
+        msgEl.textContent = text;
+        msgEl.style.color = isError ? '#F87171' : '#34D399';
+      }
+    }
+    if (!fullName) { say('Informe o nome do acompanhante.', true); return; }
+    if (phone.replace(/\D/g, '').length < 8) { say('Informe o celular do acompanhante.', true); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Informe um e-mail válido.', true); return; }
+    var client = getClient();
+    if (!client || typeof client.rpc !== 'function') {
+      say('Não foi possível adicionar agora. Tente novamente mais tarde.', true);
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = 'Adicionando…'; }
+    try {
+      var res = await client.rpc('bdc2027_add_room_companion', {
+        p_code: code,
+        p_full_name: fullName,
+        p_phone: phone,
+        p_email: email
+      });
+      if (res && res.error) throw new Error(res.error.message || 'Não foi possível adicionar o acompanhante.');
+      var data = (res && res.data) || {};
+      if (data.ok === false) {
+        var errorText = addRoomCompanionErrorMessage(data.error_code, data.remaining_vagas);
+        say(errorText, true);
+        if (btn) { btn.disabled = false; btn.textContent = 'Adicionar acompanhante'; }
+        // Quarto lotou no servidor: recarrega o cartão para vagas e
+        // formulário mostrarem o estado real (o aviso fica no toast).
+        if (String(data.error_code || '').toUpperCase() === 'ROOM_FULL') {
+          showToast(errorText, 'error');
+          await loadRoomShares();
+        }
+        return;
+      }
+      if (data.ok !== true) throw new Error('Resposta inesperada do servidor.');
+      if (nameInput) nameInput.value = '';
+      if (phoneInput) phoneInput.value = '';
+      if (emailInput) emailInput.value = '';
+      say('Acompanhante adicionado. Convite enviado.', false);
+      showToast('Acompanhante adicionado. Convite enviado.', 'success');
+      // Mesma fonte do cartão: lista, declaração e vagas atualizadas.
+      await loadRoomShares();
+    } catch (err) {
+      console.warn('Adicionar acompanhante falhou:', err);
+      say('Não foi possível adicionar agora. Tente novamente mais tarde.', true);
+      if (btn) { btn.disabled = false; btn.textContent = 'Adicionar acompanhante'; }
+    }
+  }
+
+  function addRoomCompanionErrorMessage(errorCode, remainingVagas) {
+    var code = String(errorCode || '').toUpperCase();
+    if (code === 'NOT_OWNER') return 'Só a compradora do quarto pode adicionar acompanhantes.';
+    if (code === 'CODE_NOT_FOUND') return 'Código do quarto não encontrado.';
+    if (code === 'RESERVATION_NOT_CONFIRMED') return 'A reserva ainda não está confirmada.';
+    if (code === 'INVALID_INPUT') return 'Confira nome, celular e e-mail e tente de novo.';
+    if (code === 'EMAIL_DUPLICATE') return 'Este e-mail já está neste quarto.';
+    if (code === 'ROOM_FULL') {
+      var remaining = (remainingVagas == null || isNaN(Number(remainingVagas))) ? null : Number(remainingVagas);
+      if (remaining != null && remaining > 0) {
+        return remaining === 1 ? 'Resta 1 vaga neste quarto.' : 'Restam ' + remaining + ' vagas neste quarto.';
+      }
+      return 'Este quarto já está completo.';
+    }
+    return 'Não foi possível adicionar o acompanhante. Tente de novo.';
   }
 
   // -----------------------------------------------------------
@@ -5396,6 +5545,7 @@
     updateDrawerUser: updateDrawerUser,
     loadRoomShares: loadRoomShares,
     updateRoomCompanionEmail: updateRoomCompanionEmail,
+    addRoomCompanion: addRoomCompanion,
     copyRoomShareCode: copyRoomShareCode,
     chargeDescriptor: chargeDescriptor,
     pendingInstallmentSequences: pendingInstallmentSequences,
