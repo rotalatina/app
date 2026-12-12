@@ -5049,19 +5049,32 @@
     return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
-  function gpCheckinGuestRowHtml(guest, kind) {
+  // Linha compacta de lista (Max, 12/12/2026): nome do hospede
+  // como informacao principal; quarto, modalidade e pedido em
+  // texto minusculo logo abaixo, numa linha so. Sem numero de
+  // vagas, sem papel (Comprador/Acompanhante) — varios clientes
+  // cabendo na tela do celular.
+  function gpCheckinGuestRowHtml(guest, kind, meta) {
     var isIn = kind === 'in';
     var at = isIn ? guest.checkin_at : guest.checkout_at;
     var by = isIn ? guest.checkin_by : guest.checkout_by;
     var done = !!at;
     var fullName = String(guest.full_name || 'Hóspede').trim() || 'Hóspede';
     var shortName = gpShortGuestName(fullName);
-    var roleLabel = guest.is_companion ? 'Acompanhante' : 'Comprador';
     var code = String(guest.short_code || '').trim().toUpperCase();
     var hasCode = !!(guest.participant_id && code);
     var stateText = done ? '✓ ' + gpFormatRedemptionTime(at) : '';
     var byText = (done && by && !gpIsUuidLike(by)) ? ' por ' + String(by).trim() : '';
     var clickable = hasCode && !done;
+    var metaParts = [];
+    if (meta && meta.room) metaParts.push(gpEscapeHtml(meta.room));
+    if (meta && meta.mode) metaParts.push(gpEscapeHtml(meta.mode));
+    if (meta && meta.order) metaParts.push('Pedido ' + gpEscapeHtml(meta.order));
+    var metaHtml = metaParts.length
+      ? '<span class="gp-checkin-guest-meta">' + metaParts.join(' · ') +
+          (meta.hold ? ' · <span class="gp-checkin-flag gp-checkin-flag--hold">Aguardando quitação</span>' : '') +
+        '</span>'
+      : '';
     // Linha validada nao e "desabilitada": ela contem o botao Desmarcar
     // (Decisao 58). So a linha sem codigo fica is-disabled.
     var cls = 'gp-checkin-guest' + (done ? ' is-done' : '') + (clickable ? ' is-clickable' : (!done ? ' is-disabled' : ''));
@@ -5072,9 +5085,11 @@
         : 'Sem código de voucher para este hóspede';
     var inner =
         '<span class="gp-checkin-box" aria-hidden="true">' + (done ? '✓' : '') + '</span>' +
-        '<span class="gp-checkin-guest-name" title="' + gpEscapeHtml(fullName) + '">' + gpEscapeHtml(shortName) + '</span>' +
-        '<span class="gp-checkin-guest-role">' + roleLabel + '</span>' +
-        '<span class="gp-checkin-guest-state">' + gpEscapeHtml(stateText + byText) + '</span>';
+        '<span class="gp-checkin-guest-main">' +
+          '<span class="gp-checkin-guest-name" title="' + gpEscapeHtml(fullName) + '">' + gpEscapeHtml(shortName) + '</span>' +
+          metaHtml +
+        '</span>' +
+        (stateText ? '<span class="gp-checkin-guest-state">' + gpEscapeHtml(stateText + byText) + '</span>' : '');
     if (done) {
       // Decisao 58 (Max, 11/12/2026): a recepcao tambem pode desmarcar
       // um check marcado por engano. A linha validada vira div (botao
@@ -5098,85 +5113,60 @@
     );
   }
 
-  // Card simples (Max, 12/12/2026): nome do quarto UMA vez so,
-  // vagas, hospedes, pedido e modalidade em texto — sem pilulas,
-  // sem repetir a data do evento. O unico selo que resta e o
-  // "Aguardando quitacao" (venda nao quitada nao valida), tambem
-  // em texto com ponto, sem moldura.
+  // Lista compacta (Max, 12/12/2026): sem card grande por
+  // quarto — uma linha por hospede, nome principal e quarto +
+  // modalidade + pedido minusculos na mesma linha. O selo
+  // "Aguardando quitacao" segue em texto, sem moldura.
   function gpCheckinUnitCardHtml(unit, kind) {
     var isPrivate = gpNormalizeBookingMode(unit.booking_mode) === 'private';
     var modeLabel = isPrivate ? 'Privativo' : 'Coletivo';
     var roomName = String(unit.room_name || 'Quarto').trim();
     var unitLabel = String(unit.unit_label || '').trim();
     // Quarto e unidade sao a mesma coisa na tela: mostra um nome so.
-    // A unidade so entra quando difere do quarto (ex.: "Militar –
-    // Quarto 2"), para nao confundir duas unidades do mesmo quarto.
     var displayName = (unitLabel && unitLabel !== roomName) ? unitLabel : roomName;
-    var capacity = Number(unit.capacity) || (Array.isArray(unit.guests) ? unit.guests.length : 0);
     var guests = Array.isArray(unit.guests) ? unit.guests.slice() : [];
     // Comprador primeiro; depois acompanhantes por nome.
     guests.sort(function (a, b) {
       if (!!b.is_buyer !== !!a.is_buyer) return b.is_buyer ? 1 : -1;
       return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'pt-BR');
     });
-    var rows = guests.length
-      ? guests.map(function (g) { return gpCheckinGuestRowHtml(g, kind); }).join('')
-      : '<p class="gp-checkin-empty-guests">Sem hóspedes vinculados a esta reserva.</p>';
-    var holdHtml = unit.status === 'hold'
-      ? '<span class="gp-checkin-flag gp-checkin-flag--hold">Aguardando quitação</span>'
-      : '';
-    return (
-      '<article class="gp-checkin-unit-card">' +
-        '<div class="gp-checkin-unit-head">' +
-          '<div class="gp-checkin-unit-titles">' +
-            '<h4 class="gp-checkin-unit-name">' + gpEscapeHtml(displayName) + '</h4>' +
-            '<p class="gp-checkin-unit-meta">' +
-              '<span class="gp-checkin-flag">' + modeLabel + '</span>' + holdHtml +
-            '</p>' +
-          '</div>' +
-          '<div class="gp-checkin-unit-capacity" aria-label="' + capacity + (capacity === 1 ? ' vaga' : ' vagas') + '">' +
-            '<strong>' + capacity + '</strong>' +
-            '<span>' + (capacity === 1 ? 'vaga' : 'vagas') + '</span>' +
-          '</div>' +
-        '</div>' +
-        '<p class="gp-checkin-unit-order">Pedido <span>' + gpEscapeHtml(unit.order_code || '') + '</span></p>' +
-        '<div class="gp-checkin-guests">' + rows + '</div>' +
-      '</article>'
-    );
+    var meta = {
+      room: displayName,
+      mode: modeLabel,
+      order: String(unit.order_code || '').trim(),
+      hold: unit.status === 'hold'
+    };
+    if (!guests.length) {
+      return '<div class="gp-checkin-guest is-disabled"><span class="gp-checkin-guest-main">' +
+        '<span class="gp-checkin-guest-name gp-checkin-empty-name">Sem hóspedes vinculados</span>' +
+        '<span class="gp-checkin-guest-meta">' + gpEscapeHtml(displayName) + ' · ' + modeLabel +
+          (meta.order ? ' · Pedido ' + gpEscapeHtml(meta.order) : '') +
+          (meta.hold ? ' · <span class="gp-checkin-flag gp-checkin-flag--hold">Aguardando quitação</span>' : '') +
+        '</span></span></div>';
+    }
+    return guests.map(function (g) { return gpCheckinGuestRowHtml(g, kind, meta); }).join('');
   }
 
-  // Reserva coletiva sem unidade: sem caixinha, so nomes — a
-  // alocacao e feita na Central de Hospedagens do admin.
+  // Reserva coletiva sem unidade: mesma linha compacta, sem
+  // caixinha — a alocacao e feita na Central do admin.
   function gpCheckinAwaitingCardHtml(res) {
     var roomName = String(res.room_name || 'Quarto').trim();
-    var capacity = Number(res.capacity) || 0;
     var guests = Array.isArray(res.guests) ? res.guests : [];
-    var names = guests.length
-      ? guests.map(function (g) {
-          return '<li><span title="' + gpEscapeHtml(String(g.full_name || 'Hóspede')) + '">' + gpEscapeHtml(gpShortGuestName(g.full_name)) + '</span> <span class="gp-checkin-guest-role">' + (g.is_companion ? 'Acompanhante' : 'Comprador') + '</span></li>';
-        }).join('')
-      : '<li>Sem hóspedes vinculados a esta reserva.</li>';
-    return (
-      '<article class="gp-checkin-unit-card is-awaiting">' +
-        '<div class="gp-checkin-unit-head">' +
-          '<div class="gp-checkin-unit-titles">' +
-            '<h4 class="gp-checkin-unit-name">' + gpEscapeHtml(roomName) + '</h4>' +
-            '<p class="gp-checkin-unit-meta">' +
-              '<span class="gp-checkin-flag">Coletivo</span>' +
-              '<span class="gp-checkin-flag gp-checkin-flag--hold">Sem quarto designado</span>' +
-            '</p>' +
-          '</div>' +
-          (capacity > 0
-            ? '<div class="gp-checkin-unit-capacity" aria-label="' + capacity + (capacity === 1 ? ' vaga' : ' vagas') + '">' +
-                '<strong>' + capacity + '</strong>' +
-                '<span>' + (capacity === 1 ? 'vaga' : 'vagas') + '</span>' +
-              '</div>'
-            : '') +
-        '</div>' +
-        '<p class="gp-checkin-unit-order">Pedido <span>' + gpEscapeHtml(res.order_code || '') + '</span></p>' +
-        '<ul class="gp-checkin-awaiting-names">' + names + '</ul>' +
-      '</article>'
-    );
+    var meta = roomName + ' · Coletivo · Sem quarto designado' +
+      (res.order_code ? ' · Pedido ' + String(res.order_code).trim() : '');
+    if (!guests.length) {
+      return '<div class="gp-checkin-guest is-disabled"><span class="gp-checkin-guest-main">' +
+        '<span class="gp-checkin-guest-name gp-checkin-empty-name">Sem hóspedes vinculados</span>' +
+        '<span class="gp-checkin-guest-meta">' + gpEscapeHtml(meta) + '</span></span></div>';
+    }
+    return guests.map(function (g) {
+      var fullName = String(g.full_name || 'Hóspede');
+      return '<div class="gp-checkin-guest is-awaiting-row"><span class="gp-checkin-guest-main">' +
+        '<span class="gp-checkin-guest-name" title="' + gpEscapeHtml(fullName) + '">' +
+          gpEscapeHtml(gpShortGuestName(fullName)) + '</span>' +
+        '<span class="gp-checkin-guest-meta">' + gpEscapeHtml(meta) + '</span>' +
+        '</span></div>';
+    }).join('');
   }
 
   function gpRenderCheckinList() {
