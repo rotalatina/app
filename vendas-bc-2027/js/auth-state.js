@@ -57,7 +57,8 @@
       basePrice: 0,
       step: 'pacote',
       ticketCount: 1, // ingressos no pedido (escolhido no resumo, antes de pagar)
-      participants: [], // demais participantes: { full_name, email, phone } (sem o comprador)
+      participants: [], // demais participantes: { full_name, email, phone, bus_boarding } (sem o comprador)
+      buyerBusBoarding: null, // embarque do ônibus do comprador: 'SP' | 'RJ' | null (pergunta do resumo)
       lodging: null, // { mode, profile, innId, innName, roomId, roomName, guestsCount, price }
       addons: [],    // unidades extras: { id, code, key, name, label, category, unitPrice, price, quantity, lineTotal, isExtra }
       lodgingStepDone: false, // o cliente já passou pela etapa de hospedagem
@@ -78,8 +79,11 @@
       /* Adicional Hospedagem (Max, 12/12/2026): sem seletor de quantidade.
          Quem comprou comprou para as pessoas do pedido: a quantidade é
          sempre a dos ingressos. Pacote com hospedagem inclusa não carrega
-         o adicional. Estado antigo com Q livre é normalizado na leitura. */
-      if (canonicalKey(item) === 'hospedagem' && packageIncludesLodging(parsed.packageCode)) {
+         o adicional. Estado antigo com Q livre é normalizado na leitura.
+         O adicional Ônibus segue a mesma regra (opção 1, 12/12/2026):
+         para as pessoas do pedido; pacote com ônibus incluso
+         (Experience/Confort/Essencial) não carrega o adicional. */
+      if (isPerPersonAddonKey(canonicalKey(item)) && perPersonAddonIncluded(parsed, canonicalKey(item))) {
         changed = true;
         return;
       }
@@ -99,7 +103,7 @@
         quantity = 1;
         changed = true;
       }
-      if (key === 'hospedagem') {
+      if (isPerPersonAddonKey(key)) {
         var ticketsForAddon = Number(parsed.ticketCount);
         ticketsForAddon = Number.isFinite(ticketsForAddon) && ticketsForAddon >= 1 ? Math.floor(ticketsForAddon) : 1;
         if (quantity !== ticketsForAddon) {
@@ -126,9 +130,9 @@
     return parsed;
   }
 
-  /* Normaliza o adicional Hospedagem num estado qualquer: presente no
-     Essencial/Monte = quantidade dos ingressos; ausente continua ausente;
-     pacote com hospedagem inclusa não carrega o adicional. */
+  /* Normaliza os adicionais por pessoa (Hospedagem e Ônibus) num estado
+     qualquer: presente = quantidade dos ingressos; ausente continua
+     ausente; pacote que já inclui o serviço não carrega o adicional. */
   function normalizeLodgingAddonState(state) {
     if (!state || !Array.isArray(state.addons) || state.addons.length === 0) return state;
     var tickets = Number(state.ticketCount);
@@ -136,8 +140,8 @@
     var changed = false;
     var next = [];
     state.addons.forEach(function (item) {
-      if (canonicalKey(item) !== 'hospedagem') { next.push(item); return; }
-      if (packageIncludesLodging(state.packageCode)) { changed = true; return; }
+      if (!isPerPersonAddonKey(canonicalKey(item))) { next.push(item); return; }
+      if (perPersonAddonIncluded(state, canonicalKey(item))) { changed = true; return; }
       var unit = Number(item.unitPrice != null ? item.unitPrice : item.price || 0);
       if (!Number.isFinite(unit) || unit < 0) unit = 0;
       if (Number(item.quantity) !== tickets || Number(item.chargeableQuantity) !== tickets ||
@@ -224,9 +228,34 @@
   var LODGING_ADDON_CODE = 'hospedagem';
   var LODGING_ADDON_UNIT_PRICE = 500; // preço do adicional Hospedagem no catálogo oficial
   var PACKAGES_WITH_LODGING = { experience: true, confort: true };
+  /* Ônibus (Max, 12/12/2026): Experience/Confort/Essencial incluem o
+     ônibus ida e volta; Monte compra o adicional transporte-rodoviario,
+     que é para as pessoas do pedido (opção 1, sem quantidade livre),
+     igual ao adicional Hospedagem. Quem tem direito ao ônibus responde
+     o embarque (SP ou RJ) por pessoa no resumo. */
+  var BUS_ADDON_KEY = 'onibus';
+  var PACKAGES_WITH_BUS = { experience: true, confort: true, essencial: true };
 
   function packageIncludesLodging(code) {
     return !!PACKAGES_WITH_LODGING[String(code || '').toLowerCase()];
+  }
+
+  function packageIncludesBus(code) {
+    return !!PACKAGES_WITH_BUS[String(code || '').toLowerCase()];
+  }
+
+  /* Adicionais sem seletor: comprados, valem para as pessoas do pedido
+     (quantidade = ingressos). Hospedagem e Ônibus. */
+  function isPerPersonAddonKey(key) {
+    return key === LODGING_ADDON_CODE || key === BUS_ADDON_KEY;
+  }
+
+  /* O pacote já inclui este adicional por pessoa? Então o adicional não
+     se compra nem carrega no estado. */
+  function perPersonAddonIncluded(state, key) {
+    if (key === LODGING_ADDON_CODE) return packageIncludesLodging(state && state.packageCode);
+    if (key === BUS_ADDON_KEY) return packageIncludesBus(state && state.packageCode);
+    return false;
   }
 
   /* Quantos ingressos o pedido tem (escolhido no resumo). */
@@ -248,6 +277,25 @@
     var list = Array.isArray(st.addons) ? st.addons : [];
     var has = list.some(function (item) { return canonicalKey(item) === LODGING_ADDON_CODE; });
     return has ? ticketCount(st) : 0;
+  }
+
+  /* Adicional Ônibus (Monte): sem seletor de quantidade (Max,
+     12/12/2026, opção 1). Comprado = para as pessoas do pedido, então
+     a quantidade é sempre a dos ingressos. 0 quando não comprado (e
+     sempre 0 no pacote com ônibus incluso, que não compra o adicional). */
+  function busAddonQty(state) {
+    var st = state || getState();
+    if (packageIncludesBus(st.packageCode)) return 0;
+    var list = Array.isArray(st.addons) ? st.addons : [];
+    var has = list.some(function (item) { return canonicalKey(item) === BUS_ADDON_KEY; });
+    return has ? ticketCount(st) : 0;
+  }
+
+  /* Direito ao ônibus: incluso no pacote ou adicional comprado. Quem
+     tem direito responde o embarque (SP/RJ) por pessoa no resumo. */
+  function hasBusRight(state) {
+    var st = state || getState();
+    return packageIncludesBus(st.packageCode) || busAddonQty(st) > 0;
   }
 
   /* Quantas pessoas o crédito de R$ 350 cobre: no Experience/Confort, os
@@ -295,9 +343,9 @@
     var lodgingCost = lodgingExtraCharge(st);
     var addonsCost = (Array.isArray(st.addons) ? st.addons : []).reduce(function (sum, item) {
       if (isForbiddenAddon(item)) return sum;
-      if (canonicalKey(item) === LODGING_ADDON_CODE && packageIncludesLodging(st.packageCode)) return sum;
+      if (isPerPersonAddonKey(canonicalKey(item)) && perPersonAddonIncluded(st, canonicalKey(item))) return sum;
       var unit = Number(item.unitPrice != null ? item.unitPrice : item.price);
-      var qty = canonicalKey(item) === LODGING_ADDON_CODE ? ticketCount(st) : Number(item.quantity || 1);
+      var qty = isPerPersonAddonKey(canonicalKey(item)) ? ticketCount(st) : Number(item.quantity || 1);
       if (!Number.isFinite(qty) || qty < 0) qty = 0;
       var chargeable = qty;
       var line;
@@ -574,12 +622,13 @@
 
     var next = [];
     current.addons.forEach(function (saved) {
-      /* Pacote com hospedagem inclusa não compra o adicional Hospedagem:
-         a pousada já está coberta pelo pacote (crédito de R$ 350). */
-      if (packageIncludesLodging(current.packageCode) && canonicalKey(saved) === LODGING_ADDON_CODE) return;
+      /* Pacote que já inclui o serviço não compra o adicional por pessoa
+         (Hospedagem no Experience/Confort; Ônibus no
+         Experience/Confort/Essencial). */
+      if (isPerPersonAddonKey(canonicalKey(saved)) && perPersonAddonIncluded(current, canonicalKey(saved))) return;
       var official = (saved.id && byId[String(saved.id)]) || byKey[canonicalKey(saved)];
       if (!official) return;
-      var savedForRecord = canonicalKey(saved) === LODGING_ADDON_CODE
+      var savedForRecord = isPerPersonAddonKey(canonicalKey(saved))
         ? Object.assign({}, saved, { quantity: ticketCount(current) }) : saved;
       next.push(normalizeAddonRecord(savedForRecord, official));
     });
@@ -593,8 +642,10 @@
   function toggleAddon(addon) {
     if (isForbiddenAddon(addon)) return getState();
     var current = getState();
+    /* Adicional por pessoa já incluso no pacote não se compra. */
+    if (isPerPersonAddonKey(canonicalKey(addon)) && perPersonAddonIncluded(current, canonicalKey(addon))) return current;
     var list = Array.isArray(current.addons) ? current.addons.slice() : [];
-    var record = canonicalKey(addon) === LODGING_ADDON_CODE
+    var record = isPerPersonAddonKey(canonicalKey(addon))
       ? normalizeAddonRecord(Object.assign({}, addon, { quantity: ticketCount(current) }))
       : normalizeAddonRecord(addon);
     var existingIndex = list.findIndex(function (item) { return sameAddon(item, record); });
@@ -624,13 +675,15 @@
   function adjustAddonQuantity(addon, delta) {
     var step = Number(delta);
     if (!Number.isFinite(step) || step === 0 || isForbiddenAddon(addon)) return getState();
-    /* Hospedagem sem seletor: somar = comprar para as pessoas do pedido;
-       tirar = remover o adicional inteiro. */
-    if (canonicalKey(addon) === LODGING_ADDON_CODE) {
-      if (step < 0) return removeAddonByCode(LODGING_ADDON_CODE);
+    /* Adicional por pessoa sem seletor (Hospedagem, Ônibus): somar =
+       comprar para as pessoas do pedido; tirar = remover o adicional
+       inteiro. Já incluso no pacote não se compra. */
+    if (isPerPersonAddonKey(canonicalKey(addon))) {
+      if (step < 0) return removeAddonByCode(canonicalKey(addon));
       var curAdj = getState();
+      if (perPersonAddonIncluded(curAdj, canonicalKey(addon))) return curAdj;
       var listAdj = (Array.isArray(curAdj.addons) ? curAdj.addons : [])
-        .filter(function (item) { return canonicalKey(item) !== LODGING_ADDON_CODE; });
+        .filter(function (item) { return canonicalKey(item) !== canonicalKey(addon); });
       listAdj.push(normalizeAddonRecord(Object.assign({}, addon, { quantity: ticketCount(curAdj) })));
       return saveState({ addons: listAdj });
     }
@@ -662,15 +715,16 @@
   function changeAddonUnits(addon, delta) {
     var step = Number(delta);
     if (!Number.isFinite(step) || step === 0 || isForbiddenAddon(addon)) return getState();
-    /* Hospedagem sem seletor (Max, 12/12/2026): não há quantidade livre.
-       Delta positivo compra para as pessoas do pedido (quantidade =
-       ingressos); delta negativo remove o adicional inteiro. */
-    if (canonicalKey(addon) === LODGING_ADDON_CODE) {
-      if (step < 0) return removeAddonByCode(LODGING_ADDON_CODE);
+    /* Adicional por pessoa sem seletor (Hospedagem e Ônibus, Max,
+       12/12/2026): não há quantidade livre. Delta positivo compra para
+       as pessoas do pedido (quantidade = ingressos); delta negativo
+       remove o adicional inteiro. Já incluso no pacote não se compra. */
+    if (isPerPersonAddonKey(canonicalKey(addon))) {
+      if (step < 0) return removeAddonByCode(canonicalKey(addon));
       var curHosp = getState();
-      if (packageIncludesLodging(curHosp.packageCode)) return curHosp;
+      if (perPersonAddonIncluded(curHosp, canonicalKey(addon))) return curHosp;
       var listHosp = (Array.isArray(curHosp.addons) ? curHosp.addons : [])
-        .filter(function (item) { return canonicalKey(item) !== LODGING_ADDON_CODE; });
+        .filter(function (item) { return canonicalKey(item) !== canonicalKey(addon); });
       listHosp.push(normalizeAddonRecord(Object.assign({}, addon, { quantity: ticketCount(curHosp) })));
       return saveState({ addons: listHosp });
     }
@@ -708,6 +762,7 @@
 
   function getAddonQuantity(key) {
     if (lookupKey(key) === LODGING_ADDON_CODE) return lodgingAddonQty();
+    if (lookupKey(key) === BUS_ADDON_KEY) return busAddonQty();
     var current = getState();
     var list = Array.isArray(current.addons) ? current.addons : [];
     var target = lookupKey(key);
@@ -723,7 +778,8 @@
     var found = list.find(function (item) { return canonicalKey(item) === target; });
     if (!found) return null;
     var unit = Number(found.unitPrice != null ? found.unitPrice : found.price || 0);
-    var qty = canonicalKey(found) === LODGING_ADDON_CODE ? lodgingAddonQty(current) : Number(found.quantity || 1);
+    var qty = canonicalKey(found) === LODGING_ADDON_CODE ? lodgingAddonQty(current)
+      : (canonicalKey(found) === BUS_ADDON_KEY ? busAddonQty(current) : Number(found.quantity || 1));
     var line = Number(found.lineTotal);
     if (!Number.isFinite(line)) line = unit * qty;
     return { quantity: qty, unitPrice: unit, lineTotal: line, isExtra: found.isExtra === true };
@@ -1480,8 +1536,11 @@
     lodgingCoveredPersons: lodgingCoveredPersons,
     lodgingCreditPersons: lodgingCreditPersons,
     lodgingAddonQty: lodgingAddonQty,
+    busAddonQty: busAddonQty,
+    hasBusRight: hasBusRight,
     ticketCount: ticketCount,
     packageIncludesLodging: packageIncludesLodging,
+    packageIncludesBus: packageIncludesBus,
     removeAddonByCode: removeAddonByCode,
     setPackage: setPackage,
     setLodging: setLodging,

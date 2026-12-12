@@ -136,9 +136,14 @@
     if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.packageIncludesLodging === 'function') {
       try { pkgIncludesLodgingPayload = global.BC_SALE_STATE.packageIncludesLodging(st.packageCode); } catch (e) {}
     }
+    var pkgIncludesBusPayload = (st.packageCode === 'experience' || st.packageCode === 'confort' || st.packageCode === 'essencial');
+    if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.packageIncludesBus === 'function') {
+      try { pkgIncludesBusPayload = global.BC_SALE_STATE.packageIncludesBus(st.packageCode); } catch (e) {}
+    }
 
     var addons = [];
     var hasLodgingAddon = false;
+    var hasBusAddon = false;
     (Array.isArray(st.addons) ? st.addons : []).forEach(function (item) {
       var code = String((item && (item.code || item.key)) || '').trim();
       if (!code) return;
@@ -152,18 +157,43 @@
         addons.push({ code: code, quantity: ticketCount });
         return;
       }
+      /* Adicional Ônibus sem seletor (Max, 12/12/2026, opção 1): mesma
+         regra — para as pessoas do pedido; pacote com ônibus incluso
+         não leva o adicional. */
+      if (code.toLowerCase() === 'transporte-rodoviario' || code.toLowerCase() === 'onibus') {
+        if (pkgIncludesBusPayload || hasBusAddon) return;
+        hasBusAddon = true;
+        addons.push({ code: 'transporte-rodoviario', quantity: ticketCount });
+        return;
+      }
       var qty = Number(item.quantity);
       addons.push({ code: code, quantity: Number.isFinite(qty) ? qty : 1 });
     });
+    /* Direito ao ônibus: incluso no pacote ou adicional comprado. Quem
+       tem direito leva o embarque (SP/RJ) de cada pessoa no payload —
+       comprador em buyer.bus_boarding, nomeados na própria ficha. Sem
+       direito, nenhuma resposta viaja. */
+    var hasBusRightPayload = pkgIncludesBusPayload || hasBusAddon;
+    var busBoardingOf = function (value) {
+      var v = String(value == null ? '' : value).trim().toUpperCase();
+      return (v === 'SP' || v === 'RJ') ? v : null;
+    };
+    if (hasBusRightPayload && busBoardingOf(st.buyerBusBoarding)) {
+      buyer.bus_boarding = busBoardingOf(st.buyerBusBoarding);
+    }
     var otherParticipants = [];
     (Array.isArray(st.participants) ? st.participants : []).forEach(function (p) {
       var name = String((p && p.full_name) || '').trim();
       if (!name) return;
-      otherParticipants.push({
+      var entry = {
         full_name: name,
         email: String((p && p.email) || '').trim(),
         phone: String((p && p.phone) || '').trim()
-      });
+      };
+      if (hasBusRightPayload && busBoardingOf(p && p.bus_boarding)) {
+        entry.bus_boarding = busBoardingOf(p.bus_boarding);
+      }
+      otherParticipants.push(entry);
     });
 
     var lodging = null;
@@ -370,7 +400,12 @@
       n: payload.participant_count,
       q: payload.lodging_addon_qty || 0,
       c: payload.room_share_code || null,
-      rc: payload.room_companions || []
+      rc: payload.room_companions || [],
+      /* Embarque do ônibus (Max, 12/12/2026): trocar SP por RJ muda o
+         carrinho — sem isto a cobrança antiga seria reaproveitada com
+         a resposta velha. */
+      bb: (payload.buyer && payload.buyer.bus_boarding) || null,
+      pb: (payload.participants || []).map(function (p) { return (p && p.bus_boarding) || null; })
     });
   }
 
@@ -515,6 +550,41 @@
     }
     if (Number(payload.lodging_addon_qty || 0) !== (hospAddonLine ? hospAddonLine.quantity : 0)) {
       throw new Error('O adicional Hospedagem é para as pessoas do pedido.');
+    }
+
+    /* Adicional Ônibus: quantidade = pessoas do pedido, sempre (opção
+       1). Pacote com ônibus incluso não leva o adicional. Quem tem
+       direito ao ônibus responde o embarque (SP/RJ) por pessoa — na
+       prévia só-preço não trava; no Prosseguir, trava. */
+    var busAddonLine = payload.addons.filter(function (a) {
+      return String(a.code || '').toLowerCase() === 'transporte-rodoviario';
+    })[0] || null;
+    var pkgIncludesBusCheck = (payload.package_code === 'experience' ||
+      payload.package_code === 'confort' || payload.package_code === 'essencial');
+    if (busAddonLine && pkgIncludesBusCheck) {
+      throw new Error('Este pacote já inclui ônibus; o adicional Ônibus não se aplica.');
+    }
+    if (busAddonLine && busAddonLine.quantity !== Number(payload.participant_count || 1)) {
+      throw new Error('O adicional Ônibus é para as pessoas do pedido.');
+    }
+    if (!preview && (pkgIncludesBusCheck || busAddonLine)) {
+      var boardingOk = function (value) {
+        var v = String(value == null ? '' : value).trim().toUpperCase();
+        return v === 'SP' || v === 'RJ';
+      };
+      if (!boardingOk(payload.buyer && payload.buyer.bus_boarding)) {
+        throw new Error('Escolha o seu embarque do ônibus: SP ou RJ.');
+      }
+      var namedParts = payload.participants || [];
+      if (namedParts.length !== Number(payload.participant_count || 1) - 1) {
+        throw new Error('Informe nome e embarque do ônibus (SP ou RJ) de cada participante.');
+      }
+      for (var bi = 0; bi < namedParts.length; bi++) {
+        if (!boardingOk(namedParts[bi] && namedParts[bi].bus_boarding)) {
+          throw new Error('Escolha o embarque do ônibus de ' +
+            ((namedParts[bi] && namedParts[bi].full_name) || ('Participante ' + (bi + 2))) + ': SP ou RJ.');
+        }
+      }
     }
 
     if (payload.lodging) {
@@ -1264,6 +1334,7 @@
     var validate = global.BC_RESUMO_VALIDATE;
     if (validate) {
       if (typeof validate.participants === 'function' && !validate.participants()) return false;
+      if (typeof validate.busBoarding === 'function' && !validate.busBoarding()) return false;
       if (typeof validate.roomCompanions === 'function' && !validate.roomCompanions()) return false;
       if (typeof validate.roomShareGate === 'function' && !validate.roomShareGate()) return false;
     }
@@ -1390,6 +1461,7 @@
   global.BC_CHECKOUT_PAYMENT = {
     isEnabled: function () { return ENABLED; },
     buildOrderPayload: buildOrderPayload,
+    cartFingerprint: cartFingerprint,
     buildChargeRequest: buildChargeRequest,
     buildChargeBody: buildChargeBody,
     buildStatusBody: buildStatusBody,

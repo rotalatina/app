@@ -2454,7 +2454,7 @@
       // information_schema); hospedagem vem da reserva, por order_id.
       var participantsRes = await client
         .from('app_bdc2027_participants')
-        .select('id, full_name, email, phone, cpf, city, state, order_id, user_id, owner_id, short_code, credential_code')
+        .select('id, full_name, email, phone, cpf, city, state, order_id, user_id, owner_id, short_code, credential_code, bus_boarding')
         .in('order_id', confirmedOrderIds);
 
       if (participantsRes.error) throw participantsRes.error;
@@ -2552,6 +2552,8 @@
             '<div class="ca-participant-meta"><strong>CPF: </strong>' + escapeHtml(doc) + '</div>' +
             '<div class="ca-participant-meta"><strong>E-mail: </strong>' + escapeHtml(email) + '</div>' +
             '<div class="ca-participant-meta"><strong>Telefone: </strong>' + escapeHtml(phone) + '</div>' +
+            (p.bus_boarding === 'SP' || p.bus_boarding === 'RJ'
+              ? '<div class="ca-participant-meta"><strong>Ônibus: </strong>' + escapeHtml(p.bus_boarding) + '</div>' : '') +
             '<div style="margin-top:0.5rem;font-size:0.78rem;color:var(--turq);font-weight:700;">🏨 ' + escapeHtml(lodging) + '</div>' +
           '</div>' +
         '</div>'
@@ -2857,6 +2859,8 @@
           '<dl class="ca-voucher-dl">' +
             '<div><dt>Pedido</dt><dd>' + escapeHtml(orderCode || '—') + '</dd></div>' +
             (pkgName ? '<div><dt>Pacote</dt><dd>' + escapeHtml(pkgName) + (tickets ? ' × ' + tickets + (tickets === 1 ? ' ingresso' : ' ingressos') : '') + '</dd></div>' : '') +
+            (cred.bus_boarding === 'SP' || cred.bus_boarding === 'RJ'
+              ? '<div><dt>Ônibus</dt><dd>Embarque ' + escapeHtml(cred.bus_boarding) + ' (ida e volta)</dd></div>' : '') +
             '<div><dt>Status</dt><dd><span class="ca-badge ca-badge--' + statusClass + '">' + statusLabel + '</span></dd></div>' +
           '</dl>' +
         '</div>' +

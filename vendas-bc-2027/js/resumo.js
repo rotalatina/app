@@ -50,6 +50,10 @@
     // no index, onde se escolhe o pacote — aqui ela só aparece no resumo)
     renderParticipants(state);
 
+    // 2b2. Ônibus do comprador: embarque SP ou RJ (só quem tem direito
+    // ao ônibus; os demais respondem dentro da própria ficha).
+    renderBusBoarding(state);
+
     // 2c. Acompanhantes de quarto (só quarto privativo): quem vai dividir
     // o quarto com a compradora mas compra o ingresso em separado.
     renderRoomCompanions(state);
@@ -1026,34 +1030,41 @@
       } else {
         var hospQty = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function')
           ? window.BC_SALE_STATE.lodgingAddonQty(state) : 0;
+        var busQty = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.busAddonQty === 'function')
+          ? window.BC_SALE_STATE.busAddonQty(state) : 0;
         addonsListEl.innerHTML = addons.map(function (item) {
           var qty = Number(item.quantity || 1);
           var unit = Number(item.unitPrice != null ? item.unitPrice : item.price || 0);
           var itemTotal = Number(item.lineTotal);
           if (!Number.isFinite(itemTotal)) itemTotal = unit * qty;
-          if (String((item.code || item.key || '')).toLowerCase() === 'hospedagem' && hospQty > 0) {
+          var code = String((item.code || item.key || '')).toLowerCase();
+          var isBusAddon = code === 'transporte-rodoviario' || code === 'onibus';
+          if (code === 'hospedagem' && hospQty > 0) {
+            qty = ticketCount;
+            itemTotal = unit * ticketCount;
+          }
+          if (isBusAddon && busQty > 0) {
             qty = ticketCount;
             itemTotal = unit * ticketCount;
           }
           var isExtra = item.isExtra === true;
-          var detail = isExtra
+          var detail = isExtra && !isBusAddon
             ? '<small class="review-extra-detail">Compra extra · ' + qty + 'x R$ ' +
               unit.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
               (item.includedInPackage ? ' · Já incluso no pacote' : '') +
               '</small>'
             : '';
-          /* O adicional Hospedagem (Essencial/Monte): linguagem de
-             pessoas do pedido, sem quantidade livre — e sem falar de
+          /* Os adicionais Hospedagem e Ônibus (sem seletor): linguagem
+             de pessoas do pedido, sem quantidade livre — e sem falar de
              crédito (o crédito nunca aparece para o cliente). */
-          var code = String((item.code || item.key || '')).toLowerCase();
-          if (code === 'hospedagem' && hospQty > 0) {
+          if ((code === 'hospedagem' && hospQty > 0) || (isBusAddon && busQty > 0)) {
             detail += '<small class="review-extra-detail">Para ' + ticketCount +
               (ticketCount > 1 ? ' pessoas do pedido' : ' pessoa do pedido') + '</small>';
           }
           return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
             '<div style="font-size:0.88rem;color:#FFF;">' +
               '<strong>' + (item.name || item.label || item.key) + '</strong>' +
-              (qty > 1 && code !== 'hospedagem' ? ' <small style="color:var(--muted);">(x' + qty + ')</small>' : '') +
+              (qty > 1 && code !== 'hospedagem' && !isBusAddon ? ' <small style="color:var(--muted);">(x' + qty + ')</small>' : '') +
               detail +
             '</div>' +
             '<div style="font-size:0.88rem;font-weight:700;color:var(--gold);">' +
@@ -1102,16 +1113,21 @@
     if (n <= 1) { el.innerHTML = ''; return; }
     var parts = Array.isArray(state.participants) ? state.participants : [];
     var share = validatedRoomShare(state);
+    var busRight = hasBusRightResumo(state);
+    var busSuffix = function (value) {
+      var v = busRight ? busBoardingOf(value) : null;
+      return v ? ' <span style="color:var(--muted);font-size:0.8rem;font-weight:700;">· Ônibus ' + v + '</span>' : '';
+    };
     var statusSpan = function (email) {
       var label = share ? roomStatusLabel(roomStatusForEmail(share, email), share.buyerName) : null;
       return label ? ' <span style="color:' + label.color + ';font-size:0.8rem;font-weight:700;">' + escapeHtml(label.text) + '</span>' : '';
     };
     var rows = '<div class="review-who-title">Quem vai</div>' +
-      '<div class="review-who-row"><span>1 · ' + escapeHtml(buyerNameForRead || 'Você (comprador)') + statusSpan(buyerEmailForRead) + '</span><span class="review-who-tag">Titular</span></div>';
+      '<div class="review-who-row"><span>1 · ' + escapeHtml(buyerNameForRead || 'Você (comprador)') + statusSpan(buyerEmailForRead) + busSuffix(state.buyerBusBoarding) + '</span><span class="review-who-tag">Titular</span></div>';
     for (var i = 0; i < n - 1; i++) {
       var name = parts[i] && parts[i].full_name ? String(parts[i].full_name).trim() : '';
       rows += '<div class="review-who-row"><span>' + (i + 2) + ' · ' + (name ? escapeHtml(name) : 'Dados a preencher abaixo') +
-        statusSpan(parts[i] && parts[i].email) + '</span></div>';
+        statusSpan(parts[i] && parts[i].email) + busSuffix(parts[i] && parts[i].bus_boarding) + '</span></div>';
     }
     el.innerHTML = rows;
   }
@@ -1189,6 +1205,7 @@
     var n = window.BC_SALE_STATE.ticketCount(state);
     if (n <= 1) { box.innerHTML = ''; return; }
     var parts = Array.isArray(state.participants) ? state.participants : [];
+    var busRight = hasBusRightResumo(state);
     var inputStyle = 'width:100%;box-sizing:border-box;background:#040915;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:0.7rem 0.9rem;color:#FFF;font-size:0.9rem;outline:none;';
     var labelStyle = 'display:block;font-size:0.78rem;font-weight:700;color:var(--muted);margin:0 0 0.3rem 0;';
     var html = '<span class="flow-mod-tag" style="margin-bottom:0.75rem;">Demais participantes</span>' +
@@ -1205,6 +1222,7 @@
         '<div><label style="' + labelStyle + '">E-mail</label>' +
         '<input type="email" data-part-field="email" data-part-idx="' + i + '" value="' + escapeHtml(p.email || '') + '" placeholder="email@exemplo.com" autocomplete="off" style="' + inputStyle + '"></div>' +
         '</div>' +
+        (busRight ? busBoardingQuestionHtml(busBoardingOf(p.bus_boarding), 'data-bus-boarding-idx="' + i + '"') : '') +
         '<div data-part-room-status="' + i + '" style="display:none;font-size:0.82rem;font-weight:700;margin-top:0.6rem;"></div>' +
         '<div data-part-error="' + i + '" style="display:none;font-size:0.8rem;color:#F87171;margin-top:0.6rem;"></div>' +
         '</div>';
@@ -1240,6 +1258,24 @@
            congela — reconfere o código com os e-mails atuais
            (debounce, sem remontar as fichas). */
         if (field === 'email') scheduleRoomShareRevalidation();
+      });
+      /* Embarque do ônibus do participante: toque grava no estado e
+         remonta as fichas (o selecionado acende; nada pré-marcado). */
+      box.addEventListener('click', function (ev) {
+        var btn = ev && ev.target;
+        if (!btn || typeof btn.getAttribute !== 'function') return;
+        var idxAttr = btn.getAttribute('data-bus-boarding-idx');
+        var value = busBoardingOf(btn.getAttribute('data-bus-boarding-value'));
+        if (idxAttr == null || !value) return;
+        var idx = Number(idxAttr);
+        if (!Number.isFinite(idx)) return;
+        var st = freshState();
+        var arr = Array.isArray(st.participants) ? st.participants.slice() : [];
+        while (arr.length <= idx) arr.push({ full_name: '', email: '', phone: '' });
+        arr[idx] = Object.assign({}, arr[idx], { bus_boarding: value });
+        window.BC_SALE_STATE.saveState({ participants: arr });
+        renderParticipants(freshState());
+        renderParticipantsRead(freshState());
       });
     }
   }
@@ -1301,6 +1337,131 @@
       box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     return ok;
+  }
+
+  /* ÔNIBUS POR PESSOA (Max, 12/12/2026): dois ônibus, um saindo de SP
+     e outro do Rio; ida e volta obrigatoriamente do mesmo destino.
+     Quem tem direito ao ônibus (incluso no pacote
+     Experience/Confort/Essencial ou adicional comprado no Monte)
+     responde "Ônibus: embarque SP ou RJ?" — o comprador na caixa
+     própria, cada nomeado dentro da própria ficha. Nenhuma opção
+     pré-marcada; sem resposta o Prosseguir trava rolando até quem
+     falta, no padrão visual da declaração de ocupação (botões com
+     ponto, sem pílula). Quem não tem ônibus não vê a pergunta. A
+     resposta do comprador vive em state.buyerBusBoarding e a dos
+     nomeados em participants[i].bus_boarding; o backend recusa do
+     mesmo jeito no quote estrito. */
+  function hasBusRightResumo(state) {
+    if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.hasBusRight === 'function') {
+      return window.BC_SALE_STATE.hasBusRight(state);
+    }
+    var code = String((state && state.packageCode) || '').toLowerCase();
+    if (code === 'experience' || code === 'confort' || code === 'essencial') return true;
+    var addons = (state && Array.isArray(state.addons)) ? state.addons : [];
+    return addons.some(function (a) {
+      return chaveCanonicaServico(a && (a.code || a.key), a && (a.name || a.label)) === 'onibus';
+    });
+  }
+  function busBoardingOf(value) {
+    var v = String(value == null ? '' : value).trim().toUpperCase();
+    return (v === 'SP' || v === 'RJ') ? v : null;
+  }
+  function busBoardingQuestionHtml(selected, idxAttr) {
+    var optionBtn = function (value, label) {
+      var isSel = selected === value;
+      return '<button type="button" ' + idxAttr + ' data-bus-boarding-value="' + value + '" aria-pressed="' + (isSel ? 'true' : 'false') + '" ' +
+        'style="flex:1;min-width:150px;text-align:left;cursor:pointer;border-radius:12px;padding:0.85rem 1rem;font-size:0.9rem;font-weight:700;' +
+        (isSel
+          ? 'background:rgba(244,196,0,0.12);border:1.5px solid #F4C400;color:#FFF;'
+          : 'background:rgba(4,9,21,0.6);border:1px solid rgba(255,255,255,0.15);color:var(--muted);') + '">' +
+        '<span style="color:' + (isSel ? '#F4C400' : 'rgba(255,255,255,0.35)') + ';">●</span> ' + label + '</button>';
+    };
+    return '<div style="margin-top:0.9rem;">' +
+      '<div style="font-size:0.82rem;font-weight:800;color:#FFF;margin-bottom:0.5rem;">Ônibus: embarque SP ou RJ?</div>' +
+      '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;">' +
+        optionBtn('SP', 'São Paulo (SP)') +
+        optionBtn('RJ', 'Rio de Janeiro (RJ)') +
+      '</div></div>';
+  }
+
+  /* Caixa do comprador: a pergunta dele, sempre que há direito ao
+     ônibus (mesmo com 1 ingresso só). */
+  function renderBusBoarding(state) {
+    var box = document.getElementById('bus-boarding-box');
+    if (!box || !window.BC_SALE_STATE) return;
+    if (!hasBusRightResumo(state)) { box.innerHTML = ''; return; }
+    var selected = busBoardingOf(state.buyerBusBoarding);
+    var n = window.BC_SALE_STATE.ticketCount(state);
+    box.innerHTML =
+      '<span class="flow-mod-tag" style="margin-bottom:0.75rem;">Ônibus</span>' +
+      '<p style="font-size:0.82rem;color:var(--muted);margin:0.25rem 0 1rem 0;">Ida e volta do mesmo destino.' +
+        (n > 1 ? ' Cada pessoa responde o seu embarque — o seu é aqui, o dos demais na ficha de cada um.' : '') + '</p>' +
+      '<div style="background:rgba(4,9,21,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1rem 1.1rem;">' +
+        '<div style="font-size:0.95rem;font-weight:800;color:#FFF;">Você (comprador)</div>' +
+        busBoardingQuestionHtml(selected, 'data-bus-boarding-buyer="1"') +
+        '<div data-bus-boarding-error style="display:none;font-size:0.8rem;color:#F87171;margin-top:0.6rem;"></div>' +
+      '</div>';
+    if (!box.__busBoardingListener) {
+      box.__busBoardingListener = true;
+      box.addEventListener('click', function (ev) {
+        var btn = ev && ev.target;
+        if (!btn || typeof btn.getAttribute !== 'function') return;
+        if (btn.getAttribute('data-bus-boarding-buyer') == null) return;
+        var value = busBoardingOf(btn.getAttribute('data-bus-boarding-value'));
+        if (!value) return;
+        window.BC_SALE_STATE.saveState({ buyerBusBoarding: value });
+        renderBusBoarding(freshState());
+        renderParticipantsRead(freshState());
+      });
+    }
+  }
+
+  /* Valida o embarque de todo mundo com direito ao ônibus antes de ir
+     ao pagamento, no padrão de validateParticipants(): erro na ficha
+     de quem falta e rolagem até ela. */
+  function validateBusBoarding() {
+    var st = freshState();
+    if (!hasBusRightResumo(st)) return true;
+    var box = document.getElementById('bus-boarding-box');
+    if (!busBoardingOf(st.buyerBusBoarding)) {
+      if (box && typeof box.querySelector === 'function') {
+        var errEl = box.querySelector('[data-bus-boarding-error]');
+        if (errEl) {
+          errEl.textContent = 'Escolha o seu embarque do ônibus: SP ou RJ.';
+          errEl.style.display = 'block';
+        }
+      }
+      if (box && typeof box.scrollIntoView === 'function') {
+        box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      return false;
+    }
+    if (box && typeof box.querySelector === 'function') {
+      var okErr = box.querySelector('[data-bus-boarding-error]');
+      if (okErr) { okErr.textContent = ''; okErr.style.display = 'none'; }
+    }
+    var n = window.BC_SALE_STATE ? window.BC_SALE_STATE.ticketCount(st) : 1;
+    var parts = Array.isArray(st.participants) ? st.participants : [];
+    var pBox = document.getElementById('participants-box');
+    for (var i = 0; i < n - 1; i++) {
+      if (busBoardingOf(parts[i] && parts[i].bus_boarding)) continue;
+      var name = parts[i] && parts[i].full_name ? String(parts[i].full_name).trim() : '';
+      if (pBox && typeof pBox.querySelector === 'function') {
+        var pErr = pBox.querySelector('[data-part-error="' + i + '"]');
+        if (pErr) {
+          pErr.textContent = 'Participante ' + (i + 2) + (name ? ' (' + name + ')' : '') +
+            ': escolha o embarque do ônibus, SP ou RJ.';
+          pErr.style.display = 'block';
+        }
+        var card = pBox.querySelector('[data-participant-card="' + i + '"]');
+        var target = card || pBox;
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+      return false;
+    }
+    return true;
   }
 
   /* DECLARAÇÃO DE OCUPAÇÃO (Max, 12/12/2026): quarto privativo com
@@ -1999,6 +2160,7 @@
       if (btnProceed) {
         btnProceed.addEventListener('click', function () {
           if (!validateParticipants()) return;
+          if (!validateBusBoarding()) return;
           if (!validateRoomCompanions()) return;
           if (!validateRoomShareGate()) return;
           /* Caminho morto com o gateway desligado: o clique é
@@ -2092,6 +2254,7 @@
      até a ficha (correção da auditoria de nomes, 12/12/2026). */
   window.BC_RESUMO_VALIDATE = {
     participants: validateParticipants,
+    busBoarding: validateBusBoarding,
     roomCompanions: validateRoomCompanions,
     roomShareGate: validateRoomShareGate
   };

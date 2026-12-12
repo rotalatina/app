@@ -536,6 +536,49 @@
           '</div>' +
         '</article>';
       }
+      /* Adicional Ônibus (transporte-rodoviario) — Max, 12/12/2026,
+         opção 1: para as pessoas do pedido, sem seletor de quantidade,
+         igual ao adicional Hospedagem. Experience/Confort/Essencial já
+         incluem o ônibus: card de incluso, sem compra extra. No Monte,
+         só Adicionar — e, ativo, Remover. O embarque (SP ou RJ) cada um
+         responde no resumo. */
+      if (slugify(item.code || '') === 'transporte-rodoviario' && compravel) {
+        var pkgIncludesBus = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.packageIncludesBus === 'function'
+          ? window.BC_SALE_STATE.packageIncludesBus(state.packageCode) : false;
+        if (pkgIncludesBus) {
+          return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
+            renderAddonMediaHtml(item) +
+            '<span class="addon-included-badge">Incluso no pacote</span>' +
+            '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
+            descricaoHtml +
+            '<p class="addon-included-note">Seu ônibus ida e volta já está no pacote. No resumo você escolhe o embarque: SP ou RJ.</p>' +
+          '</article>';
+        }
+        var pessoasOnibus = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function'
+          ? window.BC_SALE_STATE.ticketCount(state) : 1;
+        if (currentQty > 0) {
+          return '<article class="flow-addon-card has-extra" id="card-addon-' + safeCode + '">' +
+            renderAddonMediaHtml(item) +
+            '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
+            '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
+            descricaoHtml +
+            '<p class="addon-inclusion-note">Adicional ativo para ' + pessoasOnibus + (pessoasOnibus === 1 ? ' pessoa' : ' pessoas') + ' do pedido — no resumo, cada um escolhe o embarque: SP ou RJ.</p>' +
+            '<div class="addon-card-actions">' +
+              '<button type="button" class="btn btn-sm btn-remove-addon" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '">Remover</button>' +
+            '</div>' +
+          '</article>';
+        }
+        return '<article class="flow-addon-card" id="card-addon-' + safeCode + '">' +
+          renderAddonMediaHtml(item) +
+          '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
+          '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
+          descricaoHtml +
+          '<p class="addon-inclusion-note">Para ' + pessoasOnibus + (pessoasOnibus === 1 ? ' pessoa' : ' pessoas') + ' do pedido.</p>' +
+          '<div class="addon-card-actions">' +
+            '<button type="button" class="btn btn-gold btn-sm btn-add-addon" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '">Adicionar</button>' +
+          '</div>' +
+        '</article>';
+      }
       var cardClass = 'flow-addon-card' + (currentQty > 0 ? ' has-extra' : '');
       var inclusionHtml = isIncludedInPkg
         ? '<p class="addon-inclusion-note">Já incluso no pacote<br>Comprar extra?</p>'
@@ -578,15 +621,21 @@
       });
     });
 
-    /* Remover o adicional Hospedagem: tira o adicional e a hospedagem
-       escolhida junto (sem seletor, é o caminho de desmarcar). */
+    /* Remover adicional por pessoa: Hospedagem tira o adicional e a
+       hospedagem escolhida junto; Ônibus tira só o adicional (sem
+       seletor, é o caminho de desmarcar nos dois). */
     container.querySelectorAll('.btn-remove-addon').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         if (!window.BC_SALE_STATE) return;
-        try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (err) {}
-        if (window.BC_SALE_STATE.removeAddonByCode) window.BC_SALE_STATE.removeAddonByCode('hospedagem');
-        if (window.BC_SALE_STATE.removeLodging) window.BC_SALE_STATE.removeLodging();
+        var removeKey = btn.getAttribute('data-addon-key') || '';
+        if (slugify(removeKey) === 'hospedagem') {
+          try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (err) {}
+          if (window.BC_SALE_STATE.removeAddonByCode) window.BC_SALE_STATE.removeAddonByCode('hospedagem');
+          if (window.BC_SALE_STATE.removeLodging) window.BC_SALE_STATE.removeLodging();
+        } else if (window.BC_SALE_STATE.removeAddonByCode) {
+          window.BC_SALE_STATE.removeAddonByCode(removeKey);
+        }
         var stRemoved = window.BC_SALE_STATE.getState();
         renderAddonsGrid(stRemoved);
         updateTopSummary(stRemoved);
