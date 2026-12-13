@@ -6387,18 +6387,28 @@ body.customer-area-body #tab-pane-overview .ca-status-card-btn {
    HERO SEM FRASES (13/12/2026, pedido de Max)
    Saem "Portal do Comprador" e "Acompanhe tudo por aqui!":
    o hero fica so com o video, o filtro escuro suave e a
-   saudacao. Respiro enxutado para o bloco nao ficar vazio;
-   no mobile o folego de baixo continua, e o avatar que
-   sobrepoe a base do hero.
+   saudacao. A altura que as frases sustentavam volta como
+   min-height, para o video aparecer tao pouco cropado quanto
+   antes; a saudacao fica centrada nessa area. No mobile o
+   folego de baixo continua, e o avatar que sobrepoe a base
+   do hero.
    ============================================================ */
 body.customer-area-body .ca-hero.ca-hero--video {
+  min-height: 16rem;
+  display: flex;
+  align-items: center;
   padding: 3.4rem 1.5rem 3rem;
+  box-sizing: border-box;
+}
+body.customer-area-body .ca-hero--video .ca-hero-inner {
+  width: 100%;
 }
 body.customer-area-body .ca-hero--video .ca-hero-title {
   margin-bottom: 0;
 }
 @media (max-width: 768px) {
   body.customer-area-body .ca-hero.ca-hero--video {
+    min-height: 11.75rem;
     padding: 2.2rem 1rem 3.4rem;
   }
 }
