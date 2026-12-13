@@ -4701,3 +4701,96 @@ body#partner-cadastro-root .gp-modal-actions .gp-btn { width: 100%; }
   body#partner-cadastro-root .gp-system-accordion-item { transition: none; }
   body#partner-cadastro-root .gp-btn:hover { transform: none; }
 }
+
+/* ============================================================
+   CORREÇÃO 13/12/2026 — campo de tarifa sobreposto (print Max)
+   A camada editorial fez do prefixo R$ uma caixa ao lado do
+   input, mas a regra antiga (.gp-price-prefix absoluta +
+   padding-left no input) continuava valendo: a caixa flutuava
+   sobre o início do campo e cobria o valor. Prefixo volta ao
+   fluxo, input sem recuo herdado. Vale para os 7 campos de
+   tarifa (coletiva + privativa 1–6), uma fonte só.
+   ============================================================ */
+body#partner-cadastro-root .gp-price-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+body#partner-cadastro-root .gp-price-prefix {
+  position: static;
+  left: auto;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+body#partner-cadastro-root .gp-price-input-wrap .gp-input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding-left: 1rem;
+}
+
+/* ============================================================
+   CORREÇÃO 13/12/2026 — caixa das camas vazando (print Max)
+   A grade banheiro/camas era 1fr 1fr sem minmax(0,...): a
+   coluna crescia pelo conteúdo mínimo do select e a linha
+   (select + X) escapava da caixa tracejada. Contenção em todo
+   o bloco do quarto: nome, capacidade, banheiro, camas,
+   comodidades e unidades.
+   ============================================================ */
+body#partner-cadastro-root .gp-form-grid-bath-beds {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+}
+body#partner-cadastro-root .gp-room-parent-card .gp-field,
+body#partner-cadastro-root .gp-field-bath,
+body#partner-cadastro-root .gp-field-beds {
+  min-width: 0;
+}
+body#partner-cadastro-root .gp-beds-builder {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+body#partner-cadastro-root .gp-beds-list,
+body#partner-cadastro-root .gp-bed-row {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+body#partner-cadastro-root .gp-bed-row .gp-bed-type-select,
+body#partner-cadastro-root .gp-bed-row .gp-custom-select-wrapper {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+body#partner-cadastro-root .gp-bed-row .gp-custom-select-trigger {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+body#partner-cadastro-root .gp-bed-row .gp-custom-select-trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body#partner-cadastro-root .gp-bed-qty-input { display: none !important; }
+body#partner-cadastro-root .gp-bed-remove-btn { flex: 0 0 auto; }
+body#partner-cadastro-root .gp-amenities-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+body#partner-cadastro-root .gp-amenity-checkbox {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+body#partner-cadastro-root .gp-units-selector-row,
+body#partner-cadastro-root .gp-room-parent-card .gp-custom-select-wrapper {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 769px) {
+  body#partner-cadastro-root .gp-amenities-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
