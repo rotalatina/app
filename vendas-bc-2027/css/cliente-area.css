@@ -7308,3 +7308,203 @@ body.customer-area-body #tab-pane-orders .ca-mc-room-summary-btn {
   cursor: pointer;
   padding: 0.8rem 0;
 }
+
+/* ============================================================
+   Hospedagem micro 3 (13/12/2026): detalhes, hospedes e troca
+   no padrao unico premium. Sem pilula, emoji, endereco,
+   duplicata ou caixa dentro da caixa.
+   ============================================================ */
+body.customer-area-body #ca-lodging-details-card { margin-top: 1.5rem; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-details {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  box-shadow: none;
+  padding: clamp(1.5rem, 4vw, 2.2rem);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-details-head {
+  padding-bottom: 1.6rem;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-details-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.65rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-details-head h3 {
+  font-family: 'Bricolage Grotesque', Outfit, sans-serif;
+  font-size: clamp(1.7rem, 4.5vw, 2.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  color: #FFF;
+  margin: 0;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-details-head p {
+  max-width: 62ch;
+  margin: 0.8rem 0 0;
+  color: #94A3B8;
+  line-height: 1.6;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-detail-sec { margin-top: 2rem; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-detail-lines {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-detail-line {
+  padding: 0.95rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  color: #F6F1E6;
+  line-height: 1.5;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-rules {
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-rules summary {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  color: #F6F1E6;
+  font-weight: 800;
+  list-style: none;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-rules summary::-webkit-details-marker { display: none; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-rules summary span {
+  color: #94A3B8;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-rules .ca-lodg-detail-line:last-child { border-bottom: 0; }
+
+/* Hóspedes: linhas editoriais, sem documento em destaque. */
+body.customer-area-body #tab-pane-lodging .ca-lodg-guests { margin-top: 2.2rem; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-guest-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-guest-row b { color: #FFF; font-size: 1rem; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-guest-row small {
+  display: block;
+  margin-top: 0.25rem;
+  color: #94A3B8;
+  font-size: 0.85rem;
+}
+
+/* Troca: banner vivo quando ja existe solicitacao; modal e lista
+   prontos no padrao, sem criar novo caminho de entrada. */
+body.customer-area-body #tab-pane-lodging .ca-lodg-exchange {
+  margin-top: 2.2rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-exchange-meta,
+body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-meta {
+  margin: 0.55rem 0 0;
+  color: #94A3B8;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-exchange-cancel,
+body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-cancel {
+  min-height: 52px;
+  margin-top: 0.4rem;
+  padding: 0.8rem 0;
+  background: none;
+  border: 0;
+  color: #F6F1E6;
+  font: 800 1rem Outfit, sans-serif;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  box-shadow: none;
+  padding: clamp(1.5rem, 4vw, 2.2rem);
+}
+body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-card h3 {
+  font-family: 'Bricolage Grotesque', Outfit, sans-serif;
+  font-size: clamp(1.7rem, 4.5vw, 2.25rem);
+  color: #FFF;
+  margin: 0.7rem 0 0;
+}
+body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 1.6rem;
+  padding-top: 1.3rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route > div + div {
+  border-left: 1px solid rgba(232, 220, 196, 0.14);
+  padding-left: 1.4rem;
+}
+body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 0.4rem;
+}
+body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route strong { color: #FFF; }
+
+#ca-exchange-modal .ca-modal-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  box-shadow: none;
+  font-family: Outfit, sans-serif;
+}
+#ca-exchange-modal .ca-lodg-modal-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.65rem;
+}
+#ca-exchange-modal .ca-lodg-modal-title {
+  font-family: 'Bricolage Grotesque', Outfit, sans-serif;
+  font-size: clamp(1.9rem, 6vw, 2.5rem);
+  line-height: 1.02;
+  color: #FFF;
+  margin: 0 0 0.9rem;
+}
+#ca-exchange-modal .ca-input,
+#ca-exchange-modal .ca-select,
+#ca-exchange-modal .ca-textarea { min-height: 52px; }
+#ca-exchange-modal .ca-modal-actions .btn-ca { min-height: 52px; }
+#ca-exchange-modal #btn-submit-ex {
+  background: #F4C400;
+  border-color: #F4C400;
+  color: #040915;
+}
+
+@media (min-width: 769px) {
+  body.customer-area-body #tab-pane-lodging .ca-lodg-detail-sec[aria-label="Comodidades"] .ca-lodg-detail-lines {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2.5rem;
+  }
+}
+@media (max-width: 768px) {
+  body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route { grid-template-columns: 1fr; }
+  body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route > div + div {
+    border-left: 0;
+    border-top: 1px solid rgba(232, 220, 196, 0.14);
+    padding: 1rem 0 0;
+    margin-top: 1rem;
+  }
+}

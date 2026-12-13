@@ -2229,14 +2229,17 @@
         return t.replace(/:00$/, 'h').replace(/^(\d{1,2}):(\d{2})$/, '$1h$2');
       }
 
+      /* Hospedes (micro 3): nome + papel real + status da reserva,
+         em linhas editoriais. Documento nao e linguagem de viagem. */
+      var guestStatus = isConfirmed ? 'Confirmado' : (isCancelled ? 'Cancelado' : 'Em andamento');
       var guestsHtml = (res.guests || []).map(function (g) {
+        var guestRole = (g.isHolder || g.is_holder) ? 'Titular da reserva'
+          : (g.is_companion ? 'Acompanhante do quarto' : 'Na reserva');
         return (
-          '<div class="ca-guest-card">' +
-            '<div class="ca-guest-avatar">👤</div>' +
-            '<div>' +
-              '<div class="ca-guest-name">' + escapeHtml(g.name || 'Hóspede') + '</div>' +
-              '<div class="ca-guest-doc">CPF: ' + escapeHtml(g.document_masked || g.cpf_masked || '***.***.***-**') + '</div>' +
-            '</div>' +
+          '<div class="ca-lodg-guest-row">' +
+            '<div><b>' + escapeHtml(g.full_name || g.name || 'Hóspede') + '</b>' +
+            '<small>' + guestRole + '</small></div>' +
+            '<span class="ca-lodg-dot ' + statusClass + '"><i></i>' + guestStatus + '</span>' +
           '</div>'
         );
       }).join('');
@@ -2249,18 +2252,16 @@
                             (ex.state === 'executed' ? 'Troca de Quarto Concluída' :
                             (ex.state === 'rejected' ? 'Solicitação Não Aprovada' : 'Solicitação de Troca em Análise pela Pousada'));
 
-        exchangeBannerHtml = 
-          '<div class="ca-exchange-banner ca-exchange-banner--' + exStatusClass + '">' +
-            '<div>' +
-              '<strong>🔄 ' + exStatusLabel + '</strong>' +
-              '<div style="font-size:0.8rem;margin-top:0.25rem;">Destino solicitado: ' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + (ex.reason ? ' • Motivo: ' + escapeHtml(ex.reason) : '') + '</div>' +
-            '</div>' +
+        exchangeBannerHtml =
+          '<section class="ca-lodg-exchange ca-lodg-exchange--' + exStatusClass + '" aria-label="Solicitação de troca de quarto">' +
+            '<p class="ca-lodg-dot ' + (ex.state === 'executed' || ex.state === 'approved' ? 'is-ok' : (ex.state === 'rejected' ? 'is-cancel' : 'is-wait')) + '"><i></i>' + exStatusLabel + '</p>' +
+            '<p class="ca-lodg-exchange-meta">Destino solicitado: ' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + (ex.reason ? ' \u00b7 Motivo: ' + escapeHtml(ex.reason) : '') + '</p>' +
             (ex.can_cancel ? (
-              '<button type="button" class="btn-ca btn-ca-danger-outline btn-ca-sm" onclick="window.CUSTOMER_AREA.cancelExchange(\'' + ex.exchange_id + '\')">' +
-                'Desistir / Cancelar Troca' +
+              '<button type="button" class="ca-lodg-text-btn ca-lodg-exchange-cancel" onclick="window.CUSTOMER_AREA.cancelExchange(\'' + ex.exchange_id + '\')">' +
+                'Cancelar solicitação' +
               '</button>'
             ) : '') +
-          '</div>';
+          '</section>';
       }
 
       return (
@@ -2278,13 +2279,11 @@
               '<div><span>Check-out</span><strong>' + escapeHtml(shortDay(res.check_out_date)) + '</strong><small>at\u00e9 as ' + escapeHtml(shortHour(res.check_out_time, '16:00')) + '<br>escuna volta 14h45</small></div>' +
             '</div>' +
             roomShareBuyerHtml(roomShareForReservation(res)) +
-          '<!-- Participantes / Hóspedes -->' +
-          '<div style="margin-top:1.25rem;">' +
-            '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.75rem;">Hóspedes Registrados na Acomodação</div>' +
-            '<div class="ca-guest-list">' + (guestsHtml || '<p style="color:var(--muted);font-size:0.85rem;">Nenhum hóspede adicional registrado.</p>') + '</div>' +
-          '</div>' +
-
-          exchangeBannerHtml +
+            '<section class="ca-lodg-sec ca-lodg-guests" aria-label="Hóspedes da reserva">' +
+              '<h4 class="ca-lodg-sec-title">Quem fica neste quarto</h4>' +
+              '<div class="ca-guest-list">' + (guestsHtml || '<p class="ca-lodg-note">Nenhum hóspede registrado ainda.</p>') + '</div>' +
+            '</section>' +
+            exchangeBannerHtml +
           '</div>' +
         '</article>'
       );
@@ -2314,36 +2313,50 @@
     var c = document.getElementById('ca-lodging-details-card');
     if (!c) return;
 
-    var amenitiesHtml = (lodging.amenities || []).map(function (am) {
-      return '<span class="ca-badge ca-badge--turq" style="margin:0.25rem;">' + escapeHtml(am) + '</span>';
-    }).join('');
+    /* Detalhes (micro 3, 13/12/2026): so o que o backend devolve.
+       Nome e endereco ja estao no cartao-postal (endereco nao volta);
+       comodidades e regras do cadastro em linhas editoriais. */
+    function textItems(value) {
+      var raw = Array.isArray(value) ? value : (value ? String(value).split(/\r?\n|;/) : []);
+      return raw.map(function (item) {
+        if (item && typeof item === 'object') {
+          return String(item.label || item.name || item.title || item.description || '').trim();
+        }
+        return String(item || '').replace(/^[-\u2022]\s*/, '').trim();
+      }).filter(Boolean);
+    }
+    function linesHtml(items, emptyText) {
+      if (!items.length) return '<p class="ca-lodg-note">' + emptyText + '</p>';
+      return '<div class="ca-lodg-detail-lines">' + items.map(function (item) {
+        return '<div class="ca-lodg-detail-line">' + escapeHtml(item) + '</div>';
+      }).join('') + '</div>';
+    }
 
-    c.innerHTML = 
-      '<div class="ca-card">' +
-        '<div class="ca-card-header">' +
-          '<div>' +
-            '<div class="ca-eyebrow">POUSADA DO EVENTO</div>' +
-            '<h3 class="ca-card-title">' + escapeHtml(lodging.inn_name || 'Pousada Oficial') + '</h3>' +
-            '<div style="font-size:0.85rem;color:var(--muted);margin-top:0.25rem;">📍 ' + escapeHtml(lodging.address || 'Praia de Araçatiba, Ilha Grande, Angra dos Reis - RJ') + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="margin:1rem 0;">' +
-          '<p style="font-size:0.92rem;color:#E2E8F0;line-height:1.6;">' + escapeHtml(lodging.description || 'Pousada parceira selecionada para o evento Bachatas do Caribe 2027.') + '</p>' +
-        '</div>' +
-        '<div style="margin:1.5rem 0;">' +
-          '<h4 style="font-size:0.85rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.75rem;">Comodidades e Estrutura</h4>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;">' + (amenitiesHtml || '<p style="color:var(--muted);font-size:0.85rem;">Consulte a recepção para detalhes de comodidades.</p>') + '</div>' +
-        '</div>' +
-        '<div style="background:rgba(4,9,21,0.6);border-radius:12px;padding:1.25rem;margin-top:1.5rem;border:1px solid var(--border-subtle);">' +
-          '<h4 style="font-size:0.85rem;font-weight:700;color:var(--gold);text-transform:uppercase;margin:0 0 0.5rem 0;">Regras da Acomodação</h4>' +
-          '<ul style="margin:0;padding-left:1.2rem;font-size:0.85rem;color:var(--muted);line-height:1.6;">' +
-            '<li>Check-in oficial a partir das 11:00 de sexta-feira (14/05/2027).</li>' +
-            '<li>Checkout oficial até as 16:00 de domingo (16/05/2027).</li>' +
-            '<li>Silêncio nas áreas dos quartos respeitado conforme programação do festival.</li>' +
-            '<li>Pulseira de identificação oficial de porte obrigatório nas dependências da pousada.</li>' +
-          '</ul>' +
-        '</div>' +
-      '</div>';
+    var amenities = textItems(lodging.amenities);
+    var rules = textItems(lodging.rules || lodging.house_rules || lodging.lodging_rules || lodging.policies);
+    var rulesLong = rules.length > 4 || rules.join(' ').length > 360;
+    var rulesHtml = rulesLong
+      ? '<details class="ca-lodg-rules"><summary>Ver regras da casa <span>' + rules.length + (rules.length === 1 ? ' item' : ' itens') + '</span></summary>' +
+          linesHtml(rules, '') + '</details>'
+      : linesHtml(rules, 'A pousada ainda não cadastrou regras da casa.');
+    var description = String(lodging.description || '').trim();
+
+    c.innerHTML =
+      '<article class="ca-card ca-lodg-details">' +
+        '<header class="ca-lodg-details-head">' +
+          '<span class="ca-lodg-details-eyebrow">Na pousada</span>' +
+          '<h3>Detalhes da estadia</h3>' +
+          (description ? '<p>' + escapeHtml(description) + '</p>' : '') +
+        '</header>' +
+        '<section class="ca-lodg-detail-sec" aria-label="Comodidades">' +
+          '<h4 class="ca-lodg-sec-title">Comodidades</h4>' +
+          linesHtml(amenities, 'A pousada ainda não cadastrou comodidades.') +
+        '</section>' +
+        '<section class="ca-lodg-detail-sec" aria-label="Regras da casa">' +
+          '<h4 class="ca-lodg-sec-title">Regras da casa</h4>' +
+          rulesHtml +
+        '</section>' +
+      '</article>';
   }
 
   function renderEmptyLodging() {
@@ -2380,59 +2393,41 @@
     if (!c) return;
 
     if (!exchanges || exchanges.length === 0) {
-      c.innerHTML = 
+      c.innerHTML =
         '<div class="ca-empty-box">' +
-          '<div class="ca-empty-icon">🔄</div>' +
           '<h3 class="ca-empty-title">Nenhuma solicitação de troca</h3>' +
-          '<p class="ca-empty-desc">Você não possui solicitações de mudança de acomodação registradas. Caso precise solicitar uma troca, utilize o botão na aba "Minha Hospedagem".</p>' +
+          '<p class="ca-empty-desc">Você não possui solicitações de mudança de acomodação registradas.</p>' +
         '</div>';
       return;
     }
 
     c.innerHTML = exchanges.map(function (ex) {
       var statusMap = {
-        pending: { label: 'Em Análise pela Pousada', cls: 'pending' },
-        approved: { label: 'Aprovada — Aguardando Execução', cls: 'approved' },
-        executed: { label: 'Troca Executada', cls: 'confirmed' },
-        rejected: { label: 'Recusada pela Pousada', cls: 'rejected' },
-        cancelled: { label: 'Cancelada', cls: 'cancelled' }
+        pending: { label: 'Em análise pela pousada', cls: 'is-wait' },
+        approved: { label: 'Aprovada — aguardando execução', cls: 'is-ok' },
+        executed: { label: 'Troca executada', cls: 'is-ok' },
+        rejected: { label: 'Recusada pela pousada', cls: 'is-cancel' },
+        cancelled: { label: 'Cancelada', cls: 'is-cancel' }
       };
-      var st = statusMap[ex.state] || { label: ex.state, cls: 'cancelled' };
+      var st = statusMap[ex.state] || { label: ex.state, cls: 'is-cancel' };
 
       return (
-        '<div class="ca-card">' +
-          '<div class="ca-card-header">' +
-            '<div>' +
-              '<div class="ca-eyebrow">SOLICITAÇÃO DE TROCA</div>' +
-              '<h3 class="ca-card-title">' + escapeHtml(ex.inn_name || 'Pousada Oficial') + '</h3>' +
-              '<div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem;">Data da solicitação: ' + formatDateBR(ex.requested_at) + '</div>' +
-            '</div>' +
-            '<div>' +
-              '<span class="ca-badge ca-badge--' + st.cls + '">' + st.label + '</span>' +
-            '</div>' +
+        '<article class="ca-card ca-lodg-exchange-card">' +
+          '<p class="ca-lodg-dot ' + st.cls + '"><i></i>' + escapeHtml(st.label) + '</p>' +
+          '<h3>' + escapeHtml(ex.inn_name || 'Pousada') + '</h3>' +
+          '<p class="ca-lodg-exchange-meta">Solicitado em ' + formatDateBR(ex.requested_at) + '</p>' +
+          '<div class="ca-lodg-exchange-route">' +
+            '<div><span>Quarto atual</span><strong>' + escapeHtml(ex.from_unit_label || 'Unidade atual') + '</strong></div>' +
+            '<div><span>Destino solicitado</span><strong>' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + '</strong></div>' +
           '</div>' +
-          '<div style="background:rgba(4,9,21,0.6);border-radius:12px;padding:1.25rem;border:1px solid var(--border-subtle);">' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">' +
-              '<div>' +
-                '<span class="ca-canonical-label">Acomodação Atual</span>' +
-                '<div style="font-weight:700;color:#FFF;">' + escapeHtml(ex.from_unit_label || 'Unidade Atual') + '</div>' +
-              '</div>' +
-              '<div>' +
-                '<span class="ca-canonical-label">Acomodação Solicitada</span>' +
-                '<div style="font-weight:700;color:var(--turq);">' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + '</div>' +
-              '</div>' +
-            '</div>' +
-            (ex.reason ? '<div style="font-size:0.85rem;margin-top:0.5rem;"><strong>Motivo: </strong>' + escapeHtml(ex.reason) + '</div>' : '') +
-            (ex.request_notes ? '<div style="font-size:0.85rem;color:var(--muted);margin-top:0.25rem;"><strong>Observações: </strong>' + escapeHtml(ex.request_notes) + '</div>' : '') +
-          '</div>' +
+          (ex.reason ? '<p class="ca-lodg-exchange-meta">Motivo: ' + escapeHtml(ex.reason) + '</p>' : '') +
+          (ex.request_notes ? '<p class="ca-lodg-exchange-meta">Observações: ' + escapeHtml(ex.request_notes) + '</p>' : '') +
           (ex.can_cancel ? (
-            '<div style="margin-top:1.25rem;text-align:right;">' +
-              '<button type="button" class="btn-ca btn-ca-danger-outline btn-ca-sm" onclick="window.CUSTOMER_AREA.cancelExchange(\'' + ex.exchange_id + '\')">' +
-                'Desistir / Cancelar Solicitação' +
-              '</button>' +
-            '</div>'
+            '<button type="button" class="ca-lodg-text-btn ca-lodg-exchange-cancel" onclick="window.CUSTOMER_AREA.cancelExchange(\'' + ex.exchange_id + '\')">' +
+              'Cancelar solicitação' +
+            '</button>'
           ) : '') +
-        '</div>'
+        '</article>'
       );
     }).join('');
   }
@@ -2448,8 +2443,8 @@
     modal.innerHTML = 
       '<div class="ca-modal-card" role="dialog" aria-modal="true" aria-labelledby="ca-ex-title">' +
         '<button type="button" class="ca-modal-close" id="btn-close-ex-modal">✕</button>' +
-        '<div class="ca-eyebrow">ACOMPANHAMENTO DE HOSPEDAGEM</div>' +
-        '<h2 id="ca-ex-title" class="ca-card-title ca-modal-title">Solicitar Troca de Acomodação</h2>' +
+        '<div class="ca-lodg-modal-eyebrow">Sua hospedagem</div>' +
+        '<h2 id="ca-ex-title" class="ca-lodg-modal-title">Trocar de quarto</h2>' +
         '<div class="ca-modal-desc">' +
           'A solicitação vai para análise da pousada <strong>' + escapeHtml(innName) + '</strong> e da coordenação do festival.' +
           '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a troca de acomodação">i</summary>' +
@@ -2522,7 +2517,7 @@
         if (res.error) throw res.error;
 
         modal.remove();
-        showToast('✓ Solicitação de troca enviada com sucesso! Acompanhe o status na aba Solicitações.', 'success');
+        showToast('Solicitação de troca enviada.', 'success');
         await Promise.all([loadReservations(), loadExchanges()]);
       } catch (err) {
         showToast('Não foi possível enviar a solicitação: ' + (err.message || 'Erro desconhecido'), 'error');
@@ -2542,7 +2537,7 @@
         p_notes: 'Cancelado pelo próprio cliente na Área do Cliente'
       });
       if (res.error) throw res.error;
-      showToast('✓ Solicitação de troca cancelada.', 'info');
+      showToast('Solicitação de troca cancelada.', 'info');
       await Promise.all([loadReservations(), loadExchanges()]);
     } catch (err) {
       showToast('Erro ao cancelar solicitação: ' + (err.message || 'Tente novamente'), 'error');
