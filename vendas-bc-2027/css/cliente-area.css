@@ -6382,3 +6382,23 @@ body.customer-area-body #tab-pane-overview .ca-status-card-btn {
     width: 100%;
   }
 }
+
+/* ============================================================
+   HERO SEM FRASES (13/12/2026, pedido de Max)
+   Saem "Portal do Comprador" e "Acompanhe tudo por aqui!":
+   o hero fica so com o video, o filtro escuro suave e a
+   saudacao. Respiro enxutado para o bloco nao ficar vazio;
+   no mobile o folego de baixo continua, e o avatar que
+   sobrepoe a base do hero.
+   ============================================================ */
+body.customer-area-body .ca-hero.ca-hero--video {
+  padding: 3.4rem 1.5rem 3rem;
+}
+body.customer-area-body .ca-hero--video .ca-hero-title {
+  margin-bottom: 0;
+}
+@media (max-width: 768px) {
+  body.customer-area-body .ca-hero.ca-hero--video {
+    padding: 2.2rem 1rem 3.4rem;
+  }
+}
