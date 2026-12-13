@@ -4864,3 +4864,27 @@ body#partner-cadastro-root .gp-system-toggle-details[aria-expanded="true"] {
     animation: none;
   }
 }
+
+/* 13/12/2026 — slogan de preço competitivo fora da caixa, junto à
+   tabela privativa: fonte pequena, fio amarelo respirando o mínimo
+   (mesmo keyframe das setinhas; feedback de Max: nada forte). */
+body#partner-cadastro-root .gp-private-slogan {
+  margin: 0.35rem 0 0.9rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--rl-sand);
+}
+body#partner-cadastro-root .gp-private-slogan::after {
+  content: "";
+  display: block;
+  width: 3.5rem;
+  height: 2px;
+  margin-top: 0.45rem;
+  background: var(--rl-yellow);
+  animation: gp-accordion-arrow-pulse 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  body#partner-cadastro-root .gp-private-slogan::after {
+    animation: none;
+  }
+}
