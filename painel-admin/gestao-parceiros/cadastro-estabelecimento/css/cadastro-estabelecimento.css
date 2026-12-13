@@ -3599,7 +3599,7 @@ body#partner-cadastro-root .gp-nav-link {
   align-items: center;
   min-height: 52px;
   padding: 0.6rem 0.8rem;
-  border-radius: 12px;
+  border-radius: 0;
   font-family: 'Outfit', sans-serif;
   font-weight: 600;
   color: var(--rl-muted);
@@ -3607,7 +3607,7 @@ body#partner-cadastro-root .gp-nav-link {
 body#partner-cadastro-root .gp-nav-link:hover,
 body#partner-cadastro-root .gp-nav-link.is-active {
   color: var(--rl-ink);
-  background: rgba(232, 220, 196, 0.07);
+  background: transparent;
   text-decoration: none;
 }
 body#partner-cadastro-root .gp-nav-badge {

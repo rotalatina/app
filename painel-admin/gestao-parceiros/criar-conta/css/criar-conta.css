@@ -428,14 +428,14 @@ body#partner-access-root .gp-nav-link {
   gap: 0.4rem;
   min-height: 52px;
   padding: 0.6rem 0.8rem;
-  border-radius: 12px;
+  border-radius: 0;
   font-family: 'Outfit', sans-serif;
   font-weight: 600;
   color: var(--rl-muted);
 }
 body#partner-access-root .gp-nav-link:hover, body#partner-access-root .gp-nav-link.is-active {
   color: var(--rl-ink);
-  background: rgba(232, 220, 196, 0.07);
+  background: transparent;
   text-decoration: none;
 }
 body#partner-access-root .gp-nav-count {

@@ -651,3 +651,167 @@ body.gp-menu-open {
   min-height: 52px;
 }
 .gp-nav-logout { min-height: 52px; }
+
+/* ============================================================
+   PADRONIZACAO CABECALHO + DRAWER (Max, 13/12/2026)
+   Prints: cabecalho e menu ainda no azul-marinho generico,
+   item ativo em caixa arredondada e Sair em moldura, fora da
+   linguagem editorial das telas (fundo petroleo escuro,
+   Bricolage/Outfit, fio areia, amarelo #F4C400, sem pilulas).
+   Fonte unica: esta camada no base.css, que todas as paginas
+   da gestao carregam. Item ativo = texto + sublinhado amarelo,
+   como nas abas. Nenhuma funcao muda (nav.js intocado).
+   ============================================================ */
+.gp-header {
+  background: rgba(10, 28, 42, 0.92);
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+}
+.gp-header-inner {
+  padding: 0.65rem 1.25rem;
+}
+.gp-brand {
+  min-height: 52px;
+  gap: 0.8rem;
+}
+.gp-brand-title {
+  display: block;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #F8FAFC;
+  line-height: 1.15;
+}
+.gp-brand-sub {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #9DB4C0;
+  line-height: 1.3;
+}
+.gp-nav-link {
+  position: relative;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0;
+  background: transparent;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #9DB4C0;
+  transition: color 0.18s ease;
+}
+.gp-nav-link:hover {
+  color: #F8FAFC;
+  background: transparent;
+  text-decoration: none;
+}
+.gp-nav-link.is-active {
+  color: #F8FAFC;
+  background: transparent;
+}
+.gp-nav-link.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0.8rem;
+  bottom: 0.45rem;
+  width: 1.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: #F4C400;
+}
+.gp-nav-link:focus-visible,
+.gp-nav-logout:focus-visible,
+.gp-menu-toggle:focus-visible,
+.gp-brand:focus-visible {
+  outline: 2px solid #F4C400;
+  outline-offset: 2px;
+}
+/* Sair discreto: texto sem moldura, como os itens do menu. */
+.gp-nav-logout {
+  padding: 0.6rem 0.8rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #9DB4C0;
+  transition: color 0.18s ease;
+}
+.gp-nav-logout:hover {
+  color: #F8FAFC;
+  background: transparent;
+  border: none;
+}
+.gp-menu-toggle {
+  border: 1px solid rgba(232, 220, 196, 0.22);
+  border-radius: 12px;
+  background: transparent;
+  color: #F8FAFC;
+}
+/* Drawer mobile: mesma superficie petroleo, linhas com fio
+   areia, ativo com sublinhado amarelo (sem caixa). */
+.gp-portal-nav {
+  background: linear-gradient(180deg, rgba(14, 90, 99, 0.18), rgba(10, 28, 42, 0.98) 45%);
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  padding: 0.5rem 1.25rem 1rem;
+  gap: 0;
+  box-shadow: none;
+}
+.gp-portal-nav .gp-nav-link,
+.gp-portal-nav .gp-nav-logout {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0.85rem 0.25rem;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.08);
+}
+.gp-portal-nav .gp-nav-link.is-active::after {
+  left: 0.25rem;
+  bottom: 0.6rem;
+}
+.gp-portal-nav .gp-nav-logout {
+  border-bottom: none;
+}
+@media (min-width: 768px) {
+  .gp-portal-nav {
+    background: transparent;
+    border-bottom: none;
+    padding: 0;
+    gap: 0.35rem;
+  }
+  .gp-portal-nav .gp-nav-link,
+  .gp-portal-nav .gp-nav-logout {
+    width: auto;
+    padding: 0.6rem 0.8rem;
+    border-bottom: none;
+  }
+  .gp-portal-nav .gp-nav-link.is-active::after {
+    left: 0.8rem;
+    bottom: 0.45rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-nav-link,
+  .gp-nav-logout {
+    transition: none;
+  }
+}
+/* Especificidade: vence as copias escopadas das paginas de
+   acesso (body#... .gp-btn/.gp-nav-link) so no cabecalho, para
+   o drawer e o Sair alinharem igual em todas as paginas. */
+#gp-header-root .gp-header .gp-portal-nav .gp-nav-link,
+#gp-header-root .gp-header .gp-portal-nav .gp-nav-logout {
+  padding: 0.85rem 0.25rem;
+  border-radius: 0;
+}
+#gp-header-root .gp-header .gp-nav-logout {
+  border: none;
+  background: transparent;
+}
+@media (min-width: 768px) {
+  #gp-header-root .gp-header .gp-portal-nav .gp-nav-link,
+  #gp-header-root .gp-header .gp-portal-nav .gp-nav-logout {
+    padding: 0.6rem 0.8rem;
+  }
+}
