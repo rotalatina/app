@@ -7310,78 +7310,11 @@ body.customer-area-body #tab-pane-orders .ca-mc-room-summary-btn {
 }
 
 /* ============================================================
-   Hospedagem micro 3 (13/12/2026): detalhes, hospedes e troca
-   no padrao unico premium. Sem pilula, emoji, endereco,
-   duplicata ou caixa dentro da caixa.
+   Hospedagem micro 3 (13/12/2026): hospedes e troca no padrao
+   unico premium. Sem pilula, emoji, endereco, duplicata ou
+   caixa dentro da caixa. (Detalhes/comodidades/regras sairam
+   da aba a pedido de Max, 13/12/2026.)
    ============================================================ */
-body.customer-area-body #ca-lodging-details-card { margin-top: 1.5rem; }
-body.customer-area-body #tab-pane-lodging .ca-lodg-details {
-  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
-  border: 1px solid rgba(232, 220, 196, 0.14);
-  border-radius: 20px;
-  box-shadow: none;
-  padding: clamp(1.5rem, 4vw, 2.2rem);
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-details-head {
-  padding-bottom: 1.6rem;
-  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-details-eyebrow {
-  display: block;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: #E8DCC4;
-  margin-bottom: 0.65rem;
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-details-head h3 {
-  font-family: 'Bricolage Grotesque', Outfit, sans-serif;
-  font-size: clamp(1.7rem, 4.5vw, 2.25rem);
-  line-height: 1.05;
-  letter-spacing: -0.015em;
-  color: #FFF;
-  margin: 0;
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-details-head p {
-  max-width: 62ch;
-  margin: 0.8rem 0 0;
-  color: #94A3B8;
-  line-height: 1.6;
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-detail-sec { margin-top: 2rem; }
-body.customer-area-body #tab-pane-lodging .ca-lodg-detail-lines {
-  display: grid;
-  grid-template-columns: 1fr;
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-detail-line {
-  padding: 0.95rem 0;
-  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
-  color: #F6F1E6;
-  line-height: 1.5;
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-rules {
-  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-rules summary {
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  cursor: pointer;
-  color: #F6F1E6;
-  font-weight: 800;
-  list-style: none;
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-rules summary::-webkit-details-marker { display: none; }
-body.customer-area-body #tab-pane-lodging .ca-lodg-rules summary span {
-  color: #94A3B8;
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-body.customer-area-body #tab-pane-lodging .ca-lodg-rules .ca-lodg-detail-line:last-child { border-bottom: 0; }
-
 /* Hóspedes: linhas editoriais, sem documento em destaque. */
 body.customer-area-body #tab-pane-lodging .ca-lodg-guests { margin-top: 2.2rem; }
 body.customer-area-body #tab-pane-lodging .ca-lodg-guest-row {
@@ -7493,12 +7426,6 @@ body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route strong { col
   color: #040915;
 }
 
-@media (min-width: 769px) {
-  body.customer-area-body #tab-pane-lodging .ca-lodg-detail-sec[aria-label="Comodidades"] .ca-lodg-detail-lines {
-    grid-template-columns: 1fr 1fr;
-    column-gap: 2.5rem;
-  }
-}
 @media (max-width: 768px) {
   body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route { grid-template-columns: 1fr; }
   body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route > div + div {
@@ -7507,4 +7434,89 @@ body.customer-area-body #tab-pane-exchanges .ca-lodg-exchange-route strong { col
     padding: 1rem 0 0;
     margin-top: 1rem;
   }
+}
+
+/* ============================================================
+   Hospedagem — ajuste desktop + micro 4 (13/12/2026)
+   Foto do cartao-postal contida no desktop (faixa larga no
+   topo, sem coluna infinita esticada); vazio/erro no padrao
+   unico, sem emoji; fonte e vidro fechados na aba inteira.
+   ============================================================ */
+body.customer-area-body #tab-pane-lodging .ca-lodg-photo img {
+  object-position: center 45%;
+}
+@media (min-width: 769px) {
+  body.customer-area-body #tab-pane-lodging .ca-lodg-post {
+    display: block;
+  }
+  body.customer-area-body #tab-pane-lodging .ca-lodg-photo,
+  body.customer-area-body #tab-pane-lodging .ca-lodg-band {
+    aspect-ratio: auto;
+    height: clamp(260px, 32vw, 360px);
+    max-height: 360px;
+    min-height: 0;
+  }
+  body.customer-area-body #tab-pane-lodging .ca-lodg-body {
+    max-width: 760px;
+  }
+}
+/* Vazio / erro */
+body.customer-area-body :is(#tab-pane-lodging, #tab-pane-exchanges) .ca-lodg-empty {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  box-shadow: none;
+  padding: clamp(2rem, 6vw, 3.2rem) clamp(1.5rem, 4vw, 2.2rem);
+}
+body.customer-area-body :is(#tab-pane-lodging, #tab-pane-exchanges) .ca-lodg-empty-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.9rem;
+}
+body.customer-area-body :is(#tab-pane-lodging, #tab-pane-exchanges) .ca-lodg-empty h3 {
+  font-family: 'Bricolage Grotesque', Outfit, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 6vw, 2.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  color: #FFF;
+  margin: 0;
+  max-width: 16ch;
+}
+body.customer-area-body :is(#tab-pane-lodging, #tab-pane-exchanges) .ca-lodg-empty p:not(.ca-lodg-dot) {
+  color: #94A3B8;
+  line-height: 1.6;
+  margin: 0.9rem 0 0;
+  max-width: 42ch;
+}
+body.customer-area-body :is(#tab-pane-lodging, #tab-pane-exchanges) .ca-lodg-empty .ca-lodg-dot {
+  margin: 0 0 1rem;
+}
+body.customer-area-body :is(#tab-pane-lodging, #tab-pane-exchanges) .ca-lodg-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  margin-top: 1.8rem;
+  padding: 0.9rem 1.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: #F4C400;
+  color: #040915;
+  font: 800 1rem Outfit, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* Carregando: mesmo cartao opaco, sem vidro */
+body.customer-area-body #tab-pane-lodging .ca-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.customer-area-body #tab-pane-lodging .ca-skeleton {
+  background: rgba(232, 220, 196, 0.12);
+  border-radius: 10px;
 }

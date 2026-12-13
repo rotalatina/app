@@ -70,7 +70,6 @@
     exchanges: [],
     participants: [],
     credential: null,
-    lodgingDetails: null,
     messages: [],
     unreadMessages: 0,
     registration: null,
@@ -2151,7 +2150,7 @@
   }
 
   // -----------------------------------------------------------
-  // 6. MÓDULO 3: MINHA HOSPEDAGEM & RESERVAS (RPCs 3, 4, 5, 6, 7)
+  // 6. MÓDULO 3: MINHA HOSPEDAGEM & RESERVAS (RPCs 3, 5, 6, 7)
   // -----------------------------------------------------------
   async function loadReservations() {
     var client = getClient();
@@ -2160,23 +2159,23 @@
     var badgeLodging = document.getElementById('tab-badge-lodging');
     try {
       var res = await client.rpc('bdc2027_customer_get_reservations');
-      if (res.data && res.data.success) {
-        state.reservations = res.data.reservations || [];
-        if (badgeCount) badgeCount.textContent = state.reservations.length;
-        if (badgeLodging) badgeLodging.textContent = state.reservations.length;
-        renderReservationsList(state.reservations);
-
-        if (state.reservations.length > 0) {
-          var first = state.reservations[0];
-          loadLodgingDetails(first.inn_id, first.room_id);
-        } else {
-          renderEmptyLodging();
-        }
-      }
+      if (res && res.error) throw new Error(res.error.message || 'Erro ao carregar reservas.');
+      if (!res.data || !res.data.success) throw new Error('Erro ao carregar reservas.');
+      state.reservations = res.data.reservations || [];
+      if (badgeCount) badgeCount.textContent = state.reservations.length;
+      if (badgeLodging) badgeLodging.textContent = state.reservations.length;
+      renderReservationsList(state.reservations);
     } catch (err) {
       console.error('Erro ao carregar reservas:', err);
       if (listContainer) {
-        listContainer.innerHTML = '<div class="ca-empty-box"><p style="color:#ef4444;">Erro ao carregar reservas: ' + escapeHtml(err.message) + '</p></div>';
+        /* Erro (micro 4): padrao unico, sem emoji/inline/jargao. */
+        listContainer.innerHTML =
+          '<section class="ca-lodg-empty is-error" role="alert">' +
+            '<p class="ca-lodg-dot is-wait"><i></i>Não foi possível carregar</p>' +
+            '<h3>Sua hospedagem não abriu agora.</h3>' +
+            '<p>Confira sua conexão e tente de novo em instantes.</p>' +
+            '<button type="button" class="ca-lodg-empty-cta" onclick="window.CUSTOMER_AREA.loadReservations()">Tentar novamente</button>' +
+          '</section>';
       }
     }
   }
@@ -2186,13 +2185,14 @@
     if (!c) return;
 
     if (!reservations || reservations.length === 0) {
-      c.innerHTML = 
-        '<div class="ca-empty-box">' +
-          '<div class="ca-empty-icon">🏨</div>' +
-          '<h3 class="ca-empty-title">Nenhuma reserva ativa</h3>' +
-          '<p class="ca-empty-desc">Você ainda não possui acomodação reservada para o Bachatas do Caribe 2027.</p>' +
-          '<a href="./hospedagem.html" class="btn-ca btn-ca-gold">Explorar Hospedagem</a>' +
-        '</div>';
+      /* Vazio (micro 4): padrao unico, sem emoji. */
+      c.innerHTML =
+        '<section class="ca-lodg-empty">' +
+          '<span class="ca-lodg-empty-eyebrow">Araçatiba · Ilha Grande</span>' +
+          '<h3>Nenhuma reserva ativa</h3>' +
+          '<p>Quando você garantir sua hospedagem, ela aparece aqui.</p>' +
+          '<a href="./hospedagem.html" class="ca-lodg-empty-cta">Explorar hospedagem</a>' +
+        '</section>';
       return;
     }
 
@@ -2290,86 +2290,6 @@
     }).join('');
   }
 
-  // RPC 4: bdc2027_customer_get_lodging_details
-  async function loadLodgingDetails(innId, roomId) {
-    var client = getClient();
-    var c = document.getElementById('ca-lodging-details-card');
-    if (!c) return;
-    try {
-      var res = await client.rpc('bdc2027_customer_get_lodging_details', {
-        p_inn_id: innId,
-        p_room_id: roomId || null
-      });
-      if (res.data && res.data.success) {
-        state.lodgingDetails = res.data;
-        renderLodgingDetails(res.data);
-      }
-    } catch (err) {
-      console.warn('Erro ao carregar detalhes de hospedagem:', err);
-    }
-  }
-
-  function renderLodgingDetails(lodging) {
-    var c = document.getElementById('ca-lodging-details-card');
-    if (!c) return;
-
-    /* Detalhes (micro 3, 13/12/2026): so o que o backend devolve.
-       Nome e endereco ja estao no cartao-postal (endereco nao volta);
-       comodidades e regras do cadastro em linhas editoriais. */
-    function textItems(value) {
-      var raw = Array.isArray(value) ? value : (value ? String(value).split(/\r?\n|;/) : []);
-      return raw.map(function (item) {
-        if (item && typeof item === 'object') {
-          return String(item.label || item.name || item.title || item.description || '').trim();
-        }
-        return String(item || '').replace(/^[-\u2022]\s*/, '').trim();
-      }).filter(Boolean);
-    }
-    function linesHtml(items, emptyText) {
-      if (!items.length) return '<p class="ca-lodg-note">' + emptyText + '</p>';
-      return '<div class="ca-lodg-detail-lines">' + items.map(function (item) {
-        return '<div class="ca-lodg-detail-line">' + escapeHtml(item) + '</div>';
-      }).join('') + '</div>';
-    }
-
-    var amenities = textItems(lodging.amenities);
-    var rules = textItems(lodging.rules || lodging.house_rules || lodging.lodging_rules || lodging.policies);
-    var rulesLong = rules.length > 4 || rules.join(' ').length > 360;
-    var rulesHtml = rulesLong
-      ? '<details class="ca-lodg-rules"><summary>Ver regras da casa <span>' + rules.length + (rules.length === 1 ? ' item' : ' itens') + '</span></summary>' +
-          linesHtml(rules, '') + '</details>'
-      : linesHtml(rules, 'A pousada ainda não cadastrou regras da casa.');
-    var description = String(lodging.description || '').trim();
-
-    c.innerHTML =
-      '<article class="ca-card ca-lodg-details">' +
-        '<header class="ca-lodg-details-head">' +
-          '<span class="ca-lodg-details-eyebrow">Na pousada</span>' +
-          '<h3>Detalhes da estadia</h3>' +
-          (description ? '<p>' + escapeHtml(description) + '</p>' : '') +
-        '</header>' +
-        '<section class="ca-lodg-detail-sec" aria-label="Comodidades">' +
-          '<h4 class="ca-lodg-sec-title">Comodidades</h4>' +
-          linesHtml(amenities, 'A pousada ainda não cadastrou comodidades.') +
-        '</section>' +
-        '<section class="ca-lodg-detail-sec" aria-label="Regras da casa">' +
-          '<h4 class="ca-lodg-sec-title">Regras da casa</h4>' +
-          rulesHtml +
-        '</section>' +
-      '</article>';
-  }
-
-  function renderEmptyLodging() {
-    var c = document.getElementById('ca-lodging-details-card');
-    if (c) {
-      c.innerHTML = 
-        '<div class="ca-empty-box">' +
-          '<div class="ca-empty-icon">🏖️</div>' +
-          '<h3 class="ca-empty-title">Nenhuma pousada vinculada</h3>' +
-        '</div>';
-    }
-  }
-
   // RPC 6: bdc2027_customer_list_room_exchanges
   async function loadExchanges() {
     var listContainer = document.getElementById('ca-exchanges-list');
@@ -2394,10 +2314,11 @@
 
     if (!exchanges || exchanges.length === 0) {
       c.innerHTML =
-        '<div class="ca-empty-box">' +
-          '<h3 class="ca-empty-title">Nenhuma solicitação de troca</h3>' +
-          '<p class="ca-empty-desc">Você não possui solicitações de mudança de acomodação registradas.</p>' +
-        '</div>';
+        '<section class="ca-lodg-empty">' +
+          '<span class="ca-lodg-empty-eyebrow">Troca de quarto</span>' +
+          '<h3>Nenhuma solicitação de troca</h3>' +
+          '<p>Você não possui solicitações de mudança de acomodação registradas.</p>' +
+        '</section>';
       return;
     }
 
@@ -5859,6 +5780,7 @@
     openDrawer: openDrawer,
     closeDrawer: closeDrawer,
     updateDrawerUser: updateDrawerUser,
+    loadReservations: loadReservations,
     loadRoomShares: loadRoomShares,
     updateRoomCompanionEmail: updateRoomCompanionEmail,
     addRoomCompanion: addRoomCompanion,
