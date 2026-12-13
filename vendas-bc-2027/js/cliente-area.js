@@ -1730,17 +1730,27 @@
     c.innerHTML = gatewayReturnBannerHtml() + orders.map(function (order) {
       var isCompleted = order.status === 'confirmed' || order.status === 'paid';
       var isPartial = order.status === 'partially_paid';
-      var statusClass = isCompleted ? 'confirmed' : (isPartial ? 'pending' : (order.status === 'cancelled' ? 'cancelled' : 'pending'));
-      var statusLabel = isCompleted ? 'Confirmado' : (isPartial ? 'Parcialmente pago' : (order.status === 'cancelled' ? 'Cancelado' : 'Aguardando Pagamento'));
+      var statusClass = isCompleted ? 'ok' : (isPartial ? 'wait' : (order.status === 'cancelled' ? 'cancel' : 'wait'));
+      var statusLabel = isCompleted ? 'Quitado' : (isPartial ? 'Aguardando quitação' : (order.status === 'cancelled' ? 'Cancelado' : 'Aguardando pagamento'));
+
+      // Nome do pacote em destaque: vem do item de pacote do pedido
+      // ("Pacote Confort" / "Confort - 1 participante" viram "Confort").
+      var packageItem = (order.items || []).filter(function (it) { return it.item_type === 'package' && it.description; })[0];
+      var packageName = packageItem
+        ? String(packageItem.description).replace(/^Pacote\s+/i, '').replace(/\s*-\s*\d+\s+participantes?$/i, '').trim()
+        : 'Sua compra';
 
       var itemsHtml = (order.items || []).map(function (it) {
+        var qty = it.quantity || 1;
+        var meta = it.item_type === 'package'
+          ? qty + (qty === 1 ? ' ingresso' : ' ingressos') + ' · 14 a 16/05/2027'
+          : (qty > 1 ? qty + ' unidades' : '');
+        var price = Number(it.line_total) === 0 ? 'Sem extra' : formatBRL(it.line_total);
         return (
-          '<div class="ca-order-item">' +
-            '<div>' +
-              '<div class="ca-order-item-desc">' + escapeHtml(it.description || 'Item de Compra') + '</div>' +
-              '<div class="ca-order-item-meta">Qtd: ' + (it.quantity || 1) + ' • Tipo: ' + escapeHtml(it.item_type || 'comercial') + '</div>' +
-            '</div>' +
-            '<div class="ca-order-item-price">' + formatBRL(it.line_total) + '</div>' +
+          '<div class="ca-mc-row">' +
+            '<div><b>' + escapeHtml(it.description || 'Item da compra') + '</b>' +
+            (meta ? '<small>' + escapeHtml(meta) + '</small>' : '') + '</div>' +
+            '<span class="ca-mc-price">' + price + '</span>' +
           '</div>'
         );
       }).join('');
@@ -1756,22 +1766,16 @@
       }).join('');
 
       return (
-        '<div class="ca-card">' +
-          '<div class="ca-card-header">' +
+        '<article class="ca-card ca-mc-card">' +
+          '<div class="ca-mc-order-top">' +
             '<div>' +
-              '<div class="ca-eyebrow">PEDIDO ' + escapeHtml(order.order_code || 'BDC') + '</div>' +
-              '<h3 class="ca-card-title">Comprador: ' + escapeHtml(order.buyer_name || 'Titular') + '</h3>' +
-              '<div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem;">Data da compra: ' + formatDateBR(order.created_at) + '</div>' +
+              '<span class="ca-mc-status is-' + statusClass + '"><i></i>' + statusLabel + '</span>' +
+              '<h3 class="ca-mc-order-name">' + escapeHtml(packageName) + '</h3>' +
+              '<div class="ca-mc-meta">Pedido ' + escapeHtml(order.order_code || 'BDC') + ' · ' + formatDateBR(order.created_at) + (order.buyer_name ? ' · ' + escapeHtml(order.buyer_name) : '') + '</div>' +
             '</div>' +
-            '<div style="text-align:right;">' +
-              '<span class="ca-badge ca-badge--' + statusClass + '">' + statusLabel + '</span>' +
-              '<div style="font-size:1.35rem;font-weight:900;color:var(--gold);margin-top:0.5rem;">' + formatBRL(order.total) + '</div>' +
-            '</div>' +
+            '<div class="ca-mc-total"><span>Total</span><strong>' + formatBRL(order.total) + '</strong></div>' +
           '</div>' +
-          '<div style="margin:1rem 0;">' +
-            '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;">Itens Contratados</div>' +
-            itemsHtml +
-          '</div>' +
+          (itemsHtml ? '<div class="ca-mc-items">' + itemsHtml + '</div>' : '') +
           (installmentsHtml ? (
             '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
               '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Plano de Pagamento</div>' +
@@ -1780,7 +1784,7 @@
           ) : '') +
           paymentPlanBlock(order) +
           roomShareBuyerHtml(order) +
-        '</div>'
+        '</article>'
       );
     }).join('');
   }

@@ -6730,3 +6730,143 @@ body.customer-area-body .ca-cover-remove:focus-visible {
     margin-top: 2.4rem;
   }
 }
+
+/* ============================================================
+   PADRÃO ÚNICO DA MINHA CONTA — Compras, micro 1 (13/12/2026)
+   Cabeçalho de aba + card do pedido herdando a Visão Geral
+   nova: petróleo opaco, fio areia, status ponto + texto,
+   amarelo só na ação principal. Parcelas, pagamento e quarto
+   compartilhado seguem como estão dentro do card (micros 2-4).
+   Escopo em #tab-pane-orders; fecha o vazamento de fonte aqui.
+   ============================================================ */
+body.customer-area-body #tab-pane-orders,
+body.customer-area-body #tab-pane-orders * {
+  font-family: 'Outfit', system-ui, sans-serif;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-title,
+body.customer-area-body #tab-pane-orders .ca-mc-order-name,
+body.customer-area-body #tab-pane-orders .ca-mc-total strong,
+body.customer-area-body #tab-pane-orders .ca-mc-price {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-head {
+  margin: 0 0 1.8rem;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.55rem;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.02;
+  margin: 0;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-sub {
+  color: #94A3B8;
+  margin: 0.7rem 0 0;
+  font-size: 0.98rem;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  padding: clamp(1.5rem, 4vw, 2.2rem);
+  margin-bottom: 1.5rem;
+  box-shadow: none;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-order-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-status.is-ok { color: #3FB8B0; }
+body.customer-area-body #tab-pane-orders .ca-mc-status.is-wait { color: #F59E0B; }
+body.customer-area-body #tab-pane-orders .ca-mc-status.is-cancel { color: #9CA3AF; }
+body.customer-area-body #tab-pane-orders .ca-mc-order-name {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.05;
+  margin: 0.7rem 0 0.4rem;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-meta {
+  color: #94A3B8;
+  font-size: 0.92rem;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-total {
+  text-align: right;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-total span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 0.35rem;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-total strong {
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-items {
+  margin-top: 1.7rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-orders .ca-mc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-orders .ca-mc-row b {
+  font-size: 1rem;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-row small {
+  display: block;
+  color: #94A3B8;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-price {
+  font-size: 1.1rem;
+  color: #FFF;
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  body.customer-area-body #tab-pane-orders .ca-mc-order-top {
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+  body.customer-area-body #tab-pane-orders .ca-mc-total {
+    text-align: left;
+  }
+}
