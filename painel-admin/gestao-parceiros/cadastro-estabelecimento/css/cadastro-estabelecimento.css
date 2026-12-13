@@ -4832,3 +4832,17 @@ body#partner-cadastro-root #accordion-pricing-private-sub.is-open .gp-accordion-
     animation: none;
   }
 }
+
+/* 13/12/2026 — setinha do acordeão de horários pulsa igual às de tarifa */
+body#partner-cadastro-root #accordion-schedule:not(.is-open) .gp-accordion-icon {
+  display: inline-block;
+  animation: gp-accordion-arrow-pulse 1.8s ease-in-out infinite;
+}
+body#partner-cadastro-root #accordion-schedule.is-open .gp-accordion-icon {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body#partner-cadastro-root #accordion-schedule .gp-accordion-icon {
+    animation: none;
+  }
+}
