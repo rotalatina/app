@@ -3663,7 +3663,7 @@
   }
 
   function homologationBannerHtml() {
-    return '<div class="ca-reg-alert ca-reg-alert--warn" role="status" style="border-left:4px solid #F4C400;">' +
+    return '<div class="ca-reg-alert ca-reg-alert--warn" role="status">' +
       '<strong>MODO HOMOLOGAÇÃO LOCAL — CONTA ADMINISTRATIVA</strong><br>' +
       'Ficha exibida sem compra apenas para testar interface, máscaras, validações e responsividade. ' +
       'Nenhum dado será gravado: não há compra, pagamento, voucher nem inscrição real. ' +
@@ -3687,7 +3687,7 @@
       '<div class="ca-card ca-reg-card">' +
         homologationBannerHtml() +
         '<div class="ca-reg-head"><div>' +
-          '<span class="ca-reg-status-pill is-sent">Validação concluída (não gravado)</span>' +
+          '<span class="ca-reg-status is-sent"><i aria-hidden="true"></i>Validação concluída (não gravado)</span>' +
           '<p class="ca-reg-head-note">Resumo local do preenchimento. Nada foi enviado ao servidor.</p>' +
         '</div></div>' +
         '<div class="ca-reg-section"><h3 class="ca-reg-section-title">Identificação</h3>' +
@@ -3711,9 +3711,9 @@
           line('Termos aceitos', payload.terms_accepted ? ('Sim (' + payload.terms_version + ')') : 'Não') +
           line('Uso de imagem', payload.image_authorization ? 'Autorizado' : 'Não autorizado') +
         '</div>' +
-        '<div class="ca-reg-actions" style="display:flex;gap:0.75rem;flex-wrap:wrap;">' +
-          '<button type="button" class="btn-ca btn-ca-ghost" onclick="window.CUSTOMER_AREA.renderRegistration()">Voltar e editar</button>' +
-          '<span style="font-size:0.78rem;color:#FCD34D;align-self:center;">Modo homologação: nada foi salvo no banco.</span>' +
+        '<div class="ca-reg-actions">' +
+          '<button type="button" class="ca-reg-text-btn" onclick="window.CUSTOMER_AREA.renderRegistration()">Voltar e editar</button>' +
+          '<span class="ca-reg-homolog-note">Modo homologação: nada foi salvo no banco.</span>' +
         '</div>' +
       '</div>';
     showToast('Preenchimento validado localmente. Nenhum dado foi gravado.', 'success');
@@ -3848,15 +3848,16 @@
       shortMsg = 'Há pedido(s) pendente(s) aguardando confirmação.';
       msg = 'Identificamos pedido(s) pendente(s), mas a ficha só é liberada após a confirmação da compra. Assim que o pagamento for confirmado, você poderá preencher sua ficha aqui.';
     }
-    return '<div class="ca-card ca-reg-state-card">' +
-      '<span class="ca-eyebrow">ACESSO À FICHA</span>' +
+    return '<div class="ca-reg-card ca-reg-state-card">' +
+      '<span class="ca-reg-state-eyebrow">Sua ficha</span>' +
+      '<span class="ca-reg-status is-unavailable"><i aria-hidden="true"></i>Aguardando compra confirmada</span>' +
       '<h3 class="ca-reg-state-title">' + escapeHtml(title) + '</h3>' +
       '<div class="ca-reg-state-text">' + escapeHtml(shortMsg) +
         '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a liberação da ficha">i</summary>' +
         '<span class="ca-info-tip">' + escapeHtml(msg) + '</span></details>' +
       '</div>' +
       '<div class="ca-reg-state-actions">' +
-        '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.switchTab(\'orders\')">Ver Minhas Compras</button>' +
+        '<button type="button" class="ca-reg-cta" onclick="window.CUSTOMER_AREA.switchTab(\'orders\')">Ver minhas compras</button>' +
       '</div>' +
     '</div>';
   }
@@ -3867,7 +3868,7 @@
     updateRegistrationBadge();
 
     if (!state.registrationLoaded) {
-      container.innerHTML = '<div class="ca-card"><div class="ca-skeleton" style="height:28px;width:45%;margin-bottom:1rem;"></div><div class="ca-skeleton" style="height:90px;width:100%;"></div></div>';
+      container.innerHTML = '<div class="ca-reg-card ca-reg-loading" aria-hidden="true"><div class="ca-skeleton ca-reg-skeleton-name"></div><div class="ca-skeleton ca-reg-skeleton-row"></div><div class="ca-skeleton ca-reg-skeleton-row"></div></div>';
       return;
     }
     var isPreview = !!state.adminPreviewActive && !state.registrationEligible;
@@ -3903,7 +3904,7 @@
     if (isPreview) html += homologationBannerHtml();
     html +=   '<div class="ca-reg-head">';
     html +=     '<div>';
-    html +=       '<span class="ca-reg-status-pill ' + status.cls + '">' + escapeHtml(status.label) + '</span>';
+    html +=       '<span class="ca-reg-status ' + status.cls + '"><i aria-hidden="true"></i>' + escapeHtml(status.label) + '</span>';
     html +=       '<div class="ca-reg-head-note">' + (isPreview
       ? 'Preencha e valide os campos. O botão final apenas confere o preenchimento local e mostra um resumo; nada é enviado ao servidor.'
       : 'Preencha todos os campos obrigatórios.' +
@@ -3914,6 +3915,18 @@
       html += '<div class="ca-reg-order-ref">Pedido: <strong>' + escapeHtml(state.registrationOrder.code) + '</strong></div>';
     }
     html +=   '</div>';
+    var regSectionsDone = [
+      !!(fullName && phoneNumber && docNumber && form.birth_date && (form.residence_city || profile.city)),
+      !!(form.emergency_contact_name && form.emergency_contact_relation && form.emergency_phone_number),
+      !!(form.dance_level && form.previous_editions && form.referred !== null && form.referred !== undefined && form.has_purchased_ticket !== null && form.has_purchased_ticket !== undefined),
+      !!form.terms_accepted
+    ];
+    var regDoneCount = regSectionsDone.filter(Boolean).length;
+    html += '<div class="ca-reg-progress" aria-label="Progresso da ficha: ' + regDoneCount + ' de 4 partes preenchidas">' +
+      '<span class="ca-reg-progress-label">' + regDoneCount + ' de 4 partes preenchidas</span>' +
+      '<span class="ca-reg-progress-track" aria-hidden="true">' +
+        regSectionsDone.map(function (done) { return '<i class="' + (done ? 'is-done' : '') + '"></i>'; }).join('') +
+      '</span></div>';
 
     if (emailMissing) {
       html += '<div class="ca-reg-alert ca-reg-alert--error">Não foi possível carregar o e-mail da conta autenticada. A ficha não pode ser enviada sem e-mail vinculado à conta. Atualize seu perfil ou entre em contato com a equipe.</div>';
@@ -3924,7 +3937,7 @@
 
     html +=   '<form id="form-ca-registration" novalidate>';
     html +=     '<div class="ca-reg-section">';
-    html +=       '<h3 class="ca-reg-section-title">Identificação</h3>';
+    html +=       '<span class="ca-reg-section-eyebrow">Parte 1 de 4</span><h3 class="ca-reg-section-title">Identificação</h3><p class="ca-reg-section-note">Como está no seu documento. Ex.: Maria Silva, São Paulo/SP.</p>';
     html +=       '<div class="ca-form-grid">';
     html +=         '<div class="ca-field"><label class="ca-label" for="reg-full-name">Nome completo *</label><input type="text" id="reg-full-name" class="ca-input" value="' + escapeHtml(fullName) + '" autocomplete="name" required></div>';
     html +=         '<div class="ca-field"><label class="ca-label" for="reg-email">E-mail da conta *</label><input type="email" id="reg-email" class="ca-input" value="' + escapeHtml(email) + '" readonly title="E-mail vinculado à conta autenticada."><p class="ca-reg-hint">Vinculado à sua conta autenticada.</p></div>';
@@ -3946,7 +3959,7 @@
     var showCustomRelation = relationSelectVal === 'Outro';
 
     html +=     '<div class="ca-reg-section">';
-    html +=       '<h3 class="ca-reg-section-title">Contato de emergência</h3>';
+    html +=       '<span class="ca-reg-section-eyebrow">Parte 2 de 4</span><h3 class="ca-reg-section-title">Contato de emergência</h3><p class="ca-reg-section-note">Quem a equipe procura se algo acontecer. Ex.: sua mãe, com celular dela.</p>';
     html +=       '<div class="ca-form-grid">';
     html +=         '<div class="ca-field"><label class="ca-label" for="reg-emergency-name">Nome do contato *</label><input type="text" id="reg-emergency-name" class="ca-input" value="' + escapeHtml(form.emergency_contact_name || profile.emergency_name || '') + '" required></div>';
     html +=         '<div class="ca-field"><label class="ca-label" for="reg-emergency-relation-select-trigger">Relação / parentesco *</label>' +
@@ -3966,7 +3979,7 @@
 
     var prev = form.previous_editions || '';
     html +=     '<div class="ca-reg-section">';
-    html +=       '<h3 class="ca-reg-section-title">Experiência no evento</h3>';
+    html +=       '<span class="ca-reg-section-eyebrow">Parte 3 de 4</span><h3 class="ca-reg-section-title">Experiência no evento</h3><p class="ca-reg-section-note">Seu nível e sua cidade aparecem para quem divide a pousada com você.</p>';
     html +=       '<div class="ca-form-grid">';
     html +=         '<div class="ca-field"><label class="ca-label" for="reg-dance-level-trigger">Nível de dança *</label><select id="reg-dance-level" class="ca-sr-select" data-cselect="default" data-cselect-title="Nível de dança" tabindex="-1" aria-hidden="true" required>' +
                     '<option value="">Selecione...</option>' +
@@ -3994,7 +4007,7 @@
     html +=     '</div>';
 
     html +=     '<div class="ca-reg-section">';
-    html +=       '<h3 class="ca-reg-section-title">Autorizações</h3>';
+    html +=       '<span class="ca-reg-section-eyebrow">Parte 4 de 4</span><h3 class="ca-reg-section-title">Autorizações</h3><p class="ca-reg-section-note">Termos são obrigatórios. Uso de imagem é opcional.</p>';
     html +=       '<div class="ca-reg-checks">';
     html +=         '<label class="ca-reg-check">';
     html +=           '<input type="checkbox" id="reg-terms-accepted"' + (form.terms_accepted ? ' checked' : '') + (termsMissing ? ' disabled' : '') + ' required>';
@@ -4014,7 +4027,7 @@
 
     html +=     '<div class="ca-reg-actions">';
     html +=       '<p id="ca-registration-feedback" class="ca-reg-feedback" aria-live="polite"></p>';
-    html +=       '<button type="submit" class="btn-ca btn-ca-gold" id="btn-save-registration"' + ((emailMissing || termsMissing) ? ' disabled' : '') + '>' + (isPreview ? 'Validar preenchimento (sem gravar)' : 'Salvar ficha de inscrição') + '</button>';
+    html +=       '<button type="submit" class="ca-reg-save" id="btn-save-registration"' + ((emailMissing || termsMissing) ? ' disabled' : '') + '>' + (isPreview ? 'Validar preenchimento (sem gravar)' : 'Salvar ficha de inscrição') + '</button>';
     html +=     '</div>';
     html +=   '</form>';
     html += '</div>';
@@ -4843,7 +4856,7 @@
         return;
       }
       if (container) {
-        container.innerHTML = '<div class="ca-card ca-reg-state-card"><h3 class="ca-reg-state-title">Não foi possível carregar a ficha</h3><p class="ca-reg-state-text">' + escapeHtml((err && err.message) || 'Tente novamente em instantes.') + '</p><button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.loadRegistration()">Tentar novamente</button></div>';
+        container.innerHTML = '<div class="ca-reg-card ca-reg-state-card"><span class="ca-reg-state-eyebrow">Sua ficha</span><span class="ca-reg-status is-error"><i aria-hidden="true"></i>Não foi possível carregar</span><h3 class="ca-reg-state-title">Sua ficha não abriu agora.</h3><p class="ca-reg-state-text">Confira sua conexão e tente de novo.</p><div class="ca-reg-state-actions"><button type="button" class="ca-reg-cta" onclick="window.CUSTOMER_AREA.loadRegistration()">Tentar novamente</button></div></div>';
       }
     }
   }

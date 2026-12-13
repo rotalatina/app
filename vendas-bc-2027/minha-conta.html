@@ -447,18 +447,16 @@
         <!-- MÓDULO 7: FICHA DE INSCRIÇÃO               -->
         <!-- ========================================== -->
         <section class="ca-tab-pane" id="tab-pane-registration" role="tabpanel" aria-labelledby="tab-btn-registration">
-          <div class="ca-card-header" style="margin-bottom:1.25rem;">
-            <div>
-              <span class="ca-eyebrow">DADOS INDIVIDUAIS DO PARTICIPANTE</span>
-              <h2 class="ca-card-title" style="margin:0;">Ficha de Inscrição</h2>
-              <p style="color:var(--muted);font-size:0.85rem;margin:0.25rem 0 0 0;">Ficha individual, vinculada à sua conta.</p>
-            </div>
-          </div>
+          <header class="ca-mc-head">
+            <span class="ca-mc-eyebrow">Sua viagem</span>
+            <h2 class="ca-mc-title">Ficha</h2>
+            <p class="ca-mc-sub">Seus dados para o evento em Araçatiba.</p>
+          </header>
           <div id="ca-registration-container">
-            <div class="ca-card">
-              <div class="ca-skeleton" style="height:28px;width:45%;margin-bottom:1rem;"></div>
-              <div class="ca-skeleton" style="height:90px;width:100%;margin-bottom:0.75rem;"></div>
-              <div class="ca-skeleton" style="height:90px;width:100%;"></div>
+            <div class="ca-reg-card ca-reg-loading" aria-hidden="true">
+              <div class="ca-skeleton ca-reg-skeleton-name"></div>
+              <div class="ca-skeleton ca-reg-skeleton-row"></div>
+              <div class="ca-skeleton ca-reg-skeleton-row"></div>
             </div>
           </div>
         </section>

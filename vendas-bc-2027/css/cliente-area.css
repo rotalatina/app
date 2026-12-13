@@ -8649,3 +8649,250 @@ body.customer-area-body #tab-pane-messages .ca-msg-skeleton-row:last-child {
     white-space: normal;
   }
 }
+
+/* ============================================================
+   Ficha — formulario editorial no padrao unico premium
+   (13/12/2026). Escopo em #tab-pane-registration; fecha o
+   vazamento de fonte e o vidro nesta aba. Cabecalho herda
+   a regra de respiro foto -> titulo (.ca-mc-head). Status
+   ponto + texto, sem pilula; amarelo so no salvar e nos
+   CTAs de estado; campos e alvos >= 52px.
+   ============================================================ */
+body.customer-area-body #tab-pane-registration,
+body.customer-area-body #tab-pane-registration * {
+  font-family: 'Outfit', system-ui, sans-serif;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.customer-area-body #tab-pane-registration .ca-mc-title,
+body.customer-area-body #tab-pane-registration .ca-reg-section-title,
+body.customer-area-body #tab-pane-registration .ca-reg-state-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+}
+body.customer-area-body #tab-pane-registration .ca-mc-head { margin: 0 0 1.8rem; }
+body.customer-area-body #tab-pane-registration .ca-mc-eyebrow {
+  display: block; font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: #E8DCC4; margin-bottom: 0.55rem;
+}
+body.customer-area-body #tab-pane-registration .ca-mc-title {
+  font-size: clamp(2rem, 5vw, 3rem); line-height: 1.02;
+  letter-spacing: -0.02em; margin: 0; color: #FFF;
+}
+body.customer-area-body #tab-pane-registration .ca-mc-sub {
+  color: #94A3B8; margin: 0.7rem 0 0; font-size: 0.98rem;
+}
+@media (max-width: 768px) {
+  body.customer-area-body #tab-pane-registration .ca-mc-head {
+    margin: 3.4rem 0 2.3rem; padding-bottom: 1.4rem;
+    border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  body.customer-area-body #tab-pane-registration .ca-mc-eyebrow {
+    display: flex; align-items: center; gap: 0.7rem; letter-spacing: 0.3em;
+  }
+  body.customer-area-body #tab-pane-registration .ca-mc-eyebrow::before {
+    content: ''; width: 26px; height: 2px; background: #F4C400; flex-shrink: 0;
+  }
+  body.customer-area-body #tab-pane-registration .ca-mc-title {
+    font-size: 2.75rem; line-height: 0.98;
+  }
+  body.customer-area-body #tab-pane-registration .ca-mc-sub {
+    margin-top: 0.95rem; max-width: 30ch;
+  }
+}
+body.customer-area-body #tab-pane-registration .ca-reg-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px; box-shadow: none;
+  padding: clamp(1.4rem, 3vw, 2rem);
+}
+body.customer-area-body #tab-pane-registration .ca-reg-head {
+  margin-bottom: 1.2rem; align-items: flex-start;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-status {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em;
+  text-transform: uppercase; white-space: normal;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-status i {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex-shrink: 0;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-status.is-pending { color: #F4C400; }
+body.customer-area-body #tab-pane-registration .ca-reg-status.is-sent { color: #3FB8B0; }
+body.customer-area-body #tab-pane-registration .ca-reg-status.is-unavailable { color: #94A3B8; }
+body.customer-area-body #tab-pane-registration .ca-reg-status.is-error { color: #FCA5A5; }
+body.customer-area-body #tab-pane-registration .ca-reg-head-note {
+  color: #94A3B8; font-size: 0.94rem; line-height: 1.55; margin-top: 0.7rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-order-ref {
+  background: none; border: 0; padding: 0.2rem 0;
+  color: #94A3B8; font-size: 0.88rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-order-ref strong { color: #F6F1E6; }
+body.customer-area-body #tab-pane-registration .ca-reg-progress {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1.2rem; flex-wrap: wrap;
+  padding: 1.1rem 0 1.3rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.1);
+}
+body.customer-area-body #tab-pane-registration .ca-reg-progress-label {
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.22em;
+  text-transform: uppercase; color: #E8DCC4;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-progress-track {
+  display: inline-flex; gap: 0.45rem; flex: 1 1 180px; max-width: 320px;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-progress-track i {
+  height: 3px; flex: 1; border-radius: 2px;
+  background: rgba(232, 220, 196, 0.18);
+}
+body.customer-area-body #tab-pane-registration .ca-reg-progress-track i.is-done { background: #3FB8B0; }
+body.customer-area-body #tab-pane-registration .ca-reg-alert {
+  background: none; border: 0; border-radius: 0;
+  border-left: 2px solid #F4C400;
+  padding: 0.2rem 0 0.2rem 1rem;
+  color: #E2E8F0; font-size: 0.94rem; line-height: 1.55;
+  margin-bottom: 1.4rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-alert--error {
+  border-left-color: #F87171; color: #FECACA;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-section {
+  padding: 1.9rem 0;
+  border-top: 1px solid rgba(232, 220, 196, 0.1);
+}
+body.customer-area-body #tab-pane-registration .ca-reg-section:first-of-type {
+  padding-top: 1.6rem; border-top: 1px solid rgba(232, 220, 196, 0.1);
+}
+body.customer-area-body #tab-pane-registration .ca-reg-section-eyebrow,
+body.customer-area-body #tab-pane-registration .ca-reg-state-eyebrow {
+  display: block; font-size: 0.66rem; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: #E8DCC4; margin-bottom: 0.5rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-section-title {
+  font-size: 1.35rem; line-height: 1.12; letter-spacing: -0.01em;
+  margin: 0; color: #FFF; display: block;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-section-title::before { content: none; }
+body.customer-area-body #tab-pane-registration .ca-reg-section-note {
+  color: #94A3B8; font-size: 0.92rem; line-height: 1.55;
+  margin: 0.55rem 0 1.4rem; max-width: 52ch;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-card .ca-form-grid { gap: 1.25rem 1.4rem; }
+body.customer-area-body #tab-pane-registration .ca-reg-card .ca-label {
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #CBD5E1;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-card .ca-input,
+body.customer-area-body #tab-pane-registration .ca-reg-card .ca-textarea,
+body.customer-area-body #tab-pane-registration .ca-cselect-trigger {
+  min-height: 56px; border-radius: 12px;
+  background: #04101E;
+  border: 1px solid rgba(232, 220, 196, 0.18);
+  color: #FFF; font-size: 1rem; padding: 0.85rem 1rem;
+  box-shadow: none;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-card .ca-input:hover:not([readonly]):not(:disabled),
+body.customer-area-body #tab-pane-registration .ca-cselect-trigger:hover {
+  border-color: rgba(232, 220, 196, 0.4); background: #04101E;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-card .ca-input:focus,
+body.customer-area-body #tab-pane-registration .ca-cselect-trigger:focus-visible,
+body.customer-area-body #tab-pane-registration .ca-cselect.is-open .ca-cselect-trigger {
+  outline: none; border-color: #3FB8B0;
+  box-shadow: 0 0 0 3px rgba(63, 184, 176, 0.18); background: #04101E;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-card .ca-input[readonly] { color: #94A3B8; }
+body.customer-area-body #tab-pane-registration .ca-reg-hint {
+  color: #94A3B8; font-size: 0.84rem; line-height: 1.5;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-radio {
+  min-height: 56px; border-radius: 12px; background: #04101E;
+  border: 1px solid rgba(232, 220, 196, 0.18);
+  font-size: 0.96rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-radio:hover { border-color: rgba(232, 220, 196, 0.4); }
+body.customer-area-body #tab-pane-registration .ca-reg-radio:has(input:checked),
+body.customer-area-body #tab-pane-registration .ca-reg-radio.is-checked {
+  background: rgba(63, 184, 176, 0.12); border-color: #3FB8B0; box-shadow: none;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-check {
+  min-height: 56px; align-items: center;
+  background: none; border: 0; border-radius: 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.1);
+  padding: 1rem 0; font-size: 0.96rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-check:last-child { border-bottom: 0; }
+body.customer-area-body #tab-pane-registration .ca-reg-check:hover { border-color: rgba(232, 220, 196, 0.1); }
+body.customer-area-body #tab-pane-registration .ca-reg-radio input,
+body.customer-area-body #tab-pane-registration .ca-reg-check input {
+  accent-color: #3FB8B0; width: 20px; height: 20px;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-link {
+  color: #F6F1E6; font-weight: 600;
+  text-decoration-color: rgba(244, 196, 0, 0.7); text-underline-offset: 3px;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-actions {
+  border-top: 1px solid rgba(232, 220, 196, 0.1);
+  padding-top: 1.6rem; gap: 1.2rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-save,
+body.customer-area-body #tab-pane-registration .ca-reg-cta {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 56px; padding: 0 1.8rem;
+  background: #F4C400; border: 0; border-radius: 12px;
+  color: #071F2B; font: inherit; font-weight: 700; font-size: 0.98rem;
+  cursor: pointer; white-space: normal; text-align: center;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-save:disabled {
+  opacity: 0.45; cursor: not-allowed;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-text-btn {
+  background: none; border: 0;
+  border-bottom: 2px solid rgba(244, 196, 0, 0.55);
+  color: #F6F1E6; font: inherit; font-size: 0.94rem; font-weight: 600;
+  min-height: 52px; padding: 0 0.1rem; cursor: pointer;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-feedback {
+  font-size: 0.94rem; line-height: 1.55; color: #94A3B8;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-feedback.is-error { color: #FCA5A5; }
+body.customer-area-body #tab-pane-registration .ca-reg-feedback.is-success { color: #3FB8B0; }
+body.customer-area-body #tab-pane-registration .ca-reg-feedback.is-info { color: #E8DCC4; }
+body.customer-area-body #tab-pane-registration .ca-reg-state-card {
+  padding: clamp(1.8rem, 4vw, 2.6rem);
+}
+body.customer-area-body #tab-pane-registration .ca-reg-state-title {
+  font-size: 1.5rem; line-height: 1.12; margin: 0.9rem 0 0; color: #FFF;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-state-text {
+  color: #94A3B8; font-size: 0.96rem; line-height: 1.6;
+  margin: 0.6rem 0 0; max-width: 52ch;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-state-actions { margin-top: 1.5rem; }
+body.customer-area-body #tab-pane-registration .ca-reg-summary-row {
+  border-bottom: 1px solid rgba(232, 220, 196, 0.08); padding: 0.8rem 0;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-homolog-note {
+  color: #E8DCC4; font-size: 0.88rem; align-self: center;
+}
+body.customer-area-body #tab-pane-registration .ca-skeleton {
+  background: rgba(232, 220, 196, 0.12); border-radius: 10px;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-skeleton-name {
+  height: 28px; width: 40%; margin-bottom: 1rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-skeleton-row {
+  height: 72px; width: 100%; margin-bottom: 0.75rem;
+}
+body.customer-area-body #tab-pane-registration .ca-reg-skeleton-row:last-child { margin-bottom: 0; }
+body.customer-area-body .ca-cselect-portal { font-family: 'Outfit', system-ui, sans-serif; }
+body.customer-area-body .ca-cselect-option { min-height: 52px; }
+@media (max-width: 720px) {
+  body.customer-area-body #tab-pane-registration .ca-reg-card { padding: 1.3rem; }
+  body.customer-area-body #tab-pane-registration .ca-reg-save { width: 100%; }
+  body.customer-area-body #tab-pane-registration .ca-reg-progress-track { max-width: none; }
+}
