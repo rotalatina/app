@@ -3415,3 +3415,74 @@
     module.exports = { GPCadastroEstabelecimento: api };
   }
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* 13/12/2026 — slogan de preço competitivo: cada letra aparece uma
+   por vez conforme a página rola para baixo (feedback de Max).
+   Escopado só ao slogan; a troca de cores é CSS. Sem JS ou com
+   prefers-reduced-motion, a frase fica inteira e visível. */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  function initSloganLetters() {
+    var host = document.querySelector('.gp-private-slogan .gp-slogan-letters');
+    if (!host || host.dataset.split === '1') return;
+    var text = host.textContent.trim();
+    if (!text) return;
+    host.dataset.split = '1';
+    host.textContent = '';
+
+    var letters = [];
+    text.split(/\s+/).forEach(function (word, wi, words) {
+      var wordEl = document.createElement('span');
+      wordEl.className = 'gp-slogan-word';
+      Array.from(word).forEach(function (ch) {
+        var letter = document.createElement('span');
+        letter.className = 'gp-slogan-letter';
+        letter.textContent = ch;
+        wordEl.appendChild(letter);
+        letters.push(letter);
+      });
+      host.appendChild(wordEl);
+      if (wi < words.length - 1) host.appendChild(document.createTextNode(' '));
+    });
+
+    /* Progresso ligado à rolagem: começa quando o slogan entra por
+       baixo (topo a 95% da altura da tela) e completa quando chega a
+       60%. Só avança — rolar de volta não esconde letra já lida. */
+    var shown = 0;
+    var ticking = false;
+    function reveal() {
+      ticking = false;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var top = host.getBoundingClientRect().top;
+      var progress = (vh * 0.95 - top) / (vh * 0.35);
+      progress = Math.max(0, Math.min(1, progress));
+      var target = Math.round(progress * letters.length);
+      while (shown < target) {
+        letters[shown].classList.add('is-on');
+        shown++;
+      }
+      if (shown >= letters.length) {
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onScroll);
+      }
+    }
+    function onScroll() {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(reveal);
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    reveal();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSloganLetters);
+  } else {
+    initSloganLetters();
+  }
+})();
