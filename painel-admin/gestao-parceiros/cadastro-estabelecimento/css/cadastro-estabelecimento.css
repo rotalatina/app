@@ -4798,7 +4798,7 @@ body#partner-cadastro-root .gp-room-parent-card .gp-custom-select-wrapper {
 /* ============================================================
    13/12/2026 — explicação das tarifas que até criança entende
    Rótulos "Quarto para N pessoas" + exemplos nos acordeões
-   coletiva/privativa. Setinha amarela pulsa sutil enquanto o
+   coletiva/privativa. Setinha amarela pulsa o mínimo enquanto o
    acordeão está fechado, para chamar o clique; aberto, para.
    ============================================================ */
 body#partner-cadastro-root .gp-help-list {
@@ -4814,13 +4814,15 @@ body#partner-cadastro-root .gp-pricing-item label {
   overflow-wrap: break-word;
 }
 @keyframes gp-accordion-arrow-pulse {
-  0%, 100% { transform: translateY(0) scale(1); opacity: 0.75; }
-  50% { transform: translateY(2px) scale(1.18); opacity: 1; }
+  /* mínimo perceptível (feedback de Max, 13/12): só opacidade leve,
+     sem mover nem escalar — vale igual para setinhas e botões */
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; }
 }
 body#partner-cadastro-root #accordion-pricing-collective-sub:not(.is-open) .gp-accordion-icon,
 body#partner-cadastro-root #accordion-pricing-private-sub:not(.is-open) .gp-accordion-icon {
   display: inline-block;
-  animation: gp-accordion-arrow-pulse 1.8s ease-in-out infinite;
+  animation: gp-accordion-arrow-pulse 3.2s ease-in-out infinite;
 }
 body#partner-cadastro-root #accordion-pricing-collective-sub.is-open .gp-accordion-icon,
 body#partner-cadastro-root #accordion-pricing-private-sub.is-open .gp-accordion-icon {
@@ -4836,7 +4838,7 @@ body#partner-cadastro-root #accordion-pricing-private-sub.is-open .gp-accordion-
 /* 13/12/2026 — setinha do acordeão de horários pulsa igual às de tarifa */
 body#partner-cadastro-root #accordion-schedule:not(.is-open) .gp-accordion-icon {
   display: inline-block;
-  animation: gp-accordion-arrow-pulse 1.8s ease-in-out infinite;
+  animation: gp-accordion-arrow-pulse 3.2s ease-in-out infinite;
 }
 body#partner-cadastro-root #accordion-schedule.is-open .gp-accordion-icon {
   animation: none;
@@ -4848,11 +4850,11 @@ body#partner-cadastro-root #accordion-schedule.is-open .gp-accordion-icon {
 }
 
 /* 13/12/2026 — explicações dos modos de reserva (Híbrido em destaque).
-   Botão "Como funciona" pulsa sutil enquanto fechado, igual às setinhas
+   Botão "Como funciona" pulsa o mínimo enquanto fechado, igual às setinhas
    dos acordeões de tarifa/horários; aberto, para. */
 body#partner-cadastro-root .gp-system-detail-content strong { color: var(--rl-sand); }
 body#partner-cadastro-root .gp-system-toggle-details[aria-expanded="false"] {
-  animation: gp-accordion-arrow-pulse 1.8s ease-in-out infinite;
+  animation: gp-accordion-arrow-pulse 3.2s ease-in-out infinite;
 }
 body#partner-cadastro-root .gp-system-toggle-details[aria-expanded="true"] {
   animation: none;
