@@ -1783,7 +1783,7 @@
             '</div>'
           ) : '') +
           paymentPlanBlock(order) +
-          roomShareBuyerHtml(order) +
+          roomShareSummaryHtml(order) +
         '</article>'
       );
     }).join('');
@@ -1818,6 +1818,7 @@
     // RPC responder; redesenha só o que já estava carregado.
     if (state.ordersLoaded) renderOrdersList(state.orders);
     if (state.vouchersLoaded) renderVouchers(state.voucherCreds, state.voucherReady);
+    if (state.reservations && state.reservations.length) renderReservationsList(state.reservations);
   }
 
   function roomShareForOrder(order) {
@@ -1830,136 +1831,125 @@
     return null;
   }
 
-  function roomShareBuyerHtml(order) {
+  /* Casa do codigo do quarto (micro 2 Hospedagem, 13/12/2026, decisao
+     de Max): codigo + acompanhantes moram na aba Hospedagem, no padrao
+     unico premium; Compras mantem so o resumo curto. Fonte unica:
+     bdc2027_my_room_shares(). IDs rs-* e RPCs preservados. */
+  function roomShareForReservation(res) {
+    if (!state.roomShares || !Array.isArray(state.roomShares.as_buyer)) return null;
+    var list = state.roomShares.as_buyer;
+    for (var i = 0; i < list.length; i++) {
+      var sh = list[i];
+      if (res && sh.inn_name && res.inn_name && sh.inn_name === res.inn_name &&
+          (!sh.room_name || !res.room_name || sh.room_name === res.room_name)) return sh;
+    }
+    return list.length === 1 ? list[0] : null;
+  }
+
+  function roomShareSummaryHtml(order) {
     var share = roomShareForOrder(order);
+    if (!share) return '';
+    var count = (share.companions || []).length;
+    var countLabel = count === 0 ? 'Nenhum acompanhante declarado'
+      : (count === 1 ? '1 acompanhante' : count + ' acompanhantes');
+    return (
+      '<div class="ca-mc-room-summary">' +
+        '<div><span class="ca-mc-room-summary-label">Código do quarto</span>' +
+        '<strong class="ca-mc-room-summary-code">' + escapeHtml(share.code || '—') + '</strong>' +
+        '<small>' + escapeHtml(countLabel) + '</small></div>' +
+        '<button type="button" class="ca-mc-room-summary-btn" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver na Hospedagem <span aria-hidden="true">→</span></button>' +
+      '</div>'
+    );
+  }
+
+  function roomShareBuyerHtml(share) {
     if (!share) return '';
 
     var companionsHtml = (share.companions || []).map(function (cp) {
       var isLinked = String(cp.status || '').toLowerCase() === 'linked';
       var statusLabel = isLinked ? 'Vinculado' : 'Aguardando compra';
-      var statusClass = isLinked ? 'confirmed' : 'pending';
+      var statusClass = isLinked ? 'is-ok' : 'is-wait';
       var inputId = 'rs-email-' + String(cp.id || '').replace(/[^A-Za-z0-9_-]/g, '');
       var fixHtml = '';
       if (!isLinked && cp.id) {
         fixHtml =
-          '<div style="margin-top:0.6rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">' +
-            '<input type="email" id="' + inputId + '" class="ca-input" style="flex:1;min-width:200px;" value="' + escapeHtml(cp.email || '') + '" placeholder="E-mail do acompanhante" aria-label="E-mail de ' + escapeHtml(cp.full_name || 'acompanhante') + '">' +
-            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" onclick="window.CUSTOMER_AREA.updateRoomCompanionEmail(\'' + escapeHtml(cp.id) + '\')">Salvar e-mail</button>' +
+          '<div class="ca-lodg-comp-fix">' +
+            '<input type="email" id="' + inputId + '" class="ca-input ca-lodg-input" value="' + escapeHtml(cp.email || '') + '" placeholder="E-mail do acompanhante" aria-label="E-mail de ' + escapeHtml(cp.full_name || 'acompanhante') + '">' +
+            '<button type="button" class="ca-lodg-text-btn" onclick="window.CUSTOMER_AREA.updateRoomCompanionEmail(\'' + escapeHtml(cp.id) + '\')">Salvar e-mail</button>' +
           '</div>' +
-          '<div id="rs-msg-' + escapeHtml(cp.id) + '" style="font-size:0.8rem;margin-top:0.35rem;color:var(--muted);" role="status"></div>' +
-          '<div style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem;">Se o e-mail estiver errado, o acompanhante não consegue usar o código. Corrija aqui e ele poderá comprar com o e-mail certo.</div>';
+          '<div id="rs-msg-' + escapeHtml(cp.id) + '" class="ca-lodg-msg" role="status"></div>' +
+          '<p class="ca-lodg-note">Se o e-mail estiver errado, o acompanhante não consegue usar o código. Corrija aqui.</p>';
       } else if (isLinked && cp.linked_order_code) {
-        fixHtml = '<div style="font-size:0.8rem;color:var(--muted);margin-top:0.35rem;">Pedido vinculado: ' + escapeHtml(cp.linked_order_code) + '</div>';
+        fixHtml = '<p class="ca-lodg-note">Pedido vinculado: ' + escapeHtml(cp.linked_order_code) + '</p>';
       }
       return (
-        '<div style="display:flex;flex-direction:column;gap:0.15rem;padding:0.75rem 0;border-bottom:1px solid var(--border-subtle);">' +
-          '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;">' +
-            '<div><strong style="color:#FFF;font-size:0.92rem;">' + escapeHtml(cp.full_name || 'Acompanhante') + '</strong>' +
-            '<div style="font-size:0.82rem;color:var(--muted);">' + escapeHtml(cp.email || '—') + (cp.phone ? ' • ' + escapeHtml(cp.phone) : '') + '</div></div>' +
-            '<span class="ca-badge ca-badge--' + statusClass + '">' + statusLabel + '</span>' +
-          '</div>' +
-          fixHtml +
+        '<div class="ca-lodg-comp">' +
+          '<div class="ca-lodg-comp-row">' +
+            '<div><b>' + escapeHtml(cp.full_name || 'Acompanhante') + '</b>' +
+            '<small>' + escapeHtml(cp.email || '—') + (cp.phone ? ' · ' + escapeHtml(cp.phone) : '') + '</small></div>' +
+            '<span class="ca-lodg-dot ' + statusClass + '"><i></i>' + statusLabel + '</span>' +
+          '</div>' + fixHtml +
         '</div>'
       );
     }).join('');
 
-    // Titulo pela modalidade real (11/12/2026, print 1): o cartao existe
-    // para o codigo do quarto PRIVATIVO — o titulo estava fixo em
-    // "Quarto compartilhado" para todo pedido com codigo.
     var shareTitle = String(share.booking_mode || '').toLowerCase() === 'shared' ? 'Quarto compartilhado' : 'Quarto privativo';
-    // Selo de cancelamento (11/12/2026, pergunta 11): o cartao continua
-    // aparecendo apos o cancelamento da compradora, marcado como Cancelado.
-    // Mesma classe de selo ja usada na aba Compras (ca-badge--cancelled).
     var shareCancelled = String(share.order_status || '').toLowerCase() === 'cancelled';
 
-    // Declaração de ocupação (12/12/2026, decisões 1–3): o estado vem do
-    // servidor (declaration). Pedido antigo sem declaração aparece como
-    // "Não declarado" — nunca como "somente eu". Com acompanhante na
-    // lista, o estado é o de acompanhantes declarados, mesmo que a
-    // declaração original tenha sido "somente eu" (adição posterior).
     var declaration = (share.declaration && typeof share.declaration === 'object') ? share.declaration : null;
     var declarationMode = declaration ? String(declaration.mode || '').toLowerCase() : '';
     var companionsCount = (share.companions || []).length;
     var declarationLabel = 'Não declarado';
-    var declarationDot = '#F4C400';
+    var declarationClass = 'is-wait';
     if (companionsCount > 0 || declarationMode === 'companions') {
       declarationLabel = 'Acompanhantes declarados';
-      declarationDot = '#34D399';
+      declarationClass = 'is-ok';
     } else if (declarationMode === 'solo') {
       declarationLabel = 'Somente você';
-      declarationDot = 'var(--muted)';
+      declarationClass = 'is-muted';
     }
-    var declarationHtml =
-      '<div style="display:flex;align-items:center;gap:0.45rem;font-size:0.88rem;color:#FFF;">' +
-        '<span style="width:8px;height:8px;border-radius:50%;background:' + declarationDot + ';flex-shrink:0;"></span>' +
-        declarationLabel +
-      '</div>';
 
-    // Vagas do quarto (12/12/2026): só aparecem quando o servidor manda
-    // os números; sem eles, nada é inventado na tela.
     var remainingVagas = (share.remaining_vagas == null || isNaN(Number(share.remaining_vagas))) ? null : Number(share.remaining_vagas);
     var roomCapacity = (share.room_capacity == null || isNaN(Number(share.room_capacity))) ? null : Number(share.room_capacity);
-    var vagasHtml = '';
-    if (remainingVagas != null) {
-      vagasHtml = '<div style="font-size:0.85rem;color:var(--muted);">' +
-        (remainingVagas === 1 ? '1 vaga restante' : remainingVagas + ' vagas restantes') +
-        (roomCapacity != null ? ' de ' + roomCapacity : '') +
-      '</div>';
-    }
+    var vagasHtml = remainingVagas != null
+      ? '<span class="ca-lodg-vagas">' + (remainingVagas === 1 ? '1 vaga restante' : remainingVagas + ' vagas restantes') +
+        (roomCapacity != null ? ' de ' + roomCapacity : '') + '</span>'
+      : '';
 
-    // Adicionar acompanhante depois (12/12/2026, decisão 2): formulário
-    // só com vaga de DECLARAÇÃO livre e pedido não cancelado.
-    // declaration_remaining (capacidade − dona − declarados) é o limite
-    // do servidor; remaining_vagas é ocupação e pode sobrar com a
-    // declaração cheia (convidado que ainda não comprou). Backend antigo
-    // sem o campo: cai para remaining_vagas. O código do quarto continua
-    // aparecendo acima em qualquer estado, inclusive no "somente eu"
-    // (decisão 3).
     var declarationRemaining = (share.declaration_remaining == null || isNaN(Number(share.declaration_remaining)))
       ? remainingVagas : Number(share.declaration_remaining);
     var addFormHtml = '';
     if (!shareCancelled && declarationRemaining != null && declarationRemaining > 0) {
       var addKey = String(share.order_code || share.code || '').replace(/[^A-Za-z0-9_-]/g, '');
       addFormHtml =
-        '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
-          '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;">Adicionar acompanhante</div>' +
-          '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
-            '<input type="text" id="rs-add-name-' + addKey + '" class="ca-input" style="flex:1 1 180px;" placeholder="Nome completo" aria-label="Nome do acompanhante" autocomplete="name">' +
-            '<input type="tel" id="rs-add-phone-' + addKey + '" class="ca-input" style="flex:1 1 140px;" placeholder="Celular" aria-label="Celular do acompanhante" autocomplete="tel">' +
-            '<input type="email" id="rs-add-email-' + addKey + '" class="ca-input" style="flex:1 1 200px;" placeholder="E-mail" aria-label="E-mail do acompanhante" autocomplete="email">' +
+        '<div class="ca-lodg-add">' +
+          '<h4 class="ca-lodg-sec-title">Adicionar acompanhante</h4>' +
+          '<div class="ca-lodg-add-fields">' +
+            '<input type="text" id="rs-add-name-' + addKey + '" class="ca-input ca-lodg-input" placeholder="Nome completo" aria-label="Nome do acompanhante" autocomplete="name">' +
+            '<input type="tel" id="rs-add-phone-' + addKey + '" class="ca-input ca-lodg-input" placeholder="Celular" aria-label="Celular do acompanhante" autocomplete="tel">' +
+            '<input type="email" id="rs-add-email-' + addKey + '" class="ca-input ca-lodg-input" placeholder="E-mail" aria-label="E-mail do acompanhante" autocomplete="email">' +
           '</div>' +
-          '<div style="margin-top:0.6rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">' +
-            '<button type="button" id="rs-add-btn-' + addKey + '" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.CUSTOMER_AREA.addRoomCompanion(\'' + escapeHtml(share.code || '') + '\', \'' + addKey + '\')">Adicionar acompanhante</button>' +
-            '<span id="rs-add-msg-' + addKey + '" style="font-size:0.82rem;color:var(--muted);" role="status"></span>' +
-          '</div>' +
+          '<button type="button" id="rs-add-btn-' + addKey + '" class="ca-lodg-cta" onclick="window.CUSTOMER_AREA.addRoomCompanion(\'' + escapeHtml(share.code || '') + '\', \'' + addKey + '\')">Adicionar acompanhante</button>' +
+          '<span id="rs-add-msg-' + addKey + '" class="ca-lodg-msg" role="status"></span>' +
         '</div>';
     }
     return (
-      '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
-        '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.6rem;display:flex;justify-content:space-between;align-items:center;gap:0.75rem;">' + shareTitle + (shareCancelled ? '<span class="ca-badge ca-badge--cancelled">Cancelado</span>' : '') + '</div>' +
-        '<div style="background:rgba(4,9,21,0.5);border-radius:12px;padding:1rem 1.25rem;border:1px solid var(--border-subtle);">' +
-          '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start;">' +
-            '<div>' +
-              '<div style="font-weight:800;color:#FFF;font-size:1rem;">' + escapeHtml(share.inn_name || 'Pousada') + ' — ' + escapeHtml(share.room_name || 'Quarto') + '</div>' +
-              '<div style="font-size:0.85rem;color:var(--muted);margin-top:0.25rem;">Pedido ' + escapeHtml(share.order_code || order.order_code || '') + '</div>' +
-              (share.extra_paid != null ? '<div style="font-size:0.88rem;margin-top:0.5rem;">Hospedagem — valor pago por você: <strong style="color:var(--gold);">' + formatBRL(share.extra_paid) + '</strong></div>' : '') +
-            '</div>' +
-            '<div style="text-align:right;">' +
-              '<div style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;font-weight:700;">Código do quarto</div>' +
-              '<div style="font-size:1.5rem;font-weight:900;letter-spacing:0.08em;color:var(--gold);font-family:monospace;">' + escapeHtml(share.code || '—') + '</div>' +
-              '<button type="button" class="btn-ca btn-ca-ghost btn-ca-sm" style="margin-top:0.35rem;" onclick="window.CUSTOMER_AREA.copyRoomShareCode(\'' + escapeHtml(share.code || '') + '\')">Copiar código</button>' +
-            '</div>' +
+      '<div class="ca-lodg-share">' +
+        '<div class="ca-lodg-code">' +
+          '<div><span>Código do quarto · ' + shareTitle + '</span>' +
+          '<strong>' + escapeHtml(share.code || '—') + '</strong>' +
+          (shareCancelled ? '<span class="ca-lodg-dot is-cancel"><i></i>Cancelado</span>' : '') +
+          (share.extra_paid != null ? '<small>Hospedagem paga por você: ' + formatBRL(share.extra_paid) + '</small>' : '') +
           '</div>' +
-          '<p style="font-size:0.82rem;color:var(--muted);margin:0.75rem 0 0;line-height:1.5;">Compartilhe este código com quem vai dividir o quarto com você. Sem ele, o quarto não é validado para o acompanhante.</p>' +
-          '<div style="margin-top:0.75rem;">' +
-            '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.25rem;">Quem divide o quarto com você</div>' +
-            '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;padding:0.35rem 0;">' +
-              declarationHtml + vagasHtml +
-            '</div>' +
-            (companionsHtml || (declarationMode === 'solo' ? '' : '<p style="color:var(--muted);font-size:0.85rem;">Nenhum acompanhante declarado neste quarto.</p>')) +
-          '</div>' +
-          addFormHtml +
+          '<button type="button" class="ca-lodg-copy" onclick="window.CUSTOMER_AREA.copyRoomShareCode(\'' + escapeHtml(share.code || '') + '\')">Copiar código</button>' +
         '</div>' +
+        '<p class="ca-lodg-note">Compartilhe com quem vai dividir o quarto. Sem o código, o quarto não é validado para o acompanhante.</p>' +
+        '<div class="ca-lodg-sec">' +
+          '<h4 class="ca-lodg-sec-title">Quem divide com você</h4>' +
+          '<div class="ca-lodg-decl"><span class="ca-lodg-dot ' + declarationClass + '"><i></i>' + declarationLabel + '</span>' + vagasHtml + '</div>' +
+          (companionsHtml || (declarationMode === 'solo' ? '' : '<p class="ca-lodg-note">Nenhum acompanhante declarado neste quarto.</p>')) +
+        '</div>' +
+        addFormHtml +
       '</div>'
     );
   }
@@ -2287,6 +2277,7 @@
               '<div><span>Check-in</span><strong>' + escapeHtml(shortDay(res.check_in_date)) + '</strong><small>a partir das ' + escapeHtml(shortHour(res.check_in_time, '11:00')) + '<br>chegada 10h30, aulas 14h</small></div>' +
               '<div><span>Check-out</span><strong>' + escapeHtml(shortDay(res.check_out_date)) + '</strong><small>at\u00e9 as ' + escapeHtml(shortHour(res.check_out_time, '16:00')) + '<br>escuna volta 14h45</small></div>' +
             '</div>' +
+            roomShareBuyerHtml(roomShareForReservation(res)) +
           '<!-- Participantes / Hóspedes -->' +
           '<div style="margin-top:1.25rem;">' +
             '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.75rem;">Hóspedes Registrados na Acomodação</div>' +

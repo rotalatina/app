@@ -7134,3 +7134,177 @@ body.customer-area-body #tab-pane-lodging .ca-lodg-times small {
     max-width: 30ch;
   }
 }
+
+/* ============================================================
+   Hospedagem micro 2 (13/12/2026): codigo do quarto como objeto
+   + acompanhantes em linhas editoriais; Compras so o resumo.
+   Padrao unico premium, sem pilula/caixa dentro da caixa.
+   ============================================================ */
+body.customer-area-body #tab-pane-lodging .ca-lodg-share {
+  margin-top: 2rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+  padding-top: 1.6rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-code {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-code span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 0.35rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-code strong {
+  display: block;
+  font-family: 'Bricolage Grotesque', Outfit, sans-serif;
+  font-weight: 800;
+  font-size: 2.3rem;
+  letter-spacing: 0.06em;
+  color: #F4C400;
+  line-height: 1;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-code small {
+  display: block;
+  margin-top: 0.5rem;
+  color: #94A3B8;
+  font-size: 0.85rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-copy,
+body.customer-area-body #tab-pane-lodging .ca-lodg-text-btn {
+  min-height: 52px;
+  background: none;
+  border: 0;
+  color: #F6F1E6;
+  font: 800 1rem Outfit, sans-serif;
+  cursor: pointer;
+  padding: 0.8rem 0;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-note {
+  color: #94A3B8;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin: 0.6rem 0 0;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-sec { margin-top: 2.2rem; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-sec-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin: 0 0 0.4rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-decl {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-vagas { color: #94A3B8; font-size: 0.85rem; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-dot i {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: currentColor; flex: none;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-dot.is-ok { color: #3FB8B0; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-dot.is-wait { color: #F59E0B; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-dot.is-cancel,
+body.customer-area-body #tab-pane-lodging .ca-lodg-dot.is-muted { color: #9CA3AF; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-comp {
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-comp-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-comp-row b { color: #FFF; font-size: 1rem; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-comp-row small {
+  display: block; color: #94A3B8; margin-top: 0.25rem; font-size: 0.85rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-comp-fix {
+  display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-top: 0.7rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-input {
+  flex: 1 1 180px;
+  min-height: 52px;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-msg { font-size: 0.82rem; color: #94A3B8; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-add { margin-top: 2.2rem; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-add-fields {
+  display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.8rem 0 1rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-cta {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: 12px;
+  background: #F4C400;
+  color: #040915;
+  font: 800 1rem Outfit, sans-serif;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-cta:disabled { opacity: 0.6; cursor: wait; }
+
+/* Compras: resumo curto do quarto, caminho para a Hospedagem */
+body.customer-area-body #tab-pane-orders .ca-mc-room-summary {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-room-summary-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 0.3rem;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-room-summary-code {
+  font-family: 'Bricolage Grotesque', Outfit, sans-serif;
+  font-weight: 800;
+  font-size: 1.6rem;
+  letter-spacing: 0.05em;
+  color: #F4C400;
+  line-height: 1;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-room-summary small {
+  display: block; color: #94A3B8; margin-top: 0.4rem; font-size: 0.85rem;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-room-summary-btn {
+  min-height: 52px;
+  background: none;
+  border: 0;
+  color: #F6F1E6;
+  font: 800 1rem Outfit, sans-serif;
+  cursor: pointer;
+  padding: 0.8rem 0;
+}
