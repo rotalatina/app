@@ -263,30 +263,55 @@
         <!-- MÓDULO 1: VISÃO GERAL                      -->
         <!-- ========================================== -->
         <section class="ca-tab-pane is-active" id="tab-pane-overview" role="tabpanel" aria-labelledby="tab-btn-overview">
-          <h2 class="ca-overview-title" id="ca-overview-greeting">Visão Geral</h2>
+          <span class="ca-eyebrow ca-route-eyebrow">Roteiro de bordo · Araçatiba, Ilha Grande</span>
+          <h2 class="ca-overview-title" id="ca-overview-greeting">Sua rota</h2>
+
+          <div class="ca-route">
+            <p class="ca-route-headline" id="ca-route-headline">Carregando sua rota…</p>
+            <p class="ca-route-dates">14 a 16 de maio de 2027 · Bachatas do Caribe</p>
+
+            <div class="ca-route-track" aria-hidden="true">
+              <span class="ca-route-dot ca-route-dot--here"></span>
+              <div class="ca-route-line">
+                <span class="ca-route-marker" id="ca-route-marker">Você está aqui</span>
+              </div>
+              <span class="ca-route-dot ca-route-dot--destino"></span>
+            </div>
+            <div class="ca-route-cities">
+              <span><strong>Hoje</strong><small id="ca-route-origin-note">sua conta</small></span>
+              <span class="ca-route-city--destino"><strong>Araçatiba</strong><small>sex 14/05 · chegada 10h30</small></span>
+            </div>
+
+            <div class="ca-route-count" role="group" aria-label="Contagem regressiva para o evento">
+              <div><span>Dias</span><strong id="ca-route-days">—</strong></div>
+              <div><span>Horas</span><strong id="ca-route-hours">—</strong></div>
+              <div><span>Minutos</span><strong id="ca-route-minutes">—</strong></div>
+              <div class="ca-route-next">
+                <span>Próximo passo</span>
+                <button type="button" class="ca-route-next-btn" id="ca-route-next-step">Carregando…</button>
+              </div>
+            </div>
+          </div>
+
           <div class="ca-metrics-grid" role="group" aria-label="Resumo da sua conta">
             <div class="ca-metric">
-              <span class="ca-metric-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg></span>
-              <span class="ca-metric-val" id="metric-orders-count">0</span>
               <span class="ca-metric-label">Pedidos</span>
+              <span class="ca-metric-val" id="metric-orders-count">0</span>
               <span class="ca-metric-sub">confirmados</span>
             </div>
             <div class="ca-metric">
-              <span class="ca-metric-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span>
-              <span class="ca-metric-val" id="metric-reservations-count">0</span>
               <span class="ca-metric-label">Reservas</span>
+              <span class="ca-metric-val" id="metric-reservations-count">0</span>
               <span class="ca-metric-sub">ativas</span>
             </div>
             <div class="ca-metric">
-              <span class="ca-metric-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
-              <span class="ca-metric-val" id="metric-participants-count">0</span>
               <span class="ca-metric-label">Participantes</span>
+              <span class="ca-metric-val" id="metric-participants-count">0</span>
               <span class="ca-metric-sub">vinculados</span>
             </div>
             <div class="ca-metric">
-              <span class="ca-metric-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><line x1="13" y1="5" x2="13" y2="19"></line></svg></span>
-              <span class="ca-metric-val" id="metric-vouchers-count">0</span>
               <span class="ca-metric-label">Vouchers</span>
+              <span class="ca-metric-val" id="metric-vouchers-count">0</span>
               <span class="ca-metric-sub">credencial</span>
             </div>
           </div>

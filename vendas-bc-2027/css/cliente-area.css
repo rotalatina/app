@@ -6132,3 +6132,253 @@ body.customer-area-body .ca-msg-empty-icon svg {
     border-radius: 999px;
   }
 }
+
+/* ============================================================
+   SUA ROTA — Visão Geral como roteiro de bordo (13/12/2026)
+   Primeira micro-tarefa do protocolo na Minha Conta: contagem
+   viva, linha Hoje -> Araçatiba, próximo passo em amarelo e
+   métricas editoriais com divisórias finas. Sem pílula, sem
+   vidro/blur, sem emoji, sem ícone genérico nesta tela.
+   Escopo fechado em #tab-pane-overview: vence o vazamento de
+   Plus Jakarta do style.css só aqui; IDs/RPCs intactos.
+   ============================================================ */
+body.customer-area-body #tab-pane-overview,
+body.customer-area-body #tab-pane-overview * {
+  font-family: 'Outfit', system-ui, sans-serif;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.customer-area-body #tab-pane-overview .ca-overview-title,
+body.customer-area-body #tab-pane-overview .ca-route-headline,
+body.customer-area-body #tab-pane-overview .ca-route-cities strong,
+body.customer-area-body #tab-pane-overview .ca-route-count strong,
+body.customer-area-body #tab-pane-overview .ca-metric-val,
+body.customer-area-body #tab-pane-overview .ca-status-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+}
+body.customer-area-body #tab-pane-overview .ca-route-eyebrow {
+  display: block;
+  letter-spacing: 0.22em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #E8DCC4;
+  text-transform: uppercase;
+  margin-bottom: 0.7rem;
+}
+body.customer-area-body #tab-pane-overview .ca-overview-title {
+  font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+  line-height: 1.05;
+  margin: 0 0 1.6rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  padding: clamp(1.5rem, 4vw, 2.2rem);
+  margin-bottom: 1.5rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-headline {
+  font-size: clamp(1.7rem, 4.6vw, 2.7rem);
+  line-height: 1.08;
+  color: #FFF;
+  margin: 0 0 0.5rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-headline em {
+  font-style: normal;
+  color: #F4C400;
+}
+body.customer-area-body #tab-pane-overview .ca-route-dates {
+  color: #94A3B8;
+  font-size: 0.95rem;
+  margin: 0;
+}
+body.customer-area-body #tab-pane-overview .ca-route-track {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 2.6rem 0 0.9rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #3FB8B0;
+  flex: none;
+}
+body.customer-area-body #tab-pane-overview .ca-route-dot--destino {
+  background: #F4C400;
+  box-shadow: 0 0 0 6px rgba(244, 196, 0, 0.15);
+}
+body.customer-area-body #tab-pane-overview .ca-route-line {
+  flex: 1;
+  height: 2px;
+  position: relative;
+  background: repeating-linear-gradient(90deg, rgba(232, 220, 196, 0.55) 0 8px, transparent 8px 16px);
+}
+body.customer-area-body #tab-pane-overview .ca-route-marker {
+  position: absolute;
+  top: -1.7rem;
+  left: 4%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+}
+body.customer-area-body #tab-pane-overview .ca-route-cities {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-cities strong {
+  display: block;
+  color: #FFF;
+  font-size: 1rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-cities small {
+  color: #94A3B8;
+  font-size: 0.82rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-city--destino {
+  text-align: right;
+}
+body.customer-area-body #tab-pane-overview .ca-route-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem 2.6rem;
+  margin-top: 2rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+  padding-top: 1.5rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-count span {
+  display: block;
+  letter-spacing: 0.2em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 0.3rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-count strong {
+  font-size: 2.1rem;
+  line-height: 1;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-overview .ca-route-next {
+  margin-left: auto;
+  min-width: min(100%, 240px);
+}
+body.customer-area-body #tab-pane-overview .ca-route-next-btn {
+  min-height: 52px;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: #F4C400;
+  color: #040915;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 0.85rem 1.3rem;
+  cursor: pointer;
+  text-align: left;
+}
+body.customer-area-body #tab-pane-overview .ca-route-next-btn:hover,
+body.customer-area-body #tab-pane-overview .ca-route-next-btn:focus-visible {
+  background: #FFD52E;
+}
+/* Métricas editoriais: faixa única, divisórias finas, sem ícone. */
+body.customer-area-body #tab-pane-overview .ca-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  background: #071F2B;
+  border: 1px solid rgba(232, 220, 196, 0.12);
+  border-radius: 20px;
+  padding: 1.6rem 0;
+  margin-bottom: 1.5rem;
+}
+body.customer-area-body #tab-pane-overview .ca-metric {
+  background: transparent;
+  border: 0;
+  border-left: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 0;
+  padding: 0 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+body.customer-area-body #tab-pane-overview .ca-metric:first-child {
+  border-left: 0;
+}
+body.customer-area-body #tab-pane-overview .ca-metric-label {
+  letter-spacing: 0.2em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+body.customer-area-body #tab-pane-overview .ca-metric-val {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.05;
+  color: #FFF;
+  overflow-wrap: anywhere;
+}
+body.customer-area-body #tab-pane-overview .ca-metric:nth-child(2) .ca-metric-val {
+  color: #3FB8B0;
+}
+body.customer-area-body #tab-pane-overview .ca-metric:nth-child(4) .ca-metric-val {
+  color: #F4C400;
+}
+body.customer-area-body #tab-pane-overview .ca-metric-sub {
+  font-size: 0.8rem;
+  color: #94A3B8;
+}
+/* Status: ponto + texto com cor, superfície opaca, sem pílula. */
+body.customer-area-body #tab-pane-overview .ca-status-card {
+  background: #071F2B;
+  border: 1px solid rgba(232, 220, 196, 0.12);
+  border-radius: 20px;
+  padding: clamp(1.4rem, 3.5vw, 1.9rem);
+}
+body.customer-area-body #tab-pane-overview .ca-status-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  letter-spacing: 0.18em;
+  font-size: 0.7rem;
+}
+body.customer-area-body #tab-pane-overview .ca-status-eyebrow::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+body.customer-area-body #tab-pane-overview .ca-status-card-btn {
+  min-height: 52px;
+  border-radius: 12px;
+}
+@media (max-width: 768px) {
+  body.customer-area-body #tab-pane-overview .ca-route-next {
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+  body.customer-area-body #tab-pane-overview .ca-metrics-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.6rem 0;
+    padding: 1.5rem 0;
+  }
+  body.customer-area-body #tab-pane-overview .ca-metric {
+    padding: 0 1.2rem;
+  }
+  body.customer-area-body #tab-pane-overview .ca-metric:nth-child(3) {
+    border-left: 0;
+  }
+  body.customer-area-body #tab-pane-overview .ca-status-card-btn {
+    width: 100%;
+  }
+}

@@ -986,13 +986,126 @@
   // -----------------------------------------------------------
   // 4. MÓDULO 1: VISÃO GERAL (DASHBOARD UNIFICADO)
   // -----------------------------------------------------------
+
+  /* -----------------------------------------------------------
+     SUA ROTA (13/12/2026): a Visão Geral vira roteiro de bordo.
+     Contagem viva até a chegada (14/05/2027, 10h30, horário de
+     Brasília) e próximo passo derivado SÓ do estado real já
+     carregado do backend — nada inventado, conta nova zerada.
+     ----------------------------------------------------------- */
+  var ROUTE_EVENT_AT = new Date('2027-05-14T10:30:00-03:00').getTime();
+  var routeCountdownTimer = null;
+
+  function routeCountdownParts(now) {
+    var diff = Math.max(0, ROUTE_EVENT_AT - now);
+    return {
+      days: Math.floor(diff / 86400000),
+      hours: Math.floor((diff % 86400000) / 3600000),
+      minutes: Math.floor((diff % 3600000) / 60000),
+      arrived: now >= ROUTE_EVENT_AT
+    };
+  }
+
+  function routeNextStep() {
+    if (state.gatewayReturn && state.gatewayReturn.status === 'awaiting') {
+      return { label: 'Acompanhar o pagamento', tab: 'orders' };
+    }
+    if (!state.orders.length) {
+      return { label: 'Explorar pacotes', href: './index.html#formatos' };
+    }
+    var nextDue = null;
+    Object.keys(state.paymentPlans || {}).forEach(function (orderId) {
+      var plan = state.paymentPlans[orderId];
+      var installments = (plan && Array.isArray(plan.installments)) ? plan.installments : [];
+      installments.forEach(function (inst) {
+        if (inst && inst.status === 'pending' && inst.payable !== false) {
+          var due = inst.due_date ? String(inst.due_date) : '';
+          if (!nextDue || (due && due < nextDue)) nextDue = due || nextDue;
+        }
+      });
+    });
+    var hasPartial = state.orders.some(function (o) { return o.status === 'partially_paid'; });
+    if (nextDue !== null || hasPartial) {
+      return {
+        label: 'Quitar a próxima parcela' + (nextDue ? ' · venc. ' + formatDateBR(nextDue) : ''),
+        tab: 'orders'
+      };
+    }
+    if (state.registrationEligible && state.registrationState === 'pending_submission') {
+      return { label: 'Preencher a Ficha', tab: 'registration' };
+    }
+    var credReady = state.credential &&
+      (state.credential.credential_state === 'ready' || state.credential.state === 'ready');
+    if (credReady) return { label: 'Ver seu voucher', tab: 'vouchers' };
+    return { label: 'Ver suas compras', tab: 'orders' };
+  }
+
+  function renderRoute(userName) {
+    var headline = document.getElementById('ca-route-headline');
+    if (!headline) return;
+    var firstName = String(userName || '').trim().split(/\s+/)[0] || '';
+
+    function tick() {
+      var parts = routeCountdownParts(Date.now());
+      var d = document.getElementById('ca-route-days');
+      var h = document.getElementById('ca-route-hours');
+      var m = document.getElementById('ca-route-minutes');
+      if (d) d.textContent = parts.days;
+      if (h) h.textContent = String(parts.hours).padStart(2, '0');
+      if (m) m.textContent = String(parts.minutes).padStart(2, '0');
+      if (parts.arrived) {
+        headline.textContent = 'Você chegou a Araçatiba.';
+      } else if (state.orders.length) {
+        headline.innerHTML = 'Faltam <em>' + parts.days + (parts.days === 1 ? ' dia' : ' dias') +
+          '</em> para zarpar' + (firstName ? ', ' + escapeHtml(firstName) : '') + '.';
+      } else {
+        headline.innerHTML = 'Sua rota até <em>Araçatiba</em> começa aqui.';
+      }
+    }
+    tick();
+    if (!routeCountdownTimer) {
+      routeCountdownTimer = setInterval(tick, 30000);
+    }
+
+    var originNote = document.getElementById('ca-route-origin-note');
+    var marker = document.getElementById('ca-route-marker');
+    var firstOrder = state.orders.length ? state.orders[0] : null;
+    var createdAt = firstOrder && firstOrder.created_at ? new Date(firstOrder.created_at).getTime() : NaN;
+    if (originNote) {
+      originNote.textContent = isFinite(createdAt)
+        ? 'compra em ' + formatDateBR(firstOrder.created_at)
+        : 'sua conta';
+    }
+    if (marker) {
+      var progress = 4;
+      if (isFinite(createdAt) && ROUTE_EVENT_AT > createdAt) {
+        progress = ((Date.now() - createdAt) / (ROUTE_EVENT_AT - createdAt)) * 100;
+        progress = Math.max(4, Math.min(96, progress));
+      }
+      marker.style.left = progress + '%';
+    }
+
+    var nextBtn = document.getElementById('ca-route-next-step');
+    if (nextBtn) {
+      var step = routeNextStep();
+      nextBtn.textContent = step.label;
+      nextBtn.onclick = function () {
+        if (step.href) { window.location.href = step.href; return; }
+        if (window.CUSTOMER_AREA && typeof window.CUSTOMER_AREA.switchTab === 'function') {
+          window.CUSTOMER_AREA.switchTab(step.tab);
+        }
+      };
+    }
+  }
+
   function renderOverview() {
     var greeting = document.getElementById('ca-hero-greeting');
     var overviewGreeting = document.getElementById('ca-overview-greeting');
     var userName = (state.profile && state.profile.full_name) || (state.user ? state.user.email.split('@')[0] : 'Participante');
     
     if (greeting) greeting.textContent = 'Olá, ' + userName + '!';
-    if (overviewGreeting) overviewGreeting.textContent = 'Visão Geral';
+    if (overviewGreeting) overviewGreeting.textContent = 'Sua rota';
+    renderRoute(userName);
 
     // Atualiza contadores
     var mOrders = document.getElementById('metric-orders-count');
@@ -1020,9 +1133,9 @@
         statusWrap.innerHTML =
           '<div class="ca-status-card ca-status-card--confirmed">' +
             '<div class="ca-status-card-body">' +
-              '<div class="ca-status-eyebrow ca-status-eyebrow--turq">Sua Hospedagem Confirmada</div>' +
+              '<div class="ca-status-eyebrow ca-status-eyebrow--turq">Hospedagem confirmada</div>' +
               '<div class="ca-status-title">' + escapeHtml(res.inn_name || 'Pousada Oficial') + '</div>' +
-              '<div class="ca-status-desc">Quarto: ' + escapeHtml(res.unit_label || res.room_name || 'Acomodação Oficial') + ' • Praia de Araçatiba, Ilha Grande</div>' +
+              '<div class="ca-status-desc">' + escapeHtml(res.unit_label || res.room_name || 'Acomodação oficial') + ' · Araçatiba, Ilha Grande</div>' +
             '</div>' +
             '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-status-card-btn" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver Detalhes →</button>' +
           '</div>';
@@ -1030,8 +1143,8 @@
         statusWrap.innerHTML =
           '<div class="ca-status-card ca-status-card--pending">' +
             '<div class="ca-status-card-body">' +
-              '<div class="ca-status-eyebrow ca-status-eyebrow--gold">Pedido Registrado</div>' +
-              '<div class="ca-status-title">Acompanhe o processamento do seu pedido</div>' +
+              '<div class="ca-status-eyebrow ca-status-eyebrow--gold">Pagamento em andamento</div>' +
+              '<div class="ca-status-title">Seu pedido está a caminho</div>' +
               '<div class="ca-status-desc">Aguardando validação do pagamento.' +
                 '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a validação do pedido">i</summary>' +
                 '<span class="ca-info-tip">Assim que a operadora financeira validar seu pagamento, sua acomodação e voucher serão ativados.</span></details>' +
@@ -1043,9 +1156,9 @@
         statusWrap.innerHTML =
           '<div class="ca-status-card ca-status-card--empty">' +
             '<div class="ca-status-card-body">' +
-              '<div class="ca-status-eyebrow">Nenhum Pacote Ativo</div>' +
+              '<div class="ca-status-eyebrow">Ainda sem pacote</div>' +
               '<div class="ca-status-title">Garanta sua vaga no Bachatas do Caribe 2027</div>' +
-              '<div class="ca-status-desc">14 a 16 de Maio de 2027 • Araçatiba, Ilha Grande • 2 diárias oficiais com pensão completa.</div>' +
+              '<div class="ca-status-desc">14 a 16 de maio de 2027 · Araçatiba, Ilha Grande.</div>' +
             '</div>' +
             '<a href="./index.html#formatos" class="btn-ca btn-ca-gold btn-ca-sm ca-status-card-btn">Explorar Pacotes →</a>' +
           '</div>';
