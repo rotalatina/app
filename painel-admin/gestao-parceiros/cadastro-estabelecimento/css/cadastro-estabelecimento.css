@@ -4969,3 +4969,32 @@ body#partner-cadastro-root .gp-summary-card:nth-child(n+3) {
     padding-right: 0;
   }
 }
+
+/* 13/12/2026 — respiro maior entre as frases dos blocos de tarifa
+   (feedback de Max: no mobile o respiro anterior ficou muito sutil).
+   Título, pergunta, slogan e acordeão com ar generoso de verdade,
+   no espírito editorial; desktop acompanha de leve. Vale para a
+   privativa e para o bloco irmão da coletiva (h4 compartilhado). */
+body#partner-cadastro-root .gp-pricing-box > h4 {
+  margin: 0 0 1.4rem;
+}
+body#partner-cadastro-root .gp-pricing-mandatory-question {
+  margin: 0 0 1.3rem;
+}
+body#partner-cadastro-root .gp-private-slogan {
+  margin: 0 0 1.55rem;
+}
+@media (max-width: 679px) {
+  body#partner-cadastro-root .gp-pricing-box > h4 {
+    margin: 0 0 1.9rem;
+    line-height: 1.35;
+  }
+  body#partner-cadastro-root .gp-pricing-mandatory-question {
+    margin: 0 0 1.7rem;
+    line-height: 1.55;
+  }
+  body#partner-cadastro-root .gp-private-slogan {
+    margin: 0 0 2rem;
+    line-height: 1.55;
+  }
+}
