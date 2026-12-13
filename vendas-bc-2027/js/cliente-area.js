@@ -88,6 +88,7 @@
     activeTab: 'overview',
     avatarUrl: null,
     avatarRemoved: false,
+    coverUrl: null,
     displayName: null,
     nickname: null,
     drawerOpen: false,
@@ -3270,6 +3271,53 @@
     } catch (e) {}
   }
 
+  // Foto de capa (13/12/2026): com capa, ela entra no lugar do
+  // video do hero; sem capa (ou ao remover), o video volta.
+  function applyHeroCover(url) {
+    state.coverUrl = url || null;
+    var cover = document.getElementById('ca-hero-cover');
+    var video = document.getElementById('ca-hero-video');
+    var hero = document.getElementById('ca-hero-section');
+    if (url) {
+      if (cover) { cover.src = url; cover.hidden = false; }
+      if (hero) hero.classList.add('has-cover');
+      if (video) { try { video.pause(); } catch (e) {} }
+    } else {
+      if (cover) { cover.hidden = true; cover.removeAttribute('src'); }
+      if (hero) hero.classList.remove('has-cover');
+      initHeroVideo();
+      if (video && video.getAttribute('src')) {
+        var p = video.play();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      }
+    }
+    updateCoverUI(url);
+  }
+
+  function updateCoverUI(url) {
+    var preview = document.getElementById('prof-cover-preview');
+    var img = document.getElementById('prof-cover-img');
+    var add = document.getElementById('prof-cover-add');
+    var remove = document.getElementById('prof-cover-remove');
+    if (preview) preview.hidden = !url;
+    if (img && url) img.src = url;
+    if (add) add.textContent = url ? 'Trocar foto de capa' : 'Adicionar foto de capa';
+    if (remove) remove.hidden = !url;
+  }
+
+  async function refreshCoverFromStorage(prof) {
+    var path = (prof && prof.cover_path) ? String(prof.cover_path) : '';
+    if (!path) { applyHeroCover(null); return; }
+    var client = getClient();
+    if (!client || !client.storage) return;
+    try {
+      var signed = await client.storage.from('customer-avatars').createSignedUrl(path, 3600);
+      if (!signed || signed.error || !signed.data || !signed.data.signedUrl) return;
+      var signedUrl = signed.data.signedUrl + (signed.data.signedUrl.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
+      applyHeroCover(signedUrl);
+    } catch (e) {}
+  }
+
   async function loadProfile() {
     var client = getClient();
     try {
@@ -3290,6 +3338,7 @@
         }
         updateProfileUI(res.data);
         await refreshAvatarFromStorage(res.data);
+        await refreshCoverFromStorage(res.data);
       }
     } catch (err) {
       if (err && err.code === '42501') {
@@ -4902,6 +4951,9 @@
     }
     renderHeaderUser(); // atualiza header e drawer
 
+    // Foto de capa: com capa o hero troca o video pela foto.
+    applyHeroCover(prof.cover_url || null);
+
     // Nickname
     var fNickname = document.getElementById('prof-nickname');
     if (fNickname) fNickname.value = prof.nickname || '';
@@ -5343,6 +5395,86 @@
     imgEl.src = objectUrl;
   }
 
+  // Foto de capa: comprime no cliente (max 1600px de largura,
+  // JPEG) e salva no mesmo bucket da foto de perfil, caminho
+  // <uid>/cover. O bucket aceita ate 2 MB.
+  function compressCoverImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var maxW = 1600;
+        var scale = Math.min(1, maxW / (img.naturalWidth || maxW));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        var ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) {
+          if (!blob) { reject(new Error('Não foi possível processar a foto de capa.')); return; }
+          resolve(new File([blob], 'cover.jpg', { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('Não foi possível abrir esta imagem. Tente outro arquivo.'));
+      };
+      img.src = url;
+    });
+  }
+
+  async function saveCoverPhoto(file) {
+    var client = getClient();
+    if (!client || !state.user || !state.user.id) {
+      throw new Error('Sessão expirada. Entre novamente para salvar a capa.');
+    }
+    var compressed = await compressCoverImage(file);
+    var filePath = state.user.id + '/cover';
+    var uploadRes = await client.storage
+      .from('customer-avatars')
+      .upload(filePath, compressed, { upsert: true, contentType: 'image/jpeg' });
+    if (uploadRes && uploadRes.error) throw uploadRes.error;
+    var pubRes = client.storage.from('customer-avatars').getPublicUrl(filePath);
+    var publicUrl = (pubRes && pubRes.data && pubRes.data.publicUrl)
+      ? pubRes.data.publicUrl + (pubRes.data.publicUrl.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now()
+      : null;
+    var res = await client.rpc('bdc2027_customer_update_cover', {
+      p_cover_path: filePath,
+      p_cover_url: publicUrl,
+      p_remove_cover: false
+    });
+    if (res.error) throw res.error;
+    state.profile = Object.assign({}, state.profile || {}, {
+      cover_path: filePath,
+      cover_url: publicUrl
+    });
+    applyHeroCover(publicUrl);
+  }
+
+  async function removeCoverPhoto() {
+    var client = getClient();
+    if (!client || !state.user || !state.user.id) {
+      throw new Error('Sessão expirada. Entre novamente.');
+    }
+    var res = await client.rpc('bdc2027_customer_update_cover', {
+      p_cover_path: null,
+      p_cover_url: null,
+      p_remove_cover: true
+    });
+    if (res.error) throw res.error;
+    try {
+      await client.storage.from('customer-avatars').remove([state.user.id + '/cover']);
+    } catch (e) {}
+    state.profile = Object.assign({}, state.profile || {}, {
+      cover_path: null,
+      cover_url: null
+    });
+    applyHeroCover(null);
+  }
+
   function setupProfileForm() {
     var form = document.getElementById('form-ca-profile');
     if (!form) return;
@@ -5376,6 +5508,47 @@
         if (avatarInput) avatarInput.value = '';
         state.avatarUrl = null;
         renderHeaderUser();
+      };
+    }
+
+    // Foto de capa: troca o video do hero; remover volta o video.
+    var coverInput = document.getElementById('prof-cover-input');
+    var coverRemoveBtn = document.getElementById('prof-cover-remove');
+    var coverAddLabel = document.getElementById('prof-cover-add');
+    if (coverInput) {
+      coverInput.onchange = async function (e) {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        if (!isSupportedAvatarImage(file)) {
+          showToast('Selecione uma imagem JPG, PNG ou WebP.', 'error');
+          return;
+        }
+        if (file.size > AVATAR_EDITOR_MAX_SOURCE_BYTES) {
+          showToast('A imagem deve ter no máximo 20 MB.', 'error');
+          return;
+        }
+        if (coverAddLabel) coverAddLabel.textContent = 'Salvando capa...';
+        try {
+          await saveCoverPhoto(file);
+          showToast('Foto de capa atualizada!', 'success');
+        } catch (err) {
+          showToast('Erro ao salvar a capa: ' + (err && err.message ? err.message : 'tente novamente'), 'error');
+          updateCoverUI(state.coverUrl);
+        }
+      };
+    }
+    if (coverRemoveBtn) {
+      coverRemoveBtn.onclick = async function () {
+        coverRemoveBtn.disabled = true;
+        try {
+          await removeCoverPhoto();
+          showToast('Foto de capa removida. O vídeo voltou.', 'success');
+        } catch (err) {
+          showToast('Erro ao remover a capa: ' + (err && err.message ? err.message : 'tente novamente'), 'error');
+        } finally {
+          coverRemoveBtn.disabled = false;
+        }
       };
     }
 

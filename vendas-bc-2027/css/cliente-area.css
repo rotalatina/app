@@ -6633,3 +6633,100 @@ body.customer-area-body #tab-pane-overview .ca-postcard-btn:focus-visible {
     max-height: 190px;
   }
 }
+
+/* ============================================================
+   METRICAS + RESPIRO + FOTO DE CAPA (13/12/2026, Max)
+   1. Metricas no mobile: fio vertical E horizontal na grade
+      2x2 (Max esclareceu: nao pediu para tirar os verticais).
+   2. Card da contagem com respiro generoso da foto/nome,
+      somente no mobile.
+   3. Foto de capa: com capa, ela entra no lugar do video do
+      hero (mesma altura/enquadramento); sem capa, o video
+      continua. UI da capa no Perfil, no protocolo.
+   ============================================================ */
+body.customer-area-body .ca-hero-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  display: block;
+}
+body.customer-area-body .ca-hero.has-cover .ca-hero-video {
+  display: none;
+}
+body.customer-area-body .ca-cover-block {
+  margin-top: 1.9rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+  padding-top: 1.5rem;
+}
+body.customer-area-body .ca-cover-hint {
+  margin: 0.35rem 0 1rem;
+}
+body.customer-area-body .ca-cover-preview {
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+body.customer-area-body .ca-cover-preview img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 6;
+  object-fit: cover;
+  object-position: center 45%;
+}
+body.customer-area-body .ca-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.4rem;
+}
+body.customer-area-body .ca-cover-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0.8rem 1.5rem;
+  border: 1px solid rgba(232, 220, 196, 0.35);
+  border-radius: 14px;
+  background: transparent;
+  color: #F6F1E6;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.98rem;
+  cursor: pointer;
+}
+body.customer-area-body .ca-cover-btn:hover,
+body.customer-area-body .ca-cover-btn:focus-visible {
+  border-color: #F4C400;
+  color: #F4C400;
+}
+body.customer-area-body .ca-cover-remove {
+  min-height: 52px;
+  padding: 0.8rem 0;
+  border: 0;
+  background: transparent;
+  color: #94A3B8;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+body.customer-area-body .ca-cover-remove:hover,
+body.customer-area-body .ca-cover-remove:focus-visible {
+  color: #F6F1E6;
+}
+@media (max-width: 768px) {
+  /* Metricas 2x2: fio vertical entre colunas e horizontal
+     entre linhas. */
+  body.customer-area-body #tab-pane-overview .ca-metric:nth-child(even) {
+    border-left: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  body.customer-area-body #tab-pane-overview .ca-metric:nth-child(n+3) {
+    border-top: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  /* Card da contagem descolado da foto/nome. */
+  body.customer-area-body #tab-pane-overview .ca-route {
+    margin-top: 2.4rem;
+  }
+}

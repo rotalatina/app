@@ -129,6 +129,7 @@
         poster="../img-videos/desktop/lagoon.jpg"
         data-src="../img-videos/desktop/filmagem%20a%C3%A9ra%20camera%20lenta%20para%20background%20de%20sess%C3%A3o%20-%20ilha%20grande%20-%202.mp4"
       ></video>
+      <img class="ca-hero-cover" id="ca-hero-cover" alt="" hidden>
       <div class="ca-hero-scrim"></div>
       <div class="ca-hero-edge-fade"></div>
     </div>
@@ -502,6 +503,19 @@
                     <input type="text" id="prof-name" class="ca-input" readonly>
                   </div>
                 </div>
+              </div>
+
+              <div class="ca-cover-block">
+                <span class="ca-label">Foto de capa</span>
+                <p class="ca-hint ca-cover-hint">Aparece no topo da sua conta, no lugar do vídeo.</p>
+                <div class="ca-cover-preview" id="prof-cover-preview" hidden>
+                  <img id="prof-cover-img" alt="Foto de capa atual">
+                </div>
+                <div class="ca-cover-actions">
+                  <label class="ca-cover-btn" for="prof-cover-input" id="prof-cover-add">Adicionar foto de capa</label>
+                  <button type="button" class="ca-cover-remove" id="prof-cover-remove" hidden>Remover capa</button>
+                </div>
+                <input type="file" id="prof-cover-input" accept="image/jpeg,image/png,image/webp" hidden>
               </div>
 
               <div class="ca-form-grid" style="margin-top:1.5rem;">
