@@ -8896,3 +8896,275 @@ body.customer-area-body .ca-cselect-option { min-height: 52px; }
   body.customer-area-body #tab-pane-registration .ca-reg-save { width: 100%; }
   body.customer-area-body #tab-pane-registration .ca-reg-progress-track { max-width: none; }
 }
+
+/* ============================================================
+   Perfil — foto, capa e dados no padrao unico premium
+   (13/12/2026). Escopo em #tab-pane-profile; fecha fonte e
+   vidro nesta aba. Cabecalho com respiro foto -> titulo.
+   Amarelo so no salvar; campos e alvos >= 52px. Editor de
+   foto e modal de senha no mesmo padrao, sem quebrar ids.
+   ============================================================ */
+body.customer-area-body #tab-pane-profile,
+body.customer-area-body #tab-pane-profile *,
+body.customer-area-body .ca-avatar-editor-overlay,
+body.customer-area-body .ca-avatar-editor-overlay *,
+body.customer-area-body .ca-modal-card--password,
+body.customer-area-body .ca-modal-card--password * {
+  font-family: 'Outfit', system-ui, sans-serif;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.customer-area-body #tab-pane-profile .ca-mc-title,
+body.customer-area-body #tab-pane-profile .ca-prof-section-title,
+body.customer-area-body .ca-avatar-editor-title,
+body.customer-area-body .ca-modal-card--password .ca-modal-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+}
+body.customer-area-body #tab-pane-profile .ca-mc-head { margin: 0 0 1.8rem; }
+body.customer-area-body #tab-pane-profile .ca-mc-eyebrow {
+  display: block; font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: #E8DCC4; margin-bottom: 0.55rem;
+}
+body.customer-area-body #tab-pane-profile .ca-mc-title {
+  font-size: clamp(2rem, 5vw, 3rem); line-height: 1.02;
+  letter-spacing: -0.02em; margin: 0; color: #FFF;
+}
+body.customer-area-body #tab-pane-profile .ca-mc-sub {
+  color: #94A3B8; margin: 0.7rem 0 0; font-size: 0.98rem;
+}
+@media (max-width: 768px) {
+  body.customer-area-body #tab-pane-profile .ca-mc-head {
+    margin: 3.4rem 0 2.3rem; padding-bottom: 1.4rem;
+    border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  body.customer-area-body #tab-pane-profile .ca-mc-eyebrow {
+    display: flex; align-items: center; gap: 0.7rem; letter-spacing: 0.3em;
+  }
+  body.customer-area-body #tab-pane-profile .ca-mc-eyebrow::before {
+    content: ''; width: 26px; height: 2px; background: #F4C400; flex-shrink: 0;
+  }
+  body.customer-area-body #tab-pane-profile .ca-mc-title {
+    font-size: 2.75rem; line-height: 0.98;
+  }
+  body.customer-area-body #tab-pane-profile .ca-mc-sub {
+    margin-top: 0.95rem; max-width: 30ch;
+  }
+}
+body.customer-area-body #tab-pane-profile .ca-prof-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px; box-shadow: none;
+  padding: clamp(1.4rem, 3vw, 2rem);
+}
+body.customer-area-body #tab-pane-profile .ca-prof-section {
+  padding: 1.9rem 0;
+  border-top: 1px solid rgba(232, 220, 196, 0.1);
+}
+body.customer-area-body #tab-pane-profile .ca-prof-section:first-child {
+  padding-top: 0.2rem; border-top: 0;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-section-head { margin-bottom: 1.3rem; }
+body.customer-area-body #tab-pane-profile .ca-prof-section-eyebrow {
+  display: block; font-size: 0.66rem; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: #E8DCC4; margin-bottom: 0.5rem;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-section-title {
+  font-size: 1.35rem; line-height: 1.12; letter-spacing: -0.01em;
+  margin: 0; color: #FFF;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-note {
+  color: #94A3B8; font-size: 0.92rem; line-height: 1.55;
+  margin: 0.55rem 0 0; max-width: 52ch;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-header {
+  display: flex; gap: 1.8rem; align-items: flex-start;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-avatar,
+body.customer-area-body #tab-pane-profile .ca-profile-avatar-placeholder {
+  width: 128px; height: 128px; border-radius: 50%;
+  border: 2px solid rgba(232, 220, 196, 0.35);
+  box-shadow: none; animation: none;
+  object-fit: cover;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-avatar-placeholder {
+  display: flex; align-items: center; justify-content: center;
+  background: #0A2636; color: #E8DCC4;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 2rem; font-weight: 800;
+}
+body.customer-area-body #tab-pane-profile .ca-avatar-edit-chip {
+  background: #F4C400; color: #071F2B; border: 0; box-shadow: none;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-avatar-info {
+  flex: 1; min-width: 0; display: grid; gap: 1.1rem;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-avatar-info .ca-prof-note { margin: 0; }
+body.customer-area-body #tab-pane-profile .ca-avatar-remove-link {
+  justify-self: start; min-height: 52px; padding: 0 0.1rem;
+  background: none; border: 0;
+  border-bottom: 2px solid rgba(244, 196, 0, 0.55);
+  color: #F6F1E6; font: inherit; font-size: 0.94rem; font-weight: 600;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-profile .ca-avatar-remove-link[hidden] { display: none; }
+body.customer-area-body #tab-pane-profile .ca-label {
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #CBD5E1;
+}
+body.customer-area-body #tab-pane-profile .ca-input {
+  min-height: 56px; border-radius: 12px;
+  background: #04101E;
+  border: 1px solid rgba(232, 220, 196, 0.18);
+  color: #FFF; font-size: 1rem; padding: 0.85rem 1rem;
+  box-shadow: none; width: 100%; box-sizing: border-box;
+}
+body.customer-area-body #tab-pane-profile .ca-input:hover:not([readonly]) {
+  border-color: rgba(232, 220, 196, 0.4);
+}
+body.customer-area-body #tab-pane-profile .ca-input:focus {
+  outline: none; border-color: #3FB8B0;
+  box-shadow: 0 0 0 3px rgba(63, 184, 176, 0.18);
+}
+body.customer-area-body #tab-pane-profile .ca-input[readonly] { color: #94A3B8; }
+body.customer-area-body #tab-pane-profile .ca-form-grid { gap: 1.25rem 1.4rem; }
+body.customer-area-body #tab-pane-profile .ca-cover-block {
+  margin-top: 0; border-top: 1px solid rgba(232, 220, 196, 0.1);
+}
+body.customer-area-body #tab-pane-profile .ca-cover-preview {
+  border-radius: 16px; overflow: hidden; margin-bottom: 1.1rem;
+  border: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-profile .ca-cover-preview[hidden] { display: none; }
+body.customer-area-body #tab-pane-profile .ca-cover-preview img {
+  display: block; width: 100%; aspect-ratio: 16 / 6;
+  object-fit: cover; object-position: center 45%;
+}
+body.customer-area-body #tab-pane-profile .ca-cover-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem;
+}
+body.customer-area-body #tab-pane-profile .ca-cover-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 56px; padding: 0 1.5rem;
+  border: 1px solid rgba(232, 220, 196, 0.35); border-radius: 12px;
+  background: transparent; color: #F6F1E6;
+  font-weight: 700; font-size: 0.96rem; cursor: pointer;
+}
+body.customer-area-body #tab-pane-profile .ca-cover-btn:hover,
+body.customer-area-body #tab-pane-profile .ca-cover-btn:focus-visible {
+  border-color: #F4C400; color: #F4C400;
+}
+body.customer-area-body #tab-pane-profile .ca-cover-remove {
+  min-height: 52px; padding: 0 0.1rem;
+  background: none; border: 0;
+  border-bottom: 2px solid rgba(244, 196, 0, 0.55);
+  color: #F6F1E6; font: inherit; font-size: 0.94rem; font-weight: 600;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-profile .ca-cover-remove[hidden] { display: none; }
+body.customer-area-body #tab-pane-profile .ca-prof-feedback {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-size: 0.94rem; line-height: 1.55; color: #94A3B8;
+  margin: 0 0 1.2rem;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-feedback[hidden] { display: none; }
+body.customer-area-body #tab-pane-profile .ca-prof-feedback::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex-shrink: 0;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-feedback.is-success { color: #3FB8B0; }
+body.customer-area-body #tab-pane-profile .ca-prof-feedback.is-error { color: #FCA5A5; }
+body.customer-area-body #tab-pane-profile .ca-prof-feedback.is-info { color: #E8DCC4; }
+body.customer-area-body #tab-pane-profile .ca-profile-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.1);
+  padding-top: 1.6rem;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-save {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 56px; padding: 0 1.8rem; margin-left: auto;
+  background: #F4C400; border: 0; border-radius: 12px;
+  color: #071F2B; font: inherit; font-weight: 700; font-size: 0.98rem;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-save:disabled {
+  opacity: 0.45; cursor: not-allowed;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-link {
+  min-height: 52px; padding: 0 0.1rem;
+  background: none; border: 0;
+  border-bottom: 2px solid rgba(244, 196, 0, 0.55);
+  color: #F6F1E6; font: inherit; font-size: 0.94rem; font-weight: 600;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-profile .ca-logout-icon-btn {
+  width: 52px; height: 52px; min-height: 52px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 1px solid rgba(232, 220, 196, 0.25);
+  border-radius: 12px; color: #CBD5E1; cursor: pointer;
+}
+body.customer-area-body #tab-pane-profile .ca-logout-icon-btn:hover {
+  border-color: rgba(232, 220, 196, 0.5); color: #FFF;
+}
+/* Editor de foto e senha: mesmo padrao, ids intactos */
+body.customer-area-body .ca-avatar-editor-card,
+body.customer-area-body .ca-modal-card--password {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px; box-shadow: none; color: #FFF;
+}
+body.customer-area-body .ca-prof-modal-eyebrow {
+  display: block; font-size: 0.66rem; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: #E8DCC4; margin-bottom: 0.5rem;
+}
+body.customer-area-body .ca-avatar-editor-desc,
+body.customer-area-body .ca-modal-card--password .ca-modal-desc {
+  color: #94A3B8; font-size: 0.94rem; line-height: 1.55;
+}
+body.customer-area-body .ca-avatar-editor-actions .btn-ca,
+body.customer-area-body .ca-prof-modal-save,
+body.customer-area-body .ca-prof-modal-text-btn {
+  min-height: 56px; border-radius: 12px; font: inherit;
+  font-weight: 700; font-size: 0.96rem; cursor: pointer;
+}
+body.customer-area-body .ca-avatar-editor-actions .btn-ca-gold,
+body.customer-area-body .ca-prof-modal-save {
+  background: #F4C400; border: 0; color: #071F2B; padding: 0 1.6rem;
+}
+body.customer-area-body .ca-avatar-editor-actions .btn-ca-outline {
+  background: transparent; border: 1px solid rgba(232, 220, 196, 0.35);
+  color: #F6F1E6; padding: 0 1.4rem;
+}
+body.customer-area-body .ca-prof-modal-text-btn {
+  background: none; border: 0; padding: 0 0.1rem;
+  border-bottom: 2px solid rgba(244, 196, 0, 0.55);
+  color: #F6F1E6; font-weight: 600;
+}
+body.customer-area-body .ca-modal-card--password .ca-label {
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #CBD5E1;
+}
+body.customer-area-body .ca-modal-card--password .ca-input {
+  min-height: 56px; border-radius: 12px; background: #04101E;
+  border: 1px solid rgba(232, 220, 196, 0.18); color: #FFF;
+  font-size: 1rem; padding: 0.85rem 1rem; box-shadow: none;
+  width: 100%; box-sizing: border-box;
+}
+body.customer-area-body .ca-modal-card--password .ca-input:focus {
+  outline: none; border-color: #3FB8B0;
+  box-shadow: 0 0 0 3px rgba(63, 184, 176, 0.18);
+}
+@media (max-width: 720px) {
+  body.customer-area-body #tab-pane-profile .ca-prof-card { padding: 1.3rem; }
+  body.customer-area-body #tab-pane-profile .ca-profile-header {
+    flex-direction: column; align-items: flex-start; gap: 1.3rem;
+  }
+  body.customer-area-body #tab-pane-profile .ca-profile-avatar-info { width: 100%; }
+  body.customer-area-body #tab-pane-profile .ca-prof-save {
+    width: 100%; margin-left: 0; order: 3;
+  }
+  body.customer-area-body #tab-pane-profile .ca-cover-btn { width: 100%; }
+}

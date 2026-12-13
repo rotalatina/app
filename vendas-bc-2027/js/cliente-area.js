@@ -4913,6 +4913,14 @@
     }
   }
 
+  function setProfileFeedback(message, kind) {
+    var fb = document.getElementById('ca-profile-feedback');
+    if (!fb) return;
+    fb.hidden = !message;
+    fb.textContent = message || '';
+    fb.className = 'ca-prof-feedback' + (kind ? ' is-' + kind : '');
+  }
+
   function updateProfileUI(prof) {
     var placeholderEl = document.getElementById('prof-avatar-placeholder');
     if (placeholderEl) placeholderEl.textContent = displayInitials(prof.full_name || prof.display_name || prof.nickname);
@@ -4999,7 +5007,7 @@
       '<div class="ca-avatar-editor-card" role="dialog" aria-modal="true" aria-labelledby="ca-avatar-editor-title" aria-describedby="ca-avatar-editor-desc">' +
         '<button type="button" class="ca-avatar-editor-close" id="ca-avatar-editor-close" aria-label="Fechar editor de foto">&times;</button>' +
         '<div class="ca-avatar-editor-head">' +
-          '<span class="ca-eyebrow">FOTO DO PERFIL</span>' +
+          '<span class="ca-prof-modal-eyebrow">Foto do perfil</span>' +
           '<h3 class="ca-avatar-editor-title" id="ca-avatar-editor-title">Ajuste sua foto</h3>' +
           '<p class="ca-avatar-editor-desc" id="ca-avatar-editor-desc">Arraste para posicionar, use o zoom e enquadre o rosto dentro do círculo. No celular, use dois dedos para aproximar.</p>' +
         '</div>' +
@@ -5503,6 +5511,7 @@
         if (avatarInput) avatarInput.value = '';
         state.avatarUrl = null;
         renderHeaderUser();
+        setProfileFeedback('Foto removida. Salve as alterações para confirmar.', 'info');
       };
     }
 
@@ -5527,8 +5536,10 @@
         try {
           await saveCoverPhoto(file);
           showToast('Foto de capa atualizada!', 'success');
+          setProfileFeedback('Foto de capa atualizada. Ela já aparece no topo da sua conta.', 'success');
         } catch (err) {
           showToast('Erro ao salvar a capa: ' + (err && err.message ? err.message : 'tente novamente'), 'error');
+          setProfileFeedback('Não foi possível salvar a capa. Tente novamente.', 'error');
           updateCoverUI(state.coverUrl);
         }
       };
@@ -5539,8 +5550,10 @@
         try {
           await removeCoverPhoto();
           showToast('Foto de capa removida. O vídeo voltou.', 'success');
+          setProfileFeedback('Foto de capa removida. O vídeo voltou ao topo da sua conta.', 'success');
         } catch (err) {
           showToast('Erro ao remover a capa: ' + (err && err.message ? err.message : 'tente novamente'), 'error');
+          setProfileFeedback('Não foi possível remover a capa. Tente novamente.', 'error');
         } finally {
           coverRemoveBtn.disabled = false;
         }
@@ -5582,13 +5595,15 @@
         if (res.error) throw res.error;
         state.avatarRemoved = false;
 
-        showToast('✓ Dados cadastrais atualizados com sucesso!', 'success');
+        showToast('Dados cadastrais atualizados com sucesso!', 'success');
+        setProfileFeedback('Perfil salvo com sucesso.', 'success');
         await loadProfile();
       } catch (err) {
         showToast('Erro ao atualizar perfil: ' + (err.message || 'Tente novamente'), 'error');
+        setProfileFeedback('Não foi possível salvar o perfil. Confira os dados e tente novamente.', 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Salvar Alterações';
+        btn.textContent = 'Salvar alterações';
       }
     };
 
@@ -5611,21 +5626,21 @@
     modal.innerHTML =
       '<div class="ca-modal-card ca-modal-card--password" role="dialog" aria-modal="true" aria-labelledby="ca-pwd-modal-title">' +
         '<button type="button" class="ca-modal-close" id="btn-close-pwd-modal" aria-label="Fechar modal">✕</button>' +
-        '<span class="ca-eyebrow">SEGURANÇA DA CONTA</span>' +
-        '<h3 id="ca-pwd-modal-title" class="ca-modal-title">Alterar ou Recuperar Senha</h3>' +
-        '<p class="ca-modal-desc">Defina uma nova senha de acesso imediato ou solicite um link de redefinição por e-mail.</p>' +
+        '<span class="ca-prof-modal-eyebrow">Segurança da conta</span>' +
+        '<h3 id="ca-pwd-modal-title" class="ca-modal-title">Alterar senha</h3>' +
+        '<p class="ca-modal-desc">Defina uma nova senha ou receba um link por e-mail.</p>' +
         '<form id="form-ca-update-password">' +
           '<div class="ca-field ca-modal-field">' +
-            '<label class="ca-label" for="ca-new-password">Nova Senha (mínimo 6 caracteres)</label>' +
+            '<label class="ca-label" for="ca-new-password">Nova senha (mínimo 6 caracteres)</label>' +
             '<input type="password" id="ca-new-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password">' +
           '</div>' +
           '<div class="ca-field ca-modal-field ca-modal-field--last">' +
-            '<label class="ca-label" for="ca-confirm-password">Confirmar Nova Senha</label>' +
+            '<label class="ca-label" for="ca-confirm-password">Confirmar nova senha</label>' +
             '<input type="password" id="ca-confirm-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password">' +
           '</div>' +
           '<div class="ca-modal-actions ca-modal-actions--spread">' +
-            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm" id="btn-ca-send-reset-email">Enviar link por e-mail</button>' +
-            '<button type="submit" class="btn-ca btn-ca-gold btn-ca-sm" id="btn-ca-save-new-password">Salvar Nova Senha</button>' +
+            '<button type="button" class="ca-prof-modal-text-btn" id="btn-ca-send-reset-email">Enviar link por e-mail</button>' +
+            '<button type="submit" class="ca-prof-modal-save" id="btn-ca-save-new-password">Salvar nova senha</button>' +
           '</div>' +
         '</form>' +
       '</div>';
@@ -5648,7 +5663,7 @@
           var redirectTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, 'minha-conta.html');
           var res = await getClient().auth.resetPasswordForEmail(userEmail, { redirectTo: redirectTo });
           if (res.error) throw res.error;
-          showToast('✓ Link de recuperação enviado para ' + userEmail, 'success');
+          showToast('Link de recuperação enviado para ' + userEmail, 'success');
         } catch (err) {
           showToast('Erro ao enviar link: ' + (err.message || 'Tente novamente'), 'error');
         } finally {
@@ -5674,13 +5689,13 @@
         try {
           var res = await getClient().auth.updateUser({ password: p1 });
           if (res.error) throw res.error;
-          showToast('✓ Senha atualizada com sucesso!', 'success');
+          showToast('Senha atualizada com sucesso!', 'success');
           modal.remove();
         } catch (err) {
           showToast('Erro ao atualizar senha: ' + (err.message || 'Tente novamente'), 'error');
         } finally {
           btnSave.disabled = false;
-          btnSave.textContent = 'Salvar Nova Senha';
+          btnSave.textContent = 'Salvar nova senha';
         }
       };
     }

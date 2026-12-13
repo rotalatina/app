@@ -465,44 +465,52 @@
         <!-- MÓDULO 8: MEU PERFIL                       -->
         <!-- ========================================== -->
         <section class="ca-tab-pane" id="tab-pane-profile" role="tabpanel" aria-labelledby="tab-btn-profile">
-          <div class="ca-card">
-            <div class="ca-card-header">
-              <div>
-                <span class="ca-eyebrow">CADASTRO DO COMPRADOR</span>
-              </div>
-            </div>
-
+          <header class="ca-mc-head">
+            <span class="ca-mc-eyebrow">Sua viagem</span>
+            <h2 class="ca-mc-title">Perfil</h2>
+            <p class="ca-mc-sub">Como você aparece na sua conta.</p>
+          </header>
+          <div class="ca-prof-card">
             <form id="form-ca-profile">
-              <div class="ca-profile-header">
-                <div class="ca-profile-avatar-wrap">
-                  <label class="ca-profile-avatar-click" for="prof-avatar-input" title="Trocar foto — toque para trocar ou ajustar" aria-label="Trocar foto de perfil">
-                    <img id="prof-avatar" class="ca-profile-avatar" src="" alt="Foto do perfil" style="display:none;">
-                    <div id="prof-avatar-placeholder" class="ca-profile-avatar-placeholder" aria-hidden="true"></div>
-                    <span class="ca-avatar-edit-chip" aria-hidden="true">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"></path>
-                      </svg>
-                    </span>
-                  </label>
-                  <input type="file" id="prof-avatar-input" accept="image/jpeg,image/png,image/webp" hidden>
+              <div class="ca-prof-section ca-prof-identity">
+                <div class="ca-prof-section-head">
+                  <span class="ca-prof-section-eyebrow">Foto e nome</span>
+                  <h3 class="ca-prof-section-title">Sua foto</h3>
                 </div>
-                <div class="ca-profile-avatar-info">
-                  <p class="ca-hint" style="margin:0 0 0.9rem 0;">Foto opcional — toque na foto para trocar.</p>
-                  <button type="button" class="ca-avatar-remove-link" id="prof-avatar-remove" title="Remover foto" hidden>Remover foto</button>
-                  <div class="ca-field">
-                    <label class="ca-label" for="prof-nickname">Apelido</label>
-                    <input type="text" id="prof-nickname" class="ca-input" placeholder="Como você gostaria de ser chamado?" maxlength="30">
+                <div class="ca-profile-header">
+                  <div class="ca-profile-avatar-wrap">
+                    <label class="ca-profile-avatar-click" for="prof-avatar-input" title="Trocar foto — toque para trocar ou ajustar" aria-label="Trocar foto de perfil">
+                      <img id="prof-avatar" class="ca-profile-avatar" src="" alt="Foto do perfil" hidden>
+                      <div id="prof-avatar-placeholder" class="ca-profile-avatar-placeholder" aria-hidden="true"></div>
+                      <span class="ca-avatar-edit-chip" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"></path>
+                        </svg>
+                      </span>
+                    </label>
+                    <input type="file" id="prof-avatar-input" accept="image/jpeg,image/png,image/webp" hidden>
                   </div>
-                  <div class="ca-field">
-                    <label class="ca-label" for="prof-name">Nome completo</label>
-                    <input type="text" id="prof-name" class="ca-input" readonly>
+                  <div class="ca-profile-avatar-info">
+                    <p class="ca-prof-note">Toque na foto para trocar ou ajustar.</p>
+                    <button type="button" class="ca-avatar-remove-link" id="prof-avatar-remove" title="Remover foto" hidden>Remover foto</button>
+                    <div class="ca-field">
+                      <label class="ca-label" for="prof-nickname">Apelido</label>
+                      <input type="text" id="prof-nickname" class="ca-input" placeholder="Como você gostaria de ser chamado?" maxlength="30" autocomplete="nickname">
+                    </div>
+                    <div class="ca-field">
+                      <label class="ca-label" for="prof-name">Nome completo</label>
+                      <input type="text" id="prof-name" class="ca-input" readonly autocomplete="name">
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div class="ca-cover-block">
-                <span class="ca-label">Foto de capa</span>
-                <p class="ca-hint ca-cover-hint">Aparece no topo da sua conta, no lugar do vídeo.</p>
+              <div class="ca-prof-section ca-cover-block">
+                <div class="ca-prof-section-head">
+                  <span class="ca-prof-section-eyebrow">Topo da conta</span>
+                  <h3 class="ca-prof-section-title">Foto de capa</h3>
+                  <p class="ca-prof-note">Aparece no topo da sua conta, no lugar do vídeo.</p>
+                </div>
                 <div class="ca-cover-preview" id="prof-cover-preview" hidden>
                   <img id="prof-cover-img" alt="Foto de capa atual">
                 </div>
@@ -513,21 +521,28 @@
                 <input type="file" id="prof-cover-input" accept="image/jpeg,image/png,image/webp" hidden>
               </div>
 
-              <div class="ca-form-grid" style="margin-top:1.5rem;">
-                <div class="ca-field">
-                  <label class="ca-label" for="prof-email">E-mail Cadastrado</label>
-                  <input type="email" id="prof-email" class="ca-input" readonly>
+              <div class="ca-prof-section ca-prof-contact">
+                <div class="ca-prof-section-head">
+                  <span class="ca-prof-section-eyebrow">Contato</span>
+                  <h3 class="ca-prof-section-title">Seus dados</h3>
                 </div>
-
-                <div class="ca-field">
-                  <label class="ca-label" for="prof-phone">WhatsApp / Telefone</label>
-                  <input type="tel" id="prof-phone" class="ca-input" placeholder="(21) 99999-9999">
+                <div class="ca-form-grid">
+                  <div class="ca-field">
+                    <label class="ca-label" for="prof-email">E-mail cadastrado</label>
+                    <input type="email" id="prof-email" class="ca-input" readonly autocomplete="email">
+                  </div>
+                  <div class="ca-field">
+                    <label class="ca-label" for="prof-phone">WhatsApp / Telefone</label>
+                    <input type="tel" id="prof-phone" class="ca-input" placeholder="(21) 99999-9999" autocomplete="tel">
+                  </div>
                 </div>
               </div>
 
+              <p class="ca-prof-feedback" id="ca-profile-feedback" role="status" aria-live="polite" hidden></p>
+
               <div class="ca-profile-actions">
                 <button type="button" class="ca-profile-link" id="btn-ca-change-password">Alterar senha</button>
-                <button type="submit" class="btn-ca btn-ca-gold" id="btn-save-profile">Salvar alterações</button>
+                <button type="submit" class="ca-prof-save" id="btn-save-profile">Salvar alterações</button>
                 <button type="button" class="ca-logout-icon-btn" id="btn-ca-logout-profile" title="Encerrar sessão" aria-label="Encerrar sessão"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></button>
               </div>
             </form>
