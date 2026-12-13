@@ -139,7 +139,7 @@ body#partner-account-root .gp-muted { color: var(--rl-muted); }
 
 /* ---------- Cabeçalho compartilhado (nav.js), sem pílula ---------- */
 body#partner-account-root .gp-header {
-  background: rgba(10, 28, 42, 0.92);
+  background: #0A1C2A;
   border-bottom: 1px solid var(--rl-line);
 }
 body#partner-account-root .gp-brand { min-height: 52px; }

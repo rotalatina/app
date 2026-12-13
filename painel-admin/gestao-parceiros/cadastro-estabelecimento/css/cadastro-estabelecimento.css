@@ -3585,7 +3585,7 @@ body#partner-cadastro-root .gp-summary-private-col[hidden] {
 
 /* ---------- Cabeçalho compartilhado (nav.js), sem pílula ---------- */
 body#partner-cadastro-root .gp-header {
-  background: rgba(10, 28, 42, 0.92);
+  background: #0A1C2A;
   border-bottom: 1px solid var(--rl-line);
 }
 body#partner-cadastro-root .gp-brand-title {
