@@ -6412,3 +6412,90 @@ body.customer-area-body .ca-hero--video .ca-hero-title {
     padding: 2.2rem 1rem 3.4rem;
   }
 }
+
+/* ============================================================
+   ROTA COM BARQUINHO + AJUSTES MOBILE (13/12/2026, Max)
+   A linha tracejada vira arte: mapa estilizado da Ilha Grande
+   em SVG leve, rota pontilhada e escuna que avanca conforme
+   os dias passam (posicao calculada no JS pela data real).
+   No mobile: saudacao do hero sai e o eyebrow encolhe.
+   Desktop recebe a mesma arte; saudacao e eyebrow como estao.
+   ============================================================ */
+body.customer-area-body #tab-pane-overview .ca-route-art {
+  margin: 1.4rem 0 0.6rem;
+}
+body.customer-area-body #tab-pane-overview .ca-route-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 230px;
+}
+body.customer-area-body #tab-pane-overview .ca-route-path {
+  stroke: rgba(232, 220, 196, 0.75);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 11;
+}
+body.customer-area-body #tab-pane-overview .ca-route-path-done {
+  stroke: #3FB8B0;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 9999;
+}
+body.customer-area-body #tab-pane-overview .ca-route-port {
+  fill: #3FB8B0;
+}
+body.customer-area-body #tab-pane-overview .ca-route-destino {
+  fill: #F4C400;
+}
+body.customer-area-body #tab-pane-overview .ca-route-destino-ring {
+  fill: rgba(244, 196, 0, 0.15);
+}
+body.customer-area-body #tab-pane-overview .ca-route-island-label {
+  fill: rgba(232, 220, 196, 0.75);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+}
+body.customer-area-body #tab-pane-overview .ca-route-marker-label {
+  fill: #E8DCC4;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+body.customer-area-body #tab-pane-overview .ca-route-boat-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: ca-route-boat-sway 4.5s ease-in-out infinite;
+}
+@keyframes ca-route-boat-sway {
+  0%, 100% { transform: rotate(-2deg) translateY(0); }
+  50% { transform: rotate(2deg) translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.customer-area-body #tab-pane-overview .ca-route-boat-sway {
+    animation: none;
+  }
+}
+@media (max-width: 768px) {
+  /* Saudacao fora no mobile, para qualquer cadastro. */
+  body.customer-area-body .ca-hero--video .ca-hero-title {
+    display: none;
+  }
+  /* Eyebrow curto e pequeno: sem poluicao visual. */
+  body.customer-area-body #tab-pane-overview .ca-route-eyebrow {
+    font-size: 0.58rem;
+    letter-spacing: 0.16em;
+    margin-bottom: 0.45rem;
+  }
+  body.customer-area-body #tab-pane-overview .ca-route-eyebrow-suffix {
+    display: none;
+  }
+  body.customer-area-body #tab-pane-overview .ca-route-art {
+    margin: 1rem 0 0.4rem;
+  }
+  body.customer-area-body #tab-pane-overview .ca-route-svg {
+    max-height: 170px;
+  }
+}

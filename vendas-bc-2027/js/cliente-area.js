@@ -1006,6 +1006,37 @@
     };
   }
 
+  /* Progresso da rota (0 a 1): da compra real até a chegada.
+     Antes da compra (ou sem compra) o barquinho fica no porto;
+     no dia do evento ele atraca em Araçatiba. */
+  function routeProgress(now, createdAt) {
+    if (!isFinite(createdAt) || now <= createdAt) return 0;
+    if (now >= ROUTE_EVENT_AT) return 1;
+    if (ROUTE_EVENT_AT <= createdAt) return 1;
+    return Math.max(0, Math.min(1, (now - createdAt) / (ROUTE_EVENT_AT - createdAt)));
+  }
+
+  /* Posiciona a escuna sobre o caminho pontilhado do SVG. */
+  function positionRouteBoat(progress) {
+    var path = document.getElementById('ca-route-path');
+    var done = document.getElementById('ca-route-path-done');
+    var boat = document.getElementById('ca-route-boat');
+    var marker = document.getElementById('ca-route-marker');
+    if (!path || !boat || typeof path.getTotalLength !== 'function') return;
+    var len = path.getTotalLength();
+    var at = Math.max(0, Math.min(1, progress)) * len;
+    var point = path.getPointAtLength(at);
+    var ahead = path.getPointAtLength(Math.min(len, at + 2));
+    var angle = Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180 / Math.PI;
+    angle = Math.max(-12, Math.min(12, angle * 0.35));
+    boat.setAttribute('transform', 'translate(' + point.x.toFixed(1) + ' ' + point.y.toFixed(1) + ') rotate(' + angle.toFixed(1) + ')');
+    if (done) done.style.strokeDasharray = at.toFixed(1) + ' ' + len.toFixed(1);
+    if (marker) {
+      marker.setAttribute('x', Math.max(72, Math.min(560, point.x)).toFixed(1));
+      marker.setAttribute('y', Math.max(24, point.y - 46).toFixed(1));
+    }
+  }
+
   function routeNextStep() {
     if (state.gatewayReturn && state.gatewayReturn.status === 'awaiting') {
       return { label: 'Acompanhar o pagamento', tab: 'orders' };
@@ -1061,6 +1092,9 @@
       } else {
         headline.innerHTML = 'Sua rota até <em>Araçatiba</em> começa aqui.';
       }
+      var first = state.orders.length ? state.orders[0] : null;
+      var boughtAt = first && first.created_at ? new Date(first.created_at).getTime() : NaN;
+      positionRouteBoat(routeProgress(Date.now(), boughtAt));
     }
     tick();
     if (!routeCountdownTimer) {
@@ -1068,21 +1102,12 @@
     }
 
     var originNote = document.getElementById('ca-route-origin-note');
-    var marker = document.getElementById('ca-route-marker');
     var firstOrder = state.orders.length ? state.orders[0] : null;
     var createdAt = firstOrder && firstOrder.created_at ? new Date(firstOrder.created_at).getTime() : NaN;
     if (originNote) {
       originNote.textContent = isFinite(createdAt)
         ? 'compra em ' + formatDateBR(firstOrder.created_at)
         : 'sua conta';
-    }
-    if (marker) {
-      var progress = 4;
-      if (isFinite(createdAt) && ROUTE_EVENT_AT > createdAt) {
-        progress = ((Date.now() - createdAt) / (ROUTE_EVENT_AT - createdAt)) * 100;
-        progress = Math.max(4, Math.min(96, progress));
-      }
-      marker.style.left = progress + '%';
     }
 
     var nextBtn = document.getElementById('ca-route-next-step');

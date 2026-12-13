@@ -261,19 +261,53 @@
         <!-- MÓDULO 1: VISÃO GERAL                      -->
         <!-- ========================================== -->
         <section class="ca-tab-pane is-active" id="tab-pane-overview" role="tabpanel" aria-labelledby="tab-btn-overview">
-          <span class="ca-eyebrow ca-route-eyebrow">Roteiro de bordo · Araçatiba, Ilha Grande</span>
+          <span class="ca-eyebrow ca-route-eyebrow">Roteiro de bordo · Araçatiba<span class="ca-route-eyebrow-suffix">, Ilha Grande</span></span>
           <h2 class="ca-overview-title" id="ca-overview-greeting">Sua rota</h2>
 
           <div class="ca-route">
             <p class="ca-route-headline" id="ca-route-headline">Carregando sua rota…</p>
             <p class="ca-route-dates">14 a 16 de maio de 2027 · Bachatas do Caribe</p>
 
-            <div class="ca-route-track" aria-hidden="true">
-              <span class="ca-route-dot ca-route-dot--here"></span>
-              <div class="ca-route-line">
-                <span class="ca-route-marker" id="ca-route-marker">Você está aqui</span>
-              </div>
-              <span class="ca-route-dot ca-route-dot--destino"></span>
+            <div class="ca-route-art" aria-hidden="true">
+              <svg class="ca-route-svg" viewBox="0 0 640 220" role="img" aria-label="Mapa estilizado da Ilha Grande com a rota de barco até Araçatiba">
+                <defs>
+                  <linearGradient id="ca-route-island-fill" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#14532D"/>
+                    <stop offset="0.55" stop-color="#0E4A3A"/>
+                    <stop offset="1" stop-color="#0A3550"/>
+                  </linearGradient>
+                </defs>
+                <!-- mar: ondas discretas -->
+                <g class="ca-route-waves" fill="none" stroke="rgba(63,184,176,0.28)" stroke-width="2" stroke-linecap="round">
+                  <path d="M28 58 q14-10 28 0 t28 0"/>
+                  <path d="M70 196 q14-10 28 0 t28 0"/>
+                  <path d="M468 196 q14-10 28 0 t28 0"/>
+                  <path d="M540 34 q14-10 28 0 t28 0"/>
+                </g>
+                <!-- Ilha Grande: contorno estilizado, Araçatiba na ponta oeste -->
+                <path class="ca-route-island" d="M318 118 C330 84 372 58 424 50 C478 42 548 52 588 78 C618 97 622 124 598 144 C566 170 492 182 432 174 C378 167 332 150 320 132 C315 126 315 123 318 118 Z" fill="url(#ca-route-island-fill)" stroke="rgba(232,220,196,0.55)" stroke-width="2"/>
+                <path d="M352 116 C378 88 430 72 486 76 C534 80 574 98 584 118 C560 142 500 156 444 150 C398 145 362 134 352 116 Z" fill="none" stroke="rgba(232,220,196,0.22)" stroke-width="1.6"/>
+                <path d="M404 112 l26-30 24 30 M470 118 l24-26 22 26" fill="none" stroke="rgba(232,220,196,0.35)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                <text class="ca-route-island-label" x="468" y="132" text-anchor="middle">ILHA GRANDE</text>
+                <!-- rota pontilhada até Araçatiba -->
+                <path id="ca-route-path" class="ca-route-path" d="M36 158 C110 104 176 76 238 88 C272 95 296 108 318 120" fill="none"/>
+                <path id="ca-route-path-done" class="ca-route-path-done" d="M36 158 C110 104 176 76 238 88 C272 95 296 108 318 120" fill="none"/>
+                <circle class="ca-route-port" cx="36" cy="158" r="6"/>
+                <circle class="ca-route-destino-ring" cx="318" cy="120" r="13"/>
+                <circle class="ca-route-destino" cx="318" cy="120" r="6"/>
+                <text id="ca-route-marker" class="ca-route-marker-label" x="70" y="112" text-anchor="middle">Você está aqui</text>
+                <!-- escuna: posicionada pelo JS ao longo do caminho -->
+                <g id="ca-route-boat" class="ca-route-boat" transform="translate(36 158)">
+                  <g class="ca-route-boat-sway">
+                    <path d="M-24 8 L24 8 L16 20 L-15 20 Z" fill="#8A5A33" stroke="#E8DCC4" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="M-24 8 L24 8" stroke="#F4C400" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="0" y1="8" x2="0" y2="-30" stroke="#E8DCC4" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M3 -29 L3 -2 L24 6 Z" fill="#F4C400"/>
+                    <path d="M-3 -25 L-3 -2 L-20 6 Z" fill="#E8DCC4"/>
+                    <path d="M0 -30 l13 4 -13 4 Z" fill="#3FB8B0"/>
+                  </g>
+                </g>
+              </svg>
             </div>
             <div class="ca-route-cities">
               <span><strong>Hoje</strong><small id="ca-route-origin-note">sua conta</small></span>
