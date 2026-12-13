@@ -3059,6 +3059,31 @@
     }
   }
 
+  /* Imprimir / salvar em PDF: marca so o ingresso clicado para a
+     camada @media print (cores forcadas, uma pagina, sem a moldura
+     da conta). Sem a marca, Ctrl+P continua imprimindo a aba ativa. */
+  function printVoucher(btn) {
+    var entry = btn && btn.closest ? btn.closest('.ca-vch-entry') : null;
+    if (!entry || typeof window === 'undefined' || !window.print) {
+      if (typeof window !== 'undefined' && window.print) window.print();
+      return;
+    }
+    document.body.classList.add('ca-printing-voucher');
+    entry.classList.add('ca-print-target');
+    var cleaned = false;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      document.body.classList.remove('ca-printing-voucher');
+      entry.classList.remove('ca-print-target');
+      window.removeEventListener('afterprint', cleanup);
+    }
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    /* afterprint nem sempre dispara (ex.: PDF no mobile) */
+    setTimeout(cleanup, 60000);
+  }
+
   function renderVouchers(creds, isReady) {
     var c = document.getElementById('ca-vouchers-container');
     if (!c) return;
@@ -3120,7 +3145,7 @@
                   (cred.order_code ? '<p class="ca-voucher-order">Pedido ' + escapeHtml(cred.order_code) + '</p>' : '') +
                 '</div>' +
                 '<div class="ca-voucher-actions">' +
-                  '<button type="button" class="ca-vch-print" onclick="window.print()">Imprimir / salvar em PDF</button>' +
+                  '<button type="button" class="ca-vch-print" onclick="window.CUSTOMER_AREA.printVoucher(this)">Imprimir / salvar em PDF</button>' +
                 '</div>' +
               '</div>' +
               '<div class="ca-qr-box">' +
@@ -5828,6 +5853,7 @@
     loadReservations: loadReservations,
     loadParticipants: loadParticipants,
     loadVouchers: loadVouchers,
+    printVoucher: printVoucher,
     loadRoomShares: loadRoomShares,
     updateRoomCompanionEmail: updateRoomCompanionEmail,
     addRoomCompanion: addRoomCompanion,

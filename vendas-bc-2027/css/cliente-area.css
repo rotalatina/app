@@ -8272,3 +8272,115 @@ body.customer-area-body #tab-pane-vouchers .ca-vch-shared-row strong {
 body.customer-area-body #tab-pane-vouchers .ca-vch-shared-row span {
   display: block; color: #94A3B8; font-size: 0.9rem; line-height: 1.5; margin-top: 0.25rem;
 }
+
+/* ============================================================
+   Impressao / PDF do voucher (Max, 13/12/2026: o PDF saia
+   apagado, nada a ver com o site). Causa: nao existia nenhuma
+   regra @media print — o navegador apagava os fundos escuros
+   (texto branco sobre branco) e imprimia a pagina inteira.
+   Agora: cores forcadas, so o ingresso clicado, uma pagina.
+   ============================================================ */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  /* Fundo do ingresso impresso de verdade, nao apagado */
+  body.customer-area-body,
+  body.customer-area-body * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html, body.customer-area-body {
+    background: #FFFFFF !important;
+  }
+
+  /* Moldura da conta fora do papel, em qualquer impressao */
+  body.customer-area-body .ca-topbar,
+  body.customer-area-body .ca-drawer,
+  body.customer-area-body .ca-hero,
+  body.customer-area-body .ca-mobile-tabs-bar,
+  body.customer-area-body .ca-sidebar,
+  body.customer-area-body .ca-bottom-nav,
+  body.customer-area-body footer {
+    display: none !important;
+  }
+  body.customer-area-body .ca-dashboard-wrapper,
+  body.customer-area-body .ca-dashboard-grid,
+  body.customer-area-body .ca-content-area {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Botao de imprimir: so o ingresso clicado vai para o papel */
+  body.customer-area-body.ca-printing-voucher .ca-tab-pane {
+    display: none !important;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers {
+    display: block !important;
+    animation: none !important;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-mc-head,
+  body.customer-area-body.ca-printing-voucher #ca-vouchers-container > *:not(.ca-vch-entry),
+  body.customer-area-body.ca-printing-voucher .ca-vch-entry:not(.ca-print-target),
+  body.customer-area-body.ca-printing-voucher .ca-print-target > *:not(.ca-vch-ticket),
+  body.customer-area-body.ca-printing-voucher .ca-voucher-actions {
+    display: none !important;
+  }
+  body.customer-area-body.ca-printing-voucher .ca-vch-entry {
+    margin: 0 !important;
+  }
+
+  /* Ingresso fiel ao site, dimensionado para a folha */
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-vch-ticket {
+    background: linear-gradient(150deg, #0B1B4F 0%, #0A2636 48%, #071F2B 100%) !important;
+    border: 1.5pt solid #0A2636;
+    border-radius: 18px;
+    padding: 10mm;
+    margin: 0;
+    width: 100%;
+    box-sizing: border-box;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-vch-ticket::before {
+    background: #F4C400 !important;
+    height: 4px;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-voucher-grid {
+    grid-template-columns: minmax(0, 1fr) 62mm;
+    gap: 10mm;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-voucher-logo-img {
+    width: 78mm;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-voucher-name {
+    font-size: 30pt;
+    color: #FFFFFF !important;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-vch-facts dd,
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-voucher-phrase {
+    color: #FFFFFF !important;
+  }
+
+  /* Canhoto branco: QR grande e codigo legivel mesmo se o
+     navegador bloquear fundo — QR e codigo sao escuros no branco */
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-qr-box {
+    background: #FFFFFF !important;
+    border: 1pt solid #CBD5E1;
+    border-radius: 14px;
+    padding: 6mm 5mm 5mm;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-qr-svg {
+    width: 50mm;
+    height: 50mm;
+  }
+  body.customer-area-body.ca-printing-voucher #tab-pane-vouchers .ca-voucher-shortcode {
+    font-size: 22pt;
+    color: #040915 !important;
+  }
+}
