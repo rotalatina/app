@@ -4794,3 +4794,41 @@ body#partner-cadastro-root .gp-room-parent-card .gp-custom-select-wrapper {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ============================================================
+   13/12/2026 — explicação das tarifas que até criança entende
+   Rótulos "Quarto para N pessoas" + exemplos nos acordeões
+   coletiva/privativa. Setinha amarela pulsa sutil enquanto o
+   acordeão está fechado, para chamar o clique; aberto, para.
+   ============================================================ */
+body#partner-cadastro-root .gp-help-list {
+  margin: 0 0 0.7rem;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.4rem;
+}
+body#partner-cadastro-root .gp-help-list li::marker { color: var(--rl-yellow); }
+body#partner-cadastro-root .gp-accordion-content strong { color: var(--rl-sand); }
+body#partner-cadastro-root .gp-pricing-item label {
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+@keyframes gp-accordion-arrow-pulse {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.75; }
+  50% { transform: translateY(2px) scale(1.18); opacity: 1; }
+}
+body#partner-cadastro-root #accordion-pricing-collective-sub:not(.is-open) .gp-accordion-icon,
+body#partner-cadastro-root #accordion-pricing-private-sub:not(.is-open) .gp-accordion-icon {
+  display: inline-block;
+  animation: gp-accordion-arrow-pulse 1.8s ease-in-out infinite;
+}
+body#partner-cadastro-root #accordion-pricing-collective-sub.is-open .gp-accordion-icon,
+body#partner-cadastro-root #accordion-pricing-private-sub.is-open .gp-accordion-icon {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body#partner-cadastro-root #accordion-pricing-collective-sub .gp-accordion-icon,
+  body#partner-cadastro-root #accordion-pricing-private-sub .gp-accordion-icon {
+    animation: none;
+  }
+}
