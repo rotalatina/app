@@ -6499,3 +6499,137 @@ body.customer-area-body #tab-pane-overview .ca-route-boat-sway {
     max-height: 170px;
   }
 }
+
+/* ============================================================
+   PROTOCOLO NA VISAO GERAL (13/12/2026, feedback de Max)
+   Sem eyebrow sob a foto, sem titulo "Sua rota": a tela abre
+   direto no cartao da contagem. Ilha Grande com contorno real
+   (OpenStreetMap). Metricas no mobile: so divisoria
+   horizontal. Hospedagem como cartao-postal editorial.
+   Respiro generoso, sem pilula, sem frase longa, status
+   ponto+texto, divisorias finas, amarelo so na acao.
+   ============================================================ */
+body.customer-area-body #tab-pane-overview .ca-route {
+  margin-top: 0.4rem;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard {
+  background: #071F2B;
+  border: 1px solid rgba(232, 220, 196, 0.12);
+  border-radius: 20px;
+  overflow: hidden;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-photo {
+  aspect-ratio: 16 / 8;
+  overflow: hidden;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-body {
+  padding: clamp(1.5rem, 4vw, 2.1rem);
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-status {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #3FB8B0;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3FB8B0;
+  flex: none;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-inn {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+  line-height: 1.05;
+  color: #FFF;
+  margin: 0 0 0.45rem;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-room {
+  margin: 0;
+  color: #94A3B8;
+  font-size: 0.98rem;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin-top: 1.7rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+  padding-top: 1.4rem;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-times > div + div {
+  border-left: 1px solid rgba(232, 220, 196, 0.14);
+  padding-left: 1.4rem;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-times span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 0.35rem;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-times strong {
+  display: block;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: #FFF;
+  line-height: 1.1;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-times small {
+  display: block;
+  margin-top: 0.3rem;
+  color: #94A3B8;
+  font-size: 0.85rem;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-btn {
+  margin-top: 1.8rem;
+  min-height: 52px;
+  padding: 0.8rem 0;
+  border: 0;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+  background: transparent;
+  color: #F6F1E6;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+body.customer-area-body #tab-pane-overview .ca-postcard-btn:hover,
+body.customer-area-body #tab-pane-overview .ca-postcard-btn:focus-visible {
+  color: #F4C400;
+}
+@media (max-width: 768px) {
+  /* Metricas: somente divisoria horizontal (Max, print 2). */
+  body.customer-area-body #tab-pane-overview .ca-metrics-grid {
+    gap: 0;
+    padding: 0.4rem 0;
+  }
+  body.customer-area-body #tab-pane-overview .ca-metric {
+    border-left: 0;
+    padding: 1.15rem 1.3rem;
+  }
+  body.customer-area-body #tab-pane-overview .ca-metric:nth-child(n+3) {
+    border-top: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  body.customer-area-body #tab-pane-overview .ca-route-svg {
+    max-height: 190px;
+  }
+}

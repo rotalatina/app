@@ -1090,7 +1090,7 @@
         headline.innerHTML = 'Faltam <em>' + parts.days + (parts.days === 1 ? ' dia' : ' dias') +
           '</em> para zarpar' + (firstName ? ', ' + escapeHtml(firstName) : '') + '.';
       } else {
-        headline.innerHTML = 'Sua rota até <em>Araçatiba</em> começa aqui.';
+        headline.innerHTML = '<em>Araçatiba</em> te espera.';
       }
       var first = state.orders.length ? state.orders[0] : null;
       var boughtAt = first && first.created_at ? new Date(first.created_at).getTime() : NaN;
@@ -1129,7 +1129,6 @@
     var userName = (state.profile && state.profile.full_name) || (state.user ? state.user.email.split('@')[0] : 'Participante');
     
     if (greeting) greeting.textContent = 'Olá, ' + userName + '!';
-    if (overviewGreeting) overviewGreeting.textContent = 'Sua rota';
     renderRoute(userName);
 
     // Atualiza contadores
@@ -1155,15 +1154,31 @@
       var firstRes = state.reservations.length > 0 ? state.reservations[0] : null;
       if (firstRes && (firstRes.status === 'confirmed' || firstRes.status === 'checked_in')) {
         var res = firstRes;
+        /* Cartao-postal da hospedagem: foto real do quarto quando o
+           backend tem (room_photos); sem foto, composicao editorial
+           sem imagem inventada. Quarto uma vez so. */
+        var rawPhoto = (Array.isArray(res.room_photos) && res.room_photos.length) ? String(res.room_photos[0] || '') : '';
+        var photoUrl = rawPhoto
+          ? (/^https?:\/\//.test(rawPhoto) ? rawPhoto : 'https://dsiyqphktrpjohzpixyx.supabase.co/storage/v1/object/public/event-media/' + rawPhoto.replace(/^\/+/, ''))
+          : '';
+        var roomOnce = res.unit_label && res.unit_label !== 'A definir pela pousada'
+          ? res.unit_label : (res.room_name || '');
         statusWrap.innerHTML =
-          '<div class="ca-status-card ca-status-card--confirmed">' +
-            '<div class="ca-status-card-body">' +
-              '<div class="ca-status-eyebrow ca-status-eyebrow--turq">Hospedagem confirmada</div>' +
-              '<div class="ca-status-title">' + escapeHtml(res.inn_name || 'Pousada Oficial') + '</div>' +
-              '<div class="ca-status-desc">' + escapeHtml(res.unit_label || res.room_name || 'Acomodação oficial') + ' · Araçatiba, Ilha Grande</div>' +
+          '<article class="ca-postcard">' +
+            (photoUrl
+              ? '<div class="ca-postcard-photo"><img src="' + escapeHtml(photoUrl) + '" alt="" loading="lazy"></div>'
+              : '') +
+            '<div class="ca-postcard-body">' +
+              '<p class="ca-postcard-status"><span class="ca-postcard-dot" aria-hidden="true"></span>Hospedagem confirmada</p>' +
+              '<h3 class="ca-postcard-inn">' + escapeHtml(res.inn_name || 'Pousada') + '</h3>' +
+              (roomOnce ? '<p class="ca-postcard-room">' + escapeHtml(roomOnce) + ' · Araçatiba</p>' : '<p class="ca-postcard-room">Araçatiba, Ilha Grande</p>') +
+              '<div class="ca-postcard-times">' +
+                '<div><span>Check-in</span><strong>' + escapeHtml(formatDateBR(res.check_in_date)) + '</strong><small>sex · a partir das ' + escapeHtml(res.check_in_time || '11:00') + '</small></div>' +
+                '<div><span>Check-out</span><strong>' + escapeHtml(formatDateBR(res.check_out_date)) + '</strong><small>dom · até as ' + escapeHtml(res.check_out_time || '16:00') + '</small></div>' +
+              '</div>' +
+              '<button type="button" class="ca-postcard-btn" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver hospedagem <span aria-hidden="true">→</span></button>' +
             '</div>' +
-            '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-status-card-btn" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver Detalhes →</button>' +
-          '</div>';
+          '</article>';
       } else if (state.orders.length > 0) {
         statusWrap.innerHTML =
           '<div class="ca-status-card ca-status-card--pending">' +
