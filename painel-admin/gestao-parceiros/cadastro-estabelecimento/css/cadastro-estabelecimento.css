@@ -4846,3 +4846,19 @@ body#partner-cadastro-root #accordion-schedule.is-open .gp-accordion-icon {
     animation: none;
   }
 }
+
+/* 13/12/2026 — explicações dos modos de reserva (Híbrido em destaque).
+   Botão "Como funciona" pulsa sutil enquanto fechado, igual às setinhas
+   dos acordeões de tarifa/horários; aberto, para. */
+body#partner-cadastro-root .gp-system-detail-content strong { color: var(--rl-sand); }
+body#partner-cadastro-root .gp-system-toggle-details[aria-expanded="false"] {
+  animation: gp-accordion-arrow-pulse 1.8s ease-in-out infinite;
+}
+body#partner-cadastro-root .gp-system-toggle-details[aria-expanded="true"] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body#partner-cadastro-root .gp-system-toggle-details {
+    animation: none;
+  }
+}
