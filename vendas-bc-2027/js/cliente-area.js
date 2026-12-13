@@ -3495,31 +3495,28 @@
 
     if (!items.length) {
       container.innerHTML =
-        '<div class="ca-card ca-msg-empty">' +
-          '<div class="ca-msg-empty-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 7l9 6 9-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
-          '<h3>Nenhuma mensagem</h3>' +
+        '<div class="ca-msg-empty">' +
+          '<span class="ca-msg-empty-eyebrow">Araçatiba · Ilha Grande</span>' +
+          '<h3>Nenhuma mensagem por aqui.</h3>' +
+          '<p>Quando a equipe mandar um recado, ele aparece nesta aba.</p>' +
         '</div>';
       return;
     }
 
-    var cards = items.map(function (msg) {
+    var rows = items.map(function (msg) {
       var isUnread = !msg.read_at;
       var sender = msg.sender_label || 'Equipe Rota Latina';
-      return '<article class="ca-msg-card' + (isUnread ? ' is-unread' : '') + '" data-message-id="' + escapeHtml(msg.id) + '">' +
-        '<header class="ca-msg-card-head">' +
-          '<div class="ca-msg-head-text">' +
-            '<span class="ca-msg-sender">' + escapeHtml(sender) + '</span>' +
-            '<time class="ca-msg-date" datetime="' + escapeHtml(msg.created_at || '') + '">' + formatDateTimeBR(msg.created_at) + '</time>' +
-          '</div>' +
-          '<div class="ca-msg-badges">' +
-            (isUnread ? '<span class="ca-msg-pill is-unread"><i class="ca-msg-dot" aria-hidden="true"></i>Não lida</span>' : '<span class="ca-msg-pill is-read">Lida</span>') +
-          '</div>' +
+      return '<article class="ca-msg-row' + (isUnread ? ' is-unread' : '') + '" data-message-id="' + escapeHtml(msg.id) + '">' +
+        '<header class="ca-msg-row-head">' +
+          '<span class="ca-msg-status ' + (isUnread ? 'is-unread' : 'is-read') + '"><i aria-hidden="true"></i>' + (isUnread ? 'Não lida' : 'Lida') + '</span>' +
+          '<time class="ca-msg-date" datetime="' + escapeHtml(msg.created_at || '') + '">' + formatDateTimeBR(msg.created_at) + '</time>' +
         '</header>' +
+        '<span class="ca-msg-sender">' + escapeHtml(sender) + '</span>' +
         (msg.subject ? '<h3 class="ca-msg-subject">' + escapeHtml(msg.subject) + '</h3>' : '') +
         '<p class="ca-msg-body">' + escapeHtml(msg.body).replace(/\n/g, '<br>') + '</p>' +
-        '<footer class="ca-msg-card-foot">' +
+        '<footer class="ca-msg-row-foot">' +
           (isUnread
-            ? '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-msg-read-btn" data-mark-read="' + escapeHtml(msg.id) + '">Marcar como lida</button>'
+            ? '<button type="button" class="ca-msg-read-btn" data-mark-read="' + escapeHtml(msg.id) + '">Marcar como lida</button>'
             : '<span class="ca-msg-read-note">Lida em ' + formatDateTimeBR(msg.read_at) + '</span>') +
         '</footer>' +
       '</article>';
@@ -3527,10 +3524,15 @@
 
     container.innerHTML =
       '<div class="ca-msg-summary">' +
-        '<span><strong>' + unread + '</strong> não lida(s) de ' + items.length + ' mensagem(ns)</span>' +
-        '<button type="button" class="btn-ca btn-ca-outline btn-ca-sm" id="btn-ca-messages-refresh">↻ Atualizar</button>' +
+        '<span class="ca-msg-status ' + (unread > 0 ? 'is-unread' : 'is-read') + '"><i aria-hidden="true"></i>' +
+          (unread > 0
+            ? unread + (unread === 1 ? ' mensagem não lida' : ' mensagens não lidas')
+            : 'Tudo lido') +
+          ' · ' + items.length + (items.length === 1 ? ' mensagem' : ' mensagens') +
+        '</span>' +
+        '<button type="button" class="ca-msg-refresh" id="btn-ca-messages-refresh">Atualizar</button>' +
       '</div>' +
-      '<div class="ca-msg-list">' + cards + '</div>';
+      '<div class="ca-msg-card ca-msg-list">' + rows + '</div>';
 
     container.querySelectorAll('[data-mark-read]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -3568,11 +3570,14 @@
       var container = document.getElementById('ca-messages-container');
       if (container) {
         container.innerHTML =
-          '<div class="ca-card ca-msg-empty">' +
-            '<div class="ca-msg-empty-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 8v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/></svg></div>' +
-            '<h3>Não foi possível carregar as mensagens</h3>' +
-            '<p>' + escapeHtml((err && err.message) || 'Tente novamente em instantes.') + '</p>' +
+          '<div class="ca-msg-empty ca-msg-error">' +
+            '<span class="ca-msg-status is-error"><i aria-hidden="true"></i>Não foi possível carregar</span>' +
+            '<h3>Suas mensagens não abriram agora.</h3>' +
+            '<p>Tente de novo em instantes.</p>' +
+            '<button type="button" class="ca-msg-cta" id="btn-ca-messages-retry">Tentar novamente</button>' +
           '</div>';
+        var retry = document.getElementById('btn-ca-messages-retry');
+        if (retry) retry.addEventListener('click', loadMessages);
       }
     }
   }

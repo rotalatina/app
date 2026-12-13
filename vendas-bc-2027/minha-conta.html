@@ -429,17 +429,16 @@
         <!-- MÓDULO 6: MENSAGENS DA EQUIPE              -->
         <!-- ========================================== -->
         <section class="ca-tab-pane" id="tab-pane-messages" role="tabpanel" aria-labelledby="tab-btn-messages">
-          <div class="ca-card-header" style="margin-bottom:1.25rem;">
-            <div>
-              <span class="ca-eyebrow">COMUNICAÇÃO OFICIAL</span>
-              <h2 class="ca-card-title" style="margin:0;">Equipe Rota Latina</h2>
-            </div>
-          </div>
+          <header class="ca-mc-head">
+            <span class="ca-mc-eyebrow">Sua viagem</span>
+            <h2 class="ca-mc-title">Mensagens</h2>
+            <p class="ca-mc-sub">Recados da equipe para a sua viagem.</p>
+          </header>
           <div id="ca-messages-container">
-            <div class="ca-card">
-              <div class="ca-skeleton" style="height:24px;width:45%;margin-bottom:1rem;"></div>
-              <div class="ca-skeleton" style="height:90px;width:100%;margin-bottom:0.75rem;"></div>
-              <div class="ca-skeleton" style="height:90px;width:100%;"></div>
+            <div class="ca-msg-card ca-msg-loading" aria-hidden="true">
+              <div class="ca-skeleton ca-msg-skeleton-name"></div>
+              <div class="ca-skeleton ca-msg-skeleton-row"></div>
+              <div class="ca-skeleton ca-msg-skeleton-row"></div>
             </div>
           </div>
         </section>
