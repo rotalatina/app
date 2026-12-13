@@ -9676,3 +9676,30 @@ body.gp-cselect-mobile-open {
     line-height: 1.2;
   }
 }
+
+/* ============================================================
+   RESPIRO BOTOES -> ABAS (Max, 13/12/2026)
+   Print mobile: botoes Home/Cadastro colados nas abas
+   (Visao Geral / Hospedes & Reservas / Check-in...), sem
+   separacao clara. Agora o hero respira bem mais abaixo dos
+   botoes e as abas ganham margem propria acima: botoes,
+   espaco, fio, espaco, abas. Vale para todos os cadastros
+   (arquivo unico). Botoes, abas e navegacao intactos.
+   ============================================================ */
+#est-area-hero.gp-est-area-hero {
+  padding-bottom: 2.9rem;
+}
+
+.gp-est-nav-tabs {
+  margin-top: 1.9rem;
+}
+
+@media (max-width: 768px) {
+  #est-area-hero.gp-est-area-hero {
+    padding-bottom: 2.7rem;
+  }
+
+  .gp-est-nav-tabs {
+    margin-top: 1.7rem;
+  }
+}
