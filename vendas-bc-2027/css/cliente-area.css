@@ -6870,3 +6870,66 @@ body.customer-area-body #tab-pane-orders .ca-mc-price {
     text-align: left;
   }
 }
+
+/* ============================================================
+   REGRA DO PADRÃO ÚNICO — respiro foto → título (13/12/2026)
+   Feedback de Max: título de aba no mobile nascia colado na
+   foto de perfil e ficava feio, diferente do desktop.
+   Regra para TODA aba da Minha Conta: no mobile, o cabeçalho
+   (.ca-mc-head) sempre entra com respiro generoso depois da
+   foto/nome, eyebrow areia espaçado, título Bricolage grande
+   com tracking fechado, subtítulo curto e fio fino areia
+   fechando o bloco. Premium é tipografia + respiro, não
+   moldura. A Visão Geral (sem cabeçalho) mantém o respiro
+   do card da rota; as próximas abas herdam .ca-mc-head.
+   ============================================================ */
+@media (max-width: 768px) {
+  body.customer-area-body .ca-content-area .ca-mc-head,
+  body.customer-area-body #tab-pane-orders .ca-mc-head {
+    margin: 3.4rem 0 2.3rem;
+    padding-bottom: 1.7rem;
+    border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  body.customer-area-body .ca-content-area .ca-mc-eyebrow,
+  body.customer-area-body #tab-pane-orders .ca-mc-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #E8DCC4;
+    margin-bottom: 0.85rem;
+  }
+  body.customer-area-body .ca-content-area .ca-mc-eyebrow::before,
+  body.customer-area-body #tab-pane-orders .ca-mc-eyebrow::before {
+    content: "";
+    width: 1.6rem;
+    height: 1px;
+    background: #F4C400;
+    flex: none;
+  }
+  body.customer-area-body .ca-content-area .ca-mc-title,
+  body.customer-area-body #tab-pane-orders .ca-mc-title {
+    font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 2.75rem;
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    color: #FFF;
+    margin: 0;
+  }
+  body.customer-area-body .ca-content-area .ca-mc-sub,
+  body.customer-area-body #tab-pane-orders .ca-mc-sub {
+    margin: 0.95rem 0 0;
+    font-size: 1.02rem;
+    line-height: 1.5;
+    color: #94A3B8;
+    max-width: 30ch;
+  }
+  /* Visão Geral: mesmo respiro foto → conteúdo. */
+  body.customer-area-body #tab-pane-overview .ca-route {
+    margin-top: 3.4rem;
+  }
+}
