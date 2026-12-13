@@ -7520,3 +7520,348 @@ body.customer-area-body #tab-pane-lodging .ca-skeleton {
   background: rgba(232, 220, 196, 0.12);
   border-radius: 10px;
 }
+
+/* ============================================================
+   Participantes — mural no padrao unico premium (micro 2 + 3,
+   13/12/2026). Escopo em #tab-pane-participants; fecha o
+   vazamento de fonte e o vidro nesta aba. Cabecalho herda a
+   regra de respiro foto -> titulo (.ca-mc-head).
+   ============================================================ */
+body.customer-area-body #tab-pane-participants,
+body.customer-area-body #tab-pane-participants * {
+  font-family: 'Outfit', system-ui, sans-serif;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.customer-area-body #tab-pane-participants .ca-mc-title,
+body.customer-area-body #tab-pane-participants .ca-part-sec-head h3,
+body.customer-area-body #tab-pane-participants .ca-part-name,
+body.customer-area-body #tab-pane-participants .ca-part-initials,
+body.customer-area-body #tab-pane-participants .ca-part-empty h3 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+}
+body.customer-area-body #tab-pane-participants .ca-mc-head {
+  margin: 0 0 1.8rem;
+}
+body.customer-area-body #tab-pane-participants .ca-mc-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.55rem;
+}
+body.customer-area-body #tab-pane-participants .ca-mc-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-participants .ca-mc-sub {
+  color: #94A3B8;
+  margin: 0.7rem 0 0;
+  font-size: 0.98rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-sec {
+  margin-top: 2.6rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-sec:first-child {
+  margin-top: 0;
+}
+body.customer-area-body #tab-pane-participants .ca-part-sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-sec-head h3 {
+  font-size: 1.35rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-participants .ca-part-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+body.customer-area-body #tab-pane-participants .ca-part-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+body.customer-area-body #tab-pane-participants .ca-part-status.is-ok { color: #3FB8B0; }
+body.customer-area-body #tab-pane-participants .ca-part-status.is-wait { color: #F4C400; }
+body.customer-area-body #tab-pane-participants .ca-part-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  padding: 0.4rem clamp(1.2rem, 3vw, 1.7rem);
+  box-shadow: none;
+}
+body.customer-area-body #tab-pane-participants .ca-part-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.1rem;
+  padding: 1.35rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.1);
+}
+body.customer-area-body #tab-pane-participants .ca-part-card > .ca-part-row:last-child {
+  border-bottom: 0;
+}
+body.customer-area-body #tab-pane-participants .ca-part-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2.6rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-row.is-collective {
+  align-items: center;
+}
+@media (min-width: 769px) {
+  body.customer-area-body #tab-pane-participants .ca-part-grid .ca-part-row:nth-last-child(-n+2) {
+    border-bottom: 0;
+  }
+}
+body.customer-area-body #tab-pane-participants .ca-part-avatar {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #071F2B;
+  background: linear-gradient(145deg, #F6F1E6, #E8DCC4);
+  border: 2px solid rgba(244, 196, 0, 0.55);
+}
+body.customer-area-body #tab-pane-participants .ca-part-avatar.is-turq {
+  color: #04222B;
+  background: linear-gradient(145deg, #3FB8B0, #2B8F88);
+  border-color: rgba(246, 241, 230, 0.35);
+}
+body.customer-area-body #tab-pane-participants .ca-part-initials {
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+body.customer-area-body #tab-pane-participants .ca-part-avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+body.customer-area-body #tab-pane-participants .ca-part-main {
+  flex: 1;
+  min-width: 0;
+}
+body.customer-area-body #tab-pane-participants .ca-part-name {
+  font-size: 1.14rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: #FFF;
+  overflow-wrap: anywhere;
+}
+body.customer-area-body #tab-pane-participants .ca-part-meta {
+  color: #94A3B8;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0.3rem 0 0;
+}
+body.customer-area-body #tab-pane-participants .ca-part-meta strong {
+  color: #F6F1E6;
+  font-weight: 600;
+}
+body.customer-area-body #tab-pane-participants .ca-part-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.85rem 1.6rem;
+  margin: 1rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.1);
+}
+body.customer-area-body #tab-pane-participants .ca-part-facts dt {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.25rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-facts dd {
+  margin: 0;
+  color: #E2E8F0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+body.customer-area-body #tab-pane-participants .ca-part-role-mobile {
+  display: none;
+}
+body.customer-area-body #tab-pane-participants .ca-part-role {
+  margin: 0.15rem 0 0 auto;
+  text-align: right;
+  flex-shrink: 0;
+  line-height: 1.45;
+}
+body.customer-area-body #tab-pane-participants .ca-part-role strong {
+  display: block;
+  color: #FFF;
+  font-size: 0.92rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-role span {
+  color: #94A3B8;
+  font-size: 0.85rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-empty {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  padding: clamp(1.8rem, 4vw, 2.6rem);
+  box-shadow: none;
+}
+body.customer-area-body #tab-pane-participants .ca-part-empty-eyebrow {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(246, 241, 230, 0.85);
+  margin-bottom: 0.9rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-empty h3 {
+  font-size: 1.45rem;
+  line-height: 1.1;
+  margin: 0;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-participants .ca-part-empty > p:not(.ca-part-status) {
+  color: #94A3B8;
+  line-height: 1.6;
+  margin: 0.7rem 0 0;
+  max-width: 44ch;
+}
+body.customer-area-body #tab-pane-participants .ca-part-empty .ca-part-status {
+  margin-bottom: 1rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  margin-top: 1.8rem;
+  padding: 0.9rem 1.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: #F4C400;
+  color: #040915;
+  font: 800 1rem 'Outfit', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-participants .ca-part-loading {
+  padding-top: 1.4rem;
+  padding-bottom: 1.4rem;
+}
+body.customer-area-body #tab-pane-participants .ca-skeleton {
+  background: rgba(232, 220, 196, 0.12);
+  border-radius: 10px;
+}
+body.customer-area-body #tab-pane-participants .ca-part-skeleton-name {
+  height: 28px;
+  width: 40%;
+  margin-bottom: 1rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-skeleton-row {
+  height: 56px;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+body.customer-area-body #tab-pane-participants .ca-part-skeleton-row:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 768px) {
+  body.customer-area-body #tab-pane-participants .ca-mc-head {
+    margin: 3.4rem 0 2.3rem;
+    padding-bottom: 1.6rem;
+    border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  body.customer-area-body #tab-pane-participants .ca-mc-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.3em;
+    margin-bottom: 0;
+  }
+  body.customer-area-body #tab-pane-participants .ca-mc-eyebrow::before {
+    content: '';
+    width: 26px;
+    height: 2px;
+    background: #F4C400;
+    flex-shrink: 0;
+  }
+  body.customer-area-body #tab-pane-participants .ca-mc-title {
+    font-size: 2.75rem;
+    line-height: 0.98;
+    margin-top: 0.8rem;
+  }
+  body.customer-area-body #tab-pane-participants .ca-mc-sub {
+    margin-top: 0.95rem;
+    max-width: 34ch;
+    line-height: 1.5;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-sec {
+    margin-top: 2.2rem;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-sec-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-grid {
+    grid-template-columns: 1fr;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-grid .ca-part-row:last-child {
+    border-bottom: 0;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-row {
+    gap: 0.95rem;
+    padding: 1.2rem 0;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-avatar {
+    width: 52px;
+    height: 52px;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-role {
+    display: none;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-role-mobile {
+    display: block;
+    color: #94A3B8;
+    font-size: 0.82rem;
+    margin: 0.3rem 0 0;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-facts {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem 1.1rem;
+  }
+  body.customer-area-body #tab-pane-participants .ca-part-cta {
+    width: 100%;
+  }
+}

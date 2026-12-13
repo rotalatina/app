@@ -2500,60 +2500,155 @@
       state.participants = [];
       if (badgeCount) badgeCount.textContent = '0';
       if (metricCount) metricCount.textContent = '0';
-      renderParticipantsList([]);
+      renderParticipantsError();
     }
+  }
+
+  /* Mural (micro 2 + 3, 13/12/2026): padrao unico premium.
+     Privativo em linhas editoriais com os dados de quem o dono
+     cadastrou; coletivo so foto/iniciais, nome, nivel e cidade/UF.
+     Sem pilula, emoji, vidro ou frase longa. */
+  function participantAvatarHtml(p, index) {
+    var tone = index % 2 === 1 ? ' is-turq' : '';
+    var path = p.avatar_path ? String(p.avatar_path) : '';
+    return '<span class="ca-part-avatar' + tone + '" aria-hidden="true">' +
+      '<span class="ca-part-initials">' + escapeHtml(displayInitials(p.full_name || 'Participante')) + '</span>' +
+      (path ? '<img class="ca-part-avatar-img" alt="" hidden data-part-avatar="' + escapeHtml(path) + '">' : '') +
+    '</span>';
+  }
+
+  function participantLevelCityHtml(p) {
+    var city = [p.city, p.state].filter(Boolean).join(', ');
+    var parts = [];
+    if (p.dance_level) parts.push('<strong>' + escapeHtml(p.dance_level) + '</strong>');
+    if (city) parts.push(escapeHtml(city));
+    if (!parts.length) return '';
+    return '<p class="ca-part-meta">' + parts.join(' <span aria-hidden="true">·</span> ') + '</p>';
+  }
+
+  function participantSectionHead(title, statusLabel, statusClass, count) {
+    return '<div class="ca-part-sec-head">' +
+      '<h3>' + escapeHtml(title) + '</h3>' +
+      '<p class="ca-part-status ' + statusClass + '"><i></i>' + escapeHtml(statusLabel) +
+        ' <span aria-hidden="true">·</span> ' + count + (count === 1 ? ' pessoa' : ' pessoas') + '</p>' +
+    '</div>';
+  }
+
+  function renderParticipantsError() {
+    var c = document.getElementById('ca-participants-list');
+    if (!c) return;
+    c.innerHTML =
+      '<section class="ca-part-empty is-error" role="alert">' +
+        '<p class="ca-part-status is-wait"><i></i>Não foi possível carregar</p>' +
+        '<h3>O mural não abriu agora.</h3>' +
+        '<p>Confira sua conexão e tente de novo em instantes.</p>' +
+        '<button type="button" class="ca-part-cta" onclick="window.CUSTOMER_AREA.loadParticipants()">Tentar novamente</button>' +
+      '</section>';
+  }
+
+  function hydrateParticipantAvatars(container) {
+    var imgs = container.querySelectorAll('img[data-part-avatar]');
+    if (!imgs.length) return;
+    var client = getClient();
+    imgs.forEach(function (img) {
+      var path = img.getAttribute('data-part-avatar') || '';
+      img.addEventListener('load', function () { img.hidden = false; });
+      img.addEventListener('error', function () { img.remove(); });
+      if (/^https?:\/\//.test(path)) { img.src = path; return; }
+      if (!client || !client.storage) return;
+      client.storage.from('customer-avatars').createSignedUrl(path, 3600)
+        .then(function (signed) {
+          if (signed && !signed.error && signed.data && signed.data.signedUrl) {
+            img.src = signed.data.signedUrl;
+          } else {
+            img.remove();
+          }
+        })
+        .catch(function () { img.remove(); });
+    });
   }
 
   function renderParticipantsList(participants) {
     var c = document.getElementById('ca-participants-list');
     if (!c) return;
 
-    if (!participants || participants.length === 0) {
-      c.innerHTML = '';
+    var list = Array.isArray(participants) ? participants : [];
+    var priv = list.filter(function (p) { return p.scope !== 'collective'; });
+    var coll = list.filter(function (p) { return p.scope === 'collective'; });
+
+    if (!priv.length && !coll.length) {
+      c.innerHTML =
+        '<section class="ca-part-empty">' +
+          '<span class="ca-part-empty-eyebrow">Araçatiba · Ilha Grande</span>' +
+          '<h3>Só você por aqui.</h3>' +
+          '<p>Quando alguém dividir a hospedagem, aparece neste mural.</p>' +
+          '<a href="./hospedagem.html" class="ca-part-cta">Explorar hospedagem</a>' +
+        '</section>';
       return;
     }
 
-    c.innerHTML = '<div class="ca-participants-grid">' + participants.map(function (p) {
-      var name = p.full_name || 'Participante';
+    var html = '';
 
-      if (p.scope === 'collective') {
-        // Coletivo: só nome, nível da dança e cidade/UF (foto entra no
-        // mural da micro 2). Nenhuma linha de contato/documento aqui.
-        var meta = [p.dance_level, [p.city, p.state].filter(Boolean).join(', ')]
-          .filter(Boolean).join(' • ');
-        return (
-          '<div class="ca-participant-card">' +
-            '<div class="ca-participant-avatar">👤</div>' +
-            '<div style="flex:1;">' +
-              '<div class="ca-participant-name">' + escapeHtml(name) + '</div>' +
-              (meta ? '<div class="ca-participant-meta">' + escapeHtml(meta) + '</div>' : '') +
+    if (priv.length) {
+      html += '<section class="ca-part-sec">' +
+        participantSectionHead('Seu quarto', 'Privativo', 'is-ok', priv.length) +
+        '<div class="ca-part-card">' +
+        priv.map(function (p, index) {
+          var name = p.full_name || 'Participante';
+          var roleLabel = p.is_self || p.role === 'self' ? 'Você'
+            : (p.role === 'companion' ? 'Acompanhante' : 'Participante');
+          var roleNote = p.is_self || p.role === 'self' ? 'titular da reserva'
+            : (p.role === 'companion' ? 'cadastrado por você' : 'no seu pedido');
+          var lodging = p.inn_name
+            ? (p.inn_name + (p.room_name ? ' · ' + p.room_name : ''))
+            : '';
+          var facts = [];
+          if (p.email) facts.push(['E-mail', p.email]);
+          if (p.phone) facts.push(['Celular', p.phone]);
+          if (p.cpf_masked) facts.push(['CPF', p.cpf_masked]);
+          if (p.bus_boarding === 'SP' || p.bus_boarding === 'RJ') {
+            facts.push(['Ônibus', 'Embarque ' + p.bus_boarding]);
+          }
+          if (lodging) facts.push(['Hospedagem', lodging]);
+
+          return '<article class="ca-part-row">' +
+            participantAvatarHtml(p, index) +
+            '<div class="ca-part-main">' +
+              '<h4 class="ca-part-name">' + escapeHtml(name) + '</h4>' +
+              participantLevelCityHtml(p) +
+              '<p class="ca-part-role-mobile">' + escapeHtml(roleLabel) + ' · ' + escapeHtml(roleNote) + '</p>' +
+              (facts.length
+                ? '<dl class="ca-part-facts">' + facts.map(function (fact) {
+                    return '<div><dt>' + escapeHtml(fact[0]) + '</dt><dd>' + escapeHtml(fact[1]) + '</dd></div>';
+                  }).join('') + '</dl>'
+                : '') +
             '</div>' +
-          '</div>'
-        );
-      }
+            '<p class="ca-part-role"><strong>' + escapeHtml(roleLabel) + '</strong><span>' + escapeHtml(roleNote) + '</span></p>' +
+          '</article>';
+        }).join('') +
+        '</div></section>';
+    }
 
-      var lodging = p.inn_name
-        ? (p.inn_name + (p.room_name ? ' • ' + p.room_name : ''))
-        : 'Alocação vinculada à reserva do titular';
-      var levelCity = [p.dance_level, [p.city, p.state].filter(Boolean).join(', ')]
-        .filter(Boolean).join(' • ');
+    if (coll.length) {
+      /* Coletivo: so nome, nivel da danca e cidade/UF (+ foto).
+         Nenhuma linha de contato, documento ou quarto aqui. */
+      html += '<section class="ca-part-sec">' +
+        participantSectionHead('Quem mais fica na pousada', 'Coletivo', 'is-wait', coll.length) +
+        '<div class="ca-part-card"><div class="ca-part-grid">' +
+        coll.map(function (p, index) {
+          return '<article class="ca-part-row is-collective">' +
+            participantAvatarHtml(p, index) +
+            '<div class="ca-part-main">' +
+              '<h4 class="ca-part-name">' + escapeHtml(p.full_name || 'Participante') + '</h4>' +
+              participantLevelCityHtml(p) +
+            '</div>' +
+          '</article>';
+        }).join('') +
+        '</div></div></section>';
+    }
 
-      return (
-        '<div class="ca-participant-card">' +
-          '<div class="ca-participant-avatar">👤</div>' +
-          '<div style="flex:1;">' +
-            '<div class="ca-participant-name">' + escapeHtml(name) + '</div>' +
-            (levelCity ? '<div class="ca-participant-meta">' + escapeHtml(levelCity) + '</div>' : '') +
-            (p.cpf_masked ? '<div class="ca-participant-meta"><strong>CPF: </strong>' + escapeHtml(p.cpf_masked) + '</div>' : '') +
-            (p.email ? '<div class="ca-participant-meta"><strong>E-mail: </strong>' + escapeHtml(p.email) + '</div>' : '') +
-            (p.phone ? '<div class="ca-participant-meta"><strong>Telefone: </strong>' + escapeHtml(p.phone) + '</div>' : '') +
-            (p.bus_boarding === 'SP' || p.bus_boarding === 'RJ'
-              ? '<div class="ca-participant-meta"><strong>Ônibus: </strong>' + escapeHtml(p.bus_boarding) + '</div>' : '') +
-            '<div style="margin-top:0.5rem;font-size:0.78rem;color:var(--turq);font-weight:700;">🏨 ' + escapeHtml(lodging) + '</div>' +
-          '</div>' +
-        '</div>'
-      );
-    }).join('') + '</div>';
+    c.innerHTML = html;
+    hydrateParticipantAvatars(c);
   }
 
   // -----------------------------------------------------------
@@ -5715,6 +5810,7 @@
     closeDrawer: closeDrawer,
     updateDrawerUser: updateDrawerUser,
     loadReservations: loadReservations,
+    loadParticipants: loadParticipants,
     loadRoomShares: loadRoomShares,
     updateRoomCompanionEmail: updateRoomCompanionEmail,
     addRoomCompanion: addRoomCompanion,

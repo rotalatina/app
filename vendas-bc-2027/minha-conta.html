@@ -393,15 +393,16 @@
         <!-- MÓDULO 4: PARTICIPANTES                    -->
         <!-- ========================================== -->
         <section class="ca-tab-pane" id="tab-pane-participants" role="tabpanel" aria-labelledby="tab-btn-participants">
-          <div class="ca-card-header" style="margin-bottom:1.25rem;">
-            <div>
-              <h2 class="ca-card-title" style="margin:0;">Participantes da Acomodação</h2>
-            </div>
-          </div>
+          <header class="ca-mc-head">
+            <span class="ca-mc-eyebrow">Sua viagem</span>
+            <h2 class="ca-mc-title">Participantes</h2>
+            <p class="ca-mc-sub">Quem divide a estadia com você em Araçatiba.</p>
+          </header>
           <div id="ca-participants-list">
-            <div class="ca-card">
-              <div class="ca-skeleton" style="height:28px;width:40%;margin-bottom:1rem;"></div>
-              <div class="ca-skeleton" style="height:70px;width:100%;"></div>
+            <div class="ca-part-card ca-part-loading" aria-hidden="true">
+              <div class="ca-skeleton ca-part-skeleton-name"></div>
+              <div class="ca-skeleton ca-part-skeleton-row"></div>
+              <div class="ca-skeleton ca-part-skeleton-row"></div>
             </div>
           </div>
         </section>
