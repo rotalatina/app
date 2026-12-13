@@ -2466,127 +2466,42 @@
   }
 
   // -----------------------------------------------------------
-  // 7. MÓDULO 4: PARTICIPANTES (TABELA app_bdc2027_participants VIA RLS)
+  // 7. MÓDULO 4: PARTICIPANTES (RPC COM TRAVA DE PRIVACIDADE)
+  // 13/12/2026 — regra de Max: privativo mostra os dados de quem o
+  // dono cadastrou; coletivo (mesma pousada) só nome, nível da dança,
+  // cidade/UF e foto. A trava é do servidor
+  // (bdc2027_my_accommodation_participants): CPF inteiro e código
+  // curto/longo do voucher não descem mais para o navegador.
   // -----------------------------------------------------------
   async function loadParticipants() {
     var client = getClient();
-    var listContainer = document.getElementById('ca-participants-list');
     var badgeCount = document.getElementById('tab-badge-participants');
     var metricCount = document.getElementById('metric-participants-count');
 
     try {
-      // Buscar IDs de pedidos CONFIRMADOS do usuário atual
-      var userRes = await client.auth.getUser();
-      var currentUserId = userRes.data?.user?.id;
-      if (!currentUserId) {
-        state.participants = [];
-        if (badgeCount) badgeCount.textContent = '0';
-        if (metricCount) metricCount.textContent = '0';
-        renderParticipantsList([]);
-        return;
-      }
+      var res = await client.rpc('bdc2027_my_accommodation_participants');
+      if (res.error) throw res.error;
+      var data = res.data || {};
+      if (data.ok === false) throw new Error(data.error_code || 'PARTICIPANTS_UNAVAILABLE');
 
-      var ordersRes = await client
-        .from('app_bdc2027_orders')
-        .select('id')
-        .eq('buyer_user_id', currentUserId)
-        .eq('status', 'confirmed');
+      var priv = Array.isArray(data.private) ? data.private : [];
+      var coll = Array.isArray(data.collective) ? data.collective : [];
+      priv.forEach(function (p) { p.scope = 'private'; });
+      coll.forEach(function (p) { p.scope = 'collective'; });
 
-      if (ordersRes.error) throw ordersRes.error;
-
-      var confirmedOrderIds = (ordersRes.data || []).map(function(o) { return o.id; });
-
-      if (confirmedOrderIds.length === 0) {
-        // Nenhum pedido confirmado: estado vazio (sem participantes)
-        state.participants = [];
-        if (badgeCount) badgeCount.textContent = '0';
-        if (metricCount) metricCount.textContent = '0';
-        renderParticipantsList([]);
-        return;
-      }
-
-      // Buscar participantes vinculados APENAS a esses pedidos confirmados.
-      // 11/12/2026 — bug latente corrigido: o select pedia colunas que não
-      // existem em app_bdc2027_participants (name, whatsapp,
-      // document_masked, cpf_masked, inn_name, unit_label, room_name) e o
-      // PostgREST devolvia 400; com 0 pedidos confirmados o caminho nem era
-      // alcançado, mas no 1º pedido confirmado (BDC-2026-73035) a lista
-      // caía no fallback. Só colunas reais da tabela (20 colunas,
-      // information_schema); hospedagem vem da reserva, por order_id.
-      var participantsRes = await client
-        .from('app_bdc2027_participants')
-        .select('id, full_name, email, phone, cpf, city, state, order_id, user_id, owner_id, short_code, credential_code, bus_boarding')
-        .in('order_id', confirmedOrderIds);
-
-      if (participantsRes.error) throw participantsRes.error;
-
-      var participants = participantsRes.data || [];
-
-      // Hospedagem por pedido, da reserva já carregada (mesma fonte da
-      // aba Minha Hospedagem). Se as reservas ainda não chegaram, o cartão
-      // mostra a linha genérica — nunca quebra a lista.
-      var lodgingByOrderId = {};
-      (state.reservations || []).forEach(function (r) {
-        if (r && r.order_id && !lodgingByOrderId[r.order_id]) {
-          lodgingByOrderId[r.order_id] = { inn_name: r.inn_name, unit_label: r.unit_label || r.room_name };
-        }
-      });
-      participants.forEach(function (p) {
-        var lod = lodgingByOrderId[p.order_id];
-        if (lod) {
-          p.inn_name = lod.inn_name;
-          p.unit_label = lod.unit_label;
-        }
-      });
-
-      // Deduplicar: mesmo participante (nome + documento) não deve aparecer múltiplas vezes
-      var seen = new Set();
-      var uniqueParticipants = participants.filter(function(p) {
-        var key = (p.full_name || '') + '|' + (p.cpf || '');
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-
-      state.participants = uniqueParticipants;
-      if (badgeCount) badgeCount.textContent = uniqueParticipants.length;
-      if (metricCount) metricCount.textContent = uniqueParticipants.length;
-      renderParticipantsList(uniqueParticipants);
+      state.participants = priv.concat(coll);
+      if (badgeCount) badgeCount.textContent = state.participants.length;
+      if (metricCount) metricCount.textContent = state.participants.length;
+      renderParticipantsList(state.participants);
     } catch (err) {
+      // Sem fallback com dado de reserva: se a RPC da trava falhar, a
+      // aba fica vazia em vez de mostrar dado fora da regra.
       console.warn('Erro ao carregar participantes:', err);
-      // Fallback: compor hóspedes a partir das reservas confirmadas já carregadas
-      var fallbackGuests = [];
-      (state.reservations || []).forEach(function (r) {
-        (r.guests || []).forEach(function (g) {
-          fallbackGuests.push({
-            name: g.name,
-            document_masked: g.document_masked || g.cpf_masked,
-            inn_name: r.inn_name,
-            unit_label: r.unit_label || r.room_name
-          });
-        });
-      });
-      // Deduplicar fallback também
-      var seenFb = new Set();
-      var uniqueFallback = fallbackGuests.filter(function(g) {
-        var key = (g.name || '') + '|' + (g.document_masked || '');
-        if (seenFb.has(key)) return false;
-        seenFb.add(key);
-        return true;
-      });
-      state.participants = uniqueFallback;
-      if (badgeCount) badgeCount.textContent = uniqueFallback.length;
-      if (metricCount) metricCount.textContent = uniqueFallback.length;
-      renderParticipantsList(uniqueFallback);
+      state.participants = [];
+      if (badgeCount) badgeCount.textContent = '0';
+      if (metricCount) metricCount.textContent = '0';
+      renderParticipantsList([]);
     }
-  }
-
-  // CPF nunca é exibido inteiro: a tabela guarda o número como digitado;
-  // na tela só aparecem os 2 últimos dígitos. 11/12/2026.
-  function maskCpf(cpf) {
-    var digits = String(cpf || '').replace(/\D/g, '');
-    if (digits.length < 2) return '***.***.***-**';
-    return '***.***.***-' + digits.slice(-2);
   }
 
   function renderParticipantsList(participants) {
@@ -2599,20 +2514,39 @@
     }
 
     c.innerHTML = '<div class="ca-participants-grid">' + participants.map(function (p) {
-      var name = p.name || p.full_name || 'Participante';
-      var doc = p.document_masked || p.cpf_masked || maskCpf(p.cpf);
-      var email = p.email || 'Não informado';
-      var phone = p.phone || 'Não informado';
-      var lodging = p.inn_name ? (p.inn_name + ' • ' + (p.unit_label || 'Quarto')) : 'Alocação vinculada à reserva do titular';
+      var name = p.full_name || 'Participante';
+
+      if (p.scope === 'collective') {
+        // Coletivo: só nome, nível da dança e cidade/UF (foto entra no
+        // mural da micro 2). Nenhuma linha de contato/documento aqui.
+        var meta = [p.dance_level, [p.city, p.state].filter(Boolean).join(', ')]
+          .filter(Boolean).join(' • ');
+        return (
+          '<div class="ca-participant-card">' +
+            '<div class="ca-participant-avatar">👤</div>' +
+            '<div style="flex:1;">' +
+              '<div class="ca-participant-name">' + escapeHtml(name) + '</div>' +
+              (meta ? '<div class="ca-participant-meta">' + escapeHtml(meta) + '</div>' : '') +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      var lodging = p.inn_name
+        ? (p.inn_name + (p.room_name ? ' • ' + p.room_name : ''))
+        : 'Alocação vinculada à reserva do titular';
+      var levelCity = [p.dance_level, [p.city, p.state].filter(Boolean).join(', ')]
+        .filter(Boolean).join(' • ');
 
       return (
         '<div class="ca-participant-card">' +
           '<div class="ca-participant-avatar">👤</div>' +
           '<div style="flex:1;">' +
             '<div class="ca-participant-name">' + escapeHtml(name) + '</div>' +
-            '<div class="ca-participant-meta"><strong>CPF: </strong>' + escapeHtml(doc) + '</div>' +
-            '<div class="ca-participant-meta"><strong>E-mail: </strong>' + escapeHtml(email) + '</div>' +
-            '<div class="ca-participant-meta"><strong>Telefone: </strong>' + escapeHtml(phone) + '</div>' +
+            (levelCity ? '<div class="ca-participant-meta">' + escapeHtml(levelCity) + '</div>' : '') +
+            (p.cpf_masked ? '<div class="ca-participant-meta"><strong>CPF: </strong>' + escapeHtml(p.cpf_masked) + '</div>' : '') +
+            (p.email ? '<div class="ca-participant-meta"><strong>E-mail: </strong>' + escapeHtml(p.email) + '</div>' : '') +
+            (p.phone ? '<div class="ca-participant-meta"><strong>Telefone: </strong>' + escapeHtml(p.phone) + '</div>' : '') +
             (p.bus_boarding === 'SP' || p.bus_boarding === 'RJ'
               ? '<div class="ca-participant-meta"><strong>Ônibus: </strong>' + escapeHtml(p.bus_boarding) + '</div>' : '') +
             '<div style="margin-top:0.5rem;font-size:0.78rem;color:var(--turq);font-weight:700;">🏨 ' + escapeHtml(lodging) + '</div>' +
