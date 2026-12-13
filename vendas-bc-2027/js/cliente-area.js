@@ -2207,9 +2207,37 @@
     }
 
     c.innerHTML = reservations.map(function (res) {
+      /* Cartao-postal (micro 1, 13/12/2026): foto real do quarto
+         quando o backend tem (room_photos, mesmo caminho da Visao
+         Geral); sem foto, faixa editorial sem imagem inventada.
+         Quarto uma vez so, sem endereco, status ponto + texto. */
       var isPrivate = res.booking_mode === 'private';
-      var modeLabel = isPrivate ? 'Hospedagem Privativa' : 'Hospedagem Coletiva';
-      var modeBadgeClass = isPrivate ? 'gold' : 'turq';
+      var modeLabel = isPrivate ? 'Privativo' : 'Coletivo';
+      var isConfirmed = res.status === 'confirmed' || res.status === 'checked_in';
+      var isCancelled = res.status === 'cancelled' || res.status === 'canceled';
+      var statusClass = isConfirmed ? 'is-ok' : (isCancelled ? 'is-cancel' : 'is-wait');
+      var statusLabel = isConfirmed ? 'Hospedagem confirmada'
+        : (isCancelled ? 'Hospedagem cancelada' : 'Reserva em andamento');
+      var rawPhoto = (Array.isArray(res.room_photos) && res.room_photos.length) ? String(res.room_photos[0] || '') : '';
+      var photoUrl = rawPhoto
+        ? (/^https?:\/\//.test(rawPhoto) ? rawPhoto : 'https://dsiyqphktrpjohzpixyx.supabase.co/storage/v1/object/public/event-media/' + rawPhoto.replace(/^\/+/, ''))
+        : '';
+      var roomOnce = (res.unit_assigned && res.unit_label && res.unit_label !== 'A definir pela pousada')
+        ? res.unit_label : (res.room_name || '');
+      var roomLine = roomOnce
+        ? (/^quarto\b/i.test(roomOnce) ? roomOnce : 'Quarto ' + roomOnce) + ' \u00b7 Ara\u00e7atiba'
+        : 'Ara\u00e7atiba, Ilha Grande';
+      function shortDay(dateStr) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || ''));
+        if (!m) return formatDateBR(dateStr);
+        var days = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 's\u00e1b'];
+        var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        return days[d.getUTCDay()] + ' ' + m[3] + '/' + m[2];
+      }
+      function shortHour(timeStr, fallback) {
+        var t = String(timeStr || fallback);
+        return t.replace(/:00$/, 'h').replace(/^(\d{1,2}):(\d{2})$/, '$1h$2');
+      }
 
       var guestsHtml = (res.guests || []).map(function (g) {
         return (
@@ -2246,52 +2274,19 @@
       }
 
       return (
-        '<div class="ca-card" id="res-card-' + res.reservation_id + '">' +
-          '<div class="ca-card-header">' +
-            '<div>' +
-              '<div class="ca-eyebrow">RESERVA OFICIAL • ' + escapeHtml(res.order_code || 'BDC-2027') + '</div>' +
-              '<h3 class="ca-card-title">' + escapeHtml(res.inn_name || 'Pousada Oficial') + '</h3>' +
-              '<div style="font-size:0.82rem;color:var(--muted);margin-top:0.25rem;">📍 ' + escapeHtml(res.inn_address || 'Praia de Araçatiba, Ilha Grande - RJ') + '</div>' +
+        '<article class="ca-card ca-lodg-post" id="res-card-' + res.reservation_id + '">' +
+          (photoUrl
+            ? '<div class="ca-lodg-photo"><img src="' + escapeHtml(photoUrl) + '" alt="" loading="lazy"></div>'
+            : '<div class="ca-lodg-band" aria-hidden="true"><span>Ara\u00e7atiba \u00b7 Ilha Grande</span></div>') +
+          '<div class="ca-lodg-body">' +
+            '<p class="ca-lodg-status ' + statusClass + '"><i></i>' + statusLabel + ' \u00b7 ' + modeLabel + '</p>' +
+            '<h3 class="ca-lodg-inn">' + escapeHtml(res.inn_name || 'Pousada') + '</h3>' +
+            '<p class="ca-lodg-room">' + escapeHtml(roomLine) + '</p>' +
+            (res.room_description ? '<p class="ca-lodg-desc">' + escapeHtml(res.room_description) + '</p>' : '') +
+            '<div class="ca-lodg-times">' +
+              '<div><span>Check-in</span><strong>' + escapeHtml(shortDay(res.check_in_date)) + '</strong><small>a partir das ' + escapeHtml(shortHour(res.check_in_time, '11:00')) + '<br>chegada 10h30, aulas 14h</small></div>' +
+              '<div><span>Check-out</span><strong>' + escapeHtml(shortDay(res.check_out_date)) + '</strong><small>at\u00e9 as ' + escapeHtml(shortHour(res.check_out_time, '16:00')) + '<br>escuna volta 14h45</small></div>' +
             '</div>' +
-            '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.5rem;">' +
-              '<span class="ca-badge ca-badge--' + modeBadgeClass + '">' + modeLabel + '</span>' +
-              '<span class="ca-badge ca-badge--confirmed">Status: ' + escapeHtml(res.status || 'Confirmada') + '</span>' +
-            '</div>' +
-          '</div>' +
-
-          '<!-- Quadro de Horários Canônicos -->' +
-          '<div class="ca-canonical-box">' +
-            '<div class="ca-canonical-item">' +
-              '<span class="ca-canonical-label">Check-in Oficial</span>' +
-              '<span class="ca-canonical-val"><strong>' + formatDateBR(res.check_in_date) + '</strong> às ' + escapeHtml(res.check_in_time || '11:00') + '</span>' +
-            '</div>' +
-            '<div class="ca-canonical-item">' +
-              '<span class="ca-canonical-label">Checkout Oficial</span>' +
-              '<span class="ca-canonical-val"><strong>' + formatDateBR(res.check_out_date) + '</strong> às ' + escapeHtml(res.check_out_time || '16:00') + '</span>' +
-            '</div>' +
-            '<div class="ca-canonical-item">' +
-              '<span class="ca-canonical-label">Permanência</span>' +
-              '<span class="ca-canonical-val">2 Diárias Oficiais</span>' +
-            '</div>' +
-          '</div>' +
-
-          '<!-- Detalhes do Quarto e Acomodação -->' +
-          '<div style="background:rgba(4,9,21,0.5);border-radius:12px;padding:1.25rem;margin:1.25rem 0;border:1px solid var(--border-subtle);">' +
-            '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">' +
-              '<div>' +
-                '<h4 style="margin:0 0 0.35rem 0;font-size:1.1rem;color:#FFF;">' + escapeHtml(res.room_name || 'Acomodação Oficial') + '</h4>' +
-                '<p style="margin:0;font-size:0.85rem;color:var(--muted);">' + escapeHtml(res.room_description || 'Acomodação selecionada para o evento.') + '</p>' +
-                '<div style="margin-top:0.75rem;font-size:0.88rem;display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
-                  '<strong>Unidade Física: </strong>' +
-                  (res.unit_assigned
-                    ? '<span class="ca-badge ca-badge--confirmed">' + escapeHtml(res.unit_label || 'Unidade Confirmada') + '</span>'
-                    : '<span class="ca-badge ca-badge--pending">Unidade física a ser alocada</span>') +
-                '</div>' +
-              '</div>' +
-
-            '</div>' +
-          '</div>' +
-
           '<!-- Participantes / Hóspedes -->' +
           '<div style="margin-top:1.25rem;">' +
             '<div style="font-size:0.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.75rem;">Hóspedes Registrados na Acomodação</div>' +
@@ -2299,7 +2294,8 @@
           '</div>' +
 
           exchangeBannerHtml +
-        '</div>'
+          '</div>' +
+        '</article>'
       );
     }).join('');
   }

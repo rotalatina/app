@@ -6933,3 +6933,204 @@ body.customer-area-body #tab-pane-orders .ca-mc-price {
     margin-top: 3.4rem;
   }
 }
+
+/* ============================================================
+   PADRÃO ÚNICO DA MINHA CONTA — Hospedagem, micro 1 (13/12/2026)
+   Cabeçalho com a regra de respiro foto → título e cartão-postal
+   da reserva: foto real do quarto ou faixa editorial, status
+   ponto + texto, pousada grande, quarto uma vez só, horários do
+   evento com justificativa curta. Código/acompanhantes (micro 2),
+   comodidades/regras (micro 3) e vazio/erro (micro 4) seguem
+   como estão abaixo do cartão. Escopo em #tab-pane-lodging;
+   fecha o vazamento de fonte e o vidro nesta aba.
+   ============================================================ */
+body.customer-area-body #tab-pane-lodging,
+body.customer-area-body #tab-pane-lodging * {
+  font-family: 'Outfit', system-ui, sans-serif;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.customer-area-body #tab-pane-lodging .ca-mc-title,
+body.customer-area-body #tab-pane-lodging .ca-lodg-inn,
+body.customer-area-body #tab-pane-lodging .ca-lodg-times strong {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+}
+body.customer-area-body #tab-pane-lodging .ca-mc-head {
+  margin: 0 0 1.8rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-mc-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.55rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-mc-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-lodging .ca-mc-sub {
+  color: #94A3B8;
+  margin: 0.7rem 0 0;
+  font-size: 0.98rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-post {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 0;
+  margin-bottom: 1.5rem;
+  box-shadow: none;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-photo {
+  aspect-ratio: 16 / 8;
+  overflow: hidden;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-band {
+  aspect-ratio: 16 / 8;
+  max-height: 220px;
+  background: linear-gradient(155deg, #14707A 0%, #0E4A3A 52%, #071F2B 100%);
+  position: relative;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-band span {
+  position: absolute;
+  left: clamp(1.5rem, 4vw, 2.2rem);
+  bottom: 1.1rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(246, 241, 230, 0.85);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-body {
+  padding: clamp(1.5rem, 4vw, 2.2rem);
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-status {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-status.is-ok { color: #3FB8B0; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-status.is-wait { color: #F59E0B; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-status.is-cancel { color: #9CA3AF; }
+body.customer-area-body #tab-pane-lodging .ca-lodg-inn {
+  font-size: clamp(2rem, 6vw, 2.7rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  color: #FFF;
+  margin: 0;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-room {
+  margin: 0.6rem 0 0;
+  color: #94A3B8;
+  font-size: 1rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-desc {
+  margin: 0.5rem 0 0;
+  color: #94A3B8;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 1.9rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+  padding-top: 1.5rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-times > div + div {
+  border-left: 1px solid rgba(232, 220, 196, 0.14);
+  padding-left: 1.4rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-times span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 0.4rem;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-times strong {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.1;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-lodging .ca-lodg-times small {
+  display: block;
+  margin-top: 0.35rem;
+  color: #94A3B8;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+@media (min-width: 769px) {
+  body.customer-area-body #tab-pane-lodging .ca-lodg-post {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+  }
+  body.customer-area-body #tab-pane-lodging .ca-lodg-photo,
+  body.customer-area-body #tab-pane-lodging .ca-lodg-band {
+    aspect-ratio: auto;
+    max-height: none;
+    min-height: 100%;
+  }
+}
+@media (max-width: 768px) {
+  /* Regra do padrão: respiro generoso foto → título. */
+  body.customer-area-body #tab-pane-lodging .ca-mc-head {
+    margin: 3.4rem 0 2.3rem;
+    padding-bottom: 1.7rem;
+    border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  body.customer-area-body #tab-pane-lodging .ca-mc-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.3em;
+    margin-bottom: 0.85rem;
+  }
+  body.customer-area-body #tab-pane-lodging .ca-mc-eyebrow::before {
+    content: "";
+    width: 1.6rem;
+    height: 1px;
+    background: #F4C400;
+    flex: none;
+  }
+  body.customer-area-body #tab-pane-lodging .ca-mc-title {
+    font-size: 2.75rem;
+    line-height: 0.98;
+  }
+  body.customer-area-body #tab-pane-lodging .ca-mc-sub {
+    margin: 0.95rem 0 0;
+    font-size: 1.02rem;
+    line-height: 1.5;
+    max-width: 30ch;
+  }
+}
