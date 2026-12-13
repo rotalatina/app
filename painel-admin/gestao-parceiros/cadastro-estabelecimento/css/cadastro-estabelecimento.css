@@ -4910,3 +4910,62 @@ body#partner-cadastro-root .gp-slogan-letter.is-on {
     transition: none;
   }
 }
+
+/* 13/12/2026 — respiro entre as frases dos blocos de tarifa e
+   divisórias finas no Resumo da pousada (feedback de Max, dois
+   prints): título, pergunta, slogan e acordeão com ar entre cada
+   frase; grade do resumo com fio areia discreto entre as células,
+   mobile e desktop, como nas métricas editoriais. */
+body#partner-cadastro-root .gp-pricing-box > h4 {
+  margin: 0 0 1.15rem;
+  line-height: 1.3;
+}
+body#partner-cadastro-root .gp-pricing-mandatory-question {
+  margin: 0 0 1.05rem;
+  line-height: 1.5;
+}
+body#partner-cadastro-root .gp-private-slogan {
+  margin: 0 0 1.3rem;
+}
+body#partner-cadastro-root .gp-pricing-box .gp-accordion-sub {
+  margin: 0;
+}
+
+/* Resumo: fio fino entre as informações (2 colunas no mobile) */
+body#partner-cadastro-root .gp-summary-grid {
+  gap: 0;
+}
+body#partner-cadastro-root .gp-summary-card {
+  padding: 0.2rem 1.15rem 1.1rem 0;
+}
+body#partner-cadastro-root .gp-summary-card:nth-child(even) {
+  border-left: 1px solid var(--rl-line);
+  padding-left: 1.15rem;
+  padding-right: 0;
+}
+body#partner-cadastro-root .gp-summary-card:nth-child(n+3) {
+  border-top: 1px solid var(--rl-line);
+  padding-top: 1.1rem;
+  padding-bottom: 0.2rem;
+}
+/* Desktop: 4 colunas, só divisórias verticais */
+@media (min-width: 680px) {
+  body#partner-cadastro-root .gp-summary-card,
+  body#partner-cadastro-root .gp-summary-card:nth-child(n+3) {
+    border-top: none;
+    padding: 0.2rem 1.25rem;
+  }
+  body#partner-cadastro-root .gp-summary-card:first-child {
+    padding-left: 0;
+  }
+  body#partner-cadastro-root .gp-summary-card:nth-child(n+2) {
+    border-left: 1px solid var(--rl-line);
+  }
+  body#partner-cadastro-root .gp-summary-card:nth-child(even) {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+  body#partner-cadastro-root .gp-summary-card:last-child {
+    padding-right: 0;
+  }
+}
