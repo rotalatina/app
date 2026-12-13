@@ -1958,20 +1958,20 @@
     var itemsHtml = state.roomShares.as_companion.map(function (s) {
       var isLinked = String(s.status || '').toLowerCase() === 'linked';
       return (
-        '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;padding:0.6rem 0;border-bottom:1px solid var(--border-subtle);">' +
-          '<div style="font-size:0.9rem;line-height:1.5;"><strong style="color:#FFF;">' + escapeHtml(s.inn_name || 'Pousada') + ' — ' + escapeHtml(s.room_name || 'Quarto') + '</strong>' +
-          '<div style="font-size:0.82rem;color:var(--muted);">Você vai dividir este quarto com ' + escapeHtml(s.buyer_name || 'a compradora') + (s.order_code ? ' • Pedido ' + escapeHtml(s.order_code) : '') + '</div></div>' +
-          (isLinked ? '<span class="ca-badge ca-badge--confirmed">Vínculo confirmado</span>' : '') +
+        '<div class="ca-vch-shared-row">' +
+          '<div><strong>' + escapeHtml(s.inn_name || 'Pousada') + ' — ' + escapeHtml(s.room_name || 'Quarto') + '</strong>' +
+          '<span>Você divide este quarto com ' + escapeHtml(s.buyer_name || 'a compradora') + (s.order_code ? ' · Pedido ' + escapeHtml(s.order_code) : '') + '.</span></div>' +
+          (isLinked ? '<p class="ca-vch-status is-ok"><i aria-hidden="true"></i>Vínculo confirmado</p>' : '') +
         '</div>'
       );
     }).join('');
     return (
-      '<div class="ca-card" style="margin-bottom:1.25rem;border:1px solid rgba(63,184,176,0.35);">' +
-        '<div class="ca-card-header"><div><div class="ca-eyebrow">QUARTO COMPARTILHADO</div>' +
-        '<h3 class="ca-card-title" style="font-size:1.05rem;">Sua hospedagem é o quarto da compradora</h3></div></div>' +
+      '<section class="ca-vch-card ca-vch-shared">' +
+        '<span class="ca-vch-eyebrow">Quarto compartilhado</span>' +
+        '<h3 class="ca-vch-claim-title">Sua hospedagem é o quarto da compradora</h3>' +
         itemsHtml +
-        '<p style="font-size:0.82rem;color:var(--muted);margin:0.75rem 0 0;line-height:1.5;">No check-in da pousada, apresente o seu próprio voucher — a hospedagem dele é este quarto compartilhado.</p>' +
-      '</div>'
+        '<p class="ca-vch-note">No check-in, apresente o seu próprio voucher.</p>' +
+      '</section>'
     );
   }
 
@@ -2017,7 +2017,7 @@
     function say(text, isError) {
       if (msgEl) {
         msgEl.textContent = text;
-        msgEl.style.color = isError ? '#F87171' : '#34D399';
+        msgEl.className = 'ca-voucher-claim-msg ' + (isError ? 'is-error' : 'is-ok');
       }
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -2084,7 +2084,7 @@
     function say(text, isError) {
       if (msgEl) {
         msgEl.textContent = text;
-        msgEl.style.color = isError ? '#F87171' : '#34D399';
+        msgEl.className = 'ca-voucher-claim-msg ' + (isError ? 'is-error' : 'is-ok');
       }
     }
     if (!fullName) { say('Informe o nome do acompanhante.', true); return; }
@@ -2661,6 +2661,8 @@
 
     try {
       var res = await client.rpc('bdc2027_my_credential');
+      if (res && res.error) throw new Error(res.error.message || 'Falha ao consultar a credencial.');
+      state.voucherError = false;
       var raw = (res && res.data) ? res.data : null;
       var list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
       var readyList = list.filter(function (c) {
@@ -2679,6 +2681,7 @@
       renderVouchers(list, isReady);
     } catch (err) {
       console.warn('Consulta à credencial oficial:', err);
+      state.voucherError = true;
       state.voucherCreds = [];
       state.voucherReady = false;
       state.vouchersLoaded = true;
@@ -2858,9 +2861,12 @@
     var groups = groupVoucherCredits(credits);
     if (!groups.length) return '';
     return (
-      '<div class="ca-voucher-credits">' +
-        '<h4 class="ca-voucher-details-title">Créditos por serviço</h4>' +
-        '<p class="ca-voucher-credits-note">Cada crédito vale um uso. Quando usado, o sistema risca e impede novo uso.</p>' +
+      '<section class="ca-voucher-credits">' +
+        '<div class="ca-vch-sec-head">' +
+          '<div><span class="ca-vch-eyebrow">Seu fim de semana</span>' +
+          '<h3 class="ca-vch-sec-title">Créditos por serviço</h3></div>' +
+        '</div>' +
+        '<p class="ca-voucher-credits-note">Um crédito, um uso. Usou, risca.</p>' +
         groups.map(function (g) {
           return (
             '<div class="ca-voucher-credit-day">' +
@@ -2874,7 +2880,7 @@
                   return (
                     '<li class="ca-voucher-credit' + (used ? ' is-used' : '') + '">' +
                       '<span class="ca-voucher-credit-label">' + (used ? '<s>' + label + '</s>' : label) + '</span>' +
-                      '<span class="ca-voucher-credit-state">' + stateLabel + '</span>' +
+                      '<span class="ca-voucher-credit-state"><i aria-hidden="true"></i>' + stateLabel + '</span>' +
                       when +
                     '</li>'
                   );
@@ -2883,7 +2889,7 @@
             '</div>'
           );
         }).join('') +
-      '</div>'
+      '</section>'
     );
   }
 
@@ -2896,8 +2902,8 @@
     var hasLodgingCredit = voucherCreditItemKeys(cred).indexOf('hospedagem') !== -1;
     var statusLabel = cred.credential_state === 'ready' ? 'Credencial pronta'
       : (cred.credential_state === 'cancelled' ? 'Cancelada' : 'Aguardando pagamento');
-    var statusClass = cred.credential_state === 'ready' ? 'confirmed'
-      : (cred.credential_state === 'cancelled' ? 'cancelled' : 'pending');
+    var statusClass = cred.credential_state === 'ready' ? 'is-ok'
+      : (cred.credential_state === 'cancelled' ? 'is-cancel' : 'is-wait');
 
     var lodgingHtml = '';
     if (lodging) {
@@ -2907,8 +2913,7 @@
           '<dl class="ca-voucher-dl">' +
             '<div><dt>Pousada</dt><dd>' + escapeHtml(lodging.inn || 'Pousada oficial') + '</dd></div>' +
             '<div><dt>Modo</dt><dd>' + escapeHtml(lodging.mode) + '</dd></div>' +
-            (lodging.room ? '<div><dt>Quarto</dt><dd>' + escapeHtml(lodging.room) + '</dd></div>' : '') +
-            (lodging.unit ? '<div><dt>Unidade</dt><dd>' + escapeHtml(lodging.unit) + '</dd></div>' : '') +
+            ((lodging.unit || lodging.room) ? '<div><dt>Quarto</dt><dd>' + escapeHtml(lodging.unit || lodging.room) + '</dd></div>' : '') +
             (lodging.mode === 'Coletivo' && lodging.profile ? '<div><dt>Perfil</dt><dd>' + escapeHtml(lodging.profile) + '</dd></div>' : '') +
             (lodging.checkIn ? '<div><dt>Check-in</dt><dd>' + escapeHtml(formatDateBR(lodging.checkIn)) + '</dd></div>' : '') +
             (lodging.checkOut ? '<div><dt>Check-out</dt><dd>' + escapeHtml(formatDateBR(lodging.checkOut)) + '</dd></div>' : '') +
@@ -2936,27 +2941,30 @@
           '<h4 class="ca-voucher-details-title">Serviços inclusos' + (pkgName ? ' no pacote ' + escapeHtml(pkgName) : '') + '</h4>' +
           '<ul class="ca-voucher-inclusions">' +
             inclusions.map(function (label) {
-              return '<li><span class="ca-voucher-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.8 9 10 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' + escapeHtml(label) + '</li>';
+              return '<li><span class="ca-voucher-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.8 9 10 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>' + escapeHtml(label) + '</span></li>';
             }).join('') +
           '</ul>' +
         '</div>';
     }
 
     return (
-      '<div class="ca-voucher-details">' +
+      '<section class="ca-voucher-details">' +
+        '<div class="ca-vch-sec-head">' +
+          '<div><span class="ca-vch-eyebrow">O que você garantiu</span>' +
+          '<h3 class="ca-vch-sec-title">Detalhes da compra</h3></div>' +
+        '</div>' +
         '<div class="ca-voucher-details-block">' +
-          '<h4 class="ca-voucher-details-title">Detalhes da compra</h4>' +
           '<dl class="ca-voucher-dl">' +
             '<div><dt>Pedido</dt><dd>' + escapeHtml(orderCode || '—') + '</dd></div>' +
             (pkgName ? '<div><dt>Pacote</dt><dd>' + escapeHtml(pkgName) + (tickets ? ' × ' + tickets + (tickets === 1 ? ' ingresso' : ' ingressos') : '') + '</dd></div>' : '') +
             (cred.bus_boarding === 'SP' || cred.bus_boarding === 'RJ'
               ? '<div><dt>Ônibus</dt><dd>Embarque ' + escapeHtml(cred.bus_boarding) + ' (ida e volta)</dd></div>' : '') +
-            '<div><dt>Status</dt><dd><span class="ca-badge ca-badge--' + statusClass + '">' + statusLabel + '</span></dd></div>' +
+            '<div><dt>Status</dt><dd><span class="ca-vch-status ' + statusClass + '"><i aria-hidden="true"></i>' + statusLabel + '</span></dd></div>' +
           '</dl>' +
         '</div>' +
         lodgingHtml +
         inclusionsHtml +
-      '</div>'
+      '</section>'
     );
   }
 
@@ -2966,36 +2974,28 @@
   function renderVoucherClaimHtml() {
     if (!state.user) {
       return (
-        '<div class="ca-card ca-voucher-claim" style="margin-bottom:1.25rem;">' +
-          '<div class="ca-card-header"><div>' +
-            '<div class="ca-eyebrow">TEM UM CÓDIGO DE VOUCHER?</div>' +
-            '<h3 class="ca-card-title" style="font-size:1.05rem;">Entre na sua conta para usar o código</h3>' +
-          '</div></div>' +
-          '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.5rem 0 1rem;">' +
-            'Para usar um código, você precisa estar logado na sua conta — e a conta tem que ser a do e-mail que o comprador cadastrou para você. Se ainda não tem conta, crie uma com esse mesmo e-mail.' +
-          '</p>' +
-          '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" id="ca-voucher-claim-login-btn">Entrar na Minha Conta</button>' +
-        '</div>'
+        '<section class="ca-vch-card ca-voucher-claim">' +
+          '<span class="ca-vch-eyebrow">Tem um código de voucher?</span>' +
+          '<h3 class="ca-vch-claim-title">Entre na sua conta para usar o código</h3>' +
+          '<p class="ca-vch-note">O código só funciona na conta do e-mail cadastrado para você.</p>' +
+          '<button type="button" class="ca-vch-cta" id="ca-voucher-claim-login-btn">Entrar na Minha Conta</button>' +
+        '</section>'
       );
     }
     return (
-      '<div class="ca-card ca-voucher-claim" style="margin-bottom:1.25rem;">' +
-        '<div class="ca-card-header"><div>' +
-          '<div class="ca-eyebrow">TEM UM CÓDIGO DE VOUCHER?</div>' +
-          '<h3 class="ca-card-title" style="font-size:1.05rem;">Resgatar voucher pelo código</h3>' +
-        '</div></div>' +
-        '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.5rem 0 1rem;">' +
-          'Digite o código curto que você recebeu (ex.: BDC-482913) e aperte Enviar. O código só funciona na conta do e-mail cadastrado pelo comprador para você.' +
-        '</p>' +
+      '<section class="ca-vch-card ca-voucher-claim">' +
+        '<span class="ca-vch-eyebrow">Tem um código de voucher?</span>' +
+        '<h3 class="ca-vch-claim-title">Resgatar pelo código</h3>' +
+        '<p class="ca-vch-note">O código só funciona na conta do e-mail cadastrado para você.</p>' +
         '<form id="ca-voucher-claim-form" class="ca-voucher-claim-form" novalidate>' +
-          '<label class="ca-label" for="ca-voucher-claim-code">Código do voucher</label>' +
+          '<label class="ca-label ca-vch-label" for="ca-voucher-claim-code">Código do voucher</label>' +
           '<div class="ca-voucher-claim-row">' +
-            '<input type="text" id="ca-voucher-claim-code" class="ca-input ca-voucher-claim-input" placeholder="BDC-000000" autocomplete="off" maxlength="12" style="text-transform:uppercase;">' +
-            '<button type="submit" class="btn-ca btn-ca-gold" id="ca-voucher-claim-submit">Enviar</button>' +
+            '<input type="text" id="ca-voucher-claim-code" class="ca-input ca-voucher-claim-input" placeholder="BDC-000000" autocomplete="off" maxlength="12">' +
+            '<button type="submit" class="ca-vch-cta ca-vch-cta--inline" id="ca-voucher-claim-submit">Enviar</button>' +
           '</div>' +
           '<div id="ca-voucher-claim-msg" class="ca-voucher-claim-msg" role="status" aria-live="polite"></div>' +
         '</form>' +
-      '</div>'
+      '</section>'
     );
   }
 
@@ -3020,7 +3020,7 @@
     function say(text, isError) {
       if (!msgEl) return;
       msgEl.textContent = text;
-      msgEl.style.color = isError ? '#F87171' : '#34D399';
+      msgEl.className = 'ca-voucher-claim-msg ' + (isError ? 'is-error' : 'is-ok');
     }
     if (!state.user) {
       say('Para usar um código, entre na sua conta primeiro.', true);
@@ -3086,101 +3086,117 @@
       html += readyCreds.map(function (cred) {
         var shortCode = String(cred.short_code || '').toUpperCase();
         var participantName = cred.participant_name || cred.full_name || (state.profile && state.profile.full_name) || 'Participante Titular';
+        var pkgName = voucherPackageName(cred);
         var qrSvg = shortCode ? generateQrSvg(shortCode) : '';
         var detailsHtml = renderVoucherDetailsHtml(cred);
         var creditsHtml = (Array.isArray(cred.credits) && cred.credits.length)
           ? renderVoucherCreditsHtml(cred.credits) : '';
 
         return (
-          '<article class="ca-voucher-card" style="margin-bottom:1.25rem;">' +
+          '<div class="ca-vch-entry">' +
+          '<article class="ca-voucher-card ca-vch-ticket">' +
+            '<div class="ca-vch-ticket-top">' +
+              '<p class="ca-vch-status is-ok"><i aria-hidden="true"></i>Credencial pronta</p>' +
+              '<span class="ca-vch-ticket-place">Araçatiba · Ilha Grande</span>' +
+            '</div>' +
             '<div class="ca-voucher-grid">' +
               '<div class="ca-voucher-main">' +
-                '<span class="ca-voucher-seal">CREDENCIAL PRONTA</span>' +
                 '<div class="ca-voucher-logo">' +
                   '<img class="ca-voucher-logo-img" src="./img/logo-bachatas-do-caribe.png" alt="Logo oficial do Bachatas do Caribe — caveira com bandana vermelha e espadas cruzadas sobre pergaminho, com o slogan Navegando em águas misteriosas" width="1393" height="464">' +
-                  '<span class="ca-voucher-logo-place">2027 • ILHA GRANDE</span>' +
                 '</div>' +
-                '<span class="ca-canonical-label">PARTICIPANTE</span>' +
-                '<h2 class="ca-voucher-name">' + escapeHtml(participantName) + '</h2>' +
-                '<p class="ca-voucher-sub">Credencial individual deste participante. Cada participante tem o seu próprio voucher e o seu próprio código.</p>' +
-                '<div class="ca-voucher-event-grid">' +
-                  '<div><span class="ca-canonical-label">Evento</span><div class="ca-voucher-event-val">Bachatas do Caribe 2027</div></div>' +
-                  '<div><span class="ca-canonical-label">Datas</span><div class="ca-voucher-event-val">14–16 de maio de 2027</div><div class="ca-voucher-event-sub">Sexta a domingo</div></div>' +
-                  '<div><span class="ca-canonical-label">Local</span><div class="ca-voucher-event-val">Ilha Grande — Araçatiba</div><div class="ca-voucher-event-sub">Costa Verde • RJ</div></div>' +
-                '</div>' +
+                '<span class="ca-vch-label">Participante</span>' +
+                '<h3 class="ca-voucher-name">' + escapeHtml(participantName) + '</h3>' +
+                '<dl class="ca-vch-facts">' +
+                  '<div><dt>Evento</dt><dd>Bachatas do Caribe 2027</dd></div>' +
+                  (pkgName ? '<div><dt>Pacote</dt><dd>' + escapeHtml(pkgName) + '</dd></div>' : '') +
+                  '<div><dt>Datas</dt><dd>14–16/05/2027</dd></div>' +
+                  '<div><dt>Local</dt><dd>Araçatiba, Ilha Grande</dd></div>' +
+                '</dl>' +
+                (singleCompanion
+                  ? '<p class="ca-voucher-shared">Quarto compartilhado com <strong>' + escapeHtml(singleCompanion.buyer_name || 'a compradora') + '</strong>.</p>'
+                  : '') +
                 '<div class="ca-voucher-footer">' +
                   '<p class="ca-voucher-phrase">Apresente este voucher na entrada do evento.</p>' +
-                  '<p class="ca-voucher-order">Pedido <strong>' + escapeHtml(cred.order_code || '') + '</strong></p>' +
+                  (cred.order_code ? '<p class="ca-voucher-order">Pedido ' + escapeHtml(cred.order_code) + '</p>' : '') +
                 '</div>' +
-                (singleCompanion
-                  ? '<div class="ca-voucher-shared">Quarto compartilhado com <strong>' + escapeHtml(singleCompanion.buyer_name || 'a compradora') + '</strong></div>'
-                  : '') +
                 '<div class="ca-voucher-actions">' +
-                  '<button type="button" class="btn-ca btn-ca-gold btn-ca-sm" onclick="window.print()">Imprimir / Salvar Voucher PDF</button>' +
+                  '<button type="button" class="ca-vch-print" onclick="window.print()">Imprimir / salvar em PDF</button>' +
                 '</div>' +
               '</div>' +
               '<div class="ca-qr-box">' +
                 (qrSvg || '<div class="ca-voucher-qr-missing">QR indisponível no momento. Recarregue a página.</div>') +
-                '<div class="ca-qr-code-label">CÓDIGO DA CREDENCIAL</div>' +
+                '<div class="ca-qr-code-label">Código da credencial</div>' +
                 '<div class="ca-voucher-shortcode">' + escapeHtml(shortCode) + '</div>' +
-                '<div class="ca-voucher-qr-hint">Mostre o QR na entrada ou digite o código curto.</div>' +
+                '<div class="ca-voucher-qr-hint">Mostre o QR na entrada ou digite o código.</div>' +
               '</div>' +
             '</div>' +
           '</article>' +
           detailsHtml +
-          creditsHtml
+          creditsHtml +
+          '</div>'
         );
       }).join('');
     }
 
     if (pendingCreds.length > 0) {
       html += pendingCreds.map(function (cred) {
-        var stateLabel = cred.credential_state === 'cancelled' ? 'Cancelada' : 'Aguardando pagamento';
-        var stateClass = cred.credential_state === 'cancelled' ? 'cancelled' : 'pending';
+        var cancelled = cred.credential_state === 'cancelled';
+        var stateLabel = cancelled ? 'Cancelada' : 'Aguardando quitação';
+        var stateClass = cancelled ? 'is-cancel' : 'is-wait';
         var reasonText = (state.gatewayReturn && state.gatewayReturn.status === 'awaiting')
-          ? 'Aguardando confirmação do pagamento — estamos consultando o gateway. Assim que confirmar, o voucher aparece aqui.'
+          ? 'Aguardando confirmação do pagamento. Assim que confirmar, o voucher aparece aqui.'
           : ((cred && cred.eligibility_reason)
             ? cred.eligibility_reason
-            : 'Aguardando quitação financeira');
+            : 'Assim que o pagamento for confirmado, o voucher e os créditos aparecem aqui.');
         return (
-          '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.35);margin-bottom:1.25rem;">' +
-            '<div class="ca-card-header">' +
+          '<section class="ca-vch-card ca-vch-pending">' +
+            '<div class="ca-vch-pending-head">' +
               '<div>' +
-                '<div class="ca-eyebrow">CREDENCIAL E ACESSO AO FESTIVAL</div>' +
-                '<h3 class="ca-card-title" style="font-size:1.05rem;">' + escapeHtml(cred.participant_name || 'Participante') + '</h3>' +
-                '<div style="font-size:0.82rem;color:var(--muted);margin-top:0.25rem;">Pedido ' + escapeHtml(cred.order_code || '') + '</div>' +
+                '<span class="ca-vch-eyebrow">Bachatas do Caribe 2027</span>' +
+                '<h3 class="ca-vch-pending-name">' + escapeHtml(cred.participant_name || 'Participante') + '</h3>' +
+                (cred.order_code ? '<p class="ca-vch-note">Pedido ' + escapeHtml(cred.order_code) + ' · 14–16/05/2027</p>' : '') +
               '</div>' +
-              '<div><span class="ca-badge ca-badge--' + stateClass + '">' + stateLabel + '</span></div>' +
+              '<p class="ca-vch-status ' + stateClass + '"><i aria-hidden="true"></i>' + stateLabel + '</p>' +
             '</div>' +
-            '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.75rem 0 0;">' + escapeHtml(reasonText) + '</p>' +
-            '<p style="font-size:0.85rem;color:var(--muted);line-height:1.5;margin:0.5rem 0 0;">Assim que o pagamento for confirmado, o voucher e os créditos aparecem aqui.</p>' +
-          '</div>'
+            '<p class="ca-vch-note">' + escapeHtml(reasonText) + '</p>' +
+            '<p class="ca-vch-note ca-vch-note--strong">O QR libera na quitação.</p>' +
+          '</section>'
         );
       }).join('');
     }
 
     if (readyCreds.length === 0 && pendingCreds.length === 0) {
-      var hasOrders = state.orders.length > 0;
-      html +=
-        '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.35);">' +
-          '<div class="ca-card-header">' +
-            '<div>' +
-              '<div class="ca-eyebrow">CREDENCIAL E ACESSO AO FESTIVAL</div>' +
-              '<h3 class="ca-card-title" style="font-size:1.05rem;">Liberação de QR Code e Embarque</h3>' +
-            '</div>' +
-          '</div>' +
-          '<p style="font-size:0.88rem;color:var(--muted);line-height:1.5;margin:0.75rem 0 0;">' +
-            (state.gatewayReturn && state.gatewayReturn.status === 'awaiting'
-              ? 'Aguardando confirmação do pagamento. Estamos consultando o gateway — assim que o pagamento for confirmado, o voucher aparece aqui.'
-              : (hasOrders
-                ? 'Aguardando quitação financeira. Assim que o pagamento for confirmado, o voucher aparece aqui.'
-                : 'Você ainda não possui pedidos ou credenciais ativas para o evento Bachatas do Caribe 2027. Se recebeu um código de voucher, use o formulário acima para resgatá-lo.')) +
-          '</p>' +
-        '</div>';
+      if (state.voucherError) {
+        html +=
+          '<section class="ca-vch-card ca-vch-empty">' +
+            '<p class="ca-vch-status is-cancel"><i aria-hidden="true"></i>Não foi possível carregar</p>' +
+            '<h3 class="ca-vch-empty-title">Seu voucher não abriu agora.</h3>' +
+            '<p class="ca-vch-note">Tente de novo em instantes.</p>' +
+            '<button type="button" class="ca-vch-cta" id="ca-voucher-retry">Tentar novamente</button>' +
+          '</section>';
+      } else {
+        var hasOrders = state.orders.length > 0;
+        var awaiting = state.gatewayReturn && state.gatewayReturn.status === 'awaiting';
+        html +=
+          '<section class="ca-vch-card ca-vch-empty">' +
+            '<span class="ca-vch-eyebrow">Araçatiba · Ilha Grande</span>' +
+            '<h3 class="ca-vch-empty-title">' + (hasOrders || awaiting ? 'Seu voucher está a caminho.' : 'Nenhum voucher por aqui ainda.') + '</h3>' +
+            '<p class="ca-vch-note">' +
+              (awaiting
+                ? 'Aguardando confirmação do pagamento. Assim que confirmar, o voucher aparece aqui.'
+                : (hasOrders
+                  ? 'Aguardando quitação. Assim que o pagamento for confirmado, o voucher aparece aqui.'
+                  : 'Quando você garantir seu pacote, a credencial aparece aqui.')) +
+            '</p>' +
+            (hasOrders || awaiting ? '' : '<a class="ca-vch-cta" href="./index.html#ingressos">Explorar pacotes</a>') +
+          '</section>';
+      }
     }
 
     c.innerHTML = html;
     bindVoucherClaimForm();
+    var retryBtn = document.getElementById('ca-voucher-retry');
+    if (retryBtn) retryBtn.addEventListener('click', function () { loadVouchers(); });
   }
 
   // -----------------------------------------------------------
@@ -5811,6 +5827,7 @@
     updateDrawerUser: updateDrawerUser,
     loadReservations: loadReservations,
     loadParticipants: loadParticipants,
+    loadVouchers: loadVouchers,
     loadRoomShares: loadRoomShares,
     updateRoomCompanionEmail: updateRoomCompanionEmail,
     addRoomCompanion: addRoomCompanion,

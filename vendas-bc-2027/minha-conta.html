@@ -411,15 +411,16 @@
         <!-- MÓDULO 5: MEUS VOUCHERS & QR CODE         -->
         <!-- ========================================== -->
         <section class="ca-tab-pane" id="tab-pane-vouchers" role="tabpanel" aria-labelledby="tab-btn-vouchers">
-          <div class="ca-card-header" style="margin-bottom:1.25rem;">
-            <div>
-              <h2 class="ca-card-title" style="margin:0;">Credencial Oficial</h2>
-            </div>
-          </div>
+          <header class="ca-mc-head">
+            <span class="ca-mc-eyebrow">Sua viagem</span>
+            <h2 class="ca-mc-title">Vouchers</h2>
+            <p class="ca-mc-sub">Sua credencial para entrar em Araçatiba.</p>
+          </header>
           <div id="ca-vouchers-container">
-            <div class="ca-card">
-              <div class="ca-skeleton" style="height:28px;width:40%;margin-bottom:1rem;"></div>
-              <div class="ca-skeleton" style="height:120px;width:100%;"></div>
+            <div class="ca-vch-card ca-vch-loading" aria-hidden="true">
+              <div class="ca-skeleton ca-vch-skeleton-name"></div>
+              <div class="ca-skeleton ca-vch-skeleton-row"></div>
+              <div class="ca-skeleton ca-vch-skeleton-row"></div>
             </div>
           </div>
         </section>

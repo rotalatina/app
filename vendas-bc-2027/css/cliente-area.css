@@ -7865,3 +7865,410 @@ body.customer-area-body #tab-pane-participants .ca-part-skeleton-row:last-child 
     width: 100%;
   }
 }
+
+/* ============================================================
+   Vouchers — ingresso colecionavel no padrao unico premium
+   (13/12/2026). Escopo em #tab-pane-vouchers; fecha o
+   vazamento de fonte e o vidro nesta aba. Cabecalho herda a
+   regra de respiro foto -> titulo (.ca-mc-head).
+   ============================================================ */
+body.customer-area-body #tab-pane-vouchers,
+body.customer-area-body #tab-pane-vouchers * {
+  font-family: 'Outfit', system-ui, sans-serif;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.customer-area-body #tab-pane-vouchers .ca-mc-title,
+body.customer-area-body #tab-pane-vouchers .ca-voucher-name,
+body.customer-area-body #tab-pane-vouchers .ca-voucher-shortcode,
+body.customer-area-body #tab-pane-vouchers .ca-vch-sec-title,
+body.customer-area-body #tab-pane-vouchers .ca-vch-claim-title,
+body.customer-area-body #tab-pane-vouchers .ca-vch-pending-name,
+body.customer-area-body #tab-pane-vouchers .ca-vch-empty-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-weight: 800;
+}
+body.customer-area-body #tab-pane-vouchers .ca-mc-head { margin: 0 0 1.8rem; }
+body.customer-area-body #tab-pane-vouchers .ca-mc-eyebrow,
+body.customer-area-body #tab-pane-vouchers .ca-vch-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.55rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-mc-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-vouchers .ca-mc-sub {
+  color: #94A3B8;
+  margin: 0.7rem 0 0;
+  font-size: 0.98rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-status i {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex-shrink: 0;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-status.is-ok { color: #3FB8B0; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-status.is-wait { color: #F4C400; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-status.is-cancel { color: #F87171; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-card,
+body.customer-area-body #tab-pane-vouchers .ca-voucher-details,
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credits {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 20px;
+  box-shadow: none;
+  padding: clamp(1.4rem, 3vw, 2rem);
+  margin-bottom: 1.4rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-note {
+  color: #94A3B8;
+  line-height: 1.55;
+  margin: 0.6rem 0 0;
+  max-width: 52ch;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-note--strong { color: #F6F1E6; font-weight: 600; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  margin-top: 1.5rem;
+  padding: 0.9rem 1.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: #F4C400;
+  color: #040915;
+  font: 800 1rem 'Outfit', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-cta--inline { margin-top: 0; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-cta:disabled { opacity: 0.55; cursor: wait; }
+
+/* Resgate pelo codigo */
+body.customer-area-body #tab-pane-vouchers .ca-vch-claim-title {
+  font-size: 1.35rem; line-height: 1.12; letter-spacing: -0.01em;
+  margin: 0; color: #FFF;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim-form { margin-top: 1.4rem; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-label {
+  display: block;
+  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.2em;
+  text-transform: uppercase; color: #E8DCC4; margin-bottom: 0.5rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim-row {
+  display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: stretch;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim-input {
+  flex: 1 1 220px;
+  min-height: 56px;
+  padding: 0.9rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 220, 196, 0.22);
+  background: #040915;
+  color: #FFF;
+  font: 700 1.05rem 'Outfit', sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim-input::placeholder { color: #64748B; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim-input:focus {
+  outline: 2px solid rgba(244, 196, 0, 0.65); outline-offset: 2px;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim-msg {
+  font-size: 0.9rem; line-height: 1.5; margin-top: 0.8rem; min-height: 1.2em;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim-msg.is-error { color: #F87171; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim-msg.is-ok { color: #3FB8B0; }
+
+/* Ingresso colecionavel */
+body.customer-area-body #tab-pane-vouchers .ca-vch-entry { margin-bottom: 2.4rem; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-ticket {
+  background: linear-gradient(150deg, #0B1B4F 0%, #0A2636 48%, #071F2B 100%);
+  border: 1px solid rgba(244, 196, 0, 0.4);
+  border-radius: 22px;
+  box-shadow: none;
+  padding: clamp(1.5rem, 3.5vw, 2.4rem);
+  margin-bottom: 1.4rem;
+  position: relative;
+  overflow: hidden;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-ticket::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: #F4C400;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-ticket-top {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 1rem; flex-wrap: wrap;
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  margin-bottom: 1.6rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-ticket-place {
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.24em;
+  text-transform: uppercase; color: rgba(246, 241, 230, 0.75);
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: clamp(1.6rem, 4vw, 3rem);
+  align-items: stretch;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-logo { text-align: left; margin-bottom: 1.6rem; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-logo-img {
+  width: min(340px, 100%); height: auto; display: block; margin: 0;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-label {
+  display: block;
+  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.24em;
+  text-transform: uppercase; color: #E8DCC4; margin-bottom: 0.4rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-name {
+  font-size: clamp(1.9rem, 4.5vw, 2.7rem);
+  line-height: 1.02; letter-spacing: -0.02em;
+  margin: 0 0 1.5rem; color: #FFF; overflow-wrap: anywhere;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem 2rem;
+  margin: 0;
+  padding-top: 1.3rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-facts dt {
+  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.2em;
+  text-transform: uppercase; color: #E8DCC4; margin-bottom: 0.3rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-facts dd {
+  margin: 0; color: #FFF; font-size: 1rem; font-weight: 600; line-height: 1.35;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-shared {
+  color: #94A3B8; font-size: 0.92rem; line-height: 1.5; margin: 1.2rem 0 0;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-shared strong { color: #F6F1E6; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-footer {
+  margin-top: 1.6rem; padding-top: 1.2rem;
+  border-top: 1px dashed rgba(232, 220, 196, 0.3);
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-phrase {
+  margin: 0; color: #F6F1E6; font-weight: 600; font-size: 0.98rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-order {
+  margin: 0.35rem 0 0; color: #94A3B8; font-size: 0.84rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-actions { margin-top: 1.2rem; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-print {
+  min-height: 52px;
+  padding: 0.6rem 0.2rem;
+  border: 0;
+  border-bottom: 2px solid rgba(244, 196, 0, 0.7);
+  background: transparent;
+  color: #F6F1E6;
+  font: 700 0.98rem 'Outfit', sans-serif;
+  cursor: pointer;
+}
+
+/* Canhoto do QR: branco, contraste maximo, escaneavel */
+body.customer-area-body #tab-pane-vouchers .ca-qr-box {
+  background: #FFFFFF;
+  border-radius: 16px;
+  box-shadow: none;
+  padding: 1.4rem 1.2rem 1.2rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  align-self: center;
+}
+body.customer-area-body #tab-pane-vouchers .ca-qr-svg {
+  width: 216px; height: 216px; display: block;
+}
+body.customer-area-body #tab-pane-vouchers .ca-qr-code-label {
+  color: #475569;
+  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.24em;
+  text-transform: uppercase; margin-top: 1rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-shortcode {
+  color: #040915;
+  font-size: 1.65rem; line-height: 1.1; letter-spacing: 0.06em;
+  margin-top: 0.3rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-qr-hint {
+  color: #64748B; font-size: 0.8rem; line-height: 1.45; margin-top: 0.5rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-qr-missing {
+  color: #475569; font-size: 0.9rem; line-height: 1.5; padding: 2rem 0.5rem;
+}
+
+/* Detalhes + inclusos + creditos: linhas editoriais */
+body.customer-area-body #tab-pane-vouchers .ca-vch-sec-head { margin-bottom: 0.4rem; }
+body.customer-area-body #tab-pane-vouchers .ca-vch-sec-title {
+  font-size: 1.35rem; line-height: 1.12; letter-spacing: -0.01em;
+  margin: 0; color: #FFF;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-details-block {
+  margin-top: 1.5rem; padding-top: 1.4rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.1);
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-details-title {
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.22em;
+  text-transform: uppercase; color: #E8DCC4;
+  margin: 0 0 0.5rem; font-family: 'Outfit', sans-serif;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-dl { margin: 0; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-dl > div {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1.2rem; padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.08);
+  font-size: 0.96rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-dl > div:last-child { border-bottom: 0; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-dl dt { color: #94A3B8; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-dl dd {
+  margin: 0; color: #FFF; font-weight: 600; text-align: right; overflow-wrap: anywhere;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-note {
+  color: #94A3B8; font-size: 0.92rem; line-height: 1.55; margin: 0.6rem 0 0;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-inclusions {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.6rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-inclusions li {
+  display: flex; gap: 0.7rem; align-items: baseline;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.08);
+  color: #E6EEF1; font-size: 0.96rem; line-height: 1.45;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-check {
+  flex-shrink: 0; width: 14px; height: 14px;
+  background: transparent; border-radius: 0; color: #3FB8B0;
+  display: inline-flex; align-items: center; justify-content: center;
+  transform: translateY(1px);
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-check svg { width: 14px; height: 14px; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credits-note {
+  color: #94A3B8; font-size: 0.92rem; margin: 0.6rem 0 0.4rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit-day { margin-top: 1.6rem; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit-day-label {
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.22em;
+  text-transform: uppercase; color: #E8DCC4; margin-bottom: 0.3rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit-list { list-style: none; margin: 0; padding: 0; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit {
+  display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.08);
+  font-size: 0.96rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit:last-child { border-bottom: 0; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit-label { color: #E6EEF1; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit.is-used .ca-voucher-credit-label { color: #64748B; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit-state {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; color: #3FB8B0; white-space: nowrap;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit-state i {
+  width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit.is-used .ca-voucher-credit-state { color: #64748B; }
+body.customer-area-body #tab-pane-vouchers .ca-voucher-credit-used-at { color: #64748B; font-size: 0.84rem; }
+
+/* Pendente, vazio, erro, carregando */
+body.customer-area-body #tab-pane-vouchers .ca-vch-pending-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1rem; flex-wrap: wrap;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-pending-name,
+body.customer-area-body #tab-pane-vouchers .ca-vch-empty-title {
+  font-size: 1.5rem; line-height: 1.12; letter-spacing: -0.01em;
+  margin: 0; color: #FFF; overflow-wrap: anywhere;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-empty .ca-vch-status { margin-bottom: 1rem; }
+body.customer-area-body #tab-pane-vouchers .ca-skeleton {
+  background: rgba(232, 220, 196, 0.12); border-radius: 10px;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-skeleton-name {
+  height: 28px; width: 40%; margin-bottom: 1rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-skeleton-row {
+  height: 64px; width: 100%; margin-bottom: 1rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-skeleton-row:last-child { margin-bottom: 0; }
+
+@media (max-width: 768px) {
+  body.customer-area-body #tab-pane-vouchers .ca-mc-head {
+    margin: 3.4rem 0 2.3rem;
+    padding-bottom: 1.6rem;
+    border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-mc-eyebrow {
+    display: flex; align-items: center; gap: 0.7rem;
+    letter-spacing: 0.3em; margin-bottom: 0;
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-mc-eyebrow::before {
+    content: ''; width: 26px; height: 2px; background: #F4C400; flex-shrink: 0;
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-mc-title {
+    font-size: 2.75rem; line-height: 0.98; margin-top: 0.8rem;
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-mc-sub {
+    margin-top: 0.95rem; max-width: 34ch; line-height: 1.5;
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-voucher-grid {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-voucher-logo { text-align: center; }
+  body.customer-area-body #tab-pane-vouchers .ca-voucher-logo-img { margin: 0 auto; }
+  body.customer-area-body #tab-pane-vouchers .ca-qr-box {
+    width: 100%;
+    padding-top: 1.6rem;
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-qr-svg {
+    width: min(240px, 68vw); height: min(240px, 68vw);
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-voucher-inclusions { grid-template-columns: 1fr; }
+  body.customer-area-body #tab-pane-vouchers .ca-vch-cta { width: 100%; }
+  body.customer-area-body #tab-pane-vouchers .ca-vch-cta--inline { width: auto; flex: 1 1 140px; }
+  body.customer-area-body #tab-pane-vouchers .ca-vch-pending-head { flex-direction: column; }
+}
+body.customer-area-body #tab-pane-vouchers .ca-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B 60%);
+  border-radius: 20px;
+  box-shadow: none;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-shared-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1rem; flex-wrap: wrap;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.08);
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-shared-row strong {
+  display: block; color: #FFF; font-size: 1rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-vch-shared-row span {
+  display: block; color: #94A3B8; font-size: 0.9rem; line-height: 1.5; margin-top: 0.25rem;
+}
