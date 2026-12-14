@@ -5528,3 +5528,224 @@ body[data-page="resumo"] .ra-switch:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body[data-page="resumo"] .ra-proceed { transition: none; }
 }
+
+/* --- Resumo micro 8: pagamento premium + sanfona de parcelas ---
+   Radios editoriais sem inline, prévia em linhas com divisória, status
+   e hold no padrão único e dropdown nativo substituído por sanfona
+   própria (não vaza no mobile). Nada registrado antes do pagamento;
+   gateway, trava +10 e limites de parcelas intactos. Escopado. */
+body[data-page="resumo"] .flow-payment-plan {
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+  padding: 1.35rem 1.4rem; margin-bottom: 1.5rem; text-align: left;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35);
+}
+body[data-page="resumo"] .rp-eyebrow {
+  display: flex; align-items: center; gap: .5rem; margin: 0 0 .55rem;
+  color: #D8C7A1; font-size: .74rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+body[data-page="resumo"] .rp-dot { width: 7px; height: 7px; border-radius: 50%; background: #F4C400; flex: none; }
+body[data-page="resumo"] .rp-title {
+  margin: 0; color: #FFF; line-height: 1.2;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.35rem; font-weight: 800;
+}
+body[data-page="resumo"] .rp-note { margin: .45rem 0 1.1rem; color: #D8C7A1; font-size: .86rem; line-height: 1.45; }
+body[data-page="resumo"] .rp-options { display: grid; gap: .65rem; }
+body[data-page="resumo"] .rp-option {
+  display: flex; align-items: flex-start; gap: .8rem; cursor: pointer;
+  min-height: 52px; box-sizing: border-box; padding: .85rem 1rem;
+  border: 1px solid rgba(216,199,161,.35); border-radius: 20px;
+  transition: border-color .2s ease;
+}
+body[data-page="resumo"] .rp-option:hover { border-color: rgba(244,196,0,.65); }
+body[data-page="resumo"] .rp-option.is-selected,
+body[data-page="resumo"] .rp-option:has(.rp-radio:checked) {
+  border-color: #F4C400; box-shadow: inset 0 0 0 1px rgba(244,196,0,.45);
+}
+body[data-page="resumo"] .rp-radio {
+  width: 20px; height: 20px; flex: none; margin: .15rem 0 0;
+  accent-color: #F4C400; cursor: pointer;
+}
+body[data-page="resumo"] .rp-option-text { min-width: 0; }
+body[data-page="resumo"] .rp-option-text strong {
+  display: block; color: #FFF; font-size: .95rem; line-height: 1.3;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-weight: 800;
+}
+body[data-page="resumo"] .rp-option-text small {
+  display: block; margin-top: .2rem; color: #D8C7A1;
+  font-size: .8rem; line-height: 1.45;
+}
+body[data-page="resumo"] .rp-installments { margin-top: .9rem; }
+body[data-page="resumo"] .rp-installments[hidden] { display: none; }
+body[data-page="resumo"] .rp-installments-toggle {
+  display: flex; align-items: center; gap: 1rem; width: 100%;
+  min-height: 56px; box-sizing: border-box; padding: .8rem 1rem;
+  background: #05161F; color: #FFF; cursor: pointer; text-align: left;
+  border: 1px solid rgba(216,199,161,.45); border-radius: 14px;
+  font-family: 'Outfit', sans-serif; transition: border-color .2s ease;
+}
+body[data-page="resumo"] .rp-installments-toggle:hover,
+body[data-page="resumo"] .rp-installments-toggle[aria-expanded="true"] { border-color: #F4C400; }
+body[data-page="resumo"] .rp-installments-label {
+  color: #D8C7A1; font-size: .74rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+body[data-page="resumo"] .rp-installments-toggle strong {
+  margin-left: auto; color: #F4C400;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+body[data-page="resumo"] .rp-chevron {
+  width: 9px; height: 9px; flex: none;
+  border-right: 2px solid #D8C7A1; border-bottom: 2px solid #D8C7A1;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform .2s ease;
+}
+body[data-page="resumo"] .rp-installments-toggle[aria-expanded="true"] .rp-chevron {
+  transform: rotate(225deg) translateY(-2px);
+}
+body[data-page="resumo"] .rp-installments-list {
+  margin-top: .5rem; overflow: hidden;
+  border: 1px solid rgba(216,199,161,.35); border-radius: 14px;
+}
+body[data-page="resumo"] .rp-installments-list[hidden] { display: none; }
+body[data-page="resumo"] .rp-installment-option {
+  display: flex; align-items: center; gap: .65rem; width: 100%;
+  min-height: 52px; box-sizing: border-box; padding: .7rem 1rem;
+  background: #071F2B; color: #E9DCC0; cursor: pointer; text-align: left;
+  border: 0; border-bottom: 1px solid rgba(216,199,161,.18);
+  font-family: 'Outfit', sans-serif; font-size: .95rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; transition: color .2s ease, background .2s ease;
+}
+body[data-page="resumo"] .rp-installment-option:last-child { border-bottom: 0; }
+body[data-page="resumo"] .rp-installment-option:hover { color: #FFF; background: #0A2636; }
+body[data-page="resumo"] .rp-installment-option.is-selected { color: #FFF; }
+body[data-page="resumo"] .rp-installment-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex: none;
+  background: rgba(216,199,161,.4);
+}
+body[data-page="resumo"] .rp-installment-option.is-selected .rp-installment-dot { background: #F4C400; }
+body[data-page="resumo"] .rp-preview-area {
+  margin-top: 1rem; color: #D8C7A1; font-size: .86rem; line-height: 1.5;
+}
+body[data-page="resumo"] .rp-preview-area.is-error { color: #F0A35E; font-weight: 700; }
+body[data-page="resumo"] .rp-preview {
+  border-top: 1px solid rgba(216,199,161,.35); padding-top: 1rem;
+}
+body[data-page="resumo"] .rp-preview-title {
+  display: flex; align-items: center; gap: .5rem; margin-bottom: .45rem;
+  color: #D8C7A1; font-size: .74rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+body[data-page="resumo"] .rp-preview-note { margin: 0; color: #E9DCC0; font-size: .88rem; line-height: 1.5; }
+body[data-page="resumo"] .rp-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1rem; padding: .55rem 0;
+  border-bottom: 1px solid rgba(216,199,161,.18);
+  color: #D8C7A1; font-size: .86rem;
+}
+body[data-page="resumo"] .rp-row:last-child { border-bottom: 0; }
+body[data-page="resumo"] .rp-row strong {
+  color: #FFF; text-align: right; font-variant-numeric: tabular-nums;
+}
+body[data-page="resumo"] .rp-row--total { color: #E9DCC0; font-weight: 700; }
+body[data-page="resumo"] .rp-row--total strong {
+  color: #F4C400;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.2rem; font-weight: 800;
+}
+body[data-page="resumo"] .rp-status {
+  box-sizing: border-box; margin: 0 0 1rem; padding: .85rem 1rem;
+  background: #05161F; border: 1px solid rgba(216,199,161,.4);
+  border-left: 3px solid #F4C400; border-radius: 14px;
+  color: #E9DCC0; font-size: .86rem; line-height: 1.5; text-align: left;
+}
+body[data-page="resumo"] .rp-status--error { border-left-color: #F0A35E; color: #F5C99B; }
+body[data-page="resumo"] .rp-status--success { border-left-color: #5ED6A5; color: #B9EBD4; }
+body[data-page="resumo"] .rp-status--notice { margin-bottom: .9rem; }
+body[data-page="resumo"] .checkout-hold-panel {
+  box-sizing: border-box; margin: 0 0 1.1rem; padding: 1.1rem 1.15rem;
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35); text-align: left;
+}
+body[data-page="resumo"] .checkout-hold-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1rem; margin-bottom: .35rem;
+}
+body[data-page="resumo"] .checkout-hold-kicker {
+  color: #D8C7A1; font-size: .7rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+body[data-page="resumo"] .checkout-hold-state {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: 0; background: none; border: 0; border-radius: 0;
+  color: #F4C400; font-size: .74rem; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+}
+body[data-page="resumo"] .checkout-hold-state::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex: none;
+}
+body[data-page="resumo"] .checkout-hold-state--active,
+body[data-page="resumo"] .checkout-hold-state--confirmed { color: #5ED6A5; }
+body[data-page="resumo"] .checkout-hold-state--expired,
+body[data-page="resumo"] .checkout-hold-state--released { color: #F0A35E; }
+body[data-page="resumo"] .checkout-hold-timer {
+  color: #F4C400; text-align: left; margin: .2rem 0 .75rem;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(2.3rem, 8vw, 3rem); font-weight: 800; line-height: 1;
+  letter-spacing: .02em; font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+body[data-page="resumo"] .checkout-hold-track {
+  height: 4px; border-radius: 2px; margin-bottom: .85rem;
+  background: rgba(216,199,161,.22); overflow: hidden;
+}
+body[data-page="resumo"] .checkout-hold-bar {
+  height: 100%; border-radius: 2px; background: #F4C400;
+  transition: width .9s linear;
+}
+body[data-page="resumo"] .checkout-hold-bar--expired,
+body[data-page="resumo"] .checkout-hold-bar--released { background: #F0A35E; }
+body[data-page="resumo"] .checkout-hold-message {
+  margin: 0 0 .5rem; color: #E9DCC0;
+  font-size: .88rem; line-height: 1.5; text-align: left;
+}
+body[data-page="resumo"] .checkout-hold-note {
+  margin: 0 0 .7rem; color: #D8C7A1;
+  font-size: .82rem; line-height: 1.5; text-align: left;
+}
+body[data-page="resumo"] .checkout-hold-retry {
+  display: block; width: 100%; min-height: 52px; margin-top: .8rem;
+  padding: .8rem 1.25rem; cursor: pointer;
+  background: none; color: #FFF;
+  border: 1px solid rgba(216,199,161,.55); border-radius: 20px;
+  font-family: 'Outfit', sans-serif; font-size: .95rem; font-weight: 800;
+  transition: border-color .2s ease, color .2s ease;
+}
+body[data-page="resumo"] .checkout-hold-retry:hover { border-color: #F4C400; color: #F4C400; }
+body[data-page="resumo"] .rp-option:focus-within,
+body[data-page="resumo"] .rp-installments-toggle:focus-visible,
+body[data-page="resumo"] .rp-installment-option:focus-visible,
+body[data-page="resumo"] .checkout-hold-retry:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 560px) {
+  body[data-page="resumo"] .flow-payment-plan { padding: 1.15rem 1.1rem; }
+  body[data-page="resumo"] .rp-option { padding: .8rem .9rem; }
+  body[data-page="resumo"] .rp-installments-toggle { min-height: 52px; }
+  body[data-page="resumo"] .checkout-hold-panel { padding: 1rem 1.1rem; }
+  body[data-page="resumo"] .checkout-hold-head { flex-wrap: wrap; gap: .35rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="resumo"] .rp-option,
+  body[data-page="resumo"] .rp-installments-toggle,
+  body[data-page="resumo"] .rp-chevron,
+  body[data-page="resumo"] .rp-installment-option,
+  body[data-page="resumo"] .checkout-hold-bar,
+  body[data-page="resumo"] .checkout-hold-retry { transition: none; }
+}

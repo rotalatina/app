@@ -792,7 +792,7 @@
     if (!node) {
       node = doc.createElement('div');
       node.id = 'checkout-payment-status';
-      node.className = 'flow-alert';
+      node.className = 'flow-alert rp-status';
       node.setAttribute('role', 'status');
       node.setAttribute('aria-live', 'polite');
       node.hidden = true;
@@ -806,7 +806,7 @@
     var node = statusNode();
     if (!node) return;
     node.textContent = message;
-    node.className = 'flow-alert' + (isError ? ' flow-alert--error' : (isSuccess ? ' flow-alert--success' : ''));
+    node.className = 'flow-alert rp-status' + (isError ? ' flow-alert--error rp-status--error' : (isSuccess ? ' flow-alert--success rp-status--success' : ''));
     node.hidden = false;
   }
 
@@ -865,7 +865,6 @@
       panel.className = 'flow-payment-plan';
       panel.setAttribute('role', 'group');
       panel.setAttribute('aria-label', 'Forma de pagamento');
-      panel.style.cssText = 'background:#071f2b;border:1.5px solid rgba(63,184,176,0.25);border-radius:20px;padding:1.5rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);margin-bottom:1.5rem;';
       var anchor = doc.getElementById('auth-state-container');
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(panel, anchor);
       else if (anchor) anchor.insertAdjacentElement('beforebegin', panel);
@@ -889,7 +888,7 @@
     if (!node) return;
     PREVIEW_RENDERED = false;
     node.textContent = message || '';
-    node.style.color = isError ? '#FCA5A5' : 'var(--muted)';
+    node.classList.toggle('is-error', !!isError);
   }
 
   /* Aviso da mensagem provisória sem apagar a prévia (11/12/2026):
@@ -907,7 +906,7 @@
     if (!notice) {
       notice = doc.createElement('div');
       notice.id = 'checkout-plan-provisional';
-      notice.className = 'flow-alert';
+      notice.className = 'flow-alert rp-status rp-status--notice';
       notice.setAttribute('role', 'status');
       node.insertBefore(notice, node.firstChild || null);
     }
@@ -925,9 +924,9 @@
        divide o total sem juros e mentiria o valor. Só Pix à vista e
        Pix parcelado mostram valores; no cartão aparece só o aviso. */
     if (view.method === 'card') {
-      node.innerHTML = '<div style="margin-top:1rem;padding:1rem;border-radius:12px;background:rgba(4,9,21,0.7);border:1px solid rgba(244,196,0,0.25);font-size:0.82rem;color:var(--muted);line-height:1.7;">' +
-        '<div style="font-weight:800;color:var(--gold);margin-bottom:0.4rem;">Cartão de crédito</div>' +
-        'As parcelas e os juros aparecem na tela de pagamento da InfinitePay, no momento de pagar.' +
+      node.innerHTML = '<div class="rp-preview">' +
+        '<div class="rp-preview-title"><span class="rp-dot" aria-hidden="true"></span>Cartão de crédito</div>' +
+        '<p class="rp-preview-note">Parcelas e juros na tela da InfinitePay, ao pagar.</p>' +
         '</div>';
       return;
     }
@@ -937,7 +936,7 @@
     var surcharge = Number(view.surcharge) || 0;
     var rows = [
       ['Valor original', formatMoney(view.base_total)],
-      ['Acréscimo', surcharge > 0 ? formatMoney(view.surcharge) + ' (taxa única informada pelo servidor)' : 'Sem acréscimo'],
+      ['Acréscimo', surcharge > 0 ? formatMoney(view.surcharge) + ' (taxa única)' : 'Sem acréscimo'],
       ['Total', formatMoney(view.total)],
       ['Quantidade de parcelas', String(view.installments == null ? '—' : view.installments)],
       ['Valor por parcela', formatMoney(view.amount_per_installment)],
@@ -951,38 +950,78 @@
     if (view.first_installment_amount != null && Number(view.installments) > 1) {
       rows.splice(5, 0, ['1ª parcela (você paga agora)', formatMoney(view.first_installment_amount)]);
     }
-    node.innerHTML = '<div style="margin-top:1rem;padding:1rem;border-radius:12px;background:rgba(4,9,21,0.7);border:1px solid rgba(244,196,0,0.25);font-size:0.82rem;color:var(--muted);line-height:1.7;">' +
-      '<div style="font-weight:800;color:var(--gold);margin-bottom:0.4rem;">Valores oficiais do servidor</div>' +
+    node.innerHTML = '<div class="rp-preview">' +
+      '<div class="rp-preview-title"><span class="rp-dot" aria-hidden="true"></span>Valores oficiais do servidor</div>' +
+      '<div class="rp-rows">' +
       rows.map(function (row) {
-        return '<div style="display:flex;justify-content:space-between;gap:1rem;"><span>' + row[0] + '</span><strong style="color:#FFF;text-align:right;">' + row[1] + '</strong></div>';
+        var total = row[0] === 'Total' ? ' rp-row--total' : '';
+        return '<div class="rp-row' + total + '"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>';
       }).join('') +
-      '</div>';
+      '</div></div>';
+  }
+
+  /* Sanfona de parcelas (micro 8, 14/12/2026): substitui o dropdown
+     nativo, que vazava no mobile. O id checkout-installments fica na
+     lista e a escolha dispara change borbulhando — é o evento que o
+     resumo escuta para redesenhar o total. Valores e limites iguais. */
+  function closeInstallments() {
+    var list = doc.getElementById('checkout-installments');
+    var toggle = doc.getElementById('checkout-installments-toggle');
+    if (list) list.hidden = true;
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
   }
 
   function updateInstallmentOptions(key, selected, max) {
-    var select = doc.getElementById('checkout-installments');
+    var list = doc.getElementById('checkout-installments');
     var wrap = doc.getElementById('checkout-installments-wrap');
-    if (!select || !wrap) return;
+    var value = doc.getElementById('checkout-installments-value');
+    if (!list || !wrap) return;
     var limit = Number(max);
     if (!Number.isInteger(limit) || limit < 1) limit = key === 'card' ? 12 : 6;
     if (key === 'card' && limit > 12) limit = 12;
+    var from = key === 'pix-installments' ? 2 : 1;
     if (key === 'pix-cash') {
       wrap.hidden = true;
-      select.innerHTML = '<option value="1">1 parcela (à vista)</option>';
-      select.value = '1';
+      list.innerHTML = '';
+      list.value = '1';
+      if (value) value.textContent = '1x';
+      closeInstallments();
       return;
     }
     wrap.hidden = false;
-    var from = key === 'pix-installments' ? 2 : 1;
     if (limit < from) limit = from;
-    var html = '';
-    for (var i = from; i <= limit; i++) {
-      html += '<option value="' + i + '">' + i + 'x</option>';
-    }
-    select.innerHTML = html;
     var chosen = Number(selected);
     if (!Number.isFinite(chosen) || chosen < from || chosen > limit) chosen = from;
-    select.value = String(chosen);
+    var html = '';
+    for (var i = from; i <= limit; i++) {
+      var active = i === chosen;
+      html += '<button type="button" class="rp-installment-option' + (active ? ' is-selected' : '') +
+        '" role="option" aria-selected="' + (active ? 'true' : 'false') +
+        '" data-installments="' + i + '"><span class="rp-installment-dot" aria-hidden="true"></span>' +
+        i + 'x</button>';
+    }
+    list.innerHTML = html;
+    list.value = String(chosen);
+    if (value) value.textContent = chosen + 'x';
+    closeInstallments();
+    if (typeof list.querySelectorAll === 'function') {
+      Array.prototype.forEach.call(list.querySelectorAll('.rp-installment-option'), function (option) {
+        option.addEventListener('click', function () {
+          var current = currentPlan();
+          var next = Number(option.getAttribute('data-installments'));
+          if (!Number.isFinite(next) || next < 1) return;
+          savePlan(current.method, next);
+          updateInstallmentOptions(planKey(current), next, key === 'card' ? 12 : 6);
+          if (typeof list.dispatchEvent === 'function' && typeof Event === 'function') {
+            list.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          setPreviewText('Consultando valores oficiais no servidor…', false);
+          refreshPreview().catch(function (err) {
+            setPreviewText((err && err.message) ? err.message : 'Não foi possível consultar o plano de pagamento.', true);
+          });
+        });
+      });
+    }
   }
 
   function renderPaymentSelector() {
@@ -991,24 +1030,42 @@
     var plan = currentPlan();
     var key = planKey(plan);
     var option = function (value, label, description, checked) {
-      return '<label style="display:flex;align-items:flex-start;gap:0.75rem;padding:0.75rem;border:1px solid rgba(255,255,255,0.08);border-radius:12px;cursor:pointer;margin-bottom:0.5rem;">' +
-        '<input type="radio" name="bdc2027-payment-method" value="' + value + '"' + (checked ? ' checked' : '') + ' style="margin-top:0.2rem;accent-color:#3FB8B0;">' +
-        '<span><strong style="display:block;color:#FFF;font-size:0.9rem;">' + label + '</strong>' +
-        '<small style="color:var(--muted);font-size:0.75rem;">' + description + '</small></span></label>';
+      return '<label class="rp-option' + (checked ? ' is-selected' : '') + '">' +
+        '<input class="rp-radio" type="radio" name="bdc2027-payment-method" value="' + value + '"' + (checked ? ' checked' : '') + '>' +
+        '<span class="rp-option-text"><strong>' + label + '</strong>' +
+        '<small>' + description + '</small></span></label>';
     };
     panel.innerHTML =
-      '<h3 style="font-size:1.05rem;font-weight:800;color:#FFF;margin:0 0 0.25rem;">Forma de pagamento</h3>' +
-      '<p style="font-size:0.78rem;color:var(--muted);margin:0 0 1rem;">Escolha abaixo. Os valores são consultados no servidor a cada alteração.</p>' +
+      '<p class="rp-eyebrow"><span class="rp-dot" aria-hidden="true"></span>Pagamento</p>' +
+      '<h3 class="rp-title">Forma de pagamento</h3>' +
+      '<p class="rp-note">Valores consultados no servidor a cada alteração.</p>' +
+      '<div class="rp-options">' +
       option('pix-cash', 'Pix à vista', 'Pagamento integral, sem acréscimo.', key === 'pix-cash') +
-      option('pix-installments', 'Pix parcelado — Rota Latina', 'Parcelas independentes com acréscimo único informado pelo servidor; quitação até 11/05/2027.', key === 'pix-installments') +
+      option('pix-installments', 'Pix parcelado — Rota Latina', 'Acréscimo único de 1%. Quitação até 11/05/2027.', key === 'pix-installments') +
       option('card', 'Cartão de crédito', 'Até 12x, sem acréscimo de 1%.', key === 'card') +
-      '<div id="checkout-installments-wrap" style="margin-top:0.75rem;font-size:0.82rem;color:var(--muted);"' + (key === 'pix-cash' ? ' hidden' : '') + '>' +
-        '<label for="checkout-installments">Parcelas </label>' +
-        '<select id="checkout-installments" style="background:#040915;color:#FFF;border:1px solid rgba(63,184,176,0.4);border-radius:8px;padding:0.35rem 0.5rem;margin-top:0.35rem;"></select>' +
       '</div>' +
-      '<div id="checkout-plan-preview" role="status" aria-live="polite" style="font-size:0.8rem;color:var(--muted);margin-top:0.75rem;">Selecione uma modalidade para consultar os valores oficiais.</div>';
+      '<div id="checkout-installments-wrap" class="rp-installments"' + (key === 'pix-cash' ? ' hidden' : '') + '>' +
+        '<button type="button" id="checkout-installments-toggle" class="rp-installments-toggle" aria-expanded="false" aria-controls="checkout-installments">' +
+          '<span class="rp-installments-label">Parcelas</span>' +
+          '<strong id="checkout-installments-value">' + (plan.installments || 1) + 'x</strong>' +
+          '<span class="rp-chevron" aria-hidden="true"></span>' +
+        '</button>' +
+        '<div id="checkout-installments" class="rp-installments-list" role="listbox" aria-label="Quantidade de parcelas" hidden></div>' +
+      '</div>' +
+      '<div id="checkout-plan-preview" class="rp-preview-area" role="status" aria-live="polite">Selecione uma modalidade para consultar os valores oficiais.</div>';
 
     updateInstallmentOptions(key, plan.installments, key === 'card' ? 12 : 6);
+
+    var toggle = doc.getElementById('checkout-installments-toggle');
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        var list = doc.getElementById('checkout-installments');
+        if (!list) return;
+        var open = list.hidden;
+        list.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
 
     var radios = panel.querySelectorAll('input[name="bdc2027-payment-method"]');
     Array.prototype.forEach.call(radios, function (radio) {
@@ -1021,6 +1078,10 @@
             ? { method: 'card', installments: 1 }
             : { method: 'pix', installments: 2 });
         savePlan(nextPlan.method, nextPlan.installments);
+        Array.prototype.forEach.call(panel.querySelectorAll('.rp-option'), function (label) {
+          var input = label.querySelector('input[name="bdc2027-payment-method"]');
+          label.classList.toggle('is-selected', !!(input && input.checked));
+        });
         updateInstallmentOptions(nextKey, nextPlan.installments, nextKey === 'card' ? 12 : 6);
         setPreviewText('Consultando valores oficiais no servidor…', false);
         refreshPreview().catch(function (err) {
@@ -1028,19 +1089,6 @@
         });
       });
     });
-
-    var select = doc.getElementById('checkout-installments');
-    if (select) {
-      select.addEventListener('change', function () {
-        var current = currentPlan();
-        var chosen = Number(select.value);
-        savePlan(current.method, chosen);
-        setPreviewText('Consultando valores oficiais no servidor…', false);
-        refreshPreview().catch(function (err) {
-          setPreviewText((err && err.message) ? err.message : 'Não foi possível consultar o plano de pagamento.', true);
-        });
-      });
-    }
   }
 
   async function refreshPreview(existingOrder) {
