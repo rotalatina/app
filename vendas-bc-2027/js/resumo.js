@@ -1373,6 +1373,7 @@
     };
     return '<div class="bus-boarding-question">' +
       '<div class="bus-boarding-label">Ônibus: embarque SP ou RJ?</div>' +
+      '<div class="choice-hint">Toque em uma opção para escolher.</div>' +
       '<div class="bus-boarding-options">' +
         optionBtn('SP', 'São Paulo (SP)') +
         optionBtn('RJ', 'Rio de Janeiro (RJ)') +
@@ -1514,6 +1515,7 @@
     };
     var html = '<span class="review-section-tag">Vai dividir este quarto?</span>' +
       '<p class="room-declaration-lead">' + roomLabel + ' — você pode indicar até ' + slots + (slots > 1 ? ' acompanhantes' : ' acompanhante') + '.</p>' +
+      '<div class="choice-hint">Toque em uma opção para escolher.</div>' +
       '<div class="room-declaration-options">' +
         optionBtn('solo', 'Não, somente eu') +
         optionBtn('companions', 'Sim, vou indicar acompanhantes') +

@@ -5135,8 +5135,8 @@ body[data-page="resumo"] .review-payment-line strong {
 }
 
 /* --- Resumo micro 3: ônibus premium (14/12/2026) ---
-   Pergunta SP/RJ editorial sem pílula: ponto + texto, ativo branco
-   com sublinhado amarelo, erro curto. Mesmo desenho para comprador
+   Pergunta SP/RJ em cards selecionáveis óbvios (petróleo/fio areia,
+   círculo de rádio, selecionado fio amarelo + \2713), erro curto. Mesmo desenho para comprador
    e fichas (helper único). Escopado no resumo; obrigatório sem
    pré-marcação e trava do Prosseguir intactos. */
 body[data-page="resumo"] .bus-boarding-box { margin-bottom: 1.5rem; }
@@ -5157,33 +5157,45 @@ body[data-page="resumo"] .bus-boarding-label {
   color: #D8C7A1; font-size: .72rem; font-weight: 700;
   letter-spacing: .14em; text-transform: uppercase;
 }
+body[data-page="resumo"] .choice-hint {
+  margin-top: .3rem; color: rgba(216,199,161,.75);
+  font-size: .8rem; font-weight: 600;
+}
 body[data-page="resumo"] .bus-boarding-options {
-  display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin-top: .35rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-top: .7rem;
 }
 body[data-page="resumo"] .bus-boarding-option {
-  display: inline-flex; align-items: center; gap: .55rem;
-  min-height: 52px; padding: .6rem .1rem; cursor: pointer;
-  background: none; border: 0; border-radius: 0;
-  border-bottom: 2px solid rgba(216,199,161,.35);
-  color: rgba(216,199,161,.92); font-size: .95rem; font-weight: 700;
+  display: flex; align-items: center; gap: .65rem; width: 100%;
+  min-height: 64px; padding: .85rem 1rem; cursor: pointer; box-sizing: border-box;
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 16px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.25);
+  color: #FFF; font-size: .95rem; font-weight: 700;
   font-family: 'Outfit', sans-serif; text-align: left;
-  transition: color .2s ease, border-color .2s ease;
+  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+body[data-page="resumo"] .bus-boarding-option::after {
+  content: "\2713"; margin-left: auto; flex: none;
+  color: #F4C400; font-size: 1.05rem; font-weight: 800; opacity: 0;
 }
 body[data-page="resumo"] .bus-boarding-option:hover {
-  color: #FFF; border-bottom-color: rgba(244,196,0,.65);
+  border-color: rgba(244,196,0,.75); transform: translateY(-1px);
 }
 body[data-page="resumo"] .bus-boarding-option.is-selected {
-  color: #FFF; border-bottom-color: #F4C400;
+  border-color: #F4C400;
+  box-shadow: inset 0 0 0 1px #F4C400, 0 10px 24px rgba(0,0,0,.25);
 }
+body[data-page="resumo"] .bus-boarding-option.is-selected::after { opacity: 1; }
 body[data-page="resumo"] .bus-boarding-option:focus-visible {
   outline: 2px solid #F4C400; outline-offset: 3px;
 }
 body[data-page="resumo"] .bus-boarding-dot {
-  width: 7px; height: 7px; border-radius: 50%; flex: none;
-  background: rgba(216,199,161,.45);
+  width: 20px; height: 20px; border-radius: 50%; flex: none; box-sizing: border-box;
+  border: 2px solid rgba(216,199,161,.65); background: transparent;
 }
 body[data-page="resumo"] .bus-boarding-option.is-selected .bus-boarding-dot {
-  background: #F4C400;
+  border-color: #F4C400; background: #F4C400;
+  box-shadow: inset 0 0 0 4px #071F2B;
 }
 body[data-page="resumo"] .bus-boarding-error {
   margin-top: .6rem; color: #F0A35E;
@@ -5191,9 +5203,9 @@ body[data-page="resumo"] .bus-boarding-error {
 }
 body[data-page="resumo"] .bus-boarding-error.is-hidden { display: none; }
 @media (max-width: 560px) {
-  body[data-page="resumo"] .bus-boarding-options { gap: .25rem 1.25rem; }
+  body[data-page="resumo"] .bus-boarding-options { gap: .6rem; }
   body[data-page="resumo"] .bus-boarding-option {
-    flex: 1 1 140px; font-size: .9rem;
+    min-height: 60px; padding: .75rem .8rem; font-size: .88rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5286,8 +5298,8 @@ body[data-page="resumo"] .review-who-tag::before {
 }
 
 /* --- Resumo micro 5: declaração de ocupação premium (14/12/2026) ---
-   Sim/não editorial sem pré-marcação, no mesmo desenho do ônibus
-   (ponto + texto, ativo branco com sublinhado amarelo); fichas das
+   Sim/não em cards selecionáveis óbvios sem pré-marcação, no mesmo
+   desenho do ônibus (círculo de rádio, selecionado fio amarelo + \2713); fichas das
    vagas reusam o padrão dos participantes (participant-*). Lógica,
    validações e estado intactos. Escopado no resumo. */
 body[data-page="resumo"] .room-companions-box { margin-bottom: 1.5rem; }
@@ -5297,32 +5309,40 @@ body[data-page="resumo"] .room-declaration-lead {
   font-size: .86rem; line-height: 1.55;
 }
 body[data-page="resumo"] .room-declaration-options {
-  display: flex; flex-wrap: wrap; gap: .25rem 2rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-top: .7rem;
 }
 body[data-page="resumo"] .room-declaration-option {
-  display: inline-flex; align-items: center; gap: .55rem;
-  min-height: 52px; padding: .6rem .1rem; cursor: pointer;
-  background: none; border: 0; border-radius: 0;
-  border-bottom: 2px solid rgba(216,199,161,.35);
-  color: rgba(216,199,161,.92); font-size: .95rem; font-weight: 700;
+  display: flex; align-items: center; gap: .65rem; width: 100%;
+  min-height: 64px; padding: .85rem 1rem; cursor: pointer; box-sizing: border-box;
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 16px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.25);
+  color: #FFF; font-size: .95rem; font-weight: 700;
   font-family: 'Outfit', sans-serif; text-align: left;
-  transition: color .2s ease, border-color .2s ease;
+  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+body[data-page="resumo"] .room-declaration-option::after {
+  content: "\2713"; margin-left: auto; flex: none;
+  color: #F4C400; font-size: 1.05rem; font-weight: 800; opacity: 0;
 }
 body[data-page="resumo"] .room-declaration-option:hover {
-  color: #FFF; border-bottom-color: rgba(244,196,0,.65);
+  border-color: rgba(244,196,0,.75); transform: translateY(-1px);
 }
 body[data-page="resumo"] .room-declaration-option.is-selected {
-  color: #FFF; border-bottom-color: #F4C400;
+  border-color: #F4C400;
+  box-shadow: inset 0 0 0 1px #F4C400, 0 10px 24px rgba(0,0,0,.25);
 }
+body[data-page="resumo"] .room-declaration-option.is-selected::after { opacity: 1; }
 body[data-page="resumo"] .room-declaration-option:focus-visible {
   outline: 2px solid #F4C400; outline-offset: 3px;
 }
 body[data-page="resumo"] .room-declaration-dot {
-  width: 7px; height: 7px; border-radius: 50%; flex: none;
-  background: rgba(216,199,161,.45);
+  width: 20px; height: 20px; border-radius: 50%; flex: none; box-sizing: border-box;
+  border: 2px solid rgba(216,199,161,.65); background: transparent;
 }
 body[data-page="resumo"] .room-declaration-option.is-selected .room-declaration-dot {
-  background: #F4C400;
+  border-color: #F4C400; background: #F4C400;
+  box-shadow: inset 0 0 0 4px #071F2B;
 }
 body[data-page="resumo"] .room-declaration-error {
   margin-top: .6rem; color: #F0A35E;
@@ -5339,9 +5359,9 @@ body[data-page="resumo"] .room-companion-optional {
   font-family: 'Outfit', sans-serif;
 }
 @media (max-width: 560px) {
-  body[data-page="resumo"] .room-declaration-options { gap: .25rem 1.25rem; }
+  body[data-page="resumo"] .room-declaration-options { grid-template-columns: 1fr; gap: .6rem; }
   body[data-page="resumo"] .room-declaration-option {
-    flex: 1 1 200px; font-size: .9rem;
+    min-height: 60px; padding: .75rem .8rem; font-size: .9rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
