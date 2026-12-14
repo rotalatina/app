@@ -52,42 +52,49 @@
     .terms-hero {
       position: relative;
       width: 100%;
-      min-height: 40vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% -20%, rgba(244, 196, 0, 0.1), transparent 60%), #0A2636;
-      padding: 130px 20px 50px 20px;
+      background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+      padding: 156px 24px 76px;
       text-align: center;
-      border-bottom: 1px solid rgba(244, 196, 0, 0.2);
+      border-bottom: 1px solid rgba(216, 199, 161, 0.28);
     }
 
     .terms-hero-content {
-      max-width: 800px;
+      max-width: 820px;
       margin: 0 auto;
     }
 
-    .terms-badge {
-      display: inline-flex;
+    .terms-eyebrow {
+      display: flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(244, 196, 0, 0.1);
-      border: 1px solid rgba(244, 196, 0, 0.4);
-      color: var(--gold-accent);
+      justify-content: center;
+      gap: 12px;
+      color: #D8C7A1;
       font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 2px;
+      font-weight: 700;
+      letter-spacing: 3px;
       text-transform: uppercase;
-      padding: 6px 16px;
-      border-radius: 40px;
-      margin-bottom: 16px;
+      margin-bottom: 26px;
+    }
+
+    .terms-eyebrow::before,
+    .terms-eyebrow::after {
+      content: '';
+      width: 34px;
+      height: 1px;
+      background: rgba(216, 199, 161, 0.65);
+      flex: none;
     }
 
     .terms-hero h1 {
-      font-size: clamp(1.8rem, 3.5vw, 2.8rem);
-      font-weight: 900;
-      line-height: 1.2;
-      margin-bottom: 12px;
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: clamp(2rem, 4.2vw, 3.1rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      margin-bottom: 20px;
       color: #FFFFFF;
     }
 
@@ -99,9 +106,19 @@
     }
 
     .terms-hero p {
-      color: #94A3B8;
-      font-size: 0.98rem;
-      line-height: 1.6;
+      color: #C9D6DE;
+      font-size: 1rem;
+      line-height: 1.7;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 640px) {
+      .terms-hero { padding: 128px 20px 60px; }
+      .terms-eyebrow { letter-spacing: 2.2px; margin-bottom: 22px; }
+      .terms-eyebrow::before,
+      .terms-eyebrow::after { width: 20px; }
+      .terms-hero h1 { font-size: clamp(1.75rem, 8vw, 2.2rem); }
     }
 
     /* ================= CONTAINER PRINCIPAL (LAYOUT EM DUAS COLUNAS) ================= */
@@ -285,7 +302,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
   <!-- HERO -->
   <section class="terms-hero">
     <div class="terms-hero-content">
-      <div class="terms-badge">LEGAL &amp; COMPLIANCE • ROTA LATINA</div>
+      <div class="terms-eyebrow">LEGAL &amp; COMPLIANCE • ROTA LATINA</div>
       <h1>Termos, Regras e Condições <br><span>Bachatas do Caribe 2027</span></h1>
       <p>Diretrizes oficiais, políticas de cancelamento, normas de segurança e compromissos operacionais para o evento em Araçatiba, Ilha Grande (14 a 16 de maio de 2027).</p>
     </div>
