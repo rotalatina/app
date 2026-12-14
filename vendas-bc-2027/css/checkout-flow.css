@@ -3397,3 +3397,85 @@ body[data-page="hospedagem"] .flow-profile-pill.is-active {
   }
   body[data-page="hospedagem"] .flow-modality-card:hover { transform: none; }
 }
+
+/* --- Hospedagem micro 2: código do quarto premium (14/12/2026) ---
+   Caixa padrão único petróleo/fio areia/raio 20, campo e botão
+   proporcionais (56px lado a lado também no mobile), aviso curto.
+   Validação provisória e ?codigo= intactos. Escopo hospedagem. */
+body[data-page="hospedagem"] #room-share-box { max-width: 720px; margin-left: auto; margin-right: auto; }
+body[data-page="hospedagem"] .rs-open-wrap { text-align: center; }
+body[data-page="hospedagem"] .rs-open {
+  background: none; border: 0; cursor: pointer; min-height: 52px;
+  padding: .65rem .1rem; color: #D8C7A1; font-family: 'Outfit', sans-serif;
+  font-size: .92rem; font-weight: 700; text-decoration: none;
+  border-bottom: 1px solid rgba(216,199,161,.45);
+  transition: color .2s ease, border-color .2s ease;
+}
+body[data-page="hospedagem"] .rs-open:hover { color: #FFF; border-bottom-color: #F4C400; }
+body[data-page="hospedagem"] .rs-card {
+  margin: 1rem auto 0; max-width: 520px; box-sizing: border-box;
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+  padding: 1.35rem 1.4rem; text-align: left;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35);
+}
+body[data-page="hospedagem"] .rs-card--ok { border-color: rgba(244,196,0,.65); }
+body[data-page="hospedagem"] .rs-eyebrow {
+  display: flex; align-items: center; gap: .5rem; margin: 0 0 .9rem;
+  color: #D8C7A1; font-size: .74rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+body[data-page="hospedagem"] .rs-dot { width: 7px; height: 7px; border-radius: 50%; background: #F4C400; flex: none; }
+body[data-page="hospedagem"] .rs-row { display: flex; gap: .65rem; align-items: stretch; }
+body[data-page="hospedagem"] .rs-input {
+  flex: 1 1 auto; min-width: 0; height: 56px; box-sizing: border-box;
+  background: #05161F; border: 1px solid rgba(216,199,161,.45);
+  border-radius: 14px; padding: 0 1rem; color: #FFF; outline: none;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.05rem; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase;
+}
+body[data-page="hospedagem"] .rs-input::placeholder { color: rgba(216,199,161,.55); }
+body[data-page="hospedagem"] .rs-input:focus { border-color: #F4C400; }
+body[data-page="hospedagem"] .rs-validate {
+  flex: 0 0 auto; height: 56px; padding: 0 1.5rem; cursor: pointer;
+  background: #F4C400; color: #071F2B; border: 0; border-radius: 14px;
+  font-family: 'Outfit', sans-serif; font-size: .95rem; font-weight: 800;
+  transition: filter .2s ease;
+}
+body[data-page="hospedagem"] .rs-validate:hover { filter: brightness(1.06); }
+body[data-page="hospedagem"] .rs-hint { margin: .7rem 0 0; color: #D8C7A1; font-size: .82rem; }
+body[data-page="hospedagem"] .rs-title {
+  margin: 0 0 .5rem; color: #FFF; line-height: 1.4;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.08rem; font-weight: 800;
+}
+body[data-page="hospedagem"] .rs-meta { margin: 0 0 .35rem; color: #E9DCC0; font-size: .88rem; line-height: 1.45; }
+body[data-page="hospedagem"] .rs-actions { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(216,199,161,.35); }
+body[data-page="hospedagem"] .rs-clear {
+  background: none; border: 0; cursor: pointer; min-height: 44px; padding: .5rem .1rem;
+  color: #D8C7A1; font-family: 'Outfit', sans-serif; font-size: .88rem; font-weight: 700;
+  border-bottom: 1px solid rgba(216,199,161,.45);
+}
+body[data-page="hospedagem"] .rs-clear:hover { color: #FFF; border-bottom-color: #F4C400; }
+body[data-page="hospedagem"] .rs-notice {
+  max-width: 520px; margin: .85rem auto 0; font-size: .86rem;
+  line-height: 1.45; text-align: left;
+}
+body[data-page="hospedagem"] .rs-notice--info { color: #F4C400; }
+body[data-page="hospedagem"] .rs-notice--error { color: #F87171; }
+body[data-page="hospedagem"] .rs-open:focus-visible,
+body[data-page="hospedagem"] .rs-validate:focus-visible,
+body[data-page="hospedagem"] .rs-clear:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 860px) {
+  body[data-page="hospedagem"] .rs-card { max-width: none; padding: 1.15rem 1.1rem; }
+  body[data-page="hospedagem"] .rs-input { font-size: 1rem; padding: 0 .85rem; }
+  body[data-page="hospedagem"] .rs-validate { padding: 0 1.15rem; }
+  body[data-page="hospedagem"] .rs-notice { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="hospedagem"] .rs-open,
+  body[data-page="hospedagem"] .rs-validate { transition: none; }
+}

@@ -656,40 +656,39 @@
     if (st.lodging && st.lodging.innId) { box.innerHTML = ''; updateSummaryBar(); return; }
     var v = validatedRoomShare(st);
     var code = String(st.roomShareCode || '');
-    var inputStyle = 'flex:1;min-width:180px;box-sizing:border-box;background:#040915;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:0.7rem 0.9rem;color:#FFF;font-size:0.9rem;outline:none;text-transform:uppercase;';
     var html = '';
     if (v && v.code) {
       var occupantsNames = (Array.isArray(v.occupantsDetail) ? v.occupantsDetail : [])
         .map(function (o) { return String((o && o.full_name) || '').trim(); }).filter(Boolean);
-      html = '<div style="background:rgba(4,9,21,0.6);border:1px solid rgba(63,184,176,0.4);border-radius:14px;padding:1rem 1.1rem;text-align:left;">' +
-        '<div style="font-size:0.95rem;font-weight:800;color:#FFF;margin-bottom:0.4rem;">✓ Você vai dividir o quarto ' + escHtml(v.roomName || '') +
+      html = '<div class="rs-card rs-card--ok">' +
+        '<p class="rs-eyebrow"><span class="rs-dot"></span>Código validado</p>' +
+        '<p class="rs-title">Você vai dividir o quarto ' + escHtml(v.roomName || '') +
           (v.unitLabel && v.unitLabel !== v.roomName ? ' · ' + escHtml(v.unitLabel) : '') +
-          ' da pousada ' + escHtml(v.innName || '') + ' com ' + escHtml(v.buyerName || '') + '.</div>' +
+          ' da pousada ' + escHtml(v.innName || '') + ' com ' + escHtml(v.buyerName || '') + '.</p>' +
         (v.remainingVagas != null && v.roomCapacity
-          ? '<div style="font-size:0.85rem;color:#FFF;font-weight:700;margin-bottom:0.3rem;">' + v.remainingVagas + ' vagas restantes de ' + v.roomCapacity + '</div>'
+          ? '<p class="rs-meta">' + v.remainingVagas + ' vagas restantes de ' + v.roomCapacity + '</p>'
           : '') +
         (occupantsNames.length
-          ? '<div style="font-size:0.82rem;color:var(--muted);margin-bottom:0.3rem;">Já no quarto: ' + occupantsNames.map(escHtml).join(', ') + '</div>'
+          ? '<p class="rs-meta">Já no quarto: ' + occupantsNames.map(escHtml).join(', ') + '</p>'
           : '') +
-        '<div style="font-size:0.82rem;color:var(--muted);line-height:1.5;">É só avançar — não precisa escolher quarto.</div>' +
-        '<div style="margin-top:0.8rem;"><button type="button" data-room-share-action="clear" class="btn btn-outline btn-sm" style="border-color:rgba(255,255,255,0.15);color:var(--muted);">Trocar código</button></div>' +
+        '<div class="rs-actions"><button type="button" data-room-share-action="clear" class="rs-clear">Trocar código</button></div>' +
       '</div>';
     } else {
       var showForm = roomShareFormOpen || !!code;
-      html = '<div style="text-align:center;">' +
-        '<button type="button" data-room-share-action="open" style="background:none;border:none;color:var(--turq,#3FB8B0);font-size:0.88rem;font-weight:700;cursor:pointer;text-decoration:underline;padding:0.25rem;">Vou dividir um quarto já reservado (tenho um código)</button>' +
+      html = '<div class="rs-open-wrap">' +
+        '<button type="button" data-room-share-action="open" class="rs-open">Vou dividir um quarto já reservado (tenho um código)</button>' +
       '</div>' +
-      '<div id="room-share-form" style="display:' + (showForm ? 'block' : 'none') + ';margin:0.9rem auto 0;max-width:340px;text-align:left;">' +
-        '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">' +
-          '<input type="text" id="room-share-code-input" value="' + escHtml(code) + '" placeholder="BDC-12345" autocomplete="off" spellcheck="false" style="' + inputStyle + '">' +
-          '<button type="button" data-room-share-action="validate" class="btn btn-gold" style="padding:0.7rem 1.2rem;">Validar</button>' +
+      '<div id="room-share-form" class="rs-card" style="display:' + (showForm ? 'block' : 'none') + ';">' +
+        '<p class="rs-eyebrow"><span class="rs-dot"></span>Código do quarto</p>' +
+        '<div class="rs-row">' +
+          '<input type="text" id="room-share-code-input" class="rs-input" value="' + escHtml(code) + '" placeholder="BDC-12345" autocomplete="off" spellcheck="false" aria-label="Código do quarto compartilhado">' +
+          '<button type="button" data-room-share-action="validate" class="rs-validate">Validar</button>' +
         '</div>' +
-        '<p style="font-size:0.8rem;color:var(--muted);margin:0.6rem 0 0 0;">O código está no e-mail do convite. Sem ele, o quarto não é validado para você.</p>' +
+        '<p class="rs-hint">Código do e-mail do convite.</p>' +
       '</div>';
     }
     if (roomShareNotice) {
-      var color = roomShareNotice.kind === 'info' ? '#FBBF24' : '#F87171';
-      html += '<div style="font-size:0.82rem;color:' + color + ';margin-top:0.75rem;line-height:1.5;text-align:left;">' + escHtml(roomShareNotice.text) + '</div>';
+      html += '<p class="rs-notice rs-notice--' + (roomShareNotice.kind === 'info' ? 'info' : 'error') + '">' + escHtml(roomShareNotice.text) + '</p>';
     }
     box.innerHTML = html;
 
@@ -797,7 +796,7 @@
       /* Sem login: guarda o código como provisório e avisa — a validação
          de verdade acontece no resumo, depois do login. */
       window.BC_SALE_STATE.saveState({ roomShareCode: code });
-      roomShareNotice = { kind: 'info', text: 'Código ' + code + ' guardado. Você vai validar o código no resumo, depois de entrar na sua conta — o código só vale comprando com o mesmo e-mail que a compradora registrou para você.' };
+      roomShareNotice = { kind: 'info', text: 'Código ' + code + ' guardado. Validação no resumo, após entrar.' };
       renderRoomShareBox(window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {});
       return;
     }
