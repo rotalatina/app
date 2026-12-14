@@ -4923,3 +4923,63 @@ body[data-page="adicionais"] .addon-card-placeholder::before {
 body[data-page="adicionais"] button:focus-visible {
   outline: 2px solid #F4C400; outline-offset: 3px;
 }
+
+/* --- Resumo micro 1: banner premium (14/12/2026) ---
+   Eyebrow areia sem gritar, título Bricolage, frase curta, total
+   editorial sem caixa, inline fora. Mesmo desenho dos cabeçalhos da
+   hospedagem/adicionais, escopado no resumo. Lógica intacta: o total
+   continua vindo do resumo.js pelo id banner-total-display. */
+body[data-page="resumo"] .flow-package-banner {
+  background: none; border-bottom: 1px solid rgba(216,199,161,.35);
+  padding: .5rem 0 1.5rem; margin-bottom: 2rem;
+}
+body[data-page="resumo"] .flow-pkg-banner-inner {
+  align-items: flex-end; gap: 1rem 2.5rem;
+}
+body[data-page="resumo"] .flow-resumo-eyebrow {
+  color: #D8C7A1; letter-spacing: .18em; font-size: .74rem; font-weight: 700;
+  margin-bottom: 0;
+}
+body[data-page="resumo"] .flow-resumo-eyebrow::before {
+  background: #F4C400; box-shadow: none;
+}
+body[data-page="resumo"] .flow-resumo-title {
+  margin: .45rem 0 0; color: #FFF; line-height: 1.15;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.55rem, 3vw, 2.1rem); font-weight: 800;
+}
+body[data-page="resumo"] .flow-resumo-lead {
+  margin: .55rem 0 0; color: rgba(216,199,161,.92);
+  font-size: .95rem; line-height: 1.5;
+}
+body[data-page="resumo"] .flow-pkg-price-badge {
+  background: none; border: 0; border-radius: 0; padding: 0;
+  text-align: right; flex: none;
+}
+body[data-page="resumo"] .flow-pkg-price-label {
+  color: #D8C7A1; font-size: .72rem; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+body[data-page="resumo"] .flow-pkg-price-val {
+  margin-top: .2rem; color: #F4C400; line-height: 1.1;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 800;
+  letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+}
+@media (max-width: 860px) {
+  body[data-page="resumo"] .flow-package-banner {
+    padding: .25rem 0 1.15rem; margin-bottom: 1.5rem;
+  }
+  body[data-page="resumo"] .flow-pkg-banner-inner {
+    flex-direction: column; align-items: flex-start; gap: .9rem;
+  }
+  body[data-page="resumo"] .flow-resumo-title { font-size: 1.45rem; }
+  body[data-page="resumo"] .flow-resumo-lead { font-size: .9rem; }
+  body[data-page="resumo"] .flow-pkg-price-badge {
+    width: 100%; display: flex; align-items: baseline;
+    justify-content: space-between; gap: 1rem;
+    padding-top: .9rem; border-top: 1px solid rgba(216,199,161,.18);
+    text-align: left; box-sizing: border-box;
+  }
+  body[data-page="resumo"] .flow-pkg-price-val { margin-top: 0; font-size: 1.6rem; }
+}
