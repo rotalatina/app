@@ -5,18 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0B1B4F">
   <title>Bachatas do Caribe | Próxima Edição</title>
-  <link rel="icon" type="image/png" sizes="2000x2000" href="./img-videos/logos/favicon-bc.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="./vendas-bc-2027/img/favicon-64.png">
+  <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="./vendas-bc-2027/img/favicon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body {
       margin: 0;
       padding: 0;
       background-color: #060D1E;
       color: #FFFFFF;
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: 'Outfit', sans-serif;
       min-height: 100vh;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Bricolage Grotesque', sans-serif;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
     }
 
     /* ================= HERO RESPONSIVO COM VÍDEO ================= */
@@ -1284,7 +1293,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: "Cinzel", "Playfair Display", "Times New Roman", serif;
+      font-family: 'Bricolage Grotesque', sans-serif;
       font-style: italic;
       font-weight: 500;
       font-size: clamp(2.4rem, 8vw, 7.5rem);
@@ -1389,7 +1398,7 @@
     }
 
     .manifesto-counter {
-      font-family: "Cinzel", "Playfair Display", Georgia, serif;
+      font-family: 'Bricolage Grotesque', sans-serif;
       font-size: clamp(3rem, 7vw, 5.5rem);
       font-weight: 400;
       color: rgba(244, 196, 0, 0.8);
@@ -3175,5 +3184,17 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
   </script>
 
   <script src="nav-global.js?v=2390585"></script>
+  <script>
+  (function() {
+    // Favicon leve com fallback para o emblema original se o arquivo faltar.
+    var fav = new Image();
+    fav.onerror = function() {
+      document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(l) {
+        l.href = './img-videos/logos/favicon-bc.png';
+      });
+    };
+    fav.src = './vendas-bc-2027/img/favicon-64.png';
+  })();
+  </script>
 </body>
 </html>
