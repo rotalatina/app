@@ -3994,6 +3994,9 @@ body[data-page="pousada"] .flow-inn-side-amenity-dot {
   flex: 0 0 auto; margin-top: .42em;
 }
 body[data-page="pousada"] .flow-inn-side-contacts-list { gap: 0; }
+/* Correção do print de Max (14/12/2026): o gap: 0 acima anulava o respiro
+   entre as colunas e a coluna direita colava na divisória vertical. */
+body[data-page="pousada"] .flow-inn-side-contacts-list--two-col { gap: 0 1.1rem; }
 body[data-page="pousada"] .flow-inn-side-contacts-col { gap: 0; }
 body[data-page="pousada"] .flow-inn-side-contact-row {
   padding: .5rem 0; border-bottom: 1px solid rgba(216,199,161,.18);
@@ -4305,7 +4308,9 @@ body[data-page="pousada"] .room-lock-notice-ok:focus-visible {
   outline: 2px solid #F4C400; outline-offset: 3px;
 }
 @media (max-width: 560px) {
-  body[data-page="pousada"] .room-lock-notice-card { padding: 1.75rem 1.25rem 1.25rem; }
+  /* Correção do print de Max (14/12/2026): no mobile o X colava na frase
+     "Quarto reservado para você" — respiro no topo, eyebrow abaixo do X. */
+  body[data-page="pousada"] .room-lock-notice-card { padding: 4rem 1.25rem 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-page="pousada"] .room-lock-notice-close,
