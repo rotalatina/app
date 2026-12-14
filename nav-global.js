@@ -166,7 +166,7 @@
     }
 
     /* NAVEGACAO DESKTOP editorial */
-    .capsule-nav { display: flex; align-items: center; gap: 28px; }
+    .capsule-nav { display: flex; align-items: center; gap: 34px; }
     .nav-item-link {
       position: relative; color: #E8E2D4; text-decoration: none;
       font-size: 0.86rem; font-weight: 700; letter-spacing: 0.08em;
@@ -183,14 +183,6 @@
     .nav-item-link:hover::after, .nav-item-link.active::after { right: 0; }
     .nav-item-link.active { color: var(--rl-yellow); }
     .nav-arrow { color: rgba(216, 199, 161, 0.8); font-size: 0.7rem; }
-    /* COMPRAR INGRESSO (Max, 14/12/2026): atalho direto para o fluxo,
-       amarelo editorial com sublinhado permanente, sem pilula. */
-    .nav-cta-link { color: var(--rl-yellow); font-weight: 800; }
-    .nav-cta-link::after { right: 0; }
-    .nav-cta-link:hover, .nav-cta-link:focus-visible { color: #FFFFFF; }
-    .nav-cta-arrow { font-size: 0.82rem; transition: transform 0.2s ease; }
-    .nav-cta-link:hover .nav-cta-arrow { transform: translateX(3px); }
-    .capsule-cta-mobile { display: none; }
     .nav-dropdown-wrapper {
       position: relative; display: inline-flex; align-items: center; padding: 12px 0;
     }
@@ -296,7 +288,7 @@
     .drawer-toggle-btn:hover { border-color: var(--rl-yellow); color: var(--rl-yellow); }
     @media (prefers-reduced-motion: reduce) {
       .live-blink-dot, .is-playing .bar { animation: none; }
-      .nav-item-link::after, .radio-tuner-btn::after, .nav-dropdown-card, .nav-cta-arrow, .drawer-cta-comprar, .drawer-cta-arrow { transition: none; }
+      .nav-item-link::after, .radio-tuner-btn::after, .nav-dropdown-card { transition: none; }
     }
 
 
@@ -388,12 +380,6 @@
     .drawer-sublink:hover, .drawer-sublink:focus-visible { color: #FFFFFF; }
     .drawer-sublink:hover::after, .drawer-sublink:focus-visible::after { color: var(--rl-yellow); transform: translateX(3px); }
     .drawer-sublink.is-cta { color: var(--rl-yellow); font-weight: 800; }
-    /* COMPRAR INGRESSO no drawer: acao principal amarela raio 16,
-       no topo da lista, sem pilula. */
-    .drawer-cta-comprar { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--rl-yellow); color: #071F2B; text-decoration: none; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1rem; font-weight: 800; border-radius: 16px; padding: 0 18px; margin: 14px 0 8px; box-sizing: border-box; transition: background 0.2s ease; }
-    .drawer-cta-comprar:hover, .drawer-cta-comprar:focus-visible { background: #FFD23F; }
-    .drawer-cta-comprar .drawer-cta-arrow { font-size: 1rem; transition: transform 0.2s ease; }
-    .drawer-cta-comprar:hover .drawer-cta-arrow { transform: translateX(3px); }
 
     .drawer-actions-stack { display: flex; flex-direction: column; margin-top: 14px; border-top: 1px solid rgba(246, 241, 230, 0.16); }
     .drawer-action-pill { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; border-bottom: 1px solid rgba(246, 241, 230, 0.12); box-sizing: border-box; }
@@ -468,27 +454,10 @@
       .drawer-toggle-btn { display: flex !important; }
       .capsule-header-wrapper { top: 10px !important; padding: 0 12px !important; }
       .capsule-header { width: 100% !important; padding: 9px 10px 9px 16px !important; border-radius: 20px !important; }
-      .capsule-cta-mobile { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--rl-yellow); text-decoration: none; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; padding: 12px 2px 10px; border-bottom: 2px solid var(--rl-yellow); box-sizing: border-box; }
-      .capsule-cta-mobile:focus-visible { outline: 2px solid var(--rl-yellow); outline-offset: 3px; }
       .tuner-modal-backdrop { align-items: flex-end !important; padding: 0 !important; }
       .tuner-modal-card { width: 100% !important; border-radius: 20px 20px 0 0 !important; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }
       .footer-main-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
       .site-global-footer { padding: 45px 0 30px 0 !important; }
-    }
-    @media (min-width: 993px) and (max-width: 1150px) {
-      .capsule-header { gap: 14px !important; padding: 10px 16px !important; }
-      .capsule-nav { gap: 18px; }
-      .nav-item-link { font-size: 0.8rem; }
-      .capsule-radio-box { padding-left: 14px; gap: 8px; }
-      .radio-station-title { max-width: 92px; }
-    }
-    @media (max-width: 480px) {
-      .capsule-header { gap: 12px !important; padding: 8px 8px 8px 14px !important; }
-      .capsule-brand { gap: 10px; }
-      .capsule-logo { width: 38px; height: 38px; }
-      .capsule-title { font-size: 0.94rem; }
-      .capsule-sub-badge { display: none; }
-      .capsule-cta-mobile { font-size: 0.72rem; letter-spacing: 0.03em; }
     }
   `;
 
@@ -515,11 +484,6 @@
   // Caminho (relativo ao site) da aplicação de vendas.
   const VENDAS_APP_HREF = resolveVendasAppHref();
   const MINHA_CONTA_HREF = resolveMinhaContaHref();
-  // COMPRAR INGRESSO (Max, 14/12/2026): atalho do cabecalho direto para
-  // onde comeca o fluxo de compras (pacotes). Dentro do fluxo ele nao
-  // nasce, para nao duplicar de forma confusa quem ja esta comprando.
-  const COMPRAR_INGRESSO_HREF = VENDAS_APP_HREF + '#formatos';
-  const NO_FLUXO_DE_VENDAS = /\/vendas-bc-2027\//.test(window.location.pathname);
 
 
   const headerHTML = `
@@ -571,7 +535,6 @@
               </a>
             </div>
           </div>
-          ${NO_FLUXO_DE_VENDAS ? '' : `<a href="${COMPRAR_INGRESSO_HREF}" class="nav-item-link nav-cta-link">Comprar Ingresso <span class="nav-cta-arrow" aria-hidden="true">→</span></a>`}
         </nav>
 
 
@@ -593,7 +556,6 @@
         </div>
 
 
-        ${NO_FLUXO_DE_VENDAS ? '' : `<a href="${COMPRAR_INGRESSO_HREF}" class="capsule-cta-mobile">Comprar Ingresso <span aria-hidden="true">→</span></a>`}
         <button type="button" class="drawer-toggle-btn" onclick="window.toggleDrawer(true)" aria-label="Abrir Menu">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -636,7 +598,6 @@
           <button type="button" class="drawer-close-btn" onclick="window.toggleDrawer(false)" aria-label="Fechar Menu">✕</button>
         </div>
         <div class="drawer-scroll-body">
-          ${NO_FLUXO_DE_VENDAS ? '' : `<a href="${COMPRAR_INGRESSO_HREF}" class="drawer-cta-comprar"><span>Comprar Ingresso</span><span class="drawer-cta-arrow" aria-hidden="true">→</span></a>`}
           <ul class="drawer-nav-list">
             <li><a href="index.html" class="drawer-link"><span class="drawer-index">01</span>Início</a></li>
             <li class="drawer-group-item">
