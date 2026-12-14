@@ -1608,21 +1608,6 @@ body[data-page="hospedagem"] {
   background: linear-gradient(160deg, rgba(63, 184, 176, 0.1), rgba(255, 255, 255, 0.02));
 }
 
-.addon-included-badge {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  padding: 0.22rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid rgba(63, 184, 176, 0.45);
-  background: rgba(63, 184, 176, 0.14);
-  color: var(--turq, #3FB8B0);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
 .addon-included-note {
   font-size: 0.78rem;
   line-height: 1.4;
@@ -1904,7 +1889,7 @@ body[data-page="hospedagem"] {
     display: inline;
   }
   #review-layout-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
   /* Segmentado: continua lado a lado no mobile (display:flex da base). */
   .flow-modalities-grid {
@@ -2207,7 +2192,6 @@ body[data-page="hospedagem"] {
   .addon-price-unit { font-size: 0.62rem; margin-left: 0.2rem; }
   .addon-inclusion-note { font-size: 0.68rem; margin-bottom: 0.4rem; }
   .addon-description { font-size: 0.72rem; margin: 0.25rem 0 0.4rem; }
-  .addon-included-badge { font-size: 0.62rem; }
   .addon-included-note { font-size: 0.68rem; }
   .addon-card-actions { gap: 0.3rem; margin-top: 0.7rem; }
   .addon-qty-btn { width: 26px; height: 36px; font-size: 0.95rem; }
@@ -2285,7 +2269,7 @@ body[data-page="hospedagem"] {
     border-radius: 0;
   }
   .flow-order-breakdown-card {
-    padding: 1.25rem !important;
+    padding: 1.25rem;
   }
 }
 
@@ -2515,8 +2499,8 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
   white-space: nowrap;
 }
 @media (max-width: 768px) {
-  body[data-page="resumo"] #review-layout-grid { grid-template-columns: 1fr !important; }
-  body[data-page="resumo"] .flow-order-breakdown-card { padding: 1.25rem !important; }
+  body[data-page="resumo"] #review-layout-grid { grid-template-columns: 1fr; }
+  body[data-page="resumo"] .flow-order-breakdown-card { padding: 1.25rem; }
 }
 
 /* --- DETALHE DESKTOP: wrappers (base = mesmo espaçamento do mobile) --- */
@@ -5882,4 +5866,34 @@ body[data-page="resumo"] .rm-btn:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-page="resumo"] .rm-btn { transition: none; }
+}
+
+/* --- Resumo micro 10: limpeza (14/12/2026) ---
+   Inline restantes viraram classes escopadas; cores do estado do
+   quarto saem do JS (label.cls) para cá, mesmos valores. */
+body[data-page="resumo"] .review-container { max-width: 960px; }
+body[data-page="resumo"] #review-layout-grid {
+  display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 2rem;
+}
+body[data-page="resumo"] #payment-redirect-modal.is-hidden { display: none; }
+body[data-page="resumo"] .review-who-meta.is-ok,
+body[data-page="resumo"] .rs-meta--status.is-ok,
+body[data-page="resumo"] .participant-room-status.is-ok { color: #3FB8B0; }
+body[data-page="resumo"] .review-who-meta.is-error,
+body[data-page="resumo"] .rs-meta--status.is-error,
+body[data-page="resumo"] .participant-room-status.is-error { color: #F87171; }
+body[data-page="resumo"] .review-who-meta.is-warn,
+body[data-page="resumo"] .rs-meta--status.is-warn,
+body[data-page="resumo"] .participant-room-status.is-warn { color: #FBBF24; }
+/* Foco visível em qualquer botão/link da página (os específicos das
+   micros 3-9 continuam valendo; este cobre o resto). */
+body[data-page="resumo"] button:focus-visible,
+body[data-page="resumo"] a:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 860px) {
+  body[data-page="resumo"] #review-layout-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  body[data-page="resumo"] .flow-order-breakdown-card { padding: 1.25rem; }
 }

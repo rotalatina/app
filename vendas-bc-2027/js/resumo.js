@@ -569,10 +569,10 @@
   /* Texto curto + cor do estado na ficha (sem pílula: ponto + texto). */
   function roomStatusLabel(status, buyerName) {
     var dona = buyerName || 'a dona do quarto';
-    if (status === 'declared') return { text: '● No quarto de ' + dona, color: '#3FB8B0' };
-    if (status === 'not_declared') return { text: '● Não cadastrado por ' + dona, color: '#F87171' };
-    if (status === 'already_linked') return { text: '● Já está neste quarto', color: '#FBBF24' };
-    if (status === 'other_lodging') return { text: '● Já tem outra hospedagem', color: '#F87171' };
+    if (status === 'declared') return { text: '● No quarto de ' + dona, cls: 'is-ok' };
+    if (status === 'not_declared') return { text: '● Não cadastrado por ' + dona, cls: 'is-error' };
+    if (status === 'already_linked') return { text: '● Já está neste quarto', cls: 'is-warn' };
+    if (status === 'other_lodging') return { text: '● Já tem outra hospedagem', cls: 'is-error' };
     return null;
   }
   /* Dedução exibida no resumo: discount_per_ticket da RPC × participantes
@@ -1120,7 +1120,7 @@
     };
     var statusSpan = function (email) {
       var label = share ? roomStatusLabel(roomStatusForEmail(share, email), share.buyerName) : null;
-      return label ? ' <span class="review-who-meta" style="color:' + label.color + ';">' + escapeHtml(label.text) + '</span>' : '';
+      return label ? ' <span class="review-who-meta ' + label.cls + '">' + escapeHtml(label.text) + '</span>' : '';
     };
     var rows = '<span class="review-section-tag">Quem vai</span>' +
       '<div class="review-who-row"><span class="review-who-name">1 · ' + escapeHtml(buyerNameForRead || 'Você (comprador)') + statusSpan(buyerEmailForRead) + busSuffix(state.buyerBusBoarding) + '</span><span class="review-who-tag">Titular</span></div>';
@@ -1187,8 +1187,8 @@
         : null;
       if (label) {
         el.textContent = label.text;
-        el.style.color = label.color;
-        el.classList.remove('is-hidden');
+        el.classList.remove('is-ok', 'is-error', 'is-warn', 'is-hidden');
+        el.classList.add(label.cls);
       } else {
         el.textContent = '';
         el.classList.add('is-hidden');
@@ -1833,7 +1833,7 @@
           (v.unitLabel && v.unitLabel !== v.roomName ? ' · ' + escapeHtml(v.unitLabel) : '') +
           ' da pousada ' + escapeHtml(v.innName || '') + ' com ' + escapeHtml(v.buyerName || '') + '.</div>' +
         (buyerLabel
-          ? '<p class="rs-meta rs-meta--status" style="color:' + buyerLabel.color + ';">' + escapeHtml(buyerLabel.text) + '</p>'
+          ? '<p class="rs-meta rs-meta--status ' + buyerLabel.cls + '">' + escapeHtml(buyerLabel.text) + '</p>'
           : '') +
         (v.remainingVagas != null && v.roomCapacity
           ? '<p class="rs-meta">' + v.remainingVagas + ' vagas restantes de ' + v.roomCapacity + '</p>'
