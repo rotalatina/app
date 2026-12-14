@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <meta name="theme-color" content="#040915">
-  <meta name="apple-mobile-web-app-status-bar-style" content="#040915">
+  <meta name="theme-color" content="#071F2B">
+  <meta name="apple-mobile-web-app-status-bar-style" content="#071F2B">
   <title>Galeria Bachatas do Caribe | Edições & Momentos</title>
-  <link rel="icon" type="image/png" href="./img-videos/logos/logo-rota-latina-emblema.png">
-  <link rel="apple-touch-icon" type="image/png" href="./img-videos/logos/logo-rota-latina-emblema.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="./vendas-bc-2027/img/favicon-64.png">
+  <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="./vendas-bc-2027/img/favicon-180.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
     html, body {
-      background-color: #040915 !important;
+      background-color: #071F2B !important;
       color: #FFFFFF;
       margin: 0;
       padding: 0;
@@ -25,9 +25,9 @@
     }
 
     :root {
-      --bg-deep-night: #040915;
-      --bg-subtle-section: #030712;
-      --rl-blue: #0B1B4F;
+      --bg-deep-night: #071F2B;
+      --bg-subtle-section: #05161F;
+      --rl-blue: #0A2636;
       --gold-accent: #F4C400;
       --gold-hover: #FFD52E;
     }
@@ -36,12 +36,15 @@
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: 'Outfit', sans-serif;
     }
 
     body.chrome-fixed { position: fixed; inset: 0; overflow: hidden; }
 
-    button { cursor: pointer; font-family: inherit; }
+    h1, h2, h3, h4 { font-family: 'Bricolage Grotesque', sans-serif; }
+
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; }
 
     /* ================= HERO CINEMATOGRÁFICO ================= */
     .gallery-hero {
@@ -53,7 +56,7 @@
       align-items: center;
       overflow: hidden;
       padding: 128px 0 56px 0;
-      background-color: #060D1E;
+      background-color: #071F2B;
     }
 
     .hero-video-bg {
@@ -67,7 +70,7 @@
     .hero-overlay-grad {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(4, 9, 21, 0.5) 0%, rgba(4, 9, 21, 0.92) 100%);
+      background: linear-gradient(180deg, rgba(7, 31, 43, 0.5) 0%, rgba(7, 31, 43, 0.92) 100%);
       z-index: 2;
     }
 
@@ -217,7 +220,7 @@
       position: sticky;
       top: 78px;
       z-index: 9000;
-      background: rgba(4, 9, 21, 0.82);
+      background: rgba(7, 31, 43, 0.82);
       backdrop-filter: blur(18px) saturate(140%);
       -webkit-backdrop-filter: blur(18px) saturate(140%);
       border-bottom: 1px solid rgba(244, 196, 0, 0.22);
@@ -241,7 +244,7 @@
       justify-content: space-between;
       gap: 20px;
       flex-wrap: wrap;
-      background: linear-gradient(135deg, rgba(11, 27, 79, 0.6) 0%, rgba(4, 9, 21, 0.35) 100%);
+      background: linear-gradient(135deg, rgba(10, 38, 54, 0.6) 0%, rgba(7, 31, 43, 0.35) 100%);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-left: 3px solid #FF0000;
       border-radius: 18px;
@@ -303,7 +306,7 @@
       justify-content: center;
       gap: 8px;
       background: linear-gradient(135deg, #F4C400 0%, #FFD52E 100%);
-      color: #0B1B4F !important;
+      color: #0A2636 !important;
       font-size: 0.84rem;
       font-weight: 900;
       letter-spacing: 0.4px;
@@ -399,7 +402,7 @@
       aspect-ratio: 4 / 3;
       border-radius: 12px;
       overflow: hidden;
-      background: #0B1B4F;
+      background: #0A2636;
       border: 1px solid rgba(255, 255, 255, 0.08);
       cursor: zoom-in;
       transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
@@ -430,7 +433,7 @@
       font-weight: 800;
       letter-spacing: 0.6px;
       color: rgba(255, 255, 255, 0.82);
-      background: rgba(4, 9, 21, 0.6);
+      background: rgba(7, 31, 43, 0.6);
       border: 1px solid rgba(244, 196, 0, 0.35);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -450,7 +453,7 @@
       border-radius: 12px;
       overflow: hidden;
       cursor: pointer;
-      background: linear-gradient(160deg, #0B1B4F 0%, #040915 100%);
+      background: linear-gradient(160deg, #0A2636 0%, #071F2B 100%);
       border: 1.5px solid #F4C400;
       display: flex;
       flex-direction: column;
@@ -489,7 +492,7 @@
 
     .gallery-cta-link {
       display: inline-block;
-      color: #0B1B4F;
+      color: #0A2636;
       background: linear-gradient(135deg, #F4C400, #FFD52E);
       text-decoration: none;
       font-size: 0.82rem;
@@ -515,7 +518,7 @@
 
     .load-more-btn {
       background: linear-gradient(135deg, #F4C400, #FFD52E);
-      color: #0B1B4F;
+      color: #0A2636;
       border: none;
       font-size: 0.9rem;
       font-weight: 900;
@@ -539,7 +542,7 @@
     .lightbox-modal {
       position: fixed;
       inset: 0;
-      background: rgba(4, 9, 21, 0.94);
+      background: rgba(7, 31, 43, 0.94);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       z-index: 100005;
@@ -656,7 +659,7 @@
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: rgba(6, 18, 50, 0.75);
+      background: rgba(7, 31, 43, 0.75);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1.5px solid rgba(244, 196, 0, 0.4);
@@ -675,7 +678,7 @@
 
     .lightbox-nav-btn:hover {
       background: #F4C400;
-      color: #040915;
+      color: #071F2B;
       box-shadow: 0 0 16px rgba(244, 196, 0, 0.4);
       transform: translateY(-50%) scale(1.1);
     }
@@ -695,7 +698,7 @@
       justify-content: center;
       gap: 10px;
       background: linear-gradient(135deg, #F4C400 0%, #E5AA00 100%);
-      color: #040915 !important;
+      color: #071F2B !important;
       font-size: 0.86rem;
       font-weight: 900;
       text-decoration: none;
@@ -767,7 +770,7 @@
       text-align: center;
       background:
         radial-gradient(circle at 50% -20%, rgba(244, 196, 0, 0.12), transparent 55%),
-        linear-gradient(180deg, rgba(4, 9, 21, 0.4) 0%, rgba(4, 9, 21, 1) 100%);
+        linear-gradient(180deg, rgba(7, 31, 43, 0.4) 0%, rgba(7, 31, 43, 1) 100%);
       border-top: 1px solid rgba(244, 196, 0, 0.18);
     }
 
@@ -793,7 +796,7 @@
       align-items: center;
       gap: 10px;
       background: linear-gradient(135deg, #F4C400, #FFD52E);
-      color: #0B1B4F;
+      color: #0A2636;
       text-decoration: none;
       font-size: 0.98rem;
       font-weight: 900;
@@ -831,7 +834,7 @@
     .theme-2026 .year-btn[data-year="2026"],
     .theme-2026 .sub-filter-btn.active {
       background: #F4C400 !important;
-      color: #040915 !important;
+      color: #071F2B !important;
       border-color: #F4C400 !important;
       box-shadow: 0 0 16px rgba(244, 196, 0, 0.35) !important;
       font-weight: 900;
@@ -1414,5 +1417,17 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
 
   <!-- INJEÇÃO DO CABEÇALHO GLOBAL, MINI-PLAYER E AUTO-PAUSE -->
   <script src="nav-global.js?v=2390585"></script>
+  <script>
+  (function() {
+    // Favicon leve com fallback para o emblema original se o arquivo faltar.
+    var fav = new Image();
+    fav.onerror = function() {
+      document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(l) {
+        l.href = './img-videos/logos/logo-rota-latina-emblema.png';
+      });
+    };
+    fav.src = './vendas-bc-2027/img/favicon-64.png';
+  })();
+  </script>
 </body>
 </html>
