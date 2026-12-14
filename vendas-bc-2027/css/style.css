@@ -3787,3 +3787,205 @@ body[data-page="home"] .sec--hero .hero-cta:focus-visible { outline: 3px solid #
 @media (prefers-reduced-motion: reduce) {
   body[data-page="home"] .sec--hero .hero-cta { transition: none; }
 }
+
+
+/* Pacotes micro 3 — Como funciona premium (14/12/2026), escopado à home.
+   Padrão único: petróleo opaco, fio areia, raio 20, ponto + texto sem pílula,
+   sem vidro, sem pulso, sem glow. Vizinhos do fluxo não usam .sec--como-funciona. */
+body[data-page="home"] .sec--como-funciona {
+  background: linear-gradient(180deg, #071F2B 0%, #05161F 100%) !important;
+  padding: 110px 0 96px;
+}
+body[data-page="home"] .sec--como-funciona::before,
+body[data-page="home"] .sec--como-funciona::after { display: none; }
+body[data-page="home"] .sec--como-funciona .sec-head--trilha { margin-bottom: 56px !important; }
+body[data-page="home"] .sec--como-funciona .trilha-eyebrow {
+  display: flex !important; align-items: center; gap: 14px;
+  color: #D8C7A1; font-size: .78rem; font-weight: 700;
+  letter-spacing: .22em; text-transform: uppercase;
+}
+body[data-page="home"] .sec--como-funciona .trilha-eyebrow::before {
+  content: ""; width: 44px; height: 1px; background: rgba(216,199,161,.65);
+  border-radius: 0; box-shadow: none; flex-shrink: 0;
+}
+body[data-page="home"] .sec--como-funciona .trilha-eyebrow::after {
+  content: ""; width: 44px; height: 1px; background: rgba(216,199,161,.65); flex-shrink: 0;
+}
+body[data-page="home"] .sec--como-funciona .trilha-animated-title {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif; font-weight: 800;
+  font-size: clamp(2rem, 4.2vw, 3.1rem) !important; line-height: 1.08 !important;
+  letter-spacing: -.02em; white-space: normal !important; color: #fff;
+  margin-top: 18px !important;
+}
+body[data-page="home"] .sec--como-funciona .trilha-lead {
+  color: #EDE3CE; font-size: 1.02rem; line-height: 1.65; max-width: 560px;
+  margin: 16px auto 0; text-align: center; animation: none;
+}
+/* Linha central: fio areia + progresso amarelo, marcador sem pulso */
+body[data-page="home"] .sec--como-funciona .trilha-nautical-svg { display: none; }
+body[data-page="home"] .sec--como-funciona .trilha-spine-track {
+  background: rgba(216,199,161,.28); border-radius: 0;
+}
+body[data-page="home"] .sec--como-funciona .trilha-spine-fill {
+  background: #F4C400; border-radius: 0; box-shadow: none;
+}
+body[data-page="home"] .sec--como-funciona .beacon-pulse { display: none; }
+body[data-page="home"] .sec--como-funciona .beacon-dot {
+  width: 30px; height: 30px; background: #F4C400;
+  border: 1px solid rgba(216,199,161,.8); box-shadow: 0 10px 24px rgba(0,0,0,.4);
+}
+body[data-page="home"] .sec--como-funciona .beacon-arrow { animation: none; color: #071F2B; }
+/* Cards opacos, fio areia, sem vidro nem glow */
+body[data-page="home"] .sec--como-funciona .video-cover-card {
+  background: linear-gradient(180deg, #0A2636, #071F2B) !important;
+  border: 1px solid rgba(216,199,161,.45) !important; border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.42);
+}
+body[data-page="home"] .sec--como-funciona .video-cover-card:hover {
+  transform: translateY(-4px); border-color: rgba(244,196,0,.75) !important;
+  box-shadow: 0 22px 46px rgba(0,0,0,.48);
+}
+body[data-page="home"] .sec--como-funciona .trilha-step-row.is-active .video-cover-card,
+body[data-page="home"] .sec--como-funciona .trilha-step-row.is-active .trilha-summary-card {
+  border-color: rgba(244,196,0,.75) !important;
+  box-shadow: 0 22px 46px rgba(0,0,0,.48);
+}
+body[data-page="home"] .sec--como-funciona .cover-glass-overlay {
+  background: linear-gradient(180deg, transparent 55%, rgba(5,22,31,.55) 100%);
+}
+body[data-page="home"] .sec--como-funciona .play-action-circle {
+  background: #F4C400; box-shadow: 0 12px 28px rgba(0,0,0,.42);
+}
+body[data-page="home"] .sec--como-funciona .video-cover-card:hover .play-action-circle {
+  background: #F4C400; box-shadow: 0 14px 30px rgba(0,0,0,.46);
+}
+body[data-page="home"] .sec--como-funciona .cover-card-info {
+  background: transparent; border-top: 1px solid rgba(216,199,161,.3);
+  padding: 16px 18px 18px;
+}
+body[data-page="home"] .sec--como-funciona .cover-meta-badge {
+  color: #D8C7A1; letter-spacing: .18em; font-size: .66rem;
+}
+body[data-page="home"] .sec--como-funciona .cover-author {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif; font-size: 1.08rem;
+}
+body[data-page="home"] .sec--como-funciona .cover-close-btn {
+  border-radius: 14px; background: #071F2B; border-color: rgba(216,199,161,.6);
+}
+body[data-page="home"] .sec--como-funciona .cover-media-wrap:focus-visible,
+body[data-page="home"] .sec--como-funciona .cover-accordion-btn:focus-visible {
+  outline: 3px solid #F4C400; outline-offset: 3px;
+}
+/* Resumo editorial: ponto + texto, linhas com divisória, sem caixa dentro de caixa */
+body[data-page="home"] .sec--como-funciona .trilha-summary-card {
+  background: linear-gradient(180deg, #0A2636, #071F2B) !important;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: 1px solid rgba(216,199,161,.45) !important; border-radius: 20px;
+  padding: 30px 32px; box-shadow: 0 18px 40px rgba(0,0,0,.42);
+}
+body[data-page="home"] .sec--como-funciona .trilha-step-pill { gap: 14px; margin-bottom: 16px; }
+body[data-page="home"] .sec--como-funciona .trilha-step-num {
+  background: none; border: none; border-radius: 0; padding: 0;
+  color: #F4C400; letter-spacing: .18em; font-size: .7rem;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+body[data-page="home"] .sec--como-funciona .trilha-step-num::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: #F4C400; flex-shrink: 0;
+}
+body[data-page="home"] .sec--como-funciona .trilha-step-cat {
+  color: #D8C7A1; letter-spacing: .12em; text-transform: uppercase; font-size: .7rem; font-weight: 700;
+}
+body[data-page="home"] .sec--como-funciona .trilha-step-title {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif;
+  font-size: 1.55rem; line-height: 1.12; margin-bottom: 12px;
+}
+body[data-page="home"] .sec--como-funciona .trilha-step-desc { color: #EDE3CE; line-height: 1.65; margin-bottom: 20px; }
+body[data-page="home"] .sec--como-funciona .trilha-pratica-box {
+  background: none; border: none; border-top: 1px solid rgba(216,199,161,.3);
+  border-radius: 0; padding: 18px 0 0; margin-bottom: 18px;
+}
+body[data-page="home"] .sec--como-funciona .trilha-pratica-title {
+  color: #D8C7A1; letter-spacing: .16em; font-size: .68rem; margin-bottom: 10px;
+}
+body[data-page="home"] .sec--como-funciona .trilha-pratica-list { gap: 0; }
+body[data-page="home"] .sec--como-funciona .trilha-pratica-list li {
+  color: #F3EAD8; padding: 9px 0; border-bottom: 1px solid rgba(216,199,161,.16);
+}
+body[data-page="home"] .sec--como-funciona .trilha-pratica-list li:last-child { border-bottom: none; }
+body[data-page="home"] .sec--como-funciona .trilha-papel-box {
+  background: none; border: none; border-left: 3px solid #F4C400;
+  border-radius: 0; padding: 2px 0 2px 16px;
+}
+body[data-page="home"] .sec--como-funciona .trilha-papel-label { letter-spacing: .14em; font-size: .68rem; }
+body[data-page="home"] .sec--como-funciona .trilha-papel-txt { color: #F3EAD8; }
+/* Mobile: carrossel e sanfona no padrão, sem pílula */
+@media (max-width: 900px) {
+  body[data-page="home"] .sec--como-funciona { padding: 72px 0 64px !important; }
+  body[data-page="home"] .sec--como-funciona .trilha-eyebrow { font-size: .68rem; letter-spacing: .16em; gap: 10px; }
+  body[data-page="home"] .sec--como-funciona .trilha-eyebrow::before,
+  body[data-page="home"] .sec--como-funciona .trilha-eyebrow::after { width: 26px; }
+  body[data-page="home"] .sec--como-funciona .trilha-animated-title {
+    font-size: clamp(1.7rem, 7.6vw, 2.2rem) !important; white-space: normal !important;
+  }
+  body[data-page="home"] .sec--como-funciona .trilha-mobile-badge {
+    background: none; border: none; border-radius: 0; padding: 0;
+    color: #F4C400; letter-spacing: .16em; font-size: .7rem;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  body[data-page="home"] .sec--como-funciona .trilha-mobile-badge::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; background: #F4C400; flex-shrink: 0;
+  }
+  body[data-page="home"] .sec--como-funciona .trilha-mobile-name {
+    font-family: 'Bricolage Grotesque','Outfit',sans-serif; font-size: 1rem;
+  }
+  body[data-page="home"] .sec--como-funciona .trilha-progress-bar {
+    height: 3px; background: rgba(216,199,161,.25); border-radius: 0;
+  }
+  body[data-page="home"] .sec--como-funciona .trilha-progress-fill { background: #F4C400; border-radius: 0; }
+  body[data-page="home"] .sec--como-funciona .trilha-mobile-swipe-cue {
+    background: #071F2B; border: 1px solid rgba(216,199,161,.5);
+    border-radius: 14px; box-shadow: 0 12px 28px rgba(0,0,0,.42);
+  }
+  body[data-page="home"] .sec--como-funciona .swipe-cue-txt { color: #D8C7A1; letter-spacing: .12em; }
+  body[data-page="home"] .sec--como-funciona .swipe-cue-arrow { color: #F4C400; animation: none; }
+  body[data-page="home"] .sec--como-funciona .video-cover-card {
+    background: linear-gradient(180deg, #0A2636, #071F2B) !important;
+    border-color: rgba(216,199,161,.45) !important;
+  }
+  body[data-page="home"] .sec--como-funciona .cover-card-mobile-body {
+    border-top-color: rgba(216,199,161,.3);
+  }
+  body[data-page="home"] .sec--como-funciona .cover-mobile-desc { color: #EDE3CE; line-height: 1.6; }
+  body[data-page="home"] .sec--como-funciona .cover-accordion-btn {
+    min-height: 52px; padding: 12px 16px; border-radius: 20px;
+    background: none; border: 1px solid rgba(216,199,161,.55);
+    color: #fff; font-size: .86rem; font-weight: 700;
+  }
+  body[data-page="home"] .sec--como-funciona .cover-accordion-btn:hover,
+  body[data-page="home"] .sec--como-funciona .cover-accordion-btn:active {
+    background: rgba(244,196,0,.1); border-color: #F4C400; color: #fff;
+  }
+  body[data-page="home"] .sec--como-funciona .cover-mobile-pratica {
+    background: none; border: none; border-top: 1px solid rgba(216,199,161,.3);
+    border-radius: 0; padding: 14px 0 0;
+  }
+  body[data-page="home"] .sec--como-funciona .cover-mobile-pratica-title { color: #D8C7A1; letter-spacing: .14em; }
+  body[data-page="home"] .sec--como-funciona .cover-mobile-pratica-list { gap: 0; }
+  body[data-page="home"] .sec--como-funciona .cover-mobile-pratica-list li {
+    color: #F3EAD8; padding: 8px 0; border-bottom: 1px solid rgba(216,199,161,.16);
+  }
+  body[data-page="home"] .sec--como-funciona .cover-mobile-pratica-list li:last-child { border-bottom: none; }
+  body[data-page="home"] .sec--como-funciona .cover-mobile-papel {
+    background: none; border: none; border-left: 3px solid #F4C400;
+    border-radius: 0; padding: 2px 0 2px 14px;
+  }
+  body[data-page="home"] .sec--como-funciona .cover-mobile-papel-txt { color: #F3EAD8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="home"] .sec--como-funciona .video-cover-card,
+  body[data-page="home"] .sec--como-funciona .cover-thumb,
+  body[data-page="home"] .sec--como-funciona .play-action-circle,
+  body[data-page="home"] .sec--como-funciona .cover-accordion-content,
+  body[data-page="home"] .sec--como-funciona .accordion-btn-icon { transition: none; }
+  body[data-page="home"] .sec--como-funciona .video-cover-card:hover { transform: none; }
+}

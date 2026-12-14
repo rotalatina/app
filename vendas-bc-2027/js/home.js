@@ -303,7 +303,7 @@ window.Home = (function () {
 
   function bComoFunciona(d) {
     /* Título com animação letra por letra (em uma única linha) */
-    var tituloTexto = 'COMO FUNCIONA O EVENTO?';
+    var tituloTexto = 'Como funciona o evento';
     var tituloAnimado = tituloTexto.split('').map(function (char, idx) {
       if (char === ' ') {
         return '<span class="trilha-title-space">&nbsp;</span>';
@@ -312,7 +312,7 @@ window.Home = (function () {
     }).join('');
 
     var rowsHtml = ETAPAS_COMO_FUNCIONA.map(function (etapa, idx) {
-      var thumbUrl = 'https://i.ytimg.com/vi/' + etapa.id + '/maxresdefault.jpg';
+      var thumbUrl = 'https://i.ytimg.com/vi/' + etapa.id + '/hqdefault.jpg';
       var thumbFallback = 'https://i.ytimg.com/vi/' + etapa.id + '/hqdefault.jpg';
 
       var itensPraticos = etapa.pratica.map(function (p) {
@@ -323,7 +323,7 @@ window.Home = (function () {
       var videoCardHtml = '<article class="video-cover-card" data-video-id="' + etapa.id + '" data-video-title="' + esc(etapa.titulo) + '" tabindex="0" role="region" aria-label="Etapa ' + etapa.n + ': ' + esc(etapa.titulo) + '">' +
         '<div class="cover-media-wrap" role="button" tabindex="0" aria-label="Assistir: ' + esc(etapa.titulo) + '">' +
           '<div class="trilha-thumb-bg" style="background-image: url(\'' + thumbUrl + '\');" aria-hidden="true"></div>' +
-          '<img src="' + thumbUrl + '" alt="Vídeo: ' + esc(etapa.titulo) + '" class="cover-thumb" onerror="this.onerror=null;this.src=\'' + thumbFallback + '\';if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(' + thumbFallback + ')\';">' +
+          '<img src="' + thumbUrl + '" alt="Vídeo: ' + esc(etapa.titulo) + '" class="cover-thumb" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + thumbFallback + '\';if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(' + thumbFallback + ')\';">' +
           '<div class="cover-glass-overlay"></div>' +
           '<div class="play-action-circle"><span class="play-triangle">▶</span></div>' +
         '</div>' +
@@ -388,9 +388,9 @@ window.Home = (function () {
       '<div class="container">' +
         '<!-- Cabeçalho Centralizado alinhado ao eixo central da linha do tempo -->' +
         '<header class="sec-head sec-head--trilha reveal">' +
-          '<span class="eyebrow">ATO I · O EMBARQUE — ROTEIRO PASSO A PASSO</span>' +
+          '<span class="eyebrow trilha-eyebrow">Roteiro passo a passo</span>' +
           '<h2 class="sec-title trilha-animated-title">' + tituloAnimado + '</h2>' +
-          '<p class="sec-lead trilha-lead-shimmer">Assista todos os vídeos para entender, o que vem incluso e como vai funcionar o roteiro.</p>' +
+          '<p class="sec-lead trilha-lead">Oito etapas, do embarque à escuna. Toque num vídeo para assistir.</p>' +
         '</header>' +
         '<!-- Header e Barra de Progresso Exclusivos do Mobile (Ocultos no Desktop) -->' +
         '<div class="trilha-mobile-header" aria-hidden="true">' +
@@ -422,7 +422,7 @@ window.Home = (function () {
             '<div class="trilha-spine-track"></div>' +
             '<div class="trilha-spine-fill" id="trilhaSpineFill"></div>' +
             '<div class="trilha-spine-beacon" id="trilhaBeacon">' +
-              '<div class="beacon-pulse"></div>' +
+
               '<div class="beacon-dot">' +
                 '<svg viewBox="0 0 24 24" class="beacon-arrow" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
                   '<path d="M6 9l6 6 6-6"/>' +
@@ -1346,10 +1346,10 @@ function shell(d) {
           closeBtn.addEventListener('click', function (ev) {
             ev.stopPropagation();
             card.classList.remove('is-playing');
-            var thumbUrl = 'https://i.ytimg.com/vi/' + id + '/maxresdefault.jpg';
+            var thumbUrl = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
             var thumbFallback = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
             mediaWrap.innerHTML = '<div class="trilha-thumb-bg" style="background-image: url(\'' + thumbUrl + '\');" aria-hidden="true"></div>' +
-              '<img src="' + thumbUrl + '" alt="Vídeo: ' + esc(title) + '" class="cover-thumb" onerror="this.onerror=null;this.src=\'' + thumbFallback + '\';if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(' + thumbFallback + ')\';">' +
+              '<img src="' + thumbUrl + '" alt="Vídeo: ' + esc(title) + '" class="cover-thumb" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + thumbFallback + '\';if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(' + thumbFallback + ')\';">' +
               '<div class="cover-glass-overlay"></div>' +
               '<div class="play-action-circle"><span class="play-triangle">▶</span></div>';
           });
