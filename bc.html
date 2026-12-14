@@ -37,7 +37,7 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      background-color: #040915;
+      background-color: #071F2B;
       padding: 130px 20px 80px 20px;
       box-sizing: border-box;
     }
@@ -55,19 +55,16 @@
       pointer-events: none;
     }
 
-    .video-desktop { display: block; }
-    .video-mobile { display: none; }
-
-    /* CAMADA DE CONTRASTE CINEMATOGRÁFICA */
+    /* CAMADA DE CONTRASTE */
     .bc-hero-overlay {
       position: absolute;
       inset: 0;
       background: linear-gradient(
         180deg,
-        rgba(4, 9, 21, 0.65) 0%,
-        rgba(4, 9, 21, 0.45) 45%,
-        rgba(4, 9, 21, 0.88) 85%,
-        #040915 100%
+        rgba(7, 31, 43, 0.62) 0%,
+        rgba(7, 31, 43, 0.42) 45%,
+        rgba(7, 31, 43, 0.86) 85%,
+        #071F2B 100%
       );
       z-index: 2;
     }
@@ -85,17 +82,24 @@
     }
 
     .bc-hero-badge {
-      display: inline-block;
-      background: rgba(244, 196, 0, 0.12);
-      border: 1.5px solid rgba(244, 196, 0, 0.45);
-      color: #F4C400;
-      font-size: 0.76rem;
-      font-weight: 900;
-      letter-spacing: 0.8px;
-      padding: 6px 16px;
-      border-radius: 30px;
-      margin-bottom: 22px;
-      box-shadow: 0 0 16px rgba(244, 196, 0, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #D8C7A1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .bc-hero-badge::before,
+    .bc-hero-badge::after {
+      content: '';
+      width: 34px;
+      height: 1px;
+      background: rgba(216, 199, 161, 0.65);
     }
 
     .bc-hero-title {
@@ -110,7 +114,6 @@
 
     .gold-highlight {
       color: #F4C400;
-      text-shadow: 0 0 25px rgba(244, 196, 0, 0.4);
     }
 
     .bc-hero-subtitle {
@@ -131,38 +134,52 @@
     }
 
     .bc-btn-primary {
-      background: linear-gradient(135deg, #F4C400 0%, #D4A300 100%);
-      color: #040915 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 56px;
+      background: #F4C400;
+      color: #071F2B !important;
       text-decoration: none;
-      font-weight: 900;
-      font-size: 0.92rem;
-      padding: 14px 28px;
-      border-radius: 40px;
-      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.35);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 0 30px;
+      border-radius: 20px;
+      transition: transform 0.25s ease, background 0.25s ease;
     }
 
     .bc-btn-primary:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 30px rgba(244, 196, 0, 0.5);
+      background: #FFD52E;
     }
 
     .bc-btn-glass {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 56px;
+      background: transparent;
+      border: 1px solid rgba(216, 199, 161, 0.65);
       color: #FFFFFF !important;
       text-decoration: none;
       font-weight: 700;
-      font-size: 0.92rem;
-      padding: 14px 24px;
-      border-radius: 40px;
-      backdrop-filter: blur(10px);
-      transition: background 0.2s ease, border-color 0.2s ease;
+      font-size: 1rem;
+      padding: 0 28px;
+      border-radius: 20px;
+      transition: background 0.25s ease, border-color 0.25s ease;
     }
 
     .bc-btn-glass:hover {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: #F4C400;
+      background: rgba(216, 199, 161, 0.14);
+      border-color: #D8C7A1;
+    }
+
+    .bc-btn-primary:focus-visible,
+    .bc-btn-glass:focus-visible,
+    .bc-sound-toggle-btn:focus-visible {
+      outline: 2px solid #F4C400;
+      outline-offset: 3px;
     }
 
     /* BOTÃO FLUTUANTE DE ÁUDIO DO VÍDEO */
@@ -176,33 +193,42 @@
     .bc-sound-toggle-btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(6, 18, 50, 0.75);
-      backdrop-filter: blur(15px);
-      -webkit-backdrop-filter: blur(15px);
-      border: 1px solid rgba(244, 196, 0, 0.45);
+      gap: 9px;
+      min-height: 46px;
+      background: rgba(7, 31, 43, 0.82);
+      border: 1px solid rgba(216, 199, 161, 0.55);
       color: #FFFFFF;
-      font-size: 0.78rem;
-      font-weight: 800;
-      padding: 8px 14px;
-      border-radius: 30px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0 18px;
+      border-radius: 20px;
       cursor: pointer;
-      transition: all 0.25s ease;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .bc-sound-toggle-btn svg {
+      flex: 0 0 auto;
     }
 
     .bc-sound-toggle-btn:hover,
     .bc-sound-toggle-btn.is-active {
       border-color: #F4C400;
-      background: rgba(244, 196, 0, 0.18);
       color: #F4C400;
-      box-shadow: 0 0 16px rgba(244, 196, 0, 0.35);
     }
 
     /* AJUSTES RESPONSIVOS */
     @media (max-width: 768px) {
-      .video-desktop { display: none !important; }
-      .video-mobile { display: block !important; }
+      .bc-hero-badge {
+        font-size: 0.68rem;
+        letter-spacing: 2.2px;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+
+      .bc-hero-badge::before,
+      .bc-hero-badge::after {
+        width: 22px;
+      }
 
       .bc-hero-section {
         min-height: 100svh !important;
@@ -230,8 +256,9 @@
         max-width: min(320px, 100%) !important;
         box-sizing: border-box !important;
         text-align: center !important;
-        padding: 14px 16px !important;
-        font-size: 0.86rem !important;
+        min-height: 56px !important;
+        padding: 0 16px !important;
+        font-size: 0.95rem !important;
         display: flex !important;
         justify-content: center !important;
         align-items: center !important;
@@ -1774,24 +1801,55 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
        HERO RESPONSIVO COM ÁUDIO ALTERNADO (DANÇA & TURISMO)
        ============================================================ -->
   <section class="bc-hero-section" id="hero">
-    <!-- VÍDEO DESKTOP -->
-    <video class="bc-bg-video video-desktop" autoplay loop muted playsinline preload="auto">
-      <source src="./img-videos/BC/videos/2025/pro-dancando-2025-sabado.mp4" type="video/mp4">
-    </video>
-
-    <!-- VÍDEO MOBILE -->
-    <video class="bc-bg-video video-mobile" autoplay loop muted playsinline preload="auto">
-      <source src="./img-videos/BC/videos/2025/aula-sabado-2025-marcus-maisa.mp4" type="video/mp4">
-    </video>
+    <!-- VÍDEO ÚNICO: poster primeiro, só o vídeo da tela baixa -->
+    <video class="bc-bg-video" id="bcHeroVideo" autoplay loop muted playsinline preload="none"
+      poster="./img-videos/BC/videos/2025/bc-hero-poster-desktop.jpg"
+      data-poster-mobile="./img-videos/BC/videos/2025/bc-hero-poster-mobile.jpg"
+      data-src-mobile="./img-videos/BC/videos/2025/aula-sabado-2025-marcus-maisa-leve.mp4"
+      data-fallback-mobile="./img-videos/BC/videos/2025/aula-sabado-2025-marcus-maisa.mp4"
+      data-src-desktop="./img-videos/BC/videos/2025/pro-dancando-2025-sabado-leve.mp4"
+      data-fallback-desktop="./img-videos/BC/videos/2025/pro-dancando-2025-sabado.mp4"></video>
+    <script>
+      (function () {
+        var video = document.getElementById('bcHeroVideo');
+        if (!video) return;
+        var mobile = window.matchMedia('(max-width: 768px)').matches;
+        var poster = mobile ? video.dataset.posterMobile : video.getAttribute('poster');
+        if (mobile) video.setAttribute('poster', poster);
+        var leve = mobile ? video.dataset.srcMobile : video.dataset.srcDesktop;
+        var original = mobile ? video.dataset.fallbackMobile : video.dataset.fallbackDesktop;
+        var started = false;
+        function startVideo() {
+          if (started) return;
+          started = true;
+          video.addEventListener('error', function onError() {
+            video.removeEventListener('error', onError);
+            if (video.getAttribute('src') !== original) {
+              video.setAttribute('src', original);
+              video.load();
+              var p = video.play();
+              if (p && p.catch) p.catch(function () {});
+            }
+          }, true);
+          video.setAttribute('src', leve);
+          video.load();
+          var play = video.play();
+          if (play && play.catch) play.catch(function () {});
+        }
+        var img = new Image();
+        img.onload = function () { requestAnimationFrame(startVideo); };
+        img.onerror = startVideo;
+        img.src = poster;
+        setTimeout(startVideo, 1500);
+      })();
+    </script>
 
     <!-- SOBREPOSIÇÃO ESCURA PARA CONTRASTE E LEITURA -->
     <div class="bc-hero-overlay"></div>
 
     <!-- CONTEÚDO PRINCIPAL -->
     <div class="bc-hero-container">
-      <div class="bc-hero-badge">
-        <span>🌴 ILHA GRANDE • VIVÊNCIA EXCLUSIVA</span>
-      </div>
+      <p class="bc-hero-badge">Ilha Grande &bull; Vivência exclusiva</p>
 
       <h1 class="bc-hero-title">
         A Imersão Mais Esperada de <span class="gold-highlight">Dança &amp; Turismo</span>
@@ -1804,7 +1862,11 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       <!-- BOTÕES DE AÇÃO DO HERO -->
       <div class="bc-hero-actions">
         <a href="vendas-bc-2027/index.html" class="bc-btn-primary">
-          <span>Garantir Acesso Prioritário ➔</span>
+          <span>Garantir acesso prioritário</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
         </a>
         <a href="#experiencia" class="bc-btn-glass">
           <span>Conhecer a Vivência</span>
@@ -1814,9 +1876,9 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
 
     <!-- BOTÃO DE CONTROLE DE ÁUDIO DO VÍDEO -->
     <div class="bc-sound-toggle-wrapper">
-      <button type="button" class="bc-sound-toggle-btn" id="btnToggleVideoSound" onclick="toggleHeroVideoAudio()">
-        <span id="soundIcon">🔇</span>
-        <span id="soundLabel">Ouvir com Som</span>
+      <button type="button" class="bc-sound-toggle-btn" id="btnToggleVideoSound" onclick="toggleHeroVideoAudio()" aria-pressed="false">
+        <span id="soundIcon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg></span>
+        <span id="soundLabel">Ouvir com som</span>
       </button>
     </div>
   </section>
@@ -2432,11 +2494,11 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
 
   <script>
     function getActiveHeroVideo() {
-      const isMobile = window.innerWidth <= 768;
-      return isMobile
-        ? document.querySelector('.video-mobile')
-        : document.querySelector('.video-desktop');
+      return document.getElementById('bcHeroVideo');
     }
+
+    var SOUND_ICON_MUTED = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+    var SOUND_ICON_ON = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
 
     function syncHeroAudioUI(isMuted) {
       const soundBtn = document.getElementById('btnToggleVideoSound');
@@ -2444,14 +2506,15 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       const soundLabel = document.getElementById('soundLabel');
       if (!soundBtn) return;
 
+      soundBtn.setAttribute('aria-pressed', isMuted ? 'false' : 'true');
       if (isMuted) {
         soundBtn.classList.remove('is-active');
-        if (soundIcon) soundIcon.innerText = '🔇';
-        if (soundLabel) soundLabel.innerText = 'Ouvir com Som';
+        if (soundIcon) soundIcon.innerHTML = SOUND_ICON_MUTED;
+        if (soundLabel) soundLabel.innerText = 'Ouvir com som';
       } else {
         soundBtn.classList.add('is-active');
-        if (soundIcon) soundIcon.innerText = '🔊';
-        if (soundLabel) soundLabel.innerText = 'Silenciar Vídeo';
+        if (soundIcon) soundIcon.innerHTML = SOUND_ICON_ON;
+        if (soundLabel) soundLabel.innerText = 'Silenciar vídeo';
       }
     }
 
