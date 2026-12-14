@@ -2484,7 +2484,7 @@
   // 7. MÓDULO 4: PARTICIPANTES (RPC COM TRAVA DE PRIVACIDADE)
   // 13/12/2026 — regra de Max: privativo mostra os dados de quem o
   // dono cadastrou; coletivo (mesma pousada) só nome, nível da dança,
-  // cidade/UF e foto. A trava é do servidor
+  // participações anteriores (14/12), cidade/UF e foto. A trava é do servidor
   // (bdc2027_my_accommodation_participants): CPF inteiro e código
   // curto/longo do voucher não descem mais para o navegador.
   // -----------------------------------------------------------
@@ -2521,7 +2521,8 @@
 
   /* Mural (micro 2 + 3, 13/12/2026): padrao unico premium.
      Privativo em linhas editoriais com os dados de quem o dono
-     cadastrou; coletivo so foto/iniciais, nome, nivel e cidade/UF.
+     cadastrou; coletivo so foto/iniciais, nome, nivel,
+     participacoes anteriores e cidade/UF.
      Sem pilula, emoji, vidro ou frase longa. */
   function participantAvatarHtml(p, index) {
     var tone = index % 2 === 1 ? ' is-turq' : '';
@@ -2532,10 +2533,22 @@
     '</span>';
   }
 
+  function participantPreviousEditionsLabel(p) {
+    var labels = {
+      primeira_edicao: 'Primeira vez',
+      '1_vez': 'Já participou 1 vez',
+      '2_vezes': 'Já participou 2 vezes',
+      '3_vezes': 'Já participou 3 vezes'
+    };
+    return labels[p.previous_editions] || '';
+  }
+
   function participantLevelCityHtml(p) {
     var city = [p.city, p.state].filter(Boolean).join(', ');
+    var previous = participantPreviousEditionsLabel(p);
     var parts = [];
     if (p.dance_level) parts.push('<strong>' + escapeHtml(p.dance_level) + '</strong>');
+    if (previous) parts.push(escapeHtml(previous));
     if (city) parts.push(escapeHtml(city));
     if (!parts.length) return '';
     return '<p class="ca-part-meta">' + parts.join(' <span aria-hidden="true">·</span> ') + '</p>';
@@ -2645,8 +2658,8 @@
     }
 
     if (coll.length) {
-      /* Coletivo: so nome, nivel da danca e cidade/UF (+ foto).
-         Nenhuma linha de contato, documento ou quarto aqui. */
+      /* Coletivo: so nome, nivel, participacoes anteriores e
+         cidade/UF (+ foto). Nenhuma linha de contato aqui. */
       html += '<section class="ca-part-sec">' +
         participantSectionHead('Quem mais fica na pousada', 'Coletivo', 'is-wait', coll.length) +
         '<div class="ca-part-card"><div class="ca-part-grid">' +
@@ -3996,7 +4009,7 @@
 
     var prev = form.previous_editions || '';
     html +=     '<div class="ca-reg-section">';
-    html +=       '<span class="ca-reg-section-eyebrow">Parte 3 de 4</span><h3 class="ca-reg-section-title">Experiência no evento</h3><p class="ca-reg-section-note">Seu nível e sua cidade aparecem para quem divide a pousada com você.</p>';
+    html +=       '<span class="ca-reg-section-eyebrow">Parte 3 de 4</span><h3 class="ca-reg-section-title">Experiência no evento</h3><p class="ca-reg-section-note">Seu nível, suas participações anteriores e sua cidade aparecem para quem divide a pousada com você.</p>';
     html +=       '<div class="ca-form-grid">';
     html +=         '<div class="ca-field"><label class="ca-label" for="reg-dance-level-trigger">Nível de dança *</label><select id="reg-dance-level" class="ca-sr-select" data-cselect="default" data-cselect-title="Nível de dança" tabindex="-1" aria-hidden="true" required>' +
                     '<option value="">Selecione...</option>' +
