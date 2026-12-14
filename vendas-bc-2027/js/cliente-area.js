@@ -1759,6 +1759,22 @@
     });
   }
 
+
+  /* Vazio de quem nao comprou (Max, 14/12/2026): foto real do
+     evento, uma por aba, frase unica. Fotos sao as mesmas que o
+     site ja usa nos cards do bc.html; caminho a partir da
+     Minha Conta (vendas-bc-2027/ -> ../img-videos/). */
+  function emptyPhotoHtml(photo, alt, ctaHtml) {
+    return '<section class="ca-photo-empty">' +
+      '<img class="ca-photo-empty-img" src="' + photo + '" alt="' + alt + '" loading="lazy">' +
+      '<div class="ca-photo-empty-shade" aria-hidden="true"></div>' +
+      '<div class="ca-photo-empty-body">' +
+        '<h3 class="ca-photo-empty-title">Você deveria estar aqui!</h3>' +
+        (ctaHtml || '') +
+      '</div>' +
+    '</section>';
+  }
+
   function renderOrdersList(orders) {
     var c = document.getElementById('ca-orders-list');
     if (!c) return;
@@ -1766,11 +1782,9 @@
     if (!orders || orders.length === 0) {
       c.innerHTML =
         gatewayReturnBannerHtml() +
-        '<div class="ca-empty-box">' +
-          '<div class="ca-empty-icon">🛍️</div>' +
-          '<h3 class="ca-empty-title" style="margin-bottom:1.25rem;">Você ainda não realizou nenhuma compra.</h3>' +
-          '<a href="./index.html#ingressos" class="btn-ca btn-ca-gold">Conhecer as experiências</a>' +
-        '</div>';
+        emptyPhotoHtml('../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-618%20(convert.io).jpg',
+          'Passeio de escuna do Bachatas do Caribe',
+          '<a href="./index.html#formatos" class="ca-photo-empty-cta">Conhecer as experiências</a>');
       return;
     }
 
@@ -2234,13 +2248,9 @@
 
     if (!reservations || reservations.length === 0) {
       /* Vazio (micro 4): padrao unico, sem emoji. */
-      c.innerHTML =
-        '<section class="ca-lodg-empty">' +
-          '<span class="ca-lodg-empty-eyebrow">Araçatiba · Ilha Grande</span>' +
-          '<h3>Nenhuma reserva ativa</h3>' +
-          '<p>Quando você garantir sua hospedagem, ela aparece aqui.</p>' +
-          '<a href="./hospedagem.html" class="ca-lodg-empty-cta">Explorar hospedagem</a>' +
-        '</section>';
+      c.innerHTML = emptyPhotoHtml('../img-videos/desktop/lagoon.jpg',
+        'Lagoa em Araçatiba, Ilha Grande',
+        '<a href="./hospedagem.html" class="ca-photo-empty-cta">Explorar hospedagem</a>');
       return;
     }
 
@@ -2638,13 +2648,9 @@
     var coll = list.filter(function (p) { return p.scope === 'collective'; });
 
     if (!priv.length && !coll.length) {
-      c.innerHTML =
-        '<section class="ca-part-empty">' +
-          '<span class="ca-part-empty-eyebrow">Araçatiba · Ilha Grande</span>' +
-          '<h3>Só você por aqui.</h3>' +
-          '<p>Quando alguém dividir a hospedagem, aparece neste mural.</p>' +
-          '<a href="./hospedagem.html" class="ca-part-cta">Explorar hospedagem</a>' +
-        '</section>';
+      c.innerHTML = emptyPhotoHtml('../img-videos/BC/fotos/2024/bc%20ilha%20grande/IMG_20241115_205424.jpg',
+        'Comunidade do Bachatas do Caribe',
+        '<a href="./hospedagem.html" class="ca-photo-empty-cta">Explorar hospedagem</a>');
       return;
     }
 
@@ -3266,19 +3272,22 @@
       } else {
         var hasOrders = state.orders.length > 0;
         var awaiting = state.gatewayReturn && state.gatewayReturn.status === 'awaiting';
-        html +=
-          '<section class="ca-vch-card ca-vch-empty">' +
-            '<span class="ca-vch-eyebrow">Araçatiba · Ilha Grande</span>' +
-            '<h3 class="ca-vch-empty-title">' + (hasOrders || awaiting ? 'Seu voucher está a caminho.' : 'Nenhum voucher por aqui ainda.') + '</h3>' +
-            '<p class="ca-vch-note">' +
-              (awaiting
-                ? 'Aguardando confirmação do pagamento. Assim que confirmar, o voucher aparece aqui.'
-                : (hasOrders
-                  ? 'Aguardando quitação. Assim que o pagamento for confirmado, o voucher aparece aqui.'
-                  : 'Quando você garantir seu pacote, a credencial aparece aqui.')) +
-            '</p>' +
-            (hasOrders || awaiting ? '' : '<a class="ca-vch-cta" href="./index.html#ingressos">Explorar pacotes</a>') +
-          '</section>';
+        if (!hasOrders && !awaiting) {
+          html += emptyPhotoHtml('../img-videos/BC/fotos/2026/sabado/20260516_213711.jpg',
+            'Baile no deck do Bachatas do Caribe',
+            '<a class="ca-photo-empty-cta" href="./index.html#formatos">Explorar pacotes</a>');
+        } else {
+          html +=
+            '<section class="ca-vch-card ca-vch-empty">' +
+              '<span class="ca-vch-eyebrow">Araçatiba · Ilha Grande</span>' +
+              '<h3 class="ca-vch-empty-title">Seu voucher está a caminho.</h3>' +
+              '<p class="ca-vch-note">' +
+                (awaiting
+                  ? 'Aguardando confirmação do pagamento. Assim que confirmar, o voucher aparece aqui.'
+                  : 'Aguardando quitação. Assim que o pagamento for confirmado, o voucher aparece aqui.') +
+              '</p>' +
+            '</section>';
+        }
       }
     }
 
@@ -3554,12 +3563,8 @@
     updateMessagesBadge();
 
     if (!items.length) {
-      container.innerHTML =
-        '<div class="ca-msg-empty">' +
-          '<span class="ca-msg-empty-eyebrow">Araçatiba · Ilha Grande</span>' +
-          '<h3>Nenhuma mensagem por aqui.</h3>' +
-          '<p>Quando a equipe mandar um recado, ele aparece nesta aba.</p>' +
-        '</div>';
+      container.innerHTML = emptyPhotoHtml('../img-videos/BC/fotos/2026/sexta/20260515_203234.jpg',
+        'Aula de bachata no Bachatas do Caribe', '');
       return;
     }
 
