@@ -154,29 +154,9 @@
       background: #FFD52E;
     }
 
-    .bc-btn-glass {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 56px;
-      background: transparent;
-      border: 1px solid rgba(216, 199, 161, 0.65);
-      color: #FFFFFF;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 1rem;
-      padding: 0 28px;
-      border-radius: 20px;
-      transition: background 0.25s ease, border-color 0.25s ease;
-    }
 
-    .bc-btn-glass:hover {
-      background: rgba(216, 199, 161, 0.14);
-      border-color: #D8C7A1;
-    }
 
     .bc-btn-primary:focus-visible,
-    .bc-btn-glass:focus-visible,
     .bc-sound-toggle-btn:focus-visible {
       outline: 2px solid #F4C400;
       outline-offset: 3px;
@@ -251,7 +231,7 @@
         gap: 12px;
       }
 
-      .bc-btn-primary, .bc-btn-glass {
+      .bc-btn-primary {
         width: 100%;
         max-width: min(320px, 100%);
         box-sizing: border-box;
@@ -1394,9 +1374,6 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
             <polyline points="12 5 19 12 12 19"></polyline>
           </svg>
         </a>
-        <a href="#experiencia" class="bc-btn-glass">
-          <span>Conhecer a Vivência</span>
-        </a>
       </div>
     </div>
 
@@ -1983,12 +1960,13 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         <source media="(max-width: 768px)" srcset="./img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-619%20%28convert.io%29.jpg">
         <img src="./img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-618%20%28convert.io%29.jpg" alt="Bachatas do Caribe" class="bc-cta-bg-img" loading="lazy" decoding="async" fetchpriority="low">
       </picture>
-      <div class="bc-cta-overlay"></div>
     </div>
-    <div class="bc-cta-content">
+    <div class="bc-cta-top">
       <p class="bc-cta-eyebrow"><span class="bc-cta-eyebrow-dot" aria-hidden="true"></span>Próxima edição</p>
       <h2 class="bc-cta-title">Pronto para embarcar nesta aventura?</h2>
       <p class="bc-cta-desc">Três dias de música, dança, natureza e momentos inesquecíveis em Ilha Grande.</p>
+    </div>
+    <div class="bc-cta-bar">
       <div class="bc-cta-info">
         <span class="bc-cta-date">14, 15 e 16 de maio de 2027</span>
         <span class="bc-cta-location">Araçatiba · Ilha Grande · Angra dos Reis/RJ</span>
@@ -1998,31 +1976,30 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
   </section>
 
   <style>
-    .bc-cta-final-section { position: relative; width: 100%; min-height: 72vh; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 110px 24px; box-sizing: border-box; background: #071F2B; }
+    .bc-cta-final-section { position: relative; width: 100%; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; box-sizing: border-box; background: #DCE8EA; }
     .bc-cta-bg { position: absolute; inset: 0; z-index: 1; }
     .bc-cta-bg picture { display: block; width: 100%; height: 100%; }
-    .bc-cta-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-    .bc-cta-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,31,43,0.58) 0%, rgba(7,31,43,0.82) 100%); }
-    .bc-cta-content { position: relative; z-index: 2; text-align: center; width: 100%; max-width: 720px; margin: 0 auto; padding: 52px 48px; box-sizing: border-box; background: rgba(7,31,43,0.90); border: 1px solid rgba(216,199,161,0.55); border-radius: 20px; box-shadow: 0 28px 70px rgba(0,0,0,0.45); }
-    .bc-cta-eyebrow { display: flex; align-items: center; justify-content: center; gap: 10px; color: #D8C7A1; font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; margin: 0 0 20px 0; }
-    .bc-cta-eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: #F4C400; flex: 0 0 auto; }
-    .bc-cta-title { color: #FFFFFF; font-family: 'Bricolage Grotesque', sans-serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; line-height: 1.12; margin: 0 0 18px 0; }
-    .bc-cta-desc { color: #E7DFCF; font-size: clamp(0.98rem, 1.5vw, 1.08rem); line-height: 1.65; margin: 0 auto 28px auto; max-width: 540px; }
-    .bc-cta-info { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-bottom: 36px; padding-top: 24px; border-top: 1px solid rgba(216,199,161,0.35); }
-    .bc-cta-date { color: #F4C400; font-size: 1.08rem; font-weight: 800; }
+    .bc-cta-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 36%; }
+    .bc-cta-top { position: relative; z-index: 2; text-align: center; width: 100%; max-width: 760px; margin: 0 auto; padding: 76px 24px 0; box-sizing: border-box; }
+    .bc-cta-eyebrow { display: flex; align-items: center; justify-content: center; gap: 10px; color: #071F2B; font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; margin: 0 0 18px 0; }
+    .bc-cta-eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: #F4C400; flex: 0 0 auto; box-shadow: 0 0 0 1px rgba(7,31,43,0.25); }
+    .bc-cta-title { color: #071F2B; font-family: 'Bricolage Grotesque', sans-serif; font-size: clamp(2.1rem, 4vw, 3.1rem); font-weight: 800; line-height: 1.1; margin: 0 0 16px 0; text-shadow: 0 1px 18px rgba(255,255,255,0.55); }
+    .bc-cta-desc { color: rgba(7,31,43,0.82); font-size: clamp(0.98rem, 1.5vw, 1.08rem); font-weight: 500; line-height: 1.65; margin: 0 auto; max-width: 540px; text-shadow: 0 1px 14px rgba(255,255,255,0.6); }
+    .bc-cta-bar { position: relative; z-index: 2; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px clamp(24px, 5vw, 64px); background: rgba(7,31,43,0.92); border-top: 1px solid rgba(216,199,161,0.55); }
+    .bc-cta-info { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+    .bc-cta-date { color: #F4C400; font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.15rem; font-weight: 800; }
     .bc-cta-location { color: #D8C7A1; font-size: 0.92rem; font-weight: 600; }
-    .bc-cta-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; box-sizing: border-box; background: #F4C400; color: #071F2B; font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 800; text-decoration: none; padding: 16px 40px; border-radius: 20px; box-shadow: 0 14px 34px rgba(0,0,0,0.38); transition: transform 0.25s ease, background 0.25s ease; }
+    .bc-cta-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; box-sizing: border-box; background: #F4C400; color: #071F2B; font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 800; text-decoration: none; padding: 16px 40px; border-radius: 20px; box-shadow: 0 14px 34px rgba(0,0,0,0.30); transition: transform 0.25s ease, background 0.25s ease; flex: 0 0 auto; }
     .bc-cta-btn:hover { background: #FFD52E; transform: translateY(-2px); }
     .bc-cta-btn:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
     @media (max-width: 768px) {
-      .bc-cta-final-section { min-height: 92vh; padding: 72px 16px; align-items: flex-start; }
       .bc-cta-bg-img { object-position: center 30%; }
-      .bc-cta-overlay { background: linear-gradient(180deg, rgba(7,31,43,0.78) 0%, rgba(7,31,43,0.42) 48%, rgba(7,31,43,0.72) 100%); }
-      .bc-cta-content { padding: 36px 24px; }
-      .bc-cta-title { font-size: 1.85rem; }
-      .bc-cta-desc { font-size: 0.97rem; margin-bottom: 24px; }
-      .bc-cta-info { margin-bottom: 28px; }
-      .bc-cta-btn { width: 100%; padding: 16px 20px; }
+      .bc-cta-top { padding: 64px 20px 0; }
+      .bc-cta-title { font-size: 1.9rem; }
+      .bc-cta-desc { font-size: 0.97rem; }
+      .bc-cta-bar { flex-direction: column; text-align: center; gap: 16px; padding: 20px 20px 24px; }
+      .bc-cta-info { align-items: center; text-align: center; }
+      .bc-cta-btn { width: 100%; max-width: 340px; padding: 16px 20px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .bc-cta-btn { transition: none; }
