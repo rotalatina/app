@@ -524,17 +524,13 @@
                 <small class="dd-sub">Garanta seu acesso à edição 2027</small>
               </a>
               <div class="dropdown-divider"></div>
-              <a href="${MINHA_CONTA_HREF}" class="dropdown-link">
-                <span class="dd-title">Minha Conta</span>
-                <small class="dd-sub">Pedidos, hospedagem, vouchers e perfil</small>
-              </a>
-              <div class="dropdown-divider"></div>
               <a href="termos.html" class="dropdown-link">
                 <span class="dd-title">Termos</span>
                 <small class="dd-sub">Regras e condições de participação</small>
               </a>
             </div>
           </div>
+          <a href="${MINHA_CONTA_HREF}" class="nav-item-link">Minha Conta</a>
         </nav>
 
 
@@ -609,10 +605,10 @@
                 <a href="galeria-bc.html" class="drawer-sublink">Galeria de Edições</a>
                 <a href="bc.html#depoimentos" class="drawer-sublink">Depoimentos</a>
                 <a href="${VENDAS_APP_HREF}" class="drawer-sublink is-cta">Escolher meu pacote</a>
-                <a href="${MINHA_CONTA_HREF}" class="drawer-sublink">Minha Conta</a>
                 <a href="termos.html" class="drawer-sublink">Termos</a>
               </div></div>
             </li>
+            <li><a href="${MINHA_CONTA_HREF}" class="drawer-link"><span class="drawer-index">03</span>Minha Conta</a></li>
           </ul>
 
 
