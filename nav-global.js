@@ -433,27 +433,40 @@
     .mobile-ritmos-btn { background: rgba(244, 196, 0, 0.15); border: 1px solid rgba(244, 196, 0, 0.5); color: var(--rl-yellow); font-size: 0.68rem; font-weight: 900; padding: 6px 10px; border-radius: 20px; cursor: pointer; }
 
 
-    /* MODAL SINTONIZADOR */
+    /* MODAL DA RADIO (padrao unico editorial, 14/12/2026) */
     .tuner-modal-backdrop {
-      position: fixed; inset: 0; background: rgba(4, 9, 21, 0.82);
-      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      position: fixed; inset: 0; background: rgba(2, 5, 12, 0.72);
       z-index: 100000; opacity: 0; visibility: hidden; pointer-events: none;
-      display: flex; align-items: center; justify-content: center; transition: all 0.28s ease;
+      display: flex; align-items: center; justify-content: center; transition: opacity 0.28s ease, visibility 0.28s ease;
       padding: 16px; box-sizing: border-box;
+      font-family: 'Outfit', system-ui, sans-serif;
     }
     .tuner-modal-backdrop.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
     .tuner-modal-card {
-      width: min(520px, 100%); background: linear-gradient(160deg, #0B1D4B 0%, #050E26 100%);
-      border: 1.5px solid rgba(244, 196, 0, 0.5); border-radius: 24px; padding: 22px 24px;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.8); display: flex; flex-direction: column; max-height: 85vh; box-sizing: border-box;
+      width: min(520px, 100%); background: linear-gradient(180deg, #0A2636 0%, #071F2B 55%, #05161F 100%);
+      border: 1px solid rgba(246, 241, 230, 0.22); border-radius: 20px; padding: 26px 28px calc(22px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; max-height: 85vh; max-height: 85dvh; box-sizing: border-box;
+      transform: translateY(10px); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .tuner-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 14px; margin-bottom: 16px; }
-    .tuner-title { color: #FFFFFF; font-size: 1rem; font-weight: 900; display: flex; align-items: center; gap: 6px; }
+    .tuner-modal-backdrop.is-open .tuner-modal-card { transform: translateY(0); }
+    .tuner-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; border-bottom: 1px solid rgba(246, 241, 230, 0.16); padding-bottom: 18px; margin-bottom: 6px; }
+    .tuner-eyebrow { color: rgba(246, 241, 230, 0.55); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .tuner-title { color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1.25rem; font-weight: 800; line-height: 1.15; }
     .tuner-title span { color: var(--rl-yellow); }
-    .tuner-close-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); color: #FFFFFF; font-size: 1.2rem; cursor: pointer; }
-    .tuner-stations-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; overflow-y: auto; padding-right: 4px; }
-    .station-btn { background: rgba(6, 18, 50, 0.7); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; color: #FFFFFF; }
-    .station-btn.is-active { background: rgba(244, 196, 0, 0.16); border-color: var(--rl-yellow); color: var(--rl-yellow); }
+    .tuner-close-btn { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: transparent; border: 1px solid rgba(246, 241, 230, 0.28); color: #F6F1E6; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.2s ease, color 0.2s ease; }
+    .tuner-close-btn:hover { border-color: var(--rl-yellow); color: var(--rl-yellow); }
+    .tuner-stations-list { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+    .tuner-stations-list::-webkit-scrollbar { display: none; }
+    .station-btn { background: transparent; border: 0; border-bottom: 1px solid rgba(246, 241, 230, 0.12); border-radius: 0; padding: 0 2px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; color: #E8E2D4; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 600; text-align: left; box-sizing: border-box; transition: color 0.2s ease; }
+    .station-btn:hover, .station-btn:focus-visible { color: #FFFFFF; }
+    .station-btn .station-state { color: rgba(246, 241, 230, 0.55); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+    .station-btn.is-active { color: var(--rl-yellow); font-weight: 800; }
+    .station-btn.is-active .station-state { color: var(--rl-yellow); }
+    .station-btn.is-active .station-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--rl-yellow); flex-shrink: 0; }
+    .tuner-modal-backdrop button:focus-visible { outline: 2px solid var(--rl-yellow); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      .tuner-modal-card, .tuner-modal-backdrop, .drawer-subgroup, .drawer-chevron { transition: none; }
+    }
 
 
     /* ========================================================
@@ -481,24 +494,29 @@
     }
     .drawer-overlay.is-open .drawer-content { transform: translateX(0); }
     .drawer-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 22px; border-bottom: 1px solid rgba(246, 241, 230, 0.16); margin-bottom: 8px; }
-    .drawer-brand { color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1.06rem; font-weight: 800; letter-spacing: 0.04em; }
+    .drawer-brand { color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 0.98rem; font-weight: 800; letter-spacing: 0.04em; }
     .drawer-brand span { color: var(--rl-yellow); }
     .drawer-user { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .drawer-user[hidden] { display: none; }
     .drawer-user-avatar { width: 42px; height: 42px; aspect-ratio: 1 / 1; border-radius: 50%; border: 2px solid var(--rl-yellow); background: #0A2636; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 800; flex-shrink: 0; overflow: hidden; box-sizing: border-box; }
     .drawer-user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .drawer-user-name { color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1.02rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drawer-user-name { color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .drawer-close-btn { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: transparent; border: 1px solid rgba(246, 241, 230, 0.28); color: #F6F1E6; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.2s ease, color 0.2s ease; }
     .drawer-close-btn:hover { border-color: var(--rl-yellow); color: var(--rl-yellow); }
     .drawer-scroll-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; }
     .drawer-scroll-body::-webkit-scrollbar { display: none; }
 
     .drawer-nav-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
-    .drawer-link { color: #FFFFFF; text-decoration: none; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1.42rem; font-weight: 800; line-height: 1.15; min-height: 58px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(246, 241, 230, 0.12); box-sizing: border-box; }
+    .drawer-link { color: #FFFFFF; text-decoration: none; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1.08rem; font-weight: 800; line-height: 1.2; min-height: 52px; width: 100%; background: transparent; border: 0; border-bottom: 1px solid rgba(246, 241, 230, 0.12); padding: 0; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 14px; box-sizing: border-box; }
     .drawer-link .drawer-index { color: rgba(246, 241, 230, 0.55); font-family: 'Outfit', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; }
     .drawer-link.is-highlight { color: var(--rl-yellow); }
-    .drawer-subgroup { display: flex; flex-direction: column; margin: 6px 0 10px 30px; padding-left: 18px; border-left: 1px solid rgba(246, 241, 230, 0.22); }
-    .drawer-sublink { color: #E8E2D4; text-decoration: none; font-size: 1rem; font-weight: 600; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; transition: color 0.2s ease; }
+    .drawer-chevron { margin-left: auto; color: rgba(246, 241, 230, 0.6); font-size: 0.85rem; transition: transform 0.3s ease, color 0.2s ease; }
+    .drawer-group-item.is-open .drawer-chevron { transform: rotate(180deg); color: var(--rl-yellow); }
+    .drawer-subgroup { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.34s cubic-bezier(0.16, 1, 0.3, 1); }
+    .drawer-group-item.is-open .drawer-subgroup { grid-template-rows: 1fr; }
+    .drawer-subgroup-inner { overflow: hidden; min-height: 0; display: flex; flex-direction: column; margin: 0 0 0 30px; padding-left: 18px; border-left: 1px solid rgba(246, 241, 230, 0.22); }
+    .drawer-group-item.is-open .drawer-subgroup-inner { margin: 6px 0 10px 30px; }
+    .drawer-sublink { color: #E8E2D4; text-decoration: none; font-size: 0.92rem; font-weight: 600; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; transition: color 0.2s ease; }
     .drawer-sublink::after { content: "→"; color: rgba(246, 241, 230, 0.4); font-size: 0.95rem; transition: color 0.2s ease, transform 0.2s ease; }
     .drawer-sublink:hover, .drawer-sublink:focus-visible { color: #FFFFFF; }
     .drawer-sublink:hover::after, .drawer-sublink:focus-visible::after { color: var(--rl-yellow); transform: translateX(3px); }
@@ -507,12 +525,12 @@
     .drawer-actions-stack { display: flex; flex-direction: column; margin-top: 14px; border-top: 1px solid rgba(246, 241, 230, 0.16); }
     .drawer-action-pill { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; border-bottom: 1px solid rgba(246, 241, 230, 0.12); box-sizing: border-box; }
     .pill-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .pill-title { color: #FFFFFF; font-size: 1rem; font-weight: 700; }
+    .pill-title { color: #FFFFFF; font-size: 0.92rem; font-weight: 700; }
     .pill-badge { color: rgba(246, 241, 230, 0.65); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
     .pill-arrow { color: rgba(246, 241, 230, 0.55); font-size: 1rem; }
 
     .drawer-contact-wrap { margin-top: 22px; }
-    .drawer-whatsapp-btn { min-height: 56px; border: 1px solid rgba(246, 241, 230, 0.35); border-radius: 16px; color: #FFFFFF; text-decoration: none; font-size: 0.98rem; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; transition: border-color 0.2s ease, color 0.2s ease; }
+    .drawer-whatsapp-btn { min-height: 56px; border: 1px solid rgba(246, 241, 230, 0.35); border-radius: 16px; color: #FFFFFF; text-decoration: none; font-size: 0.92rem; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; transition: border-color 0.2s ease, color 0.2s ease; }
     .drawer-whatsapp-btn:hover { border-color: var(--rl-yellow); color: var(--rl-yellow); }
 
     .drawer-social-bar { display: flex; flex-direction: column; gap: 12px; margin-top: 26px; }
@@ -580,8 +598,7 @@
       .capsule-header-wrapper { top: 10px !important; padding: 0 12px !important; }
       .capsule-header { width: 100% !important; padding: 8px 16px !important; border-radius: 40px !important; }
       .tuner-modal-backdrop { align-items: flex-end !important; padding: 0 !important; }
-      .tuner-modal-card { width: 100% !important; border-radius: 24px 24px 0 0 !important; }
-      .tuner-stations-list { grid-template-columns: 1fr !important; }
+      .tuner-modal-card { width: 100% !important; border-radius: 20px 20px 0 0 !important; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }
       .footer-main-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
       .site-global-footer { padding: 45px 0 85px 0 !important; }
       /* Home no fluxo (08/12/2026): com o dock escondido no mobile, o
@@ -723,8 +740,11 @@
     <div class="tuner-modal-backdrop" id="tunerModal" onclick="window.toggleTunerModal(false)">
       <div class="tuner-modal-card" onclick="event.stopPropagation()">
         <div class="tuner-header">
-          <div class="tuner-title">📻 SINTONIZADOR <span>ROTA LATINA</span></div>
-          <button type="button" class="tuner-close-btn" onclick="window.toggleTunerModal(false)">&times;</button>
+          <div>
+            <div class="tuner-eyebrow"><span class="live-blink-dot"></span>Rádio ao vivo</div>
+            <div class="tuner-title">Sintonizador <span>Rota Latina</span></div>
+          </div>
+          <button type="button" class="tuner-close-btn" onclick="window.toggleTunerModal(false)" aria-label="Fechar rádio">✕</button>
         </div>
         <div class="tuner-stations-list" id="stationsContainer"></div>
       </div>
@@ -746,17 +766,17 @@
           <ul class="drawer-nav-list">
             <li><a href="home.html" class="drawer-link"><span class="drawer-index">01</span>Início</a></li>
             <li class="drawer-group-item">
-              <a href="bc.html" class="drawer-link is-highlight" onclick="window.toggleDrawer(false); window.goToBcHero(event);">
-                <span class="drawer-index">02</span><span>Bachatas do Caribe</span>
-              </a>
-              <div class="drawer-subgroup">
+              <button type="button" class="drawer-link is-highlight" id="drawerBcToggle" aria-expanded="false" aria-controls="drawer-bc-subgroup" onclick="window.toggleDrawerBc(this)">
+                <span class="drawer-index">02</span><span>Bachatas do Caribe</span><span class="drawer-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="drawer-subgroup" id="drawer-bc-subgroup"><div class="drawer-subgroup-inner">
                 <a href="bc.html" class="drawer-sublink" onclick="window.toggleDrawer(false); window.goToBcHero(event);">Próxima Edição</a>
                 <a href="galeria-bc.html" class="drawer-sublink">Galeria de Edições</a>
                 <a href="bc.html#depoimentos" class="drawer-sublink">Depoimentos</a>
                 <a href="${VENDAS_APP_HREF}" class="drawer-sublink is-cta">Escolher meu pacote</a>
                 <a href="${MINHA_CONTA_HREF}" class="drawer-sublink">Minha Conta</a>
                 <a href="termos.html" class="drawer-sublink">Termos</a>
-              </div>
+              </div></div>
             </li>
           </ul>
 
@@ -871,7 +891,8 @@
       btn.type = 'button';
       btn.className = `station-btn ${isSelected ? 'is-active' : ''}`;
       btn.onclick = () => window.switchStation(idx);
-      btn.innerHTML = `<span>${st.name}</span><span>${isSelected ? 'NO AR 🎵' : 'Ouvir'}</span>`;
+      const cleanName = st.name.replace(/[\u{1F1E6}-\u{1F1FF}]|⚡/gu, '').replace(/\s+/g, ' ').trim();
+      btn.innerHTML = `<span>${cleanName}</span><span class="station-state">${isSelected ? 'No ar' : 'Ouvir'}</span>`;
       stationsContainer.appendChild(btn);
     });
   }
@@ -925,6 +946,13 @@
     if (!overlay) return;
     if (open) overlay.classList.add('is-open');
     else overlay.classList.remove('is-open');
+  };
+
+  window.toggleDrawerBc = function (btn) {
+    const item = btn.closest('.drawer-group-item');
+    if (!item) return;
+    const open = item.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
 
 
