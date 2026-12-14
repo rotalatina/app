@@ -862,18 +862,17 @@
     var html = '';
     ['sexta', 'sabado', 'domingo'].forEach(function (d) {
       if (!dias[d].length) return;
-      html += '<div style="display:flex;gap:0.75rem;padding:0.35rem 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.88rem;">' +
-        '<strong style="color:#FFF;min-width:92px;font-weight:700;">' + nomes[d] + '</strong>' +
-        '<span style="color:var(--muted);">' + dias[d].map(escapeHtml).join(' · ') + '</span></div>';
+      html += '<div class="review-day-row">' +
+        '<strong class="review-day-name">' + nomes[d] + '</strong>' +
+        '<span class="review-day-services">' + dias[d].map(escapeHtml).join(' · ') + '</span></div>';
     });
     if (dias.flexivel.length) {
-      html += '<div style="padding:0.35rem 0;font-size:0.85rem;color:var(--muted);font-style:italic;">' +
+      html += '<div class="review-day-flex">' +
         'Pode usar sexta ou sábado: ' + dias.flexivel.map(escapeHtml).join(' · ') + '</div>';
     }
     if (!html) { el.innerHTML = ''; return; }
-    el.innerHTML = '<div style="margin-bottom:0.25rem;">' +
-      '<span class="flow-mod-tag">Seu fim de semana, dia a dia</span>' +
-      '<div style="margin-top:0.5rem;">' + html + '</div></div>';
+    el.innerHTML = '<span class="review-section-tag">Seu fim de semana, dia a dia</span>' +
+      '<div class="review-por-dia-list">' + html + '</div>';
   }
 
   function renderOrderBreakdown(state) {
@@ -918,8 +917,8 @@
     // Hospedagem: tarifa e extra, um item por linha — o crédito de R$ 350
     // NUNCA aparece para o cliente (decisão do Max, 08/12/2026): só a
     // tarifa e o extra entram no resumo; o crédito vive só no cálculo.
-    var detailLine = function (label, value) {
-      return '<div class="review-detail-line"><span>' + label + '</span><strong>' + value + '</strong></div>';
+    var detailLine = function (label, value, cls) {
+      return '<div class="review-detail-line' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><strong>' + value + '</strong></div>';
     };
     /* Quarto compartilhado validado (acompanhante, sem quarto próprio):
        a seção de hospedagem mostra o quarto da compradora e, só quando
@@ -930,7 +929,7 @@
     var lodgingExtra = 0;
     if (state.lodging && state.lodging.innName) {
       if (lodgingTitleEl) {
-        lodgingTitleEl.textContent = state.lodging.innName + (state.lodging.isBlueSeal ? ' 🛡️' : '');
+        lodgingTitleEl.textContent = state.lodging.innName + (state.lodging.isBlueSeal ? ' — Selo Azul' : '');
       }
       lodgingExtra = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingExtra === 'function')
         ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
@@ -1002,7 +1001,8 @@
           shareRows += detailLine(
             'Hospedagem compartilhada com ' + share.buyerName + ' — Pousada ' + share.innName + ', quarto ' + share.roomName +
               (declaredN < ticketCount ? ' (' + declaredN + ' de ' + ticketCount + ' ingressos)' : ''),
-            '− R$ ' + shareDiscount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            '− R$ ' + shareDiscount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            'is-discount'
           );
         }
         lodgingLinesEl.innerHTML = shareRows;
@@ -1026,7 +1026,7 @@
     if (addonsListEl) {
       var addons = Array.isArray(state.addons) ? state.addons : [];
       if (addons.length === 0) {
-        addonsListEl.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0;">Nenhum serviço adicional selecionado.</p>';
+        addonsListEl.innerHTML = '<p class="review-addons-empty">Nenhum serviço adicional selecionado.</p>';
       } else {
         var hospQty = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function')
           ? window.BC_SALE_STATE.lodgingAddonQty(state) : 0;
@@ -1061,13 +1061,13 @@
             detail += '<small class="review-extra-detail">Para ' + ticketCount +
               (ticketCount > 1 ? ' pessoas do pedido' : ' pessoa do pedido') + '</small>';
           }
-          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
-            '<div style="font-size:0.88rem;color:#FFF;">' +
+          return '<div class="review-addon-row">' +
+            '<div class="review-addon-main">' +
               '<strong>' + (item.name || item.label || item.key) + '</strong>' +
-              (qty > 1 && code !== 'hospedagem' && !isBusAddon ? ' <small style="color:var(--muted);">(x' + qty + ')</small>' : '') +
+              (qty > 1 && code !== 'hospedagem' && !isBusAddon ? ' <small class="review-addon-qty">(x' + qty + ')</small>' : '') +
               detail +
             '</div>' +
-            '<div style="font-size:0.88rem;font-weight:700;color:var(--gold);">' +
+            '<div class="review-addon-price">' +
               formatBRL(itemTotal) +
             '</div>' +
           '</div>';

@@ -37,47 +37,47 @@
       <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:2rem;" id="review-layout-grid">
         
         <!-- Coluna da Esquerda: Detalhamento do Pedido -->
-        <div class="flow-order-breakdown-card" style="background:#071f2b;border:1.5px solid rgba(63,184,176,0.25);border-radius:20px;padding:2rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.08);">
-            <h2 style="font-size:1.3rem;font-weight:800;color:#FFF;margin:0;">Itens Selecionados</h2>
+        <div class="flow-order-breakdown-card">
+          <div class="review-items-head">
+            <h2 class="review-items-title">Itens selecionados</h2>
           </div>
 
           <!-- Pacote -->
-          <div style="margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px dashed rgba(255,255,255,0.1);">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-              <div>
-                <span class="flow-mod-tag">Pacote Base</span>
-                <h3 style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.25rem 0;" id="review-pkg-name">—</h3>
-                <p style="font-size:0.82rem;color:var(--muted);margin:0;" id="review-pkg-desc">Entrada em todas as aulas, bailes e oficinas oficiais.</p>
+          <div class="review-item-section">
+            <div class="review-item-row">
+              <div class="review-item-main">
+                <span class="review-section-tag">Pacote base</span>
+                <h3 class="review-item-name" id="review-pkg-name">—</h3>
+                <p class="review-item-desc" id="review-pkg-desc">Entrada em todas as aulas, bailes e oficinas oficiais.</p>
                 <div id="review-pkg-lines" class="review-pkg-lines"></div>
               </div>
-              <div style="font-size:1.15rem;font-weight:800;color:var(--gold);" id="review-pkg-price">R$ 0</div>
+              <div class="review-item-price" id="review-pkg-price">R$ 0</div>
             </div>
           </div>
 
           <!-- Hospedagem -->
-          <div style="margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px dashed rgba(255,255,255,0.1);">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-              <div>
-                <span class="flow-mod-tag">Acomodação</span>
-                <h3 style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0.25rem 0;" id="review-lodging-title">Hospedagem por conta própria</h3>
-                <p style="font-size:0.82rem;color:var(--muted);margin:0;" id="review-lodging-desc">Você organizará sua hospedagem de forma independente.</p>
+          <div class="review-item-section">
+            <div class="review-item-row">
+              <div class="review-item-main">
+                <span class="review-section-tag">Acomodação</span>
+                <h3 class="review-item-name" id="review-lodging-title">Hospedagem por conta própria</h3>
+                <p class="review-item-desc" id="review-lodging-desc">Você organizará sua hospedagem de forma independente.</p>
                 <div id="review-lodging-lines" class="review-detail-lines"></div>
               </div>
-              <div style="font-size:1.15rem;font-weight:800;color:var(--gold);" id="review-lodging-price">R$ 0</div>
+              <div class="review-item-price" id="review-lodging-price">R$ 0</div>
             </div>
           </div>
 
           <!-- Adicionais -->
-          <div style="margin-bottom:1.5rem;">
-            <span class="flow-mod-tag" style="margin-bottom:0.75rem;">Adicionais</span>
+          <div class="review-item-section review-addons-section">
+            <span class="review-section-tag">Adicionais</span>
             <div id="review-addons-list">
-              <p style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0;">Nenhum serviço adicional selecionado.</p>
+              <p class="review-addons-empty">Nenhum serviço adicional selecionado.</p>
             </div>
           </div>
 
           <!-- Por dia (bloco compacto, renderizado por resumo.js) -->
-          <div id="review-por-dia" style="margin-bottom:1.5rem;"></div>
+          <div id="review-por-dia" class="review-por-dia"></div>
 
           <!-- Ônibus do comprador: embarque SP ou RJ (renderizado por resumo.js, só quem tem direito ao ônibus) -->
           <div id="bus-boarding-box" style="margin-bottom:1.5rem;"></div>
@@ -102,10 +102,10 @@
           </div>
 
           <!-- Total Consolidado -->
-          <div style="background:rgba(4,9,21,0.7);border-radius:14px;padding:1.5rem;margin-top:1.5rem;border:1px solid rgba(244,196,0,0.3);">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:1rem;font-weight:700;color:#FFF;">Total a Pagar</span>
-              <span style="font-size:1.8rem;font-weight:900;color:var(--gold);" id="review-final-total">R$ 0</span>
+          <div class="review-total-box">
+            <div class="review-total-row">
+              <span class="review-total-label">Total a pagar</span>
+              <span class="review-total-value" id="review-final-total">R$ 0</span>
             </div>
             <div id="review-payment-line" class="review-payment-line">
               <strong id="review-payment-method">Pix à vista</strong>

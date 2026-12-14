@@ -4983,3 +4983,169 @@ body[data-page="resumo"] .flow-pkg-price-val {
   }
   body[data-page="resumo"] .flow-pkg-price-val { margin-top: 0; font-size: 1.6rem; }
 }
+
+/* --- Resumo micro 2: itens/total premium (14/12/2026) ---
+   Card petróleo/fio areia/raio 20, tags ponto+texto sem cápsula,
+   linhas editoriais com divisória areia, subtotais/total Bricolage,
+   por dia no padrão. Escopado no resumo; total e desconto intactos
+   (o crédito nunca aparece). */
+body[data-page="resumo"] .flow-order-breakdown-card {
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.35); border-radius: 20px;
+  padding: 2rem; box-shadow: 0 24px 60px rgba(0,0,0,.45);
+}
+body[data-page="resumo"] .review-items-head {
+  margin-bottom: 1.5rem; padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(216,199,161,.35);
+}
+body[data-page="resumo"] .review-items-title {
+  margin: 0; color: #FFF; font-size: 1.3rem; font-weight: 800;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+}
+body[data-page="resumo"] .review-item-section {
+  margin-bottom: 1.5rem; padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(216,199,161,.18);
+}
+body[data-page="resumo"] .review-item-row {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; gap: 1.25rem;
+}
+body[data-page="resumo"] .review-item-main { min-width: 0; flex: 1; }
+body[data-page="resumo"] .review-section-tag {
+  display: inline-flex; align-items: center; gap: .45rem;
+  color: #D8C7A1; font-size: .72rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+body[data-page="resumo"] .review-section-tag::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400; flex: none;
+}
+body[data-page="resumo"] .review-addons-section .review-section-tag { margin-bottom: .75rem; }
+body[data-page="resumo"] .review-item-name {
+  margin: .45rem 0 .3rem; color: #FFF; font-size: 1.15rem; font-weight: 800;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; line-height: 1.25;
+}
+body[data-page="resumo"] .review-item-desc {
+  margin: 0; color: rgba(216,199,161,.92);
+  font-size: .86rem; line-height: 1.55;
+}
+body[data-page="resumo"] .review-item-price {
+  color: #F4C400; font-size: 1.15rem; font-weight: 800; flex: none;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+body[data-page="resumo"] .review-pkg-lines,
+body[data-page="resumo"] .review-detail-lines {
+  margin-top: .9rem; padding-top: .35rem;
+  border-top: 1px solid rgba(216,199,161,.18);
+}
+body[data-page="resumo"] .review-pkg-line,
+body[data-page="resumo"] .review-detail-line {
+  display: flex; align-items: baseline; gap: .6rem;
+  padding: .45rem 0; font-size: .86rem; line-height: 1.5;
+  color: rgba(216,199,161,.92);
+  border-bottom: 1px solid rgba(216,199,161,.12);
+}
+body[data-page="resumo"] .review-pkg-line:last-child,
+body[data-page="resumo"] .review-detail-line:last-child { border-bottom: 0; }
+body[data-page="resumo"] .review-pkg-check { color: #F4C400; font-weight: 800; flex: none; }
+body[data-page="resumo"] .review-pkg-tag {
+  margin-left: auto; display: inline-flex; align-items: center; gap: .4rem;
+  color: #D8C7A1; font-size: .68rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; white-space: nowrap;
+}
+body[data-page="resumo"] .review-pkg-tag::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: #F4C400; flex: none;
+}
+body[data-page="resumo"] .review-detail-line { justify-content: space-between; gap: 1rem; }
+body[data-page="resumo"] .review-detail-line strong {
+  color: #FFF; font-weight: 700; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+body[data-page="resumo"] .review-detail-line.is-discount strong { color: #F4C400; }
+body[data-page="resumo"] .review-addons-empty {
+  margin: .5rem 0 0; color: rgba(216,199,161,.92); font-size: .86rem;
+}
+body[data-page="resumo"] .review-addon-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1rem; padding: .55rem 0;
+  border-bottom: 1px solid rgba(216,199,161,.12);
+}
+body[data-page="resumo"] .review-addon-row:last-child { border-bottom: 0; }
+body[data-page="resumo"] .review-addon-main { color: #FFF; font-size: .9rem; min-width: 0; }
+body[data-page="resumo"] .review-addon-qty { color: #D8C7A1; }
+body[data-page="resumo"] .review-addon-price {
+  color: #F4C400; font-size: .95rem; font-weight: 800; flex: none;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+body[data-page="resumo"] .review-extra-detail {
+  display: block; margin-top: .15rem;
+  color: rgba(216,199,161,.92); font-size: .78rem; line-height: 1.45;
+}
+body[data-page="resumo"] .review-por-dia { margin-bottom: 1.5rem; }
+body[data-page="resumo"] .review-por-dia-list { margin-top: .6rem; }
+body[data-page="resumo"] .review-day-row {
+  display: flex; gap: 1rem; padding: .55rem 0;
+  border-bottom: 1px solid rgba(216,199,161,.12); font-size: .88rem;
+}
+body[data-page="resumo"] .review-day-name {
+  color: #FFF; min-width: 96px; font-weight: 700; flex: none;
+}
+body[data-page="resumo"] .review-day-services {
+  color: rgba(216,199,161,.92); line-height: 1.55;
+}
+body[data-page="resumo"] .review-day-flex {
+  padding: .55rem 0 0; color: rgba(216,199,161,.92);
+  font-size: .85rem; font-style: italic; line-height: 1.55;
+}
+body[data-page="resumo"] .review-subtotals {
+  margin-top: 1.5rem; padding-top: 1rem;
+  border-top: 1px solid rgba(216,199,161,.35);
+}
+body[data-page="resumo"] .review-subtotal-row {
+  display: flex; justify-content: space-between; gap: 1rem;
+  padding: .4rem 0; font-size: .9rem; color: rgba(216,199,161,.92);
+}
+body[data-page="resumo"] .review-subtotal-row strong {
+  color: #FFF; font-size: 1rem; font-weight: 800;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+body[data-page="resumo"] .review-total-box {
+  margin-top: 1.25rem; padding-top: 1.25rem;
+  border-top: 1px solid rgba(216,199,161,.35);
+}
+body[data-page="resumo"] .review-total-row {
+  display: flex; justify-content: space-between;
+  align-items: baseline; gap: 1rem;
+}
+body[data-page="resumo"] .review-total-label {
+  color: #FFF; font-size: 1.05rem; font-weight: 800;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+}
+body[data-page="resumo"] .review-total-value {
+  color: #F4C400; font-size: 1.8rem; font-weight: 800; line-height: 1.1;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body[data-page="resumo"] .review-payment-line {
+  display: flex; justify-content: space-between; align-items: baseline;
+  flex-wrap: wrap; gap: .25rem 1rem;
+  margin-top: .9rem; padding-top: .9rem;
+  border-top: 1px solid rgba(216,199,161,.18);
+  font-size: .82rem; color: rgba(216,199,161,.92); line-height: 1.5;
+  text-align: left;
+}
+body[data-page="resumo"] .review-payment-line strong {
+  display: inline; color: #FFF; font-size: .9rem; font-weight: 700;
+}
+@media (max-width: 768px) {
+  body[data-page="resumo"] .review-item-price { font-size: 1rem; }
+  body[data-page="resumo"] .review-day-row { flex-direction: column; gap: .15rem; }
+  body[data-page="resumo"] .review-day-name { min-width: 0; }
+  body[data-page="resumo"] .review-total-value { font-size: 1.55rem; }
+  body[data-page="resumo"] .review-payment-line { flex-direction: column; gap: .15rem; }
+}
