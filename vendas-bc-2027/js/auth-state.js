@@ -899,14 +899,26 @@
   }
 
   async function handleExistingAuthUserFlow(onSuccessCallback) {
-    // Verifica se o usuário autenticado já tem perfil de cliente
+    // Perfil de cliente nasce no cadastro (gatilho no banco, 14/12/2026).
+    // Conta antiga sem perfil completa sozinha com nome/WhatsApp já
+    // dados no cadastro — ninguém cadastra duas vezes.
     var check = await checkCustomerProfileExists();
+    if (!check.exists) {
+      var user = await getCurrentUser();
+      var meta = (user && user.user_metadata) || {};
+      var name = String(meta.full_name || '').trim();
+      var phone = String(meta.phone || '').trim();
+      if (name.length >= 2 && phone.replace(/\D/g, '').length >= 8) {
+        try {
+          await createCustomerProfileForExistingUser({ fullName: name, phone: phone });
+          check = await checkCustomerProfileExists();
+        } catch (e) { /* cai no modal pré-preenchido */ }
+      }
+    }
     if (check.exists) {
-      // Já tem perfil de cliente, prossegue normalmente
       if (typeof onSuccessCallback === 'function') onSuccessCallback();
       return;
     }
-    // Não tem perfil de cliente: mostra formulário para criar perfil de cliente
     showCreateCustomerProfileModal(onSuccessCallback, check.reason);
   }
 
@@ -926,8 +938,6 @@
         '<div class="flow-modal-header">' +
           '<span class="eyebrow">PERFIL DE COMPRADOR</span>' +
           '<h2 id="create-profile-title" class="flow-modal-title">Criar seu Perfil de Comprador</h2>' +
-          '<p class="flow-modal-desc">Sua identidade já está autenticada. Complete os dados para ativar sua conta de comprador no Bachatas do Caribe 2027.</p>' +
-          (reason ? '<div class="flow-alert flow-alert--info" style="margin-top:0.75rem;">' + escapeHtml(reason) + '</div>' : '') +
         '</div>' +
 
         '<div id="create-profile-alert" class="flow-alert" hidden></div>' +
@@ -960,12 +970,17 @@
           '<button type="submit" class="btn btn-gold btn-block" id="btn-submit-create-profile" style="margin-top:1rem;">Criar Perfil de Comprador</button>' +
         '</form>' +
 
-        '<div class="flow-modal-footer">' +
-          '<p class="flow-security-note">🔒 Seus dados são protegidos. Esta ação não altera suas permissões de administrador, parceiro ou outras funções já existentes.</p>' +
-        '</div>' +
       '</div>';
 
     document.body.appendChild(modal);
+
+    getCurrentUser().then(function (user) {
+      var meta = (user && user.user_metadata) || {};
+      var cpName = document.getElementById('cp-full-name');
+      var cpPhone = document.getElementById('cp-phone');
+      if (cpName && meta.full_name) cpName.value = String(meta.full_name).trim();
+      if (cpPhone && meta.phone) cpPhone.value = String(meta.phone).trim();
+    }).catch(function () {});
 
     var closeBtn = document.getElementById('btn-close-create-profile');
     closeBtn.onclick = function () { modal.remove(); };

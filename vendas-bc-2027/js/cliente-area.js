@@ -432,10 +432,15 @@
         openPasswordUpdateModal({ recovery: true });
       }
 
-      // OS Identidade Compartilhada: verifica se o usuário autenticado tem perfil de cliente
+      // Perfil de cliente nasce no cadastro (gatilho no banco, 14/12/2026).
+      // Conta antiga sem perfil completa sozinha com nome/WhatsApp já
+      // dados no cadastro — ninguém cadastra duas vezes. A tela de
+      // completar só sobra para quem não tem esses dados guardados.
       var hasCustomerProfile = await checkCustomerProfile();
       if (!hasCustomerProfile) {
-        // Usuário autenticado mas sem perfil de cliente: mostra tela para criar perfil
+        hasCustomerProfile = await ensureCustomerProfileFromSignupData();
+      }
+      if (!hasCustomerProfile) {
         showCreateCustomerProfileScreen();
         return;
       }
@@ -504,6 +509,27 @@
       if (err && err.code === '42501') {
         return false;
       }
+      return false;
+    }
+  }
+
+  // Conta antiga sem perfil de cliente: cria com o nome/WhatsApp que a
+  // pessoa já deu no cadastro (metadata do Auth), sem pedir de novo.
+  // Sem esses dados, devolve false e a tela de completar aparece.
+  async function ensureCustomerProfileFromSignupData() {
+    var client = getClient();
+    var meta = (state.user && state.user.user_metadata) || {};
+    var name = String(meta.full_name || '').trim();
+    var phone = String(meta.phone || '').trim();
+    if (!client || name.length < 2 || phone.replace(/\D/g, '').length < 8) return false;
+    try {
+      var res = await client.rpc('bdc2027_customer_create_profile_for_existing_user', {
+        p_full_name: name,
+        p_phone: phone
+      });
+      if (res.error) return false;
+      return await checkCustomerProfile();
+    } catch (e) {
       return false;
     }
   }
@@ -778,11 +804,6 @@
         '<div class="ca-auth-head">' +
           '<span class="ca-eyebrow">PORTAL DO COMPRADOR • BACHATAS DO CARIBE 2027</span>' +
           '<h2 class="ca-card-title ca-auth-title">Complete seu Perfil de Comprador</h2>' +
-          '<p class="ca-auth-desc">' +
-            'Sua identidade já está autenticada (<strong>' + escapeHtml(state.user?.email || '') + '</strong>). ' +
-            'Para acessar a área do comprador, precisamos criar seu perfil de cliente. ' +
-            'Isso <strong>não altera</strong> suas permissões de administrador, parceiro ou outras funções já existentes.' +
-          '</p>' +
         '</div>' +
 
         '<div id="cp-auth-alert" class="flow-alert ca-auth-alert" hidden></div>' +
@@ -820,6 +841,12 @@
           ' <a href="./index.html" class="ca-nav-link">← Voltar à vitrine</a>' +
         '</div>' +
       '</div>';
+
+    var signupMeta = (state.user && state.user.user_metadata) || {};
+    var cpName = document.getElementById('cp-full-name');
+    var cpPhone = document.getElementById('cp-phone');
+    if (cpName && signupMeta.full_name) cpName.value = String(signupMeta.full_name).trim();
+    if (cpPhone && signupMeta.phone) cpPhone.value = String(signupMeta.phone).trim();
 
     var alertBox = document.getElementById('cp-auth-alert');
     function showAlert(msg, isError) {
