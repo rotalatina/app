@@ -3181,3 +3181,32 @@ a.flow-inn-side-contact:hover {
   color: var(--gold);
   font-weight: 800;
 }
+
+/* --- PÁGINA DOS PACOTES: ESTRUTURA NA HORA (14/12/2026) ---
+   Hero e seções montam sem esperar o catálogo; card nasce sem
+   preço (altura reservada, sem salto) e a compra fica travada
+   até o catálogo oficial responder. Desktop: foto de fundo. */
+body[data-page="home"] .hero-foto {
+  display: block;
+  object-fit: cover;
+}
+body[data-page="home"] .pkg-price:empty { min-height: 1.65rem; }
+body[data-page="home"] .cmp-head-price:empty { min-height: 1.05rem; }
+body[data-page="home"] .cmp-m-price:empty { min-height: 1.05rem; }
+#app.is-aguardando-catalogo .pkg-cta-wrap a,
+#app.is-aguardando-catalogo .cmp-head-cta,
+#app.is-aguardando-catalogo .cmp-m-panel-head a.btn,
+#app.is-aguardando-catalogo .cmp-global-cta a {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+/* Fontes oficiais também na página dos pacotes (ordem de Max,
+   14/12/2026): Bricolage nos títulos, Outfit no texto. */
+body[data-page="home"] * {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+body[data-page="home"] h1, body[data-page="home"] h2,
+body[data-page="home"] h3, body[data-page="home"] h4 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+}

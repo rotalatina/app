@@ -146,10 +146,17 @@ window.Home = (function () {
     function b01(d) {
     var h = d.hero;
     var logoSrc = mid('logos/logo bachatas do caribe (1).png');
+    /* Desktop é foto de fundo, sem vídeo (Max, 14/12/2026): o <video>
+       do hero baixava desktop/angra.mp4 (7,6 MB) em qualquer tela,
+       mesmo com a abertura em vídeo sendo só do mobile. Fora do
+       mobile nem o elemento nasce — nada de vídeo para baixar. */
+    var heroMidia = isAberturaMobile()
+      ? '<video class="hero-video" id="heroVideo" poster="' + esc(mid(h.poster)) + '" muted loop playsinline preload="metadata" aria-hidden="true">' +
+        '<source src="' + esc(mid(h.video)) + '" type="video/mp4"></video>'
+      : '<img class="hero-video hero-foto" src="' + esc(mid(h.poster)) + '" alt="" fetchpriority="high" decoding="async" aria-hidden="true">';
     return '<section class="sec sec--hero" id="abertura">' +
       '<div class="hero-media">' +
-      '<video class="hero-video" id="heroVideo" poster="' + esc(mid(h.poster)) + '" muted loop playsinline preload="metadata" aria-hidden="true">' +
-      '<source src="' + esc(mid(h.video)) + '" type="video/mp4"></video>' +
+      heroMidia +
       '<div class="hero-veil"></div></div>' +
       '<div class="container hero-inner">' +
       '<div class="hero-logo-stage hero-choreo-lead">' +
@@ -712,6 +719,23 @@ window.Home = (function () {
         opcionais.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '');
   }
 
+  /* Preço só existe com catálogo oficial carregado: na estrutura
+     inicial (antes do Supabase responder) o card nasce sem preço —
+     nunca o preço editorial do data.js, que pode estar velho. */
+  function temPreco(f) {
+    return !!(f && f.preco !== null && f.preco !== undefined && isFinite(Number(f.preco)));
+  }
+  function precoCardHtml(f) {
+    if (!temPreco(f)) return '';
+    return (f.codigo === 'monte')
+      ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR')
+      : (esc(C.preco(f)) + (f.precoMinimo ? '' : '<span>/pessoa</span>'));
+  }
+  function precoCurtoHtml(f) {
+    if (!temPreco(f)) return '';
+    return (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
+  }
+
   /* ---------------------------------------------------------
      B16 — OS QUATRO FORMATOS
      --------------------------------------------------------- */
@@ -735,9 +759,7 @@ window.Home = (function () {
         (f.badge ? '<span class="pkg-badge-pill">' + esc(f.badge) + '</span>' : '') +
         '</div>' : '';
 
-      var precoExibido = (f.codigo === 'monte')
-        ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR')
-        : (esc(C.preco(f)) + (f.precoMinimo ? '' : '<span>/pessoa</span>'));
+      var precoExibido = precoCardHtml(f);
 
       return '<article class="pkg-card' + (f.destaque ? ' is-destaque' : '') + (f.flexivel ? ' is-flex' : '') + '" data-pkg="' + f.codigo + '" style="--i:' + i + '">' +
         imgHtml +
@@ -802,7 +824,7 @@ window.Home = (function () {
     }).join('');
 
     var head = d.formatos.map(function (f) {
-      var precoHead = (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
+      var precoHead = precoCurtoHtml(f);
       return '<th scope="col" class="cmp-th-pkg' + (f.destaque ? ' is-destaque' : '') + '" data-pkg="' + f.codigo + '">' +
         (f.badge ? '<span class="cmp-head-badge">' + esc(f.badge) + '</span>' : '') +
         '<span class="cmp-head-name">' + esc(f.nome) + '</span>' +
@@ -848,7 +870,7 @@ window.Home = (function () {
         '</li>';
       }).join('');
 
-      var precoMobile = (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
+      var precoMobile = precoCurtoHtml(f);
 
       var headInfoHtml;
       if (f.codigo === 'monte') {
@@ -996,31 +1018,13 @@ function shell(d) {
     var hashAlvo = window.location.hash;
     var isLegacyHeroHash = (hashAlvo === '#abertura');
 
-    // 1. FONTE ÚNICA: o catálogo oficial é carregado antes de qualquer render.
-    // window.BC_CATALOG não publica itens, preços ou disponibilidade na Home.
-    root.innerHTML = '<div class="home-catalog-loading" role="status" aria-live="polite" style="min-height:60vh;display:flex;align-items:center;justify-content:center;color:var(--muted,#94A3B8);font-size:0.95rem;">Preparando a experiência...</div>';
-
-    function renderIndisponivel() {
-      root.innerHTML = '<section class="sec" style="min-height:60vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:2rem;">' +
-        '<div><h1 style="color:#FFF;font-size:1.4rem;margin-bottom:0.6rem;">Catálogo indisponível</h1>' +
-        '<p style="color:var(--muted,#94A3B8);">Não foi possível carregar as informações oficiais do evento. Tente novamente em instantes.</p></div></section>';
-    }
-
-    // 2. CARREGAMENTO OFICIAL E RENDER ÚNICO
-    if (!C || !C.carregar) {
-      renderIndisponivel();
-      return;
-    }
-    C.carregar().then(function (dadosRemotos) {
-      if (!dadosRemotos || !dadosRemotos.formatos || !dadosRemotos.formatos.length) {
-        renderIndisponivel();
-        return;
-      }
-      root.innerHTML = shell(dadosRemotos);
-      init(root, dadosRemotos);
-      /* Ajuste unico, apos montar o DOM e antes da primeira pintura: sem salto
-         visivel, sem scrollTo generico em deep link valido e sem depender da
-         restauracao nativa do navegador. */
+    /* Ajuste unico de scroll apos montar o DOM: sem salto visivel,
+       sem scrollTo generico em deep link valido e sem depender da
+       restauracao nativa do navegador. */
+    var scrollAjustado = false;
+    function ajustarScroll() {
+      if (scrollAjustado) return;
+      scrollAjustado = true;
       var deepLinkEl = null;
       if (hashAlvo && !isLegacyHeroHash) {
         try {
@@ -1043,7 +1047,77 @@ function shell(d) {
           if (window.requestAnimationFrame) window.requestAnimationFrame(backToTop);
         }
       }
+    }
 
+    /* 1. ESTRUTURA NA HORA (14/12/2026): hero e seções montam sem
+       esperar o Supabase — a página não nasce mais vazia atrás de
+       "Preparando a experiência...". A base editorial entra só como
+       estrutura: preço, itens e disponibilidade continuam vindo
+       exclusivamente do catálogo oficial (fonte única); card nasce
+       sem preço e a compra fica travada até o catálogo responder. */
+    function dadosEstrutura() {
+      var base = window.BC_CATALOG;
+      if (!base) return null;
+      var d = JSON.parse(JSON.stringify(base));
+      (d.formatos || []).forEach(function (f) {
+        f.preco = null;
+        f.precoRotulo = '';
+        f.precoMinimo = false;
+      });
+      if (d.evento) {
+        d.evento.precoEntrada = null;
+        d.evento.precoEntradaRotulo = '';
+        d.evento.precoEntradaRotuloCurto = '';
+      }
+      return d;
+    }
+
+    var estrutura = dadosEstrutura();
+    var estruturaMontada = false;
+    if (estrutura) {
+      root.classList.add('is-aguardando-catalogo');
+      root.innerHTML = shell(estrutura);
+      init(root, estrutura);
+      estruturaMontada = true;
+      ajustarScroll();
+    }
+
+    function renderIndisponivel() {
+      if (!estruturaMontada) {
+        root.innerHTML = '<section class="sec" style="min-height:60vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:2rem;">' +
+          '<div><h1 style="color:#FFF;font-size:1.4rem;margin-bottom:0.6rem;">Catálogo indisponível</h1>' +
+          '<p style="color:var(--muted,#94A3B8);">Não foi possível carregar as informações oficiais do evento. Tente novamente em instantes.</p></div></section>';
+        return;
+      }
+      /* Estrutura já na tela: só os pacotes avisam, o resto fica. */
+      root.classList.remove('is-aguardando-catalogo');
+      root.classList.add('is-catalogo-indisponivel');
+      var stack = root.querySelector('[data-pkg-stack]');
+      if (stack) {
+        stack.innerHTML = '<div class="empty-state"><h3>Catálogo indisponível</h3>' +
+          '<p>Não foi possível carregar os formatos agora. Tente novamente em instantes.</p></div>';
+      }
+      var comparativo = root.querySelector('#comparativo');
+      if (comparativo) comparativo.hidden = true;
+    }
+
+    // 2. CATÁLOGO OFICIAL PREENCHE PREÇOS E INCLUSÕES (sem remontar a página)
+    if (!C || !C.carregar) {
+      renderIndisponivel();
+      return;
+    }
+    C.carregar().then(function (dadosRemotos) {
+      if (!dadosRemotos || !dadosRemotos.formatos || !dadosRemotos.formatos.length) {
+        renderIndisponivel();
+        return;
+      }
+      if (!estruturaMontada) {
+        root.innerHTML = shell(dadosRemotos);
+        init(root, dadosRemotos);
+        estruturaMontada = true;
+      }
+      root.classList.remove('is-aguardando-catalogo');
+      ajustarScroll();
         // 1. Atualização cirúrgica de preços e inclusões nos cards B16
         dadosRemotos.formatos.forEach(function (f) {
           var card = root.querySelector('.pkg-card[data-pkg="' + f.codigo + '"]');
