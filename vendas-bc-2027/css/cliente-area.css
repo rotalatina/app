@@ -9611,9 +9611,9 @@ body.customer-area-body.ca-profile-tab-active .ca-photo-tool-pencil.is-pulsing {
   body.customer-area-body .ca-photo-tool-pencil.is-pulsing { animation: none; }
 }
 
-/* Vazio com foto real do evento (Max, 14/12/2026): uma foto por
-   aba, frase unica, padrao unico. So estado vazio de quem nao
-   comprou; quem comprou nunca ve. */
+/* Vazio com mosaico real do evento (Max, 14/12/2026): tres
+   fotos da placa "YOU SHOULD BE HERE!" por aba, frase unica,
+   padrao unico. So estado vazio de quem nao comprou. */
 body.customer-area-body .ca-photo-empty {
   position: relative;
   overflow: hidden;
@@ -9624,11 +9624,18 @@ body.customer-area-body .ca-photo-empty {
   display: flex;
   align-items: flex-end;
 }
-body.customer-area-body .ca-photo-empty-img {
+body.customer-area-body .ca-photo-empty-grid {
   position: absolute;
   inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  background: #071F2B;
+}
+body.customer-area-body .ca-photo-empty-img {
   width: 100%;
   height: 100%;
+  min-height: 0;
   max-width: none;
   object-fit: cover;
   object-position: center;
@@ -9678,7 +9685,12 @@ body.customer-area-body .ca-photo-empty-cta:focus-visible {
   outline-offset: 2px;
 }
 @media (max-width: 640px) {
-  body.customer-area-body .ca-photo-empty { min-height: 420px; }
+  body.customer-area-body .ca-photo-empty { min-height: 460px; }
+  body.customer-area-body .ca-photo-empty-grid {
+    grid-template-columns: 1.35fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+  body.customer-area-body .ca-photo-empty-img:first-child { grid-row: span 2; }
   body.customer-area-body .ca-photo-empty-body { padding: 22px; }
   body.customer-area-body .ca-photo-empty-cta { width: 100%; }
 }

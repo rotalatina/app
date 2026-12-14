@@ -1760,13 +1760,17 @@
   }
 
 
-  /* Vazio de quem nao comprou (Max, 14/12/2026): foto real do
-     evento, uma por aba, frase unica. Fotos sao as mesmas que o
-     site ja usa nos cards do bc.html; caminho a partir da
-     Minha Conta (vendas-bc-2027/ -> ../img-videos/). */
-  function emptyPhotoHtml(photo, alt, ctaHtml) {
+  /* Vazio de quem nao comprou (Max, 14/12/2026): mosaico de
+     tres fotos reais da escuna com a placa "YOU SHOULD BE
+     HERE!", frase unica. Caminho a partir da Minha Conta
+     (vendas-bc-2027/ -> ../img-videos/). */
+  function emptyPhotoHtml(photos, alt, ctaHtml) {
+    var imgs = photos.map(function (photo, i) {
+      return '<img class="ca-photo-empty-img" src="' + photo + '" alt="' +
+        (i === 0 ? alt : '') + '" loading="lazy">';
+    }).join('');
     return '<section class="ca-photo-empty">' +
-      '<img class="ca-photo-empty-img" src="' + photo + '" alt="' + alt + '" loading="lazy">' +
+      '<div class="ca-photo-empty-grid" aria-hidden="false">' + imgs + '</div>' +
       '<div class="ca-photo-empty-shade" aria-hidden="true"></div>' +
       '<div class="ca-photo-empty-body">' +
         '<h3 class="ca-photo-empty-title">Você deveria estar aqui!</h3>' +
@@ -1782,8 +1786,8 @@
     if (!orders || orders.length === 0) {
       c.innerHTML =
         gatewayReturnBannerHtml() +
-        emptyPhotoHtml('../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-618%20(convert.io).jpg',
-          'Passeio de escuna do Bachatas do Caribe',
+        emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100807.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101537.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102553.jpg'],
+          'Participantes na escuna segurando a placa You should be here',
           '<a href="./index.html#formatos" class="ca-photo-empty-cta">Conhecer as experiências</a>');
       return;
     }
@@ -2248,8 +2252,8 @@
 
     if (!reservations || reservations.length === 0) {
       /* Vazio (micro 4): padrao unico, sem emoji. */
-      c.innerHTML = emptyPhotoHtml('../img-videos/desktop/lagoon.jpg',
-        'Lagoa em Araçatiba, Ilha Grande',
+      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_102138.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103150.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103244.jpg'],
+        'Participantes na escuna segurando a placa You should be here',
         '<a href="./hospedagem.html" class="ca-photo-empty-cta">Explorar hospedagem</a>');
       return;
     }
@@ -2648,8 +2652,8 @@
     var coll = list.filter(function (p) { return p.scope === 'collective'; });
 
     if (!priv.length && !coll.length) {
-      c.innerHTML = emptyPhotoHtml('../img-videos/BC/fotos/2024/bc%20ilha%20grande/IMG_20241115_205424.jpg',
-        'Comunidade do Bachatas do Caribe',
+      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_101241.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102715.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103004.jpg'],
+        'Participantes na escuna segurando a placa You should be here',
         '<a href="./hospedagem.html" class="ca-photo-empty-cta">Explorar hospedagem</a>');
       return;
     }
@@ -3273,8 +3277,8 @@
         var hasOrders = state.orders.length > 0;
         var awaiting = state.gatewayReturn && state.gatewayReturn.status === 'awaiting';
         if (!hasOrders && !awaiting) {
-          html += emptyPhotoHtml('../img-videos/BC/fotos/2026/sabado/20260516_213711.jpg',
-            'Baile no deck do Bachatas do Caribe',
+          html += emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100853.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101426.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103653.jpg'],
+            'Participantes na escuna segurando a placa You should be here',
             '<a class="ca-photo-empty-cta" href="./index.html#formatos">Explorar pacotes</a>');
         } else {
           html +=
@@ -3563,8 +3567,8 @@
     updateMessagesBadge();
 
     if (!items.length) {
-      container.innerHTML = emptyPhotoHtml('../img-videos/BC/fotos/2026/sexta/20260515_203234.jpg',
-        'Aula de bachata no Bachatas do Caribe', '');
+      container.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100942.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101310.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_104000.jpg'],
+        'Participantes na escuna segurando a placa You should be here', '');
       return;
     }
 
