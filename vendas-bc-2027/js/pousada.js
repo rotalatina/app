@@ -1360,7 +1360,7 @@
         /* Comodidades do quarto como foram cadastradas (não as da pousada). */
         var roomAmenities = (Array.isArray(room.amenities) ? room.amenities : []).map(function (a) { return String(a || '').trim(); }).filter(Boolean);
         var roomAmenitiesHtml = roomAmenities.length
-          ? '<span class="flow-room-amenities">' + roomAmenities.map(function (a) { return '<span class="flow-amenity-chip flow-room-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</span>'
+          ? '<span class="flow-room-amenities">' + roomAmenities.map(function (a) { return '<span class="flow-room-amenity"><span class="flow-room-amenity-dot" aria-hidden="true"></span>' + escHtml(a) + '</span>'; }).join('') + '</span>'
           : '';
         var fitsGroup = cap >= lodgingPeople();
         if (price != null) {
@@ -1381,12 +1381,21 @@
         }
         var note = roomTaken
           ? (roomBlocked
-            ? ('Bloqueado' + (avail.blockReason ? ' — ' + escHtml(avail.blockReason) : ''))
-            : (avail.onHold ? 'Em reserva — outro cliente está finalizando a compra. Se não concluir, libera em 15 min.' : 'Quarto já vendido'))
+            ? (avail.blockReason ? escHtml(avail.blockReason) : 'Indisponível no momento')
+            : (avail.onHold ? 'Outro cliente está finalizando a compra. Se não concluir, libera em 15 min.' : 'Quarto já vendido'))
           : price == null
           ? 'Sem tarifa para ' + cap + ' vagas no cadastro'
           : (!fitsGroup ? 'Não comporta ' + lodgingPeople() + (lodgingPeople() === 1 ? ' pessoa' : ' pessoas') + ' (quarto para até ' + cap + ')'
-          : (extra <= 0 ? coveredDisplay().display : 'Acréscimo de ' + formatMoney(extra) + ' no total'));
+          : '');
+        /* Preço editorial só do extra (micro 4, 14/12/2026): a tarifa
+           cheia do quarto não aparece no card; sem extra, vale o texto
+           coberto (Incluso no pacote / Sem extra). Crédito invisível. */
+        var priceHtml = price == null
+          ? '<span class="flow-room-option-price"><span class="flow-room-option-price-label">Extra no total</span><span class="flow-room-option-price-val">—</span></span>'
+          : extra <= 0
+          ? '<span class="flow-room-option-price is-covered"><span class="flow-room-option-price-label">Hospedagem</span><span class="flow-room-option-price-val">' + coveredDisplay().display + '</span></span>'
+          : '<span class="flow-room-option-price"><span class="flow-room-option-price-label">Extra no total</span><span class="flow-room-option-price-val">' + formatMoney(extra) + '</span></span>';
+        var statusClass = roomBlocked ? ' is-blocked' : (avail && avail.onHold ? ' is-hold' : ' is-reserved');
         return '<article class="flow-room-option' + (isSelected ? ' is-active' : '') + (roomTaken ? ' is-unavailable' : '') + '"' +
           ' data-room-index="' + entryIdx + '"' +
           ' data-unit-id="' + escHtml(entry.unitId || '') + '"' +
@@ -1396,14 +1405,15 @@
             '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
           '</span>' +
           '<span class="flow-room-option-main">' +
-            '<span class="flow-room-option-name">' + escHtml(displayRoomName(entry)) + ' · ' + cap + ' vagas</span>' +
+            '<span class="flow-room-option-name">' + escHtml(displayRoomName(entry)) + '</span>' +
+            '<span class="flow-room-option-seats"><span class="flow-room-option-seats-dot" aria-hidden="true"></span>' + cap + ' vagas</span>' +
             '<span class="flow-room-option-meta">' + escHtml(meta.join(' · ')) + '</span>' +
           '</span>' +
           roomAmenitiesHtml +
-          '<span class="flow-room-option-price">' + (price != null ? formatMoney(price) : '—') + '</span>' +
-          '<span class="flow-room-option-note">' + note + '</span>' +
+          priceHtml +
+          (note ? '<span class="flow-room-option-note">' + note + '</span>' : '') +
           (roomTaken
-            ? '<span class="flow-room-option-status">' + roomStatus + '</span>'
+            ? '<span class="flow-room-option-status' + statusClass + '"><span class="flow-room-option-status-dot" aria-hidden="true"></span>' + roomStatus + '</span>'
             : (price == null || !fitsGroup
             ? ''
             : '<button type="button" class="btn flow-room-select-btn" data-room-index="' + entryIdx + '">' + (isSelected ? '✓ Selecionado' : 'Selecionar quarto') + '</button>')) +
