@@ -702,10 +702,10 @@
     if (lodgingStatusEl) {
       if (state.lodging && state.lodging.innName) {
         lodgingStatusEl.textContent = state.lodging.innName;
-        lodgingStatusEl.style.color = 'var(--gold, #F4C400)';
+        lodgingStatusEl.classList.add('is-selected-lodging');
       } else {
         lodgingStatusEl.innerHTML = '<span class="flow-desktop-text">Por conta própria</span><span class="flow-mobile-text">Nenhum</span>';
-        lodgingStatusEl.style.color = 'var(--turq, #3FB8B0)';
+        lodgingStatusEl.classList.remove('is-selected-lodging');
       }
     }
 

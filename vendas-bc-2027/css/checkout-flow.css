@@ -4778,3 +4778,59 @@ body[data-page="adicionais"] .addon-item-card .addon-qty-btn:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body[data-page="adicionais"] .addon-item-card { transition: none; }
 }
+
+/* --- Adicionais micro 5: barra fixa premium (14/12/2026) ---
+   Mesmo desenho da hospedagem/pousada, escopado nos adicionais.
+   Inline fora (ações e cor da hospedagem viraram classes). */
+body[data-page="adicionais"] .flow-sticky-summary {
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border-top: 1px solid rgba(216,199,161,.35);
+  box-shadow: 0 -18px 40px rgba(0,0,0,.45);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-page="adicionais"] .flow-summary-details { gap: 2rem; }
+body[data-page="adicionais"] .flow-summary-item {
+  gap: .15rem; padding-right: 2rem;
+  border-right: 1px solid rgba(216,199,161,.18);
+}
+body[data-page="adicionais"] .flow-summary-item:last-child {
+  padding-right: 0; border-right: none;
+}
+body[data-page="adicionais"] .flow-summary-label {
+  color: #D8C7A1; letter-spacing: .14em; font-weight: 600;
+}
+body[data-page="adicionais"] .flow-summary-val { font-weight: 600; }
+body[data-page="adicionais"] .flow-summary-actions {
+  display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+}
+body[data-page="adicionais"] #summary-lodging-status { color: var(--turq, #3FB8B0); }
+body[data-page="adicionais"] #summary-lodging-status.is-selected-lodging {
+  color: var(--gold, #F4C400);
+}
+body[data-page="adicionais"] .flow-total-val {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 800; letter-spacing: -.01em; line-height: 1.1;
+}
+body[data-page="adicionais"] #btn-advance-review {
+  min-height: 56px; padding: .9rem 2rem; border-radius: 20px;
+  background: #F4C400; color: #071F2B; font-weight: 700;
+  box-shadow: none;
+}
+body[data-page="adicionais"] #btn-advance-review:hover { background: #FFD83D; }
+body[data-page="adicionais"] #btn-advance-review:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 860px) {
+  body[data-page="adicionais"] .flow-summary-details { gap: .25rem .55rem; }
+  body[data-page="adicionais"] .flow-summary-item {
+    padding-right: .55rem; border-right: none;
+  }
+  body[data-page="adicionais"] .flow-summary-actions {
+    justify-content: space-between; gap: 0.65rem; flex-wrap: nowrap; width: 100%;
+  }
+  body[data-page="adicionais"] .flow-total-val { font-size: 1.3rem; }
+  body[data-page="adicionais"] #btn-advance-review {
+    min-height: 52px; padding: .8rem 1.6rem; font-size: .95rem;
+  }
+}
