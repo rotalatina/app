@@ -3989,3 +3989,128 @@ body[data-page="home"] .sec--como-funciona .trilha-papel-txt { color: #F3EAD8; }
   body[data-page="home"] .sec--como-funciona .accordion-btn-icon { transition: none; }
   body[data-page="home"] .sec--como-funciona .video-cover-card:hover { transform: none; }
 }
+
+
+/* Pacotes micro 4 — mosaico premium (14/12/2026), escopado à home.
+   Padrão único: círculo petróleo opaco, fio areia, sem vidro, sem glow,
+   botão raio 20. Preguiçoso e parallax intactos; vizinhos não usam
+   .sec--mosaico. Satélites mobile proporcionais à moldura (não mais px
+   fixos que estouravam em tela estreita). */
+body[data-page="home"] .sec--mosaico {
+  background: linear-gradient(180deg, #05161F 0%, #071F2B 55%, #05161F 100%);
+  padding: 110px 0 104px;
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-card {
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: 1px solid rgba(216,199,161,.5);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  padding: 34px;
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-card:hover {
+  transform: none; border-color: rgba(244,196,0,.75);
+  box-shadow: 0 28px 64px rgba(0,0,0,.6);
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-eyebrow {
+  color: #D8C7A1; font-size: .7rem; font-weight: 700;
+  letter-spacing: .22em; text-transform: uppercase;
+  margin-bottom: 14px; text-shadow: none;
+  display: inline-flex; align-items: center; gap: 9px;
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-eyebrow::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400; flex-shrink: 0;
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-title {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif; font-weight: 800;
+  font-size: 1.5rem; line-height: 1.14; letter-spacing: -.01em;
+  color: #fff; max-width: 270px; margin-bottom: 12px; text-shadow: none;
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-sub {
+  color: #EDE3CE; font-size: .88rem; line-height: 1.55;
+  max-width: 250px; margin: 0 auto 20px; text-shadow: none;
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-btn {
+  font-size: .9rem !important; font-weight: 700;
+  padding: 13px 28px !important; min-height: 52px !important;
+  border-radius: 20px !important; display: inline-flex;
+  align-items: center; justify-content: center;
+  box-shadow: 0 14px 30px rgba(0,0,0,.42);
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-btn:hover {
+  box-shadow: 0 16px 34px rgba(0,0,0,.48);
+}
+body[data-page="home"] .sec--mosaico .mosaico-circle-btn:focus-visible {
+  outline: 3px solid #fff; outline-offset: 3px;
+}
+/* Fotos: fio areia, sombra neutra, sem véu de vidro nem brilho no hover */
+body[data-page="home"] .sec--mosaico .mosaico-item {
+  border: 1px solid rgba(216,199,161,.32);
+  box-shadow: 0 10px 26px rgba(0,0,0,.42);
+}
+body[data-page="home"] .sec--mosaico .mosaico-item:hover {
+  transform: scale(1.03) translateY(-2px) !important;
+  border-color: rgba(244,196,0,.7);
+  box-shadow: 0 16px 34px rgba(0,0,0,.52); filter: none;
+}
+body[data-page="home"] .sec--mosaico .mosaico-glass-shim { display: none; }
+/* Mobile: constelação proporcional — moldura com proporção fixa e
+   satélites/círculo em % dela, acompanhando qualquer largura de tela */
+@media (max-width: 900px) {
+  body[data-page="home"] .sec--mosaico { padding: 72px 0 68px; }
+  body[data-page="home"] .sec--mosaico .mosaico-focal-wrap {
+    width: min(350px, 100%) !important; max-width: 350px !important;
+    height: auto !important; aspect-ratio: 350 / 410;
+  }
+  body[data-page="home"] .sec--mosaico .mosaico-circle-card {
+    width: 81.4% !important; height: auto !important; aspect-ratio: 1;
+    background: linear-gradient(180deg, #0A2636, #071F2B) !important;
+    border: 1px solid rgba(216,199,161,.5) !important;
+    box-shadow: 0 20px 48px rgba(0,0,0,.55) !important;
+    padding: clamp(18px, 6vw, 24px) !important;
+  }
+  body[data-page="home"] .sec--mosaico .mosaico-circle-eyebrow {
+    font-size: clamp(.54rem, 2.6vw, .62rem) !important;
+    letter-spacing: .18em !important; margin-bottom: 10px !important;
+    color: #D8C7A1 !important; text-shadow: none !important;
+  }
+  body[data-page="home"] .sec--mosaico .mosaico-circle-title {
+    font-size: clamp(.98rem, 4.6vw, 1.14rem) !important;
+    max-width: 230px !important; margin-bottom: 8px !important;
+    text-shadow: none !important;
+  }
+  body[data-page="home"] .sec--mosaico .mosaico-circle-sub {
+    font-size: clamp(.68rem, 3.2vw, .78rem) !important;
+    max-width: 220px !important; margin-bottom: 14px !important;
+    color: #EDE3CE !important; text-shadow: none !important;
+  }
+  body[data-page="home"] .sec--mosaico .mosaico-circle-btn {
+    font-size: .8rem !important; padding: 11px 22px !important;
+    min-height: 48px !important; border-radius: 20px !important;
+  }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite {
+    border: 1px solid rgba(216,199,161,.45) !important;
+    box-shadow: 0 6px 16px rgba(0,0,0,.5) !important;
+  }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--top-crown { top: 4.4%; left: 42.6%; width: 14.9%; height: 6.8%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--top-left-crown { top: 4.1%; left: 25.7%; width: 10.9%; height: 8.8%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--top-right-crown { top: 4.1%; left: 63.4%; width: 10.9%; height: 8.8%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--tr-high { top: 12.2%; left: 80.6%; width: 12%; height: 10.2%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--tr-badge { top: 27.8%; left: 92%; width: 6.9%; height: 5.9%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--right-pill { top: 44.4%; left: 94.3%; width: 5.7%; height: 11.2%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--br-high { top: 65.4%; left: 92%; width: 6.9%; height: 5.9%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--br-mid { top: 77.1%; left: 81.1%; width: 12%; height: 10.2%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--br-low { top: 86.3%; left: 64%; width: 10.9%; height: 8.8%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--bottom-crown { top: 89.8%; left: 42.6%; width: 14.9%; height: 6.8%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--bottom-left-crown { top: 86.3%; left: 22.9%; width: 10.9%; height: 8.8%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--bl-mid { top: 77.1%; left: 5.1%; width: 12%; height: 10.2%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--bl-badge { top: 65.4%; left: 1.1%; width: 6.9%; height: 5.9%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--left-pill { top: 44.4%; left: 0; width: 5.7%; height: 11.2%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--tl-badge { top: 27.8%; left: 1.1%; width: 6.9%; height: 5.9%; }
+  body[data-page="home"] .sec--mosaico .mosaico-satellite--tl-high { top: 12.2%; left: 6.9%; width: 12%; height: 10.2%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="home"] .sec--mosaico .mosaico-circle-card,
+  body[data-page="home"] .sec--mosaico .mosaico-circle-btn { transition: none; }
+  body[data-page="home"] .sec--mosaico .mosaico-item:hover { transform: none !important; }
+}

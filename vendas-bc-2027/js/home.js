@@ -641,8 +641,8 @@ window.Home = (function () {
           '<div class="mosaico-center-row mosaico-center-row--top">' + centerTopPhotos + '</div>' +
           '<div class="mosaico-focal-wrap">' +
             '<div class="mosaico-circle-card reveal">' +
-              '<span class="mosaico-circle-eyebrow">ILHA GRANDE ESPERA POR VOCÊ</span>' +
-              '<h2 class="mosaico-circle-title">VOCÊ ESTÁ MAIS PERTO DO QUE IMAGINA.</h2>' +
+              '<span class="mosaico-circle-eyebrow">Ilha Grande espera por você</span>' +
+              '<h2 class="mosaico-circle-title">Você está mais perto do que imagina.</h2>' +
               '<p class="mosaico-circle-sub">Uma nova aventura, novas conexões e histórias que ainda vamos viver juntos.</p>' +
               '<a class="btn btn-gold btn-sm mosaico-circle-btn" href="#formatos">Ver formatos</a>' +
             '</div>' +
