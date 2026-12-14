@@ -1116,17 +1116,17 @@
     var busRight = hasBusRightResumo(state);
     var busSuffix = function (value) {
       var v = busRight ? busBoardingOf(value) : null;
-      return v ? ' <span style="color:var(--muted);font-size:0.8rem;font-weight:700;">· Ônibus ' + v + '</span>' : '';
+      return v ? ' <span class="review-who-meta">· Ônibus ' + v + '</span>' : '';
     };
     var statusSpan = function (email) {
       var label = share ? roomStatusLabel(roomStatusForEmail(share, email), share.buyerName) : null;
-      return label ? ' <span style="color:' + label.color + ';font-size:0.8rem;font-weight:700;">' + escapeHtml(label.text) + '</span>' : '';
+      return label ? ' <span class="review-who-meta" style="color:' + label.color + ';">' + escapeHtml(label.text) + '</span>' : '';
     };
-    var rows = '<div class="review-who-title">Quem vai</div>' +
-      '<div class="review-who-row"><span>1 · ' + escapeHtml(buyerNameForRead || 'Você (comprador)') + statusSpan(buyerEmailForRead) + busSuffix(state.buyerBusBoarding) + '</span><span class="review-who-tag">Titular</span></div>';
+    var rows = '<span class="review-section-tag">Quem vai</span>' +
+      '<div class="review-who-row"><span class="review-who-name">1 · ' + escapeHtml(buyerNameForRead || 'Você (comprador)') + statusSpan(buyerEmailForRead) + busSuffix(state.buyerBusBoarding) + '</span><span class="review-who-tag">Titular</span></div>';
     for (var i = 0; i < n - 1; i++) {
       var name = parts[i] && parts[i].full_name ? String(parts[i].full_name).trim() : '';
-      rows += '<div class="review-who-row"><span>' + (i + 2) + ' · ' + (name ? escapeHtml(name) : 'Dados a preencher abaixo') +
+      rows += '<div class="review-who-row"><span class="review-who-name">' + (i + 2) + ' · ' + (name ? escapeHtml(name) : 'Dados a preencher abaixo') +
         statusSpan(parts[i] && parts[i].email) + busSuffix(parts[i] && parts[i].bus_boarding) + '</span></div>';
     }
     el.innerHTML = rows;
@@ -1188,10 +1188,10 @@
       if (label) {
         el.textContent = label.text;
         el.style.color = label.color;
-        el.style.display = 'block';
+        el.classList.remove('is-hidden');
       } else {
         el.textContent = '';
-        el.style.display = 'none';
+        el.classList.add('is-hidden');
       }
     }
   }
@@ -1206,25 +1206,23 @@
     if (n <= 1) { box.innerHTML = ''; return; }
     var parts = Array.isArray(state.participants) ? state.participants : [];
     var busRight = hasBusRightResumo(state);
-    var inputStyle = 'width:100%;box-sizing:border-box;background:#040915;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:0.7rem 0.9rem;color:#FFF;font-size:0.9rem;outline:none;';
-    var labelStyle = 'display:block;font-size:0.78rem;font-weight:700;color:var(--muted);margin:0 0 0.3rem 0;';
-    var html = '<span class="flow-mod-tag" style="margin-bottom:0.75rem;">Demais participantes</span>' +
-      '<p style="font-size:0.82rem;color:var(--muted);margin:0.25rem 0 1rem 0;">Quem vai com você? Cada um recebe o voucher no e-mail e abre a conta dele no Minha Conta para ver. Os dados só são gravados quando o pagamento for confirmado.</p>';
+    var html = '<span class="review-section-tag">Demais participantes</span>' +
+      '<p class="participants-lead">Cada um recebe o voucher no e-mail.</p>';
     for (var i = 0; i < n - 1; i++) {
       var p = parts[i] || { full_name: '', email: '', phone: '' };
-      html += '<div data-participant-card="' + i + '" style="background:rgba(4,9,21,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1rem 1.1rem;margin-bottom:0.9rem;">' +
-        '<div style="font-size:0.95rem;font-weight:800;color:#FFF;margin-bottom:0.8rem;">Participante ' + (i + 2) + '</div>' +
-        '<div style="margin-bottom:0.7rem;"><label style="' + labelStyle + '">Nome completo</label>' +
-        '<input type="text" data-part-field="full_name" data-part-idx="' + i + '" value="' + escapeHtml(p.full_name || '') + '" placeholder="Nome completo" autocomplete="off" style="' + inputStyle + '"></div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">' +
-        '<div><label style="' + labelStyle + '">Celular</label>' +
-        '<input type="tel" inputmode="numeric" maxlength="11" data-part-field="phone" data-part-idx="' + i + '" value="' + escapeHtml(p.phone || '') + '" placeholder="(00) 00000-0000" autocomplete="off" style="' + inputStyle + '"></div>' +
-        '<div><label style="' + labelStyle + '">E-mail</label>' +
-        '<input type="email" data-part-field="email" data-part-idx="' + i + '" value="' + escapeHtml(p.email || '') + '" placeholder="email@exemplo.com" autocomplete="off" style="' + inputStyle + '"></div>' +
+      html += '<div class="participant-card" data-participant-card="' + i + '">' +
+        '<div class="participant-card-title">Participante ' + (i + 2) + '</div>' +
+        '<div class="participant-field"><label class="participant-label">Nome completo</label>' +
+        '<input class="participant-input" type="text" data-part-field="full_name" data-part-idx="' + i + '" value="' + escapeHtml(p.full_name || '') + '" placeholder="Nome completo" autocomplete="off"></div>' +
+        '<div class="participant-fields">' +
+        '<div class="participant-field"><label class="participant-label">Celular</label>' +
+        '<input class="participant-input" type="tel" inputmode="numeric" maxlength="11" data-part-field="phone" data-part-idx="' + i + '" value="' + escapeHtml(p.phone || '') + '" placeholder="(00) 00000-0000" autocomplete="off"></div>' +
+        '<div class="participant-field"><label class="participant-label">E-mail</label>' +
+        '<input class="participant-input" type="email" data-part-field="email" data-part-idx="' + i + '" value="' + escapeHtml(p.email || '') + '" placeholder="email@exemplo.com" autocomplete="off"></div>' +
         '</div>' +
         (busRight ? busBoardingQuestionHtml(busBoardingOf(p.bus_boarding), 'data-bus-boarding-idx="' + i + '"') : '') +
-        '<div data-part-room-status="' + i + '" style="display:none;font-size:0.82rem;font-weight:700;margin-top:0.6rem;"></div>' +
-        '<div data-part-error="' + i + '" style="display:none;font-size:0.8rem;color:#F87171;margin-top:0.6rem;"></div>' +
+        '<div class="participant-room-status is-hidden" data-part-room-status="' + i + '"></div>' +
+        '<div class="participant-error is-hidden" data-part-error="' + i + '"></div>' +
         '</div>';
     }
     box.innerHTML = html;
@@ -1322,11 +1320,11 @@
       if (errEl) {
         if (problems.length > 0) {
           errEl.textContent = 'Participante ' + (i + 2) + ': ' + problems.join(', ') + '.';
-          errEl.style.display = 'block';
+          errEl.classList.remove('is-hidden');
           ok = false;
         } else {
           errEl.textContent = '';
-          errEl.style.display = 'none';
+          errEl.classList.add('is-hidden');
         }
       } else if (problems.length > 0) {
         ok = false;
@@ -1448,7 +1446,7 @@
         if (pErr) {
           pErr.textContent = 'Participante ' + (i + 2) + (name ? ' (' + name + ')' : '') +
             ': escolha SP ou RJ.';
-          pErr.style.display = 'block';
+          pErr.classList.remove('is-hidden');
         }
         var card = pBox.querySelector('[data-participant-card="' + i + '"]');
         var target = card || pBox;
@@ -1666,7 +1664,7 @@
           ok = false;
         } else {
           errEl.textContent = '';
-          errEl.style.display = 'none';
+          errEl.classList.add('is-hidden');
         }
       } else if (problems.length > 0) {
         ok = false;
@@ -2038,7 +2036,7 @@
       var failOnFicha = function (idx, text) {
         if (idx >= 0 && partsBox && typeof partsBox.querySelector === 'function') {
           var errEl = partsBox.querySelector('[data-part-error="' + idx + '"]');
-          if (errEl) { errEl.textContent = text; errEl.style.display = 'block'; }
+          if (errEl) { errEl.textContent = text; errEl.classList.remove('is-hidden'); }
           var card = partsBox.querySelector('[data-participant-card="' + idx + '"]');
           if (card && typeof card.scrollIntoView === 'function') {
             card.scrollIntoView({ behavior: 'smooth', block: 'center' });
