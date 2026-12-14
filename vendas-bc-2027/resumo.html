@@ -157,14 +157,49 @@
        falhar (para mostrar o erro) ou enquanto o link é gerado. -->
   <div id="payment-redirect-modal" class="flow-modal-backdrop is-hidden">
     <div class="flow-modal-card rm-card" role="dialog" aria-modal="true" aria-labelledby="payment-redirect-title">
-      <p class="rm-eyebrow">InfinitePay</p>
-      <h2 class="flow-modal-title" id="payment-redirect-title">Pagamento seguro</h2>
+      <div class="rm-brand">
+        <img class="rm-brand-logo" src="../img-videos/logos/logo-rota-latina-emblema.png" alt="Rota Latina" decoding="async">
+        <div>
+          <p class="rm-brand-name">Bachatas do Caribe 2027</p>
+          <p class="rm-brand-sub">Araçatiba · Ilha Grande · 14–16/05/2027</p>
+        </div>
+      </div>
+      <div class="rm-route" aria-hidden="true">
+        <span class="rm-route-from">Rota Latina</span>
+        <span class="rm-route-track">
+          <svg class="rm-escuna" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g class="rm-escuna-bob">
+              <path d="M32 3 L44 6.5 L32 10 Z" fill="#F4C400"/>
+              <path d="M32 3 V40" stroke="#8A5A33" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M18 14 V40" stroke="#8A5A33" stroke-width="2" stroke-linecap="round"/>
+              <path d="M34 12 C42 16 45 24 43 33 L34 33 Z" fill="#F3E9D2"/>
+              <path d="M30 12 C23 16 20 24 22 33 L30 33 Z" fill="#E7D9BC"/>
+              <path d="M20 18 C25 21 27 27 26 34 L20 34 Z" fill="#F3E9D2"/>
+              <circle cx="40" cy="34" r="4.6" fill="#E8B48C"/>
+              <path d="M34.5 32.5 C36 28.5 44 28.5 45.5 32.5 C42 30.8 38 30.8 34.5 32.5 Z" fill="#071F2B"/>
+              <circle cx="41.8" cy="34.2" r="1.5" fill="#071F2B"/>
+              <path d="M36 39 C37 36.5 43 36.5 44 39 L44.6 44 L35.4 44 Z" fill="#0A2636"/>
+              <path d="M40 37.5 L40 44" stroke="#F4C400" stroke-width="1.6"/>
+              <path d="M6 42 L58 42 L51 54 C44 58 20 58 13 54 Z" fill="#071F2B"/>
+              <path d="M6 42 L58 42 L56 46 L8 46 Z" fill="#F4C400"/>
+              <circle cx="24" cy="51" r="2" fill="#D8C7A1"/>
+              <circle cx="34" cy="52" r="2" fill="#D8C7A1"/>
+              <circle cx="44" cy="51" r="2" fill="#D8C7A1"/>
+              <path d="M58 42 L63 38 L57 47 Z" fill="#8A5A33"/>
+            </g>
+          </svg>
+        </span>
+        <span class="rm-route-to">InfinitePay</span>
+      </div>
+      <p class="rm-eyebrow">Pagamento seguro</p>
+      <h2 class="flow-modal-title" id="payment-redirect-title">Você está indo pagar</h2>
       <p class="flow-modal-desc rm-desc">
-        Estamos gerando o link de pagamento com a InfinitePay. Você será levado para pagar e, depois de pagar, verá sua compra em Minha Conta.
-        <br><br>
-        Nada é registrado antes da confirmação do pagamento.
+        Gerando seu link na InfinitePay. Depois de pagar, sua compra aparece em Minha Conta. Nada é registrado antes da confirmação do pagamento.
       </p>
+      <div class="rm-progress" aria-hidden="true"><span class="rm-progress-bar"></span></div>
       <div class="rm-rows">
+        <div class="rm-row"><span>Pacote</span><strong id="modal-trip-package">—</strong></div>
+        <div class="rm-row"><span>Hospedagem</span><strong id="modal-trip-lodging">—</strong></div>
         <div class="rm-row"><span>Titular</span><strong id="modal-buyer-name">—</strong></div>
         <div class="rm-row"><span>E-mail</span><strong id="modal-buyer-email">—</strong></div>
         <div class="rm-row rm-row--total"><span>Total do pedido</span><strong id="modal-buyer-total">R$ 0</strong></div>

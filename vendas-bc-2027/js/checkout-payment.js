@@ -840,6 +840,26 @@
     var nameSpan = doc.getElementById('modal-buyer-name');
     var emailSpan = doc.getElementById('modal-buyer-email');
     var totalSpan = doc.getElementById('modal-buyer-total');
+    /* Resumo da viagem na transição (14/12/2026): pacote × ingressos e
+       hospedagem escolhida, só leitura do estado — nada é registrado. */
+    var pkgSpan = doc.getElementById('modal-trip-package');
+    var lodSpan = doc.getElementById('modal-trip-lodging');
+    if (pkgSpan && (st.packageName || st.packageCode)) {
+      var n = (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.ticketCount === 'function')
+        ? global.BC_SALE_STATE.ticketCount(st) : 1;
+      pkgSpan.textContent = 'Pacote ' + (st.packageName || st.packageCode) +
+        (n > 1 ? ' × ' + n + ' ingressos' : '');
+    }
+    if (lodSpan) {
+      var lod = st.lodging || {};
+      if (lod.innName) {
+        lodSpan.textContent = lod.innName + (lod.mode === 'privativo' ? ' · Privativo' : ' · Compartilhado');
+      } else if (st.roomShareValidated || st.roomShareCode) {
+        lodSpan.textContent = 'Quarto compartilhado';
+      } else {
+        lodSpan.textContent = 'Por conta própria';
+      }
+    }
     if (nameSpan && name) nameSpan.textContent = name;
     if (emailSpan && email) emailSpan.textContent = email;
     if (totalSpan && global.BC_SALE_STATE && typeof global.BC_SALE_STATE.calculateTotal === 'function') {

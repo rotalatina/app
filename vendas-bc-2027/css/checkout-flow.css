@@ -5917,3 +5917,80 @@ body[data-page="resumo"] a:focus-visible {
 @media (max-width: 768px) {
   body[data-page="resumo"] .flow-order-breakdown-card { padding: 1.25rem; }
 }
+
+/* --- Resumo: transição pagamento premium (14/12/2026) ---
+   Modal antes da InfinitePay com cara da casa: marca, escuna na rota
+   pontilhada Rota Latina -> InfinitePay, resumo da viagem. Redirect e
+   nada registrado antes da confirmação intactos. */
+body[data-page="resumo"] .rm-brand {
+  display: flex; align-items: center; gap: .8rem; margin-bottom: 1.1rem;
+}
+body[data-page="resumo"] .rm-brand-logo {
+  width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: none;
+  border: 1px solid rgba(216,199,161,.55);
+}
+body[data-page="resumo"] .rm-brand-name {
+  margin: 0; color: #FFF; line-height: 1.15;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.05rem; font-weight: 800;
+}
+body[data-page="resumo"] .rm-brand-sub {
+  margin: .2rem 0 0; color: #D8C7A1; font-size: .76rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+body[data-page="resumo"] .rm-route {
+  display: flex; align-items: flex-end; gap: .7rem;
+  padding: .9rem 0 .4rem; margin-bottom: 1rem;
+  border-top: 1px solid rgba(216,199,161,.35);
+  border-bottom: 1px solid rgba(216,199,161,.35);
+}
+body[data-page="resumo"] .rm-route-from,
+body[data-page="resumo"] .rm-route-to {
+  color: #D8C7A1; font-size: .7rem; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  padding-bottom: .55rem;
+}
+body[data-page="resumo"] .rm-route-to { color: #F4C400; }
+body[data-page="resumo"] .rm-route-track {
+  position: relative; flex: 1; height: 52px;
+  border-bottom: 2px dotted rgba(216,199,161,.55);
+}
+body[data-page="resumo"] .rm-escuna {
+  position: absolute; bottom: 2px; left: 0; width: 52px; height: 52px;
+  animation: rmEscunaSail 3.2s ease-in-out infinite alternate;
+}
+body[data-page="resumo"] .rm-escuna-bob {
+  transform-origin: 32px 44px;
+  animation: rmEscunaBob 2.6s ease-in-out infinite;
+}
+@keyframes rmEscunaSail {
+  from { left: 0; }
+  to { left: calc(100% - 52px); }
+}
+@keyframes rmEscunaBob {
+  0%, 100% { transform: rotate(-2deg) translateY(0); }
+  50% { transform: rotate(2deg) translateY(-2px); }
+}
+body[data-page="resumo"] .rm-progress {
+  height: 3px; border-radius: 3px; overflow: hidden;
+  background: rgba(216,199,161,.25); margin-bottom: 1.15rem;
+}
+body[data-page="resumo"] .rm-progress-bar {
+  display: block; height: 100%; width: 40%; border-radius: 3px;
+  background: #F4C400;
+  animation: rmProgressSlide 1.4s ease-in-out infinite alternate;
+}
+@keyframes rmProgressSlide {
+  from { transform: translateX(-30%); }
+  to { transform: translateX(190%); }
+}
+@media (max-width: 560px) {
+  body[data-page="resumo"] .rm-route-from,
+  body[data-page="resumo"] .rm-route-to { font-size: .62rem; }
+  body[data-page="resumo"] .rm-brand-logo { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="resumo"] .rm-escuna,
+  body[data-page="resumo"] .rm-escuna-bob,
+  body[data-page="resumo"] .rm-progress-bar { animation: none; }
+}
