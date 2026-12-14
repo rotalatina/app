@@ -154,9 +154,9 @@
   </main>
 
   <!-- Modal de Confirmação Final de Envio -->
-  <!-- Conteúdo neutro (11/12/2026): o modal NÃO pode afirmar registro ou
-       pagamento antes de acontecer — ele só abre se a criação da cobrança
-       falhar (para mostrar o erro) ou enquanto o link é gerado. -->
+  <!-- Transição neutra (14/12/2026): abre no clique válido, antes do
+       link, para avisar da tela preta da InfinitePay. NÃO afirma
+       registro nem pagamento antes da confirmação do gateway. -->
   <div id="payment-redirect-modal" class="flow-modal-backdrop is-hidden">
     <div class="flow-modal-card rm-card" role="dialog" aria-modal="true" aria-labelledby="payment-redirect-title">
       <div class="rm-brand">
@@ -194,9 +194,9 @@
         <span class="rm-route-to">InfinitePay</span>
       </div>
       <p class="rm-eyebrow">Pagamento seguro</p>
-      <h2 class="flow-modal-title" id="payment-redirect-title">Você está indo pagar</h2>
+      <h2 class="flow-modal-title" id="payment-redirect-title">Você está indo para a InfinitePay</h2>
       <p class="flow-modal-desc rm-desc">
-        Gerando seu link na InfinitePay. Depois de pagar, sua compra aparece em Minha Conta. Nada é registrado antes da confirmação do pagamento.
+        A próxima tela é preta e é da InfinitePay, onde você paga com segurança. Estamos gerando seu link. Depois de pagar, sua compra aparece em Minha Conta. Nada é registrado antes da confirmação do pagamento.
       </p>
       <div class="rm-progress" aria-hidden="true"><span class="rm-progress-bar"></span></div>
       <div class="rm-rows">

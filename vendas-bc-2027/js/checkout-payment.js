@@ -43,6 +43,11 @@
 
   var ENABLED = true; // liberado para teste por decisão de Max em 11/12/2026 (prova ponta a ponta)
   var IN_FLIGHT = false;
+  /* Tempo mínimo da transição antes de sair para a InfinitePay
+     (Max, 14/12/2026): a pessoa precisa ler que a próxima tela,
+     preta, é da InfinitePay — mesmo se o link voltar instantâneo. */
+  var TRANSITION_MIN_MS = 3500;
+  var transitionOpenedAt = 0;
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
   /* Decisão 68: UMA função só, com o nome certo —
@@ -812,7 +817,11 @@
 
   function openModal() {
     var modal = doc.getElementById('payment-redirect-modal');
-    if (modal) modal.style.display = 'flex';
+    if (modal) {
+      modal.classList.remove('is-hidden');
+      modal.style.display = 'flex';
+      transitionOpenedAt = Date.now();
+    }
     /* Preenche o resumo do comprador no modal (nome, e-mail e total): o
        clique no Prosseguir é interceptado aqui em fase de captura, então o
        preenchimento do resumo.js nunca roda — sem isso o modal fica com
@@ -826,6 +835,37 @@
         }).catch(function () {});
       }
     } catch (e) {}
+  }
+
+  /* Durante a transição não há Fechar: fechar a tela não cancela a
+     geração do link nem o redirecionamento, então o botão só volta
+     se algo falhar e a pessoa continuar no nosso site. */
+  function setTransitionCloseVisible(visible) {
+    var close = doc.getElementById('btn-close-pay-modal');
+    if (!close) return;
+    close.hidden = !visible;
+    close.disabled = !visible;
+  }
+
+  function waitForModalPaint() {
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish() { if (!done) { done = true; resolve(); } }
+      if (typeof global.requestAnimationFrame === 'function') {
+        global.requestAnimationFrame(function () {
+          global.requestAnimationFrame(finish);
+        });
+      }
+      global.setTimeout(finish, 120);
+    });
+  }
+
+  async function waitForTransitionReadTime() {
+    if (!transitionOpenedAt) return;
+    var remaining = TRANSITION_MIN_MS - (Date.now() - transitionOpenedAt);
+    if (remaining > 0) {
+      await new Promise(function (resolve) { global.setTimeout(resolve, remaining); });
+    }
   }
 
   /* Preenche Titular / E-mail / Total do Pedido no modal de pagamento.
@@ -1349,11 +1389,15 @@
         createdAt: new Date().toISOString()
       });
 
-      /* Redirecionamento não é confirmação: o status pago só vem do backend. */
+      /* A transição fica tempo suficiente para ser lida antes da
+         tela preta da InfinitePay. Redirecionamento não é
+         confirmação: o status pago só vem do backend. */
+      await waitForTransitionReadTime();
       global.location.assign(url);
       return true;
     } catch (err) {
       openModal();
+      setTransitionCloseVisible(true);
       showStatus(err && err.message ? err.message : 'Não foi possível iniciar o pagamento.', true, false);
       return false;
     } finally {
@@ -1429,14 +1473,15 @@
       setBusy(button, true);
       button.textContent = 'Gerando cobrança segura…';
     }
-    /* Regra dura (11/12/2026): o modal NÃO abre antes do pagamento.
-       Antes ele abria aqui com "Reserva Pronta para Pagamento!" e
-       "vinculados com sucesso" no clique do Prosseguir, sem nada pago.
-       Agora só o botão fica ocupado ("Gerando cobrança segura…")
-       enquanto a cobrança é criada; o modal só abre se a criação
-       falhar (para mostrar o erro) — startCheckout já abre o modal
-       na falha dele. */
+    /* Transição neutra (Max, 14/12/2026): abre já no clique válido,
+       antes de gerar o link, para a pessoa saber que será
+       direcionada à tela preta da InfinitePay. Ela NÃO afirma
+       registro nem pagamento: nada é registrado antes da confirmação
+       do gateway. O redirect espera o tempo mínimo de leitura. */
+    openModal();
+    setTransitionCloseVisible(false);
     try {
+      await waitForModalPaint();
       var state = global.BC_SALE_STATE ? global.BC_SALE_STATE.getState() : {};
       var user = global.BC_SALE_STATE && typeof global.BC_SALE_STATE.getCurrentUser === 'function'
         ? await global.BC_SALE_STATE.getCurrentUser()
@@ -1481,6 +1526,7 @@
       return true;
     } catch (err) {
       openModal();
+      setTransitionCloseVisible(true);
       showStatus(err && err.message ? err.message : 'Não foi possível iniciar o pagamento.', true, false);
       return false;
     } finally {
@@ -1547,6 +1593,7 @@
     nsuStorageKey: NSU_STORAGE_KEY,
     holdStorageKey: HOLD_STORAGE_KEY,
     provisionalMessage: PROVISIONAL_MESSAGE,
+    transitionMinMs: TRANSITION_MIN_MS,
     startHold: confirmFinalStep,
     refreshHold: refreshHold
   };

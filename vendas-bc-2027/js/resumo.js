@@ -77,7 +77,7 @@
     if (closePayModal) {
       closePayModal.addEventListener('click', function () {
         var modal = document.getElementById('payment-redirect-modal');
-        if (modal) modal.style.display = 'none';
+        if (modal) { modal.style.display = 'none'; modal.classList.add('is-hidden'); }
       });
     }
 
@@ -2171,7 +2171,7 @@
             totalSpan.textContent = formatBRL(displayTotal(window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {}));
           }
 
-          if (modal) modal.style.display = 'flex';
+          if (modal) { modal.classList.remove('is-hidden'); modal.style.display = 'flex'; }
         });
       }
 
