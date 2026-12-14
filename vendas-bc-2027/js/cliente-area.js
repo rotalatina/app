@@ -406,7 +406,7 @@
       state.authListenerAttached = true;
       client.auth.onAuthStateChange(function (event) {
         if (event === 'PASSWORD_RECOVERY') {
-          openPasswordUpdateModal();
+          openPasswordUpdateModal({ recovery: true });
         }
       });
     }
@@ -429,7 +429,7 @@
       renderHeaderUser();
 
       if (window.location.hash && window.location.hash.indexOf('type=recovery') !== -1) {
-        openPasswordUpdateModal();
+        openPasswordUpdateModal({ recovery: true });
       }
 
       // OS Identidade Compartilhada: verifica se o usuário autenticado tem perfil de cliente
@@ -628,7 +628,13 @@
       if (tabSignup) tabSignup.onclick = function () { switchAuthTab('signup'); };
       if (tabRecovery) tabRecovery.onclick = function () { switchAuthTab('recovery'); };
       var forgotLink = document.getElementById('btn-ca-forgot-link');
-      if (forgotLink) forgotLink.onclick = function () { switchAuthTab('recovery'); };
+      if (forgotLink) forgotLink.onclick = function () {
+        switchAuthTab('recovery');
+        var loginEmail = document.getElementById('ca-login-email');
+        var recoveryEmail = document.getElementById('ca-recovery-email');
+        if (loginEmail && recoveryEmail && loginEmail.value.trim()) recoveryEmail.value = loginEmail.value.trim();
+        if (recoveryEmail) recoveryEmail.focus();
+      };
 
       // Convite por e-mail (14/12/2026): o link do participant_invite
       // chega como ?cadastro=1&email=...&nome=... e abre direto na aba
@@ -5675,7 +5681,8 @@
     }
   }
 
-  function openPasswordUpdateModal() {
+  function openPasswordUpdateModal(options) {
+    var recoveryMode = !!(options && options.recovery);
     var existing = document.getElementById('ca-password-modal-overlay');
     if (existing) existing.remove();
 
@@ -5687,60 +5694,108 @@
       '<div class="ca-modal-card ca-modal-card--password" role="dialog" aria-modal="true" aria-labelledby="ca-pwd-modal-title">' +
         '<button type="button" class="ca-modal-close" id="btn-close-pwd-modal" aria-label="Fechar modal">✕</button>' +
         '<span class="ca-prof-modal-eyebrow">Segurança da conta</span>' +
-        '<h3 id="ca-pwd-modal-title" class="ca-modal-title">Alterar senha</h3>' +
-        '<p class="ca-modal-desc">Defina uma nova senha ou receba um link por e-mail.</p>' +
+        '<h3 id="ca-pwd-modal-title" class="ca-modal-title">' + (recoveryMode ? 'Definir nova senha' : 'Alterar senha') + '</h3>' +
+        '<p class="ca-modal-desc">' + (recoveryMode
+          ? 'Você chegou pelo link de recuperação. Defina a nova senha da sua conta.'
+          : 'Primeiro confirme sua senha atual. Depois defina a nova.') + '</p>' +
+        '<div id="ca-pwd-alert" class="ca-pwd-alert" role="alert" hidden></div>' +
         '<form id="form-ca-update-password">' +
+          (recoveryMode ? '' :
+          '<div class="ca-field ca-modal-field" id="ca-current-password-field">' +
+            '<label class="ca-label" for="ca-current-password">Senha atual</label>' +
+            '<input type="password" id="ca-current-password" class="ca-input" placeholder="••••••••" required autocomplete="current-password">' +
+          '</div>') +
           '<div class="ca-field ca-modal-field">' +
             '<label class="ca-label" for="ca-new-password">Nova senha (mínimo 6 caracteres)</label>' +
-            '<input type="password" id="ca-new-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password">' +
+            '<input type="password" id="ca-new-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password"' + (recoveryMode ? '' : ' disabled') + '>' +
           '</div>' +
           '<div class="ca-field ca-modal-field ca-modal-field--last">' +
             '<label class="ca-label" for="ca-confirm-password">Confirmar nova senha</label>' +
-            '<input type="password" id="ca-confirm-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password">' +
+            '<input type="password" id="ca-confirm-password" class="ca-input" minlength="6" placeholder="••••••••" required autocomplete="new-password"' + (recoveryMode ? '' : ' disabled') + '>' +
           '</div>' +
-          '<div class="ca-modal-actions ca-modal-actions--spread">' +
-            '<button type="button" class="ca-prof-modal-text-btn" id="btn-ca-send-reset-email">Enviar link por e-mail</button>' +
-            '<button type="submit" class="ca-prof-modal-save" id="btn-ca-save-new-password">Salvar nova senha</button>' +
+          '<div class="ca-modal-actions ca-modal-actions--password">' +
+            (recoveryMode ? '' : '<button type="button" class="ca-prof-modal-outline" id="btn-ca-verify-current-password">Confirmar senha atual</button>') +
+            '<button type="submit" class="ca-prof-modal-save" id="btn-ca-save-new-password"' + (recoveryMode ? '' : ' disabled') + '>Salvar nova senha</button>' +
           '</div>' +
         '</form>' +
       '</div>';
 
     document.body.appendChild(modal);
 
-    document.getElementById('btn-close-pwd-modal').onclick = function () { modal.remove(); };
-    modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
+    var alertBox = document.getElementById('ca-pwd-alert');
+    function showPwdAlert(msg, isError) {
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.className = 'ca-pwd-alert ' + (isError ? 'ca-pwd-alert--error' : 'ca-pwd-alert--success');
+      alertBox.hidden = false;
+    }
+    function closeModal() {
+      modal.remove();
+      // Link de recuperacao nao fica na URL: recarregar nao reabre o modal.
+      if (recoveryMode && window.location.hash && window.location.hash.indexOf('type=recovery') !== -1) {
+        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+      }
+    }
+    document.getElementById('btn-close-pwd-modal').onclick = closeModal;
+    modal.onclick = function (e) { if (e.target === modal) closeModal(); };
 
-    var btnResetEmail = document.getElementById('btn-ca-send-reset-email');
-    if (btnResetEmail) {
-      btnResetEmail.onclick = async function () {
-        if (!userEmail) {
-          showToast('E-mail do titular indisponível.', 'error');
+    var currentVerified = recoveryMode;
+    var btnVerify = document.getElementById('btn-ca-verify-current-password');
+    if (btnVerify) {
+      btnVerify.onclick = async function () {
+        var current = document.getElementById('ca-current-password').value;
+        if (!current) {
+          showPwdAlert('Digite sua senha atual para continuar.', true);
+          document.getElementById('ca-current-password').focus();
           return;
         }
-        btnResetEmail.disabled = true;
-        btnResetEmail.textContent = 'Enviando...';
+        if (!userEmail) {
+          showPwdAlert('E-mail da conta indisponível. Entre novamente e tente outra vez.', true);
+          return;
+        }
+        btnVerify.disabled = true;
+        btnVerify.textContent = 'Conferindo...';
         try {
-          var redirectTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, 'minha-conta.html');
-          var res = await getClient().auth.resetPasswordForEmail(userEmail, { redirectTo: redirectTo });
+          var res = await getClient().auth.signInWithPassword({ email: userEmail, password: current });
           if (res.error) throw res.error;
-          showToast('Link de recuperação enviado para ' + userEmail, 'success');
+          currentVerified = true;
+          document.getElementById('ca-current-password').disabled = true;
+          document.getElementById('ca-new-password').disabled = false;
+          document.getElementById('ca-confirm-password').disabled = false;
+          document.getElementById('btn-ca-save-new-password').disabled = false;
+          btnVerify.textContent = 'Senha atual confirmada';
+          showPwdAlert('Senha atual confirmada. Agora defina a nova senha.', false);
+          document.getElementById('ca-new-password').focus();
         } catch (err) {
-          showToast('Erro ao enviar link: ' + (err.message || 'Tente novamente'), 'error');
-        } finally {
-          btnResetEmail.disabled = false;
-          btnResetEmail.textContent = 'Enviar link por e-mail';
+          currentVerified = false;
+          showPwdAlert('Senha atual incorreta. Confira e tente de novo.', true);
+          btnVerify.disabled = false;
+          btnVerify.textContent = 'Confirmar senha atual';
+          document.getElementById('ca-current-password').focus();
+          document.getElementById('ca-current-password').select();
         }
       };
+      document.getElementById('ca-current-password').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); btnVerify.click(); }
+      });
     }
 
     var formPwd = document.getElementById('form-ca-update-password');
     if (formPwd) {
       formPwd.onsubmit = async function (e) {
         e.preventDefault();
+        if (!currentVerified) {
+          showPwdAlert('Confirme sua senha atual antes de definir a nova.', true);
+          return;
+        }
         var p1 = document.getElementById('ca-new-password').value;
         var p2 = document.getElementById('ca-confirm-password').value;
+        if (p1.length < 6) {
+          showPwdAlert('A nova senha precisa de pelo menos 6 caracteres.', true);
+          return;
+        }
         if (p1 !== p2) {
-          showToast('As senhas digitadas não coincidem.', 'error');
+          showPwdAlert('As senhas digitadas não coincidem.', true);
           return;
         }
         var btnSave = document.getElementById('btn-ca-save-new-password');
@@ -5750,15 +5805,16 @@
           var res = await getClient().auth.updateUser({ password: p1 });
           if (res.error) throw res.error;
           showToast('Senha atualizada com sucesso!', 'success');
-          modal.remove();
+          closeModal();
         } catch (err) {
-          showToast('Erro ao atualizar senha: ' + (err.message || 'Tente novamente'), 'error');
-        } finally {
+          showPwdAlert('Não foi possível atualizar a senha: ' + (err.message || 'tente novamente.'), true);
           btnSave.disabled = false;
           btnSave.textContent = 'Salvar nova senha';
         }
       };
     }
+    var firstInput = document.getElementById(recoveryMode ? 'ca-new-password' : 'ca-current-password');
+    if (firstInput) firstInput.focus();
   }
 
   // -----------------------------------------------------------
