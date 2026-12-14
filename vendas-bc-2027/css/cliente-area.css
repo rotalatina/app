@@ -9523,3 +9523,75 @@ body.customer-area-body .ca-avatar-editor-stage.is-cover {
     aspect-ratio: 16 / 9;
   }
 }
+
+/* Perfil/hero (Max, prints 14/12/2026): lapis de capa e foto
+   no hero (print 2), SO com a aba Perfil ativa; animacao
+   unica a cada entrada na aba. Moldura de editar foto na
+   aba saiu. Icone quebrado: .ca-hero-cover forcava
+   display:block e atropelava o [hidden] — a img sem src
+   aparecia sobre o video ao excluir a capa. */
+body.customer-area-body .ca-hero-cover[hidden] { display: none; }
+body.customer-area-body .ca-hero { position: relative; }
+body.customer-area-body .ca-hero-photo-tools {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 6;
+  display: flex;
+  gap: 0.5rem;
+}
+body.customer-area-body .ca-sidebar-avatar-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+body.customer-area-body .ca-photo-tool {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 31, 43, 0.55);
+  border: 1px solid rgba(232, 220, 196, 0.4);
+  color: #F6F1E6;
+  cursor: pointer;
+  box-shadow: none;
+  padding: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+body.customer-area-body.ca-profile-tab-active .ca-photo-tool {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+body.customer-area-body .ca-photo-tool[hidden] { display: none; }
+body.customer-area-body .ca-photo-tool:hover,
+body.customer-area-body .ca-photo-tool:focus-visible {
+  border-color: rgba(244, 196, 0, 0.85);
+  color: #F4C400;
+  background: rgba(7, 31, 43, 0.88);
+  outline: none;
+}
+body.customer-area-body .ca-avatar-tool-pencil,
+body.customer-area-body .ca-avatar-tool-remove {
+  position: absolute;
+  bottom: -2px;
+  z-index: 3;
+}
+body.customer-area-body .ca-avatar-tool-pencil { right: -2px; }
+body.customer-area-body .ca-avatar-tool-remove { left: -2px; }
+@keyframes ca-photo-tool-pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 196, 0, 0.55); }
+  35% { transform: scale(1.18); box-shadow: 0 0 0 7px rgba(244, 196, 0, 0.22); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(244, 196, 0, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 196, 0, 0); }
+}
+body.customer-area-body.ca-profile-tab-active .ca-photo-tool-pencil.is-pulsing {
+  animation: ca-photo-tool-pulse 1.15s ease-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.customer-area-body .ca-photo-tool-pencil.is-pulsing { animation: none; }
+}

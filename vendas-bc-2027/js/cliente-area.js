@@ -3275,10 +3275,6 @@
       // Evita cache do navegador/CDN quando a foto é trocada mantendo o mesmo caminho.
       var signedUrl = signed.data.signedUrl + (signed.data.signedUrl.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
       state.avatarUrl = signedUrl;
-      var img = document.getElementById('prof-avatar');
-      if (img) { img.src = signedUrl; img.style.display = 'block'; }
-      var ph = document.getElementById('prof-avatar-placeholder');
-      if (ph) ph.style.display = 'none';
       var rm = document.getElementById('prof-avatar-remove');
       if (rm) rm.hidden = false;
       renderHeaderUser();
@@ -3311,13 +3307,6 @@
   function updateCoverUI(url) {
     var add = document.getElementById('prof-cover-add');
     var remove = document.getElementById('prof-cover-remove');
-    var preview = document.getElementById('prof-cover-preview');
-    var placeholder = document.getElementById('prof-cover-placeholder');
-    if (preview) {
-      if (url) { preview.src = url; preview.hidden = false; }
-      else { preview.hidden = true; preview.removeAttribute('src'); }
-    }
-    if (placeholder) placeholder.hidden = !!url;
     if (remove) remove.hidden = !url;
     if (add) {
       var label = url ? 'Trocar foto de capa' : 'Adicionar foto de capa';
@@ -4943,9 +4932,8 @@
       state.registrationPrefill = data.prefill || state.registrationPrefill;
       state.registrationLoaded = true;
       renderRegistration();
-      showToast('Ficha de inscrição salva com sucesso.', 'success');
       var fb = document.getElementById('ca-registration-feedback');
-      if (fb) { fb.textContent = 'Ficha salva com sucesso. Você pode atualizar os dados quando necessário.'; fb.className = 'ca-reg-feedback is-success'; }
+      if (fb) { fb.textContent = ''; fb.className = 'ca-reg-feedback'; }
     } catch (err) {
       if (err && err.code === '42501') { showAccountBlocked(err.message); return; }
       var msg = (err && err.message) || 'Não foi possível salvar a ficha.';
@@ -4965,8 +4953,6 @@
   }
 
   function updateProfileUI(prof) {
-    var placeholderEl = document.getElementById('prof-avatar-placeholder');
-    if (placeholderEl) placeholderEl.textContent = displayInitials(prof.full_name || prof.display_name || prof.nickname);
 
     var greeting = document.getElementById('ca-hero-greeting');
     if (greeting) {
@@ -4974,27 +4960,10 @@
       greeting.textContent = 'Olá, ' + name + '!';
     }
 
-    // Avatar
-    var avatarImg = document.getElementById('prof-avatar');
-    var avatarPlaceholder = document.getElementById('prof-avatar-placeholder');
+    // Avatar (lapis/remover no hero, so na aba Perfil)
     var avatarRemoveBtn = document.getElementById('prof-avatar-remove');
-    if (prof.avatar_url) {
-      state.avatarUrl = prof.avatar_url;
-      if (avatarImg) {
-        avatarImg.src = prof.avatar_url;
-        avatarImg.style.display = 'block';
-      }
-      if (avatarPlaceholder) avatarPlaceholder.style.display = 'none';
-      if (avatarRemoveBtn) avatarRemoveBtn.hidden = false;
-    } else {
-      state.avatarUrl = null;
-      if (avatarImg) {
-        avatarImg.style.display = 'none';
-        avatarImg.src = '';
-      }
-      if (avatarPlaceholder) avatarPlaceholder.style.display = 'flex';
-      if (avatarRemoveBtn) avatarRemoveBtn.hidden = true;
-    }
+    state.avatarUrl = prof.avatar_url || null;
+    if (avatarRemoveBtn) avatarRemoveBtn.hidden = !prof.avatar_url;
     renderHeaderUser(); // atualiza header e drawer
 
     // Foto de capa: com capa o hero troca o video pela foto.
@@ -5334,14 +5303,10 @@
         try {
           if (isCover) {
             await saveCoverPhoto(croppedFile);
-            closeEditor();
-            showToast('Foto de capa atualizada!', 'success');
-            setProfileFeedback('Foto de capa atualizada. Ela já aparece no topo da sua conta.', 'success');
           } else {
             await saveCroppedAvatar(croppedFile);
-            closeEditor();
-            showToast('Foto de perfil atualizada!', 'success');
           }
+          closeEditor();
         } catch (saveErr) {
           showToast('Erro ao salvar ' + (isCover ? 'a capa' : 'a foto') + ': ' + (saveErr && saveErr.message ? saveErr.message : 'tente novamente'), 'error');
           if (isCover) setProfileFeedback('Não foi possível salvar a capa. Tente novamente.', 'error');
@@ -5554,8 +5519,6 @@
     // Photo upload
     var avatarInput = document.getElementById('prof-avatar-input');
     var avatarRemoveBtn = document.getElementById('prof-avatar-remove');
-    var avatarImg = document.getElementById('prof-avatar');
-    var avatarPlaceholder = document.getElementById('prof-avatar-placeholder');
 
     if (avatarInput) {
       avatarInput.onchange = function (e) {
@@ -5569,23 +5532,35 @@
     }
 
     if (avatarRemoveBtn) {
-      avatarRemoveBtn.onclick = function () {
-        state.avatarRemoved = true;
-        if (avatarImg) {
-          avatarImg.style.display = 'none';
-          avatarImg.src = '';
+      avatarRemoveBtn.onclick = async function () {
+        avatarRemoveBtn.disabled = true;
+        try {
+          var client = getClient();
+          var res = await client.rpc('bdc2027_customer_update_basic_profile', {
+            p_full_name: (state.profile && state.profile.full_name) || null,
+            p_nickname: (state.profile && state.profile.nickname) || '',
+            p_phone: (state.profile && state.profile.phone) || '',
+            p_avatar_path: null,
+            p_avatar_url: null,
+            p_remove_avatar: true
+          });
+          if (res.error) throw res.error;
+          state.avatarRemoved = false;
+          state.avatarUrl = null;
+          state.profile = Object.assign({}, state.profile || {}, { avatar_path: null, avatar_url: null });
+          avatarRemoveBtn.hidden = true;
+          if (avatarInput) avatarInput.value = '';
+          renderHeaderUser();
+        } catch (err) {
+          showToast('Não foi possível remover a foto. Tente novamente.', 'error');
+        } finally {
+          avatarRemoveBtn.disabled = false;
         }
-        if (avatarPlaceholder) avatarPlaceholder.style.display = 'flex';
-        avatarRemoveBtn.hidden = true;
-        if (avatarInput) avatarInput.value = '';
-        state.avatarUrl = null;
-        renderHeaderUser();
-        setProfileFeedback('Foto removida. Salve as alterações para confirmar.', 'info');
       };
     }
 
-    // Foto de capa mora no Perfil: lapis abre os arquivos e o
-    // ajuste em faixa larga; remover volta o video no hero.
+    // Capa: lapis no hero (so na aba Perfil) abre os arquivos
+    // e o ajuste; remover volta o video.
     var coverInput = document.getElementById('prof-cover-input');
     var coverRemoveBtn = document.getElementById('prof-cover-remove');
     var coverAddLabel = document.getElementById('prof-cover-add');
@@ -5610,8 +5585,6 @@
         coverRemoveBtn.disabled = true;
         try {
           await removeCoverPhoto();
-          showToast('Foto de capa removida. O vídeo voltou.', 'success');
-          setProfileFeedback('Foto de capa removida. O vídeo voltou ao topo da sua conta.', 'success');
         } catch (err) {
           showToast('Erro ao remover a capa: ' + (err && err.message ? err.message : 'tente novamente'), 'error');
           setProfileFeedback('Não foi possível remover a capa. Tente novamente.', 'error');
@@ -5656,8 +5629,7 @@
         if (res.error) throw res.error;
         state.avatarRemoved = false;
 
-        showToast('Dados cadastrais atualizados com sucesso!', 'success');
-        setProfileFeedback('Perfil salvo com sucesso.', 'success');
+        setProfileFeedback('', '');
         await loadProfile();
       } catch (err) {
         showToast('Erro ao atualizar perfil: ' + (err.message || 'Tente novamente'), 'error');
@@ -5799,7 +5771,6 @@
         try {
           var res = await getClient().auth.updateUser({ password: p1 });
           if (res.error) throw res.error;
-          showToast('Senha atualizada com sucesso!', 'success');
           closeModal();
         } catch (err) {
           showPwdAlert('Não foi possível atualizar a senha: ' + (err.message || 'tente novamente.'), true);
@@ -5828,6 +5799,16 @@
   function switchTab(tabId) {
     if (!tabId) return;
     state.activeTab = tabId;
+    // Lapis de capa/foto: so com a aba Perfil ativa. A cada
+    // entrada, animacao unica (nao continua) mostra onde estao.
+    document.body.classList.toggle('ca-profile-tab-active', tabId === 'profile');
+    if (tabId === 'profile') {
+      document.querySelectorAll('.ca-photo-tool-pencil').forEach(function (tool) {
+        tool.classList.remove('is-pulsing');
+        void tool.offsetWidth;
+        tool.classList.add('is-pulsing');
+      });
+    }
 
     // Sincroniza botões da sidebar, drawer, barra horizontal mobile e abas tradicionais
     document.querySelectorAll('.ca-tab-btn, .ca-nav-item, .ca-drawer-item, .ca-mobile-tab').forEach(function (b) {
