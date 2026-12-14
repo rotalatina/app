@@ -630,6 +630,26 @@
       var forgotLink = document.getElementById('btn-ca-forgot-link');
       if (forgotLink) forgotLink.onclick = function () { switchAuthTab('recovery'); };
 
+      // Convite por e-mail (14/12/2026): o link do participant_invite
+      // chega como ?cadastro=1&email=...&nome=... e abre direto na aba
+      // Criar Conta, com e-mail (e nome) preenchidos. Sem os parametros,
+      // a tela abre no Entrar como sempre - login normal intacto.
+      try {
+        var inviteParams = new URLSearchParams(window.location.search || '');
+        if (inviteParams.get('cadastro') === '1') {
+          var inviteEmail = String(inviteParams.get('email') || '').trim().toLowerCase();
+          var inviteName = String(inviteParams.get('nome') || '').trim();
+          switchAuthTab('signup');
+          var signupEmailInput = document.getElementById('ca-signup-email');
+          var signupNameInput = document.getElementById('ca-signup-name');
+          var loginEmailInput = document.getElementById('ca-login-email');
+          if (inviteEmail && signupEmailInput) signupEmailInput.value = inviteEmail;
+          if (inviteEmail && loginEmailInput) loginEmailInput.value = inviteEmail;
+          if (inviteName && signupNameInput) signupNameInput.value = inviteName;
+          showAuthAlert('Seu voucher está reservado para este e-mail. Crie sua conta com ele e o voucher aparece na sua Minha Conta. Se já tiver conta, use a aba Entrar.', false);
+        }
+      } catch (e) { /* link sem parametros: fluxo normal */ }
+
       if (formLogin) {
         formLogin.onsubmit = async function (e) {
           e.preventDefault();
