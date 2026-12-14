@@ -1556,7 +1556,7 @@
     var mosaicHtml = '<div class="flow-mosaic flow-mosaic--count-' + mosaicVisible + '" role="group" aria-label="Fotos da pousada">' +
       '<div class="flow-mosaic-top flow-mosaic-top--count-' + mosaicTopCount + '">' + mosaicTopHtml + '</div>' +
       (mosaicStripCount ? '<div class="flow-mosaic-strip" role="group" aria-label="Mais fotos da pousada">' + mosaicStripHtml + '</div>' : '') +
-      (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
+      (inn.is_blue_seal ? '<div class="flow-blue-seal-badge"><span class="flow-blue-seal-dot" aria-hidden="true"></span>Selo Azul Curadoria</div>' : '') +
     '</div>';
 
     /* Mapa (lateral, SEMPRE visível): com link válido no cadastro, o iframe
@@ -1584,11 +1584,11 @@
     containerEl.innerHTML =
       '<div class="flow-inn-detail">' +
         '<button type="button" class="flow-detail-back" id="btn-detail-back">← Voltar para as pousadas</button>' +
-        /* Topo estilo Booking: nome em destaque + endereço com pin e link
+        /* Topo premium: nome em destaque + localização com pin e link
            "visualizar mapa" (âncora para o card do mapa na lateral). */
         '<div class="flow-detail-head">' +
           '<h2 class="flow-detail-name">' + escHtml(inn.name || 'Pousada Parceira') + '</h2>' +
-          '<div class="flow-inn-location">' + PIN_SVG + '<span>' + escHtml(inn.address || 'Enseada de Araçatiba') + ', ' + escHtml(inn.city || 'Angra dos Reis') + ' • ' + escHtml(inn.state || 'RJ') + '</span>' +
+          '<div class="flow-inn-location">' + PIN_SVG + '<span>Araçatiba, Ilha Grande</span>' +
           ' <a class="flow-inn-map-link" href="#inn-map-card">visualizar mapa</a></div>' +
         '</div>' +
         /* Herói: mosaico + lateral lado a lado no desktop; no mobile a
@@ -1598,7 +1598,7 @@
           '<div class="flow-inn-hero-media">' +
             '<div class="flow-detail-gallery">' +
               '<img class="flow-detail-main-photo" id="detail-main-photo" src="' + escHtml(photos[0]) + '" alt="' + escHtml(inn.name || 'Pousada') + '">' +
-              (inn.is_blue_seal ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>' : '') +
+              (inn.is_blue_seal ? '<div class="flow-blue-seal-badge"><span class="flow-blue-seal-dot" aria-hidden="true"></span>Selo Azul Curadoria</div>' : '') +
             '</div>' +
             (photos.length > 1 ? '<div class="flow-detail-thumbs">' + thumbsHtml + '</div>' : '') +
             mosaicHtml +

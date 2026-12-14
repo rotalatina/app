@@ -3786,3 +3786,54 @@ body[data-page="hospedagem"] #summary-lodging-status.is-selected-lodging {
     justify-content: space-between; gap: 0.65rem; flex-wrap: nowrap; width: 100%;
   }
 }
+
+/* Pousada micro 1 — topo premium (14/12/2026): voltar editorial, nome
+   Bricolage, localização só Araçatiba, selo ponto + texto. Escopado. */
+body[data-page="pousada"] .flow-detail-back {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding: 0.35rem 0; margin: 0 0 1.1rem;
+  background: transparent; border: 0; border-radius: 0;
+  color: #D8C7A1; font: 600 0.88rem Outfit, sans-serif;
+  letter-spacing: .04em; cursor: pointer;
+  border-bottom: 1px solid rgba(216,199,161,.45);
+  transition: color .2s ease, border-color .2s ease;
+}
+body[data-page="pousada"] .flow-detail-back:hover { color: #fff; border-color: #F4C400; }
+body[data-page="pousada"] .flow-detail-head {
+  padding-bottom: 1.15rem; margin-bottom: 1.35rem;
+  border-bottom: 1px solid rgba(216,199,161,.28);
+}
+body[data-page="pousada"] .flow-detail-name {
+  margin: 0 0 .45rem; color: #fff;
+  font: 800 clamp(2rem, 4.6vw, 3.2rem)/1.05 "Bricolage Grotesque", sans-serif;
+  letter-spacing: -.01em;
+}
+body[data-page="pousada"] .flow-inn-location {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .8rem;
+  margin: 0; color: #D8C7A1; font-size: .95rem;
+}
+body[data-page="pousada"] .flow-inn-map-link {
+  color: #F4C400; font-weight: 700; text-decoration: none;
+  border-bottom: 1px solid rgba(244,196,0,.65); padding-bottom: 1px;
+}
+body[data-page="pousada"] .flow-inn-map-link:hover { color: #fff; border-color: #fff; }
+body[data-page="pousada"] .flow-blue-seal-badge {
+  background: rgba(7,31,43,.92); color: #fff;
+  border: 1px solid rgba(216,199,161,.55); border-radius: 14px;
+  padding: .42rem .7rem; font-size: .72rem; letter-spacing: .06em;
+  text-transform: uppercase; box-shadow: 0 10px 24px rgba(0,0,0,.35);
+}
+body[data-page="pousada"] .flow-blue-seal-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #38BDF8; flex: 0 0 auto;
+}
+body[data-page="pousada"] .flow-detail-back:focus-visible,
+body[data-page="pousada"] .flow-inn-map-link:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  body[data-page="pousada"] .flow-detail-name { font-size: clamp(1.75rem, 9vw, 2.35rem); }
+  body[data-page="pousada"] .flow-detail-head { padding-bottom: 1rem; margin-bottom: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="pousada"] .flow-detail-back { transition: none; }
+}
