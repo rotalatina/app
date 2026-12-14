@@ -916,7 +916,7 @@ window.Home = (function () {
     return '<section class="sec sec--comparativo" id="comparativo">' +
       '<div class="sec-transition-blur sec-transition-blur--top" aria-hidden="true"></div>' +
       '<div class="container">' +
-      cabecalho('COMPARE AS EXPERIÊNCIAS', 'O que muda entre os formatos?', 'Veja quais serviços já fazem parte de cada formato e quais você pode acrescentar. Assim, fica mais fácil escolher a experiência que combina com seu jeito de viajar.') +
+      cabecalho('Compare as experiências', 'O que muda entre os formatos?', 'Veja quais serviços já fazem parte de cada formato e quais você pode acrescentar. Assim, fica mais fácil escolher a experiência que combina com seu jeito de viajar.') +
       desktopTableHtml +
       mobileWrapHtml +
       '<p class="cmp-hint">Os serviços com ✓ já fazem parte do pacote. Os adicionais (+) podem ser selecionados na próxima etapa.</p>' +

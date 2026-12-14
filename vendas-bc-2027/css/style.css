@@ -4382,3 +4382,182 @@ body[data-page="home"] .sec--formatos .pkg-cta-wrap .btn:focus-visible {
   body[data-page="home"] .sec--formatos .pkg-card:hover { transform: none; }
   body[data-page="home"] .sec--formatos .pkg-card:hover .pkg-card-img { transform: none; }
 }
+
+/* ============================================================
+   Pacotes micro 7 — Comparativo premium (14/12/2026)
+   Escopado à home + comparativo: vizinhos do fluxo intactos.
+   Tabela/abas editoriais, ✓ amarelo sem chip, CTA raio 20.
+   ============================================================ */
+body[data-page="home"] .sec--comparativo {
+  background: #071F2B; padding: 96px 0 88px;
+}
+/* Tabela desktop: card petróleo, fio areia, raio 20 */
+body[data-page="home"] .sec--comparativo .cmp-desktop-wrap {
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+  box-shadow: 0 24px 56px rgba(0,0,0,.5);
+}
+body[data-page="home"] .sec--comparativo .cmp-th-corner {
+  background: transparent; color: #D8C7A1;
+  font-size: .78rem; letter-spacing: .16em; text-transform: uppercase;
+  border-bottom: 1px solid rgba(216,199,161,.35); padding: 24px 26px;
+}
+body[data-page="home"] .sec--comparativo .cmp-th-pkg {
+  background: transparent; padding: 24px 16px 22px;
+  border-bottom: 1px solid rgba(216,199,161,.35);
+  border-left: 1px solid rgba(216,199,161,.14);
+}
+body[data-page="home"] .sec--comparativo .cmp-th-pkg.is-destaque {
+  background: rgba(244,196,0,.05); border-top: 3px solid #F4C400;
+}
+/* Badge do cabeçalho: ponto + texto areia, sem moldura */
+body[data-page="home"] .sec--comparativo .cmp-head-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  color: #D8C7A1; letter-spacing: .14em;
+}
+body[data-page="home"] .sec--comparativo .cmp-head-badge::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; background: #F4C400;
+}
+body[data-page="home"] .sec--comparativo .cmp-head-name {
+  font-family: 'Bricolage Grotesque',sans-serif;
+  font-size: 1.3rem; font-weight: 800; color: #fff; line-height: 1.1;
+}
+body[data-page="home"] .sec--comparativo .cmp-th-pkg.is-destaque .cmp-head-name { color: #F4C400; }
+body[data-page="home"] .sec--comparativo .cmp-head-price {
+  font-family: 'Bricolage Grotesque',sans-serif;
+  font-size: 1.25rem; font-weight: 800; color: #F4C400; margin-bottom: 14px;
+}
+body[data-page="home"] .sec--comparativo .cmp-head-price span {
+  font-family: 'Outfit',sans-serif; font-size: .78rem; color: #D8C7A1; font-weight: 600;
+}
+/* CTA da coluna: raio 20, alvo de 52px, sem pílula */
+body[data-page="home"] .sec--comparativo .cmp-head-cta {
+  min-height: 52px !important; padding: 10px 22px !important;
+  font-size: .85rem !important; border-radius: 20px !important;
+}
+body[data-page="home"] .sec--comparativo .cmp-head-cta.btn-gold {
+  background: #F4C400; color: #071F2B; box-shadow: 0 12px 28px rgba(0,0,0,.4);
+}
+body[data-page="home"] .sec--comparativo .cmp-head-cta.btn-outline {
+  border: 1px solid rgba(216,199,161,.6); color: #F3EAD8; background: transparent;
+}
+body[data-page="home"] .sec--comparativo .cmp-head-cta.btn-outline:hover {
+  border-color: #F4C400; color: #F4C400;
+}
+body[data-page="home"] .sec--comparativo .cmp-head-cta:focus-visible {
+  outline: 3px solid #fff; outline-offset: 3px;
+}
+/* Linhas editoriais com divisória areia */
+body[data-page="home"] .sec--comparativo .cmp-row {
+  border-bottom: 1px solid rgba(216,199,161,.14);
+}
+body[data-page="home"] .sec--comparativo .cmp-row--alt { background: rgba(216,199,161,.03); }
+body[data-page="home"] .sec--comparativo .cmp-row:hover { background: rgba(216,199,161,.06); }
+body[data-page="home"] .sec--comparativo .cmp-th-item { padding: 17px 26px; }
+body[data-page="home"] .sec--comparativo .cmp-item-title { color: #F3EAD8; font-weight: 600; }
+body[data-page="home"] .sec--comparativo .cmp-col-experience,
+body[data-page="home"] .sec--comparativo .cmp-col-confort,
+body[data-page="home"] .sec--comparativo .cmp-col-essencial,
+body[data-page="home"] .sec--comparativo .cmp-col-monte {
+  border-left: 1px solid rgba(216,199,161,.14); padding: 15px 12px;
+}
+body[data-page="home"] .sec--comparativo .is-destaque { background: rgba(244,196,0,.04); }
+/* ✓ amarelo sem chip; adicional em texto areia; fora pílula/círculo */
+body[data-page="home"] .sec--comparativo .cmp-chip--inc {
+  width: auto; height: auto; border-radius: 0;
+  background: transparent; border: 0;
+  color: #F4C400; font-size: 1.15rem; font-weight: 900;
+}
+body[data-page="home"] .sec--comparativo .cmp-chip--opc {
+  background: transparent; border: 0; border-radius: 0; padding: 0;
+  color: #D8C7A1; font-size: .82rem; font-weight: 700;
+}
+body[data-page="home"] .sec--comparativo .cmp-chip--nao { color: rgba(216,199,161,.4); }
+body[data-page="home"] .sec--comparativo .cmp-hint { color: #D8C7A1; }
+body[data-page="home"] .sec--comparativo .cmp-global-cta .btn {
+  min-height: 56px; border-radius: 20px; padding: 14px 34px;
+  background: #F4C400; color: #071F2B; box-shadow: 0 12px 28px rgba(0,0,0,.4);
+}
+body[data-page="home"] .sec--comparativo .cmp-global-cta .btn:focus-visible {
+  outline: 3px solid #fff; outline-offset: 3px;
+}
+/* Abas mobile editoriais: texto com sublinhado amarelo, sem caixa */
+@media (max-width: 900px) {
+  body[data-page="home"] .sec--comparativo { padding: 72px 0 68px; }
+  body[data-page="home"] .sec--comparativo .cmp-m-tabs-nav {
+    background: transparent; border: 0; border-radius: 0; padding: 0; gap: 4px;
+    border-bottom: 1px solid rgba(216,199,161,.3);
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-tab {
+    min-height: 52px; padding: 12px 2px; border-radius: 0;
+    color: #D8C7A1; font-size: .8rem; font-weight: 700;
+    border-bottom: 3px solid transparent; margin-bottom: -1px;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-tab.is-active {
+    background: transparent; color: #fff; box-shadow: none;
+    border-bottom-color: #F4C400;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-tab:focus-visible {
+    outline: 3px solid #F4C400; outline-offset: 2px;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-panel {
+    background: linear-gradient(180deg, #0A2636, #071F2B);
+    border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+    box-shadow: 0 20px 48px rgba(0,0,0,.55);
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-panel.is-destaque {
+    background: linear-gradient(180deg, #0D2E42, #071F2B);
+    border-color: rgba(244,196,0,.85);
+    box-shadow: 0 20px 48px rgba(0,0,0,.55);
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-panel-head {
+    background: transparent; padding: 22px 20px 18px;
+    border-bottom: 1px solid rgba(216,199,161,.3);
+  }
+  /* Badge mobile (incl. Monte): ponto + texto, sem pílula */
+  body[data-page="home"] .sec--comparativo .cmp-m-panel-head .badge,
+  body[data-page="home"] .sec--comparativo .cmp-m-monte-badge {
+    display: inline-flex !important; align-items: center; gap: 7px;
+    background: transparent !important; border: 0 !important; border-radius: 0 !important;
+    padding: 0 !important; color: #D8C7A1 !important;
+    font-size: .68rem !important; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-panel-head .badge::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%; background: #F4C400; flex: 0 0 7px;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-name,
+  body[data-page="home"] .sec--comparativo .cmp-m-monte-name {
+    font-family: 'Bricolage Grotesque',sans-serif !important;
+    font-size: 1.5rem !important; font-weight: 800; color: #fff; line-height: 1.1;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-panel.is-destaque .cmp-m-name { color: #F4C400; }
+  body[data-page="home"] .sec--comparativo .cmp-m-price,
+  body[data-page="home"] .sec--comparativo .cmp-m-monte-price {
+    font-family: 'Bricolage Grotesque',sans-serif !important;
+    font-size: 1.4rem !important; font-weight: 800; color: #F4C400;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-price span {
+    font-family: 'Outfit',sans-serif; font-size: .78rem; color: #D8C7A1; font-weight: 600;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-tagline { color: #D8C7A1; }
+  body[data-page="home"] .sec--comparativo .cmp-m-panel-head .btn {
+    min-height: 56px; border-radius: 20px; font-size: .92rem;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-panel-head .btn-gold {
+    background: #F4C400; color: #071F2B; box-shadow: 0 12px 28px rgba(0,0,0,.4);
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-panel-head .btn-outline {
+    border: 1px solid rgba(216,199,161,.6); color: #F3EAD8; background: transparent;
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-item {
+    padding: 14px 20px; border-bottom: 1px solid rgba(216,199,161,.14);
+  }
+  body[data-page="home"] .sec--comparativo .cmp-m-item:last-child { border-bottom: 0; }
+  body[data-page="home"] .sec--comparativo .cmp-m-item-name { color: #F3EAD8; font-weight: 600; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="home"] .sec--comparativo .cmp-row,
+  body[data-page="home"] .sec--comparativo .cmp-m-tab,
+  body[data-page="home"] .sec--comparativo .cmp-head-cta,
+  body[data-page="home"] .sec--comparativo .cmp-global-cta .btn { transition: none; }
+}
