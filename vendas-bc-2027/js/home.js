@@ -1853,20 +1853,27 @@ function shell(d) {
     var st = document.createElement('style');
     st.id = 'ticket-modal-style';
     st.textContent =
-      '.tkt-overlay{position:fixed;inset:0;background:rgba(2,8,15,0.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem;animation:tktFade .18s ease-out;}' +
+      '.tkt-overlay{position:fixed;inset:0;background:rgba(5,22,31,0.88);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem;animation:tktFade .18s ease-out;}' +
       '@keyframes tktFade{from{opacity:0}to{opacity:1}}' +
-      '.tkt-card{position:relative;width:100%;max-width:420px;background:linear-gradient(180deg,#0A2636,#071f2b);border:1px solid rgba(63,184,176,0.28);border-radius:24px;padding:2rem 1.75rem 1.6rem;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.55);animation:tktPop .22s ease-out;}' +
-      '@keyframes tktPop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}' +
-      '.tkt-close{position:absolute;top:0.9rem;right:0.9rem;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#FFF;font-size:1.05rem;line-height:1;cursor:pointer;}' +
-      '.tkt-icon{width:64px;height:64px;margin:0 auto 1rem auto;border-radius:50%;background:rgba(244,196,0,0.14);border:1px solid rgba(244,196,0,0.35);display:flex;align-items:center;justify-content:center;}' +
-      '.tkt-title{font-size:1.45rem;font-weight:800;color:#FFF;margin:0 0 0.3rem 0;}' +
-      '.tkt-pkg{font-size:0.92rem;color:var(--muted,#94A3B8);margin:0 0 1.4rem 0;}' +
-      '.tkt-stepper{display:flex;align-items:center;justify-content:center;gap:0.9rem;margin-bottom:1.5rem;}' +
-      '.tkt-step{width:48px;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,0.2);background:rgba(4,9,21,0.6);color:#FFF;font-size:1.5rem;font-weight:800;cursor:pointer;}' +
-      '.tkt-step:disabled{opacity:0.35;cursor:default;}' +
-      '.tkt-count{min-width:110px;text-align:center;font-size:1.35rem;font-weight:800;color:var(--gold,#F4C400);}' +
-      '.tkt-advance{width:100%;border:0;border-radius:14px;background:var(--gold,#F4C400);color:#0A2636;font-size:1.05rem;font-weight:800;padding:0.95rem 1rem;cursor:pointer;}' +
-      '.tkt-note{font-size:0.8rem;color:var(--muted,#94A3B8);margin:0.8rem 0 0 0;}';
+      '.tkt-card{position:relative;width:100%;max-width:440px;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(216,199,161,0.45);border-radius:20px;padding:2.25rem 2rem 1.75rem;text-align:center;box-shadow:0 28px 70px rgba(0,0,0,0.6);animation:tktPop .22s ease-out;}' +
+      '@keyframes tktPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
+      '.tkt-close{position:absolute;top:1rem;right:1rem;width:44px;height:44px;border-radius:14px;border:1px solid rgba(216,199,161,0.45);background:transparent;color:#D8C7A1;font-size:1rem;line-height:1;cursor:pointer;transition:border-color .18s ease,color .18s ease;}' +
+      '.tkt-close:hover{border-color:#F4C400;color:#F4C400;}' +
+      '.tkt-icon{width:64px;height:64px;margin:0 auto 1.1rem auto;border-radius:20px;background:rgba(244,196,0,0.08);border:1px solid rgba(216,199,161,0.45);display:flex;align-items:center;justify-content:center;}' +
+      '.tkt-eyebrow{font-family:Outfit,sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;color:#D8C7A1;margin:0 0 0.55rem 0;}' +
+      '.tkt-title{font-family:"Bricolage Grotesque",Outfit,sans-serif;font-size:1.65rem;font-weight:800;color:#FFF;margin:0 0 0.4rem 0;}' +
+      '.tkt-pkg{font-size:0.95rem;color:#D8C7A1;margin:0 0 1.5rem 0;padding-bottom:1.25rem;border-bottom:1px solid rgba(216,199,161,0.28);}' +
+      '.tkt-stepper{display:flex;align-items:center;justify-content:center;gap:0.9rem;margin-bottom:1.6rem;}' +
+      '.tkt-step{width:52px;height:52px;border-radius:20px;border:1px solid rgba(216,199,161,0.45);background:#0A2636;color:#FFF;font-family:Outfit,sans-serif;font-size:1.5rem;font-weight:700;line-height:1;cursor:pointer;transition:border-color .18s ease,color .18s ease;}' +
+      '.tkt-step:hover:not(:disabled){border-color:#F4C400;color:#F4C400;}' +
+      '.tkt-step:disabled{opacity:0.3;cursor:default;}' +
+      '.tkt-count{min-width:132px;text-align:center;font-family:"Bricolage Grotesque",Outfit,sans-serif;font-size:1.5rem;font-weight:800;color:#F4C400;}' +
+      '.tkt-advance{width:100%;min-height:56px;border:0;border-radius:20px;background:#F4C400;color:#071F2B;font-family:Outfit,sans-serif;font-size:1.05rem;font-weight:800;padding:0.95rem 1rem;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;}' +
+      '.tkt-advance:hover{transform:translateY(-1px);box-shadow:0 14px 32px rgba(0,0,0,0.45);}' +
+      '.tkt-note{font-size:0.82rem;color:#D8C7A1;margin:0.9rem 0 0 0;}' +
+      '.tkt-close:focus-visible,.tkt-step:focus-visible,.tkt-advance:focus-visible{outline:3px solid #F4C400;outline-offset:3px;}' +
+      '@media (max-width:480px){.tkt-card{padding:2rem 1.25rem 1.5rem;}.tkt-count{min-width:108px;font-size:1.35rem;}.tkt-title{font-size:1.45rem;}}' +
+      '@media (prefers-reduced-motion:reduce){.tkt-overlay,.tkt-card{animation:none;}.tkt-close,.tkt-step,.tkt-advance{transition:none;}}';
     document.head.appendChild(st);
   }
 
@@ -1926,6 +1933,7 @@ function shell(d) {
       '<div class="tkt-card" role="dialog" aria-modal="true" aria-label="Quantos ingressos?">' +
         '<button type="button" class="tkt-close" id="tkt-close" aria-label="Fechar">✕</button>' +
         '<div class="tkt-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F4C400" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg></div>' +
+        '<p class="tkt-eyebrow">Sua viagem</p>' +
         '<h2 class="tkt-title">Quantos ingressos?</h2>' +
         '<p class="tkt-pkg">' + esc(nome) + (preco ? ' · ' + esc(preco) + ' por pessoa' : '') + '</p>' +
         '<div class="tkt-stepper">' +
