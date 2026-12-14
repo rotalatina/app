@@ -3741,3 +3741,49 @@ body.tem-abertura-video .hero-logo-stage.logo-scroll-in .hero-logo-img {
   .abertura-play,
   .abertura-ctrl { transition: none !important; }
 }
+
+
+/* Pacotes micro 2 — hero premium (14/12/2026), escopado à home */
+body[data-page="home"] .sec--hero .hero-eyebrow {
+  display: flex; align-items: center; gap: 14px;
+  color: #D8C7A1; font-size: .78rem; font-weight: 700;
+  letter-spacing: .22em; text-transform: uppercase; margin: 10px 0 18px;
+  text-shadow: 0 2px 14px rgba(5,22,31,.7);
+}
+body[data-page="home"] .sec--hero .hero-eyebrow::before,
+body[data-page="home"] .sec--hero .hero-eyebrow::after {
+  content: ""; width: 44px; height: 1px; background: rgba(216,199,161,.65);
+}
+body[data-page="home"] .sec--hero .hero-title {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif; font-weight: 800;
+  font-size: clamp(2.4rem, 5.6vw, 4.4rem); line-height: 1.04; letter-spacing: -.02em;
+  text-transform: none; margin-bottom: 20px;
+}
+body[data-page="home"] .sec--hero .hero-lead { color: #F3EAD8; font-weight: 400; text-shadow: 0 2px 16px rgba(5,22,31,.75); }
+body[data-page="home"] .sec--hero .hero-meta {
+  flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline;
+  gap: 10px 18px; padding-top: 18px; border-top: 1px solid rgba(216,199,161,.45);
+}
+body[data-page="home"] .sec--hero .hero-meta-date {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif; color: #F4C400;
+  font-size: clamp(1.05rem,1.6vw,1.3rem); letter-spacing: 0; text-transform: none;
+  text-shadow: 0 2px 14px rgba(5,22,31,.8);
+}
+body[data-page="home"] .sec--hero .hero-meta-place { color: #EDE3CE; letter-spacing: .08em; text-shadow: 0 2px 14px rgba(5,22,31,.8); }
+body[data-page="home"] .sec--hero .hero-cta {
+  border-radius: 20px; min-height: 56px; padding: 16px 34px; font-size: 1rem;
+  animation: none; box-shadow: 0 14px 34px rgba(5,22,31,.45);
+}
+body[data-page="home"] .sec--hero .hero-cta:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgba(5,22,31,.5); }
+body[data-page="home"] .sec--hero .hero-cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-width: 768px) {
+  body[data-page="home"] .sec--hero .hero-eyebrow { font-size: .68rem; letter-spacing: .16em; gap: 10px; }
+  body[data-page="home"] .sec--hero .hero-eyebrow::before,
+  body[data-page="home"] .sec--hero .hero-eyebrow::after { width: 26px; }
+  body[data-page="home"] .sec--hero .hero-title { font-size: clamp(2rem, 9vw, 2.7rem); }
+  body[data-page="home"] .sec--hero .hero-meta { flex-direction: column; align-items: center; gap: 4px; }
+  body[data-page="home"] .sec--hero .hero-actions .hero-cta { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="home"] .sec--hero .hero-cta { transition: none; }
+}

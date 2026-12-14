@@ -168,17 +168,18 @@ window.Home = (function () {
       '<div class="hero-logo-stage hero-choreo-lead">' +
         '<img src="' + esc(logoSrc) + '" onerror="this.onerror=null;this.src=\'' + esc(logoFallback) + '\'" alt="Bachatas do Caribe 2027" class="hero-logo-img" width="360" height="360" fetchpriority="high" decoding="async">' +
       '</div>' +
+      '<p class="hero-eyebrow hero-choreo-support">Ilha Grande \u2022 Viv\u00eancia exclusiva</p>' +
       '<h1 class="hero-title hero-choreo-support">' +
-      '<span class="hero-title-l1">BACHATAS DO CARIBE</span>' +
-      '<span class="hero-title-l2"><em>UMA AVENTURA NA ILHA GRANDE</em></span>' +
+      '<span class="hero-title-l1">Bachatas do Caribe</span>' +
+      '<span class="hero-title-l2"><em>Uma aventura na Ilha Grande</em></span>' +
       '</h1>' +
       '<p class="hero-lead hero-choreo-support-delay">O Bachatas do Caribe reúne viagem, natureza, dança e diversão em uma experiência para viver e guardar na memória.</p>' +
       '<div class="hero-meta hero-choreo-support-delay">' +
       '<p class="hero-meta-date">14 a 16 de Maio de 2027</p>' +
-      '<p class="hero-meta-place">ARAÇATIBA</p>' +
+      '<p class="hero-meta-place">Ara\u00e7atiba \u00b7 Ilha Grande \u00b7 Angra dos Reis/RJ</p>' +
       '</div>' +
       '<div class="hero-actions hero-choreo-actions">' +
-      '<a class="btn btn-gold btn-animated" href="#formatos">Embarcar nessa Aventura</a>' +
+      '<a class="btn btn-gold hero-cta" href="#formatos">Embarcar nessa aventura</a>' +
       '<div id="flow-audio-slot" class="flow-audio-slot"></div>' +
       '</div>' +
       '</div>' +
