@@ -457,63 +457,88 @@
 
 
     /* ========================================================
-       DRAWER LATERAL MOBILE (EDITORIAL DE LUXO)
+       DRAWER LATERAL (padrao unico editorial, 14/12/2026)
+       Petroleo opaco, fio areia, Bricolage nos titulos e
+       Outfit no resto. Sem pilula, sem emoji, sem explicacao.
        ======================================================== */
     .drawer-overlay {
-      position: fixed; inset: 0; background: rgba(2, 5, 12, 0.75);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      position: fixed; inset: 0; background: rgba(2, 5, 12, 0.72);
       z-index: 10000; opacity: 0; visibility: hidden; pointer-events: none;
       transition: opacity 0.3s ease, visibility 0.3s ease;
+      font-family: 'Outfit', system-ui, sans-serif;
     }
     .drawer-overlay.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
     .drawer-content {
-      position: fixed; top: 0; right: 0; width: min(320px, 86%); height: 100%;
-      background: linear-gradient(180deg, #06112C 0%, #030816 100%);
-      border-left: 1.5px solid rgba(244, 196, 0, 0.4); box-shadow: -10px 0 40px rgba(0, 0, 0, 0.8);
-      z-index: 10001; transform: translateX(100%); transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-      display: flex; flex-direction: column; box-sizing: border-box; padding: 24px 20px;
+      position: fixed; top: 0; right: 0; width: min(364px, 88vw);
+      height: 100vh; height: 100dvh;
+      background: linear-gradient(180deg, #0A2636 0%, #071F2B 55%, #05161F 100%);
+      border-left: 1px solid rgba(246, 241, 230, 0.22);
+      box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
+      z-index: 10001; transform: translateX(102%);
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex; flex-direction: column; box-sizing: border-box;
+      padding: calc(26px + env(safe-area-inset-top, 0px)) 28px calc(22px + env(safe-area-inset-bottom, 0px));
     }
     .drawer-overlay.is-open .drawer-content { transform: translateX(0); }
-    .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid rgba(148, 163, 184, 0.4); margin-bottom: 16px; }
-    .drawer-brand { color: #FFFFFF; font-size: 0.95rem; font-weight: 900; }
-    /* Bloco do usuário logado no topo do drawer (10/12/2026): foto + nome,
-       com o traço fino cinza do cabeçalho separando do menu. Preenchido
-       pelo fluxo (auth-state.js); escondido quando não há login. */
-    .drawer-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .drawer-user[hidden] { display: none; }
-    .drawer-user-avatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--rl-yellow); background: linear-gradient(135deg, rgba(244, 196, 0, 0.35), rgba(63, 184, 176, 0.35)); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; flex-shrink: 0; overflow: hidden; }
-    .drawer-user-name { color: #FFFFFF; font-size: 0.95rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drawer-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 22px; border-bottom: 1px solid rgba(246, 241, 230, 0.16); margin-bottom: 8px; }
+    .drawer-brand { color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1.06rem; font-weight: 800; letter-spacing: 0.04em; }
     .drawer-brand span { color: var(--rl-yellow); }
-    .drawer-close-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18); color: #CBD5E1; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .drawer-scroll-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .drawer-user { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .drawer-user[hidden] { display: none; }
+    .drawer-user-avatar { width: 42px; height: 42px; aspect-ratio: 1 / 1; border-radius: 50%; border: 2px solid var(--rl-yellow); background: #0A2636; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 800; flex-shrink: 0; overflow: hidden; box-sizing: border-box; }
+    .drawer-user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .drawer-user-name { color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1.02rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drawer-close-btn { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: transparent; border: 1px solid rgba(246, 241, 230, 0.28); color: #F6F1E6; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.2s ease, color 0.2s ease; }
+    .drawer-close-btn:hover { border-color: var(--rl-yellow); color: var(--rl-yellow); }
+    .drawer-scroll-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; }
+    .drawer-scroll-body::-webkit-scrollbar { display: none; }
 
+    .drawer-nav-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+    .drawer-link { color: #FFFFFF; text-decoration: none; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif; font-size: 1.42rem; font-weight: 800; line-height: 1.15; min-height: 58px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(246, 241, 230, 0.12); box-sizing: border-box; }
+    .drawer-link .drawer-index { color: rgba(246, 241, 230, 0.55); font-family: 'Outfit', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; }
+    .drawer-link.is-highlight { color: var(--rl-yellow); }
+    .drawer-subgroup { display: flex; flex-direction: column; margin: 6px 0 10px 30px; padding-left: 18px; border-left: 1px solid rgba(246, 241, 230, 0.22); }
+    .drawer-sublink { color: #E8E2D4; text-decoration: none; font-size: 1rem; font-weight: 600; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; transition: color 0.2s ease; }
+    .drawer-sublink::after { content: "→"; color: rgba(246, 241, 230, 0.4); font-size: 0.95rem; transition: color 0.2s ease, transform 0.2s ease; }
+    .drawer-sublink:hover, .drawer-sublink:focus-visible { color: #FFFFFF; }
+    .drawer-sublink:hover::after, .drawer-sublink:focus-visible::after { color: var(--rl-yellow); transform: translateX(3px); }
+    .drawer-sublink.is-cta { color: var(--rl-yellow); font-weight: 800; }
 
-    .drawer-nav-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-    .drawer-link { color: #E2E8F0; text-decoration: none; font-size: 0.92rem; font-weight: 700; padding: 8px 10px; border-radius: 10px; display: block; }
-    .drawer-link.is-highlight { color: var(--rl-yellow); font-weight: 800; }
-    .drawer-subgroup { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 6px 12px; padding-left: 12px; border-left: 1.5px solid rgba(244, 196, 0, 0.35); }
-    .drawer-sublink { color: #94A3B8; text-decoration: none; font-size: 0.8rem; font-weight: 600; padding: 5px 8px; }
+    .drawer-actions-stack { display: flex; flex-direction: column; margin-top: 14px; border-top: 1px solid rgba(246, 241, 230, 0.16); }
+    .drawer-action-pill { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; border-bottom: 1px solid rgba(246, 241, 230, 0.12); box-sizing: border-box; }
+    .pill-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .pill-title { color: #FFFFFF; font-size: 1rem; font-weight: 700; }
+    .pill-badge { color: rgba(246, 241, 230, 0.65); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .pill-arrow { color: rgba(246, 241, 230, 0.55); font-size: 1rem; }
 
+    .drawer-contact-wrap { margin-top: 22px; }
+    .drawer-whatsapp-btn { min-height: 56px; border: 1px solid rgba(246, 241, 230, 0.35); border-radius: 16px; color: #FFFFFF; text-decoration: none; font-size: 0.98rem; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; transition: border-color 0.2s ease, color 0.2s ease; }
+    .drawer-whatsapp-btn:hover { border-color: var(--rl-yellow); color: var(--rl-yellow); }
 
-    .drawer-actions-stack { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-    .drawer-action-pill { background: rgba(11, 27, 79, 0.45); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; }
-    .pill-left { display: flex; align-items: center; gap: 8px; }
-    .pill-title { color: #FFFFFF; font-size: 0.82rem; font-weight: 700; }
-    .pill-badge { color: var(--rl-yellow); font-size: 0.68rem; font-weight: 800; }
-    .pill-arrow { color: var(--rl-yellow); font-size: 0.85rem; }
+    .drawer-social-bar { display: flex; flex-direction: column; gap: 12px; margin-top: 26px; }
+    .social-bar-label { color: rgba(246, 241, 230, 0.55); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+    .social-icons-row { display: flex; align-items: center; gap: 6px; }
+    .social-circle-btn { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #E8E2D4; transition: color 0.2s ease; }
+    .social-circle-btn:hover { color: var(--rl-yellow); }
+    .drawer-footer { padding-top: 18px; margin-top: 18px; border-top: 1px solid rgba(246, 241, 230, 0.14); color: rgba(246, 241, 230, 0.5); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
 
-
-    .drawer-whatsapp-btn { background: rgba(37, 211, 102, 0.08); border: 1px solid rgba(37, 211, 102, 0.35); color: #25D366; text-decoration: none; font-size: 0.78rem; font-weight: 800; padding: 10px 14px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-
-
-    .drawer-social-bar { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 4px; }
-    .social-bar-label { color: #64748B; font-size: 0.64rem; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
-    .social-icons-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
-    .social-circle-btn { width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); display: flex; align-items: center; justify-content: center; text-decoration: none; }
-    .social-circle-btn.yt { color: #FF4D4D; }
-    .social-circle-btn.ig { color: #FF6699; }
-    .social-circle-btn.wpp { color: #25D366; }
-    .drawer-footer { padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); text-align: center; font-size: 0.7rem; color: #475569; }
+    .drawer-overlay a:focus-visible, .drawer-overlay button:focus-visible { outline: 2px solid var(--rl-yellow); outline-offset: 3px; }
+    @keyframes drawerItemIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: translateX(0); } }
+    .drawer-overlay.is-open .drawer-nav-list > li,
+    .drawer-overlay.is-open .drawer-actions-stack,
+    .drawer-overlay.is-open .drawer-contact-wrap,
+    .drawer-overlay.is-open .drawer-social-bar { animation: drawerItemIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .drawer-overlay.is-open .drawer-nav-list > li:nth-child(2) { animation-delay: 0.06s; }
+    .drawer-overlay.is-open .drawer-actions-stack { animation-delay: 0.12s; }
+    .drawer-overlay.is-open .drawer-contact-wrap { animation-delay: 0.18s; }
+    .drawer-overlay.is-open .drawer-social-bar { animation-delay: 0.24s; }
+    @media (prefers-reduced-motion: reduce) {
+      .drawer-content, .drawer-overlay { transition: none; }
+      .drawer-overlay.is-open .drawer-nav-list > li,
+      .drawer-overlay.is-open .drawer-actions-stack,
+      .drawer-overlay.is-open .drawer-contact-wrap,
+      .drawer-overlay.is-open .drawer-social-bar { animation: none; }
+    }
 
 
     /* ========================================================
@@ -567,6 +592,15 @@
     }
   `;
 
+
+  // Fontes oficiais do evento (ordem de Max, 14/12/2026): o nav garante
+  // Bricolage Grotesque + Outfit em toda pagina que ele alcanca.
+  if (!document.querySelector('link[href*="Bricolage+Grotesque"]')) {
+    const fontLink = document.createElement("link");
+    fontLink.rel = "stylesheet";
+    fontLink.href = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&display=swap";
+    document.head.appendChild(fontLink);
+  }
 
   const styleSheet = document.createElement("style");
   styleSheet.type = "text/css";
@@ -710,18 +744,18 @@
         </div>
         <div class="drawer-scroll-body">
           <ul class="drawer-nav-list">
-            <li><a href="home.html" class="drawer-link">Início</a></li>
+            <li><a href="home.html" class="drawer-link"><span class="drawer-index">01</span>Início</a></li>
             <li class="drawer-group-item">
               <a href="bc.html" class="drawer-link is-highlight" onclick="window.toggleDrawer(false); window.goToBcHero(event);">
-                <span>Bachatas do Caribe</span>
+                <span class="drawer-index">02</span><span>Bachatas do Caribe</span>
               </a>
               <div class="drawer-subgroup">
-                <a href="bc.html" class="drawer-sublink" onclick="window.toggleDrawer(false); window.goToBcHero(event);">🌴 Próxima Edição (VIP)</a>
-                <a href="galeria-bc.html" class="drawer-sublink">📸 Galeria de Edições</a>
-                <a href="bc.html#depoimentos" class="drawer-sublink">💬 Depoimentos Reais</a>
-                <a href="${VENDAS_APP_HREF}" class="drawer-sublink">🎟️ Escolher meu pacote</a>
-                <a href="${MINHA_CONTA_HREF}" class="drawer-sublink">👤 Minha Conta</a>
-                <a href="termos.html" class="drawer-sublink">📄 Termos</a>
+                <a href="bc.html" class="drawer-sublink" onclick="window.toggleDrawer(false); window.goToBcHero(event);">Próxima Edição</a>
+                <a href="galeria-bc.html" class="drawer-sublink">Galeria de Edições</a>
+                <a href="bc.html#depoimentos" class="drawer-sublink">Depoimentos</a>
+                <a href="${VENDAS_APP_HREF}" class="drawer-sublink is-cta">Escolher meu pacote</a>
+                <a href="${MINHA_CONTA_HREF}" class="drawer-sublink">Minha Conta</a>
+                <a href="termos.html" class="drawer-sublink">Termos</a>
               </div>
             </li>
           </ul>
@@ -733,13 +767,13 @@
                 <span class="live-blink-dot"></span>
                 <span class="pill-title">Rádio Ao Vivo</span>
               </div>
-              <span class="pill-badge">9 Ritmos ▾</span>
+              <span class="pill-badge">9 ritmos</span>
             </a>
             <a href="https://media.rotalatina.com.br/home.html" target="_blank" rel="noopener noreferrer" class="drawer-action-pill">
               <div class="pill-left">
-                <span class="pill-title">🏨 Donos de Hospedagens</span>
+                <span class="pill-title">Donos de Hospedagens</span>
               </div>
-              <span class="pill-arrow">➔</span>
+              <span class="pill-arrow">→</span>
             </a>
           </div>
 
