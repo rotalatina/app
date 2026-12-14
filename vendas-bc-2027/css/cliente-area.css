@@ -9717,3 +9717,40 @@ body.customer-area-body .ca-photo-empty-link:hover .ca-photo-empty-arrow {
   body.customer-area-body .ca-photo-empty-img:first-child { grid-row: span 2; }
   body.customer-area-body .ca-photo-empty-body { padding: 22px; }
 }
+
+/* Vouchers — resgate discreto proporcional (14/12/2026, Max)
+   Causa do gigante no mobile: a linha virava coluna e o
+   flex-basis horizontal (220px campo / 140px botao) virava
+   altura. Campo e botao travados em 56px, lado a lado. */
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-voucher-claim-row {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-voucher-claim-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 56px;
+  min-height: 56px;
+  max-height: 56px;
+  padding: 0 1rem;
+  box-sizing: border-box;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-vch-cta {
+  flex: 0 0 auto;
+  width: auto;
+  height: 56px;
+  min-height: 56px;
+  max-height: 56px;
+  padding: 0 1.5rem;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (max-width: 720px) {
+  body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-vch-cta {
+    padding: 0 1.15rem;
+  }
+}
