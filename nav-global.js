@@ -637,7 +637,7 @@
   const headerHTML = `
     <header class="capsule-header-wrapper">
       <div class="capsule-header">
-        <a href="home.html" class="capsule-brand">
+        <a href="index.html" class="capsule-brand">
           <div class="capsule-logo">
             <img src="./img-videos/logos/logo-rota-latina-emblema.png" onerror="this.onerror=null;this.src='./img/logo.png';" alt="Rota Latina">
           </div>
@@ -646,7 +646,7 @@
 
 
         <nav class="capsule-nav">
-          <a href="home.html" class="nav-item-link active">Início</a>
+          <a href="index.html" class="nav-item-link active">Início</a>
           <div class="nav-dropdown-wrapper">
             <a href="bc.html" class="nav-item-link dropdown-trigger" onclick="window.goToBcHero(event)">
               Bachatas do Caribe <span class="nav-arrow">▾</span>
@@ -764,7 +764,7 @@
         </div>
         <div class="drawer-scroll-body">
           <ul class="drawer-nav-list">
-            <li><a href="home.html" class="drawer-link"><span class="drawer-index">01</span>Início</a></li>
+            <li><a href="index.html" class="drawer-link"><span class="drawer-index">01</span>Início</a></li>
             <li class="drawer-group-item">
               <button type="button" class="drawer-link is-highlight" id="drawerBcToggle" aria-expanded="false" aria-controls="drawer-bc-subgroup" onclick="window.toggleDrawerBc(this)">
                 <span class="drawer-index">02</span><span>Bachatas do Caribe</span><span class="drawer-chevron" aria-hidden="true">▾</span>
@@ -1024,7 +1024,7 @@
           <div class="footer-col-nav">
             <h4 class="footer-col-header">Navegação</h4>
             <ul class="footer-links-list">
-              <li><a href="home.html">Início</a></li>
+              <li><a href="index.html">Início</a></li>
               <li><a href="bc.html">Bachatas do Caribe (VIP)</a></li>
               <li><a href="galeria-bc.html">Galeria de Edições</a></li>
               <li><a href="bc.html#depoimentos">Depoimentos Reais</a></li>
