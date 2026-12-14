@@ -2108,10 +2108,10 @@
           if (state.lodging.unitLabel && state.lodging.unitLabel !== state.lodging.roomName) lodLabel += ' · ' + state.lodging.unitLabel;
         }
         lodgingStatusEl.textContent = lodLabel + ' (' + (state.lodging.mode === 'privativo' ? 'Privativo' : 'Coletivo') + ')';
-        lodgingStatusEl.style.color = 'var(--gold, #F4C400)';
+        lodgingStatusEl.classList.add('is-selected-lodging');
       } else {
         lodgingStatusEl.innerHTML = '<span class="flow-desktop-text">Nenhuma (Por conta própria)</span><span class="flow-mobile-text">Nenhum</span>';
-        lodgingStatusEl.style.color = 'var(--turq, #3FB8B0)';
+        lodgingStatusEl.classList.remove('is-selected-lodging');
       }
     }
 
