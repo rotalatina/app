@@ -9664,25 +9664,49 @@ body.customer-area-body .ca-photo-empty-title {
   color: #fff;
   text-shadow: 0 2px 18px rgba(0,0,0,0.45);
 }
-body.customer-area-body .ca-photo-empty-cta {
+/* Ideia A (Max, 14/12/2026): o mosaico inteiro e o caminho
+   para os pacotes, sem botao; linha editorial amarela. */
+body.customer-area-body .ca-photo-empty-link {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 20px;
+}
+body.customer-area-body .ca-photo-empty-link .ca-photo-empty-img {
+  transition: transform 0.6s ease;
+}
+body.customer-area-body .ca-photo-empty-link:hover .ca-photo-empty-img {
+  transform: scale(1.04);
+}
+body.customer-area-body .ca-photo-empty-link:focus-visible {
+  outline: 2px solid #F4C400;
+  outline-offset: 3px;
+}
+body.customer-area-body .ca-photo-empty-rule {
+  width: 44px;
+  height: 2px;
+  background: #F4C400;
+  border-radius: 2px;
+}
+body.customer-area-body .ca-photo-empty-line {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 56px;
-  padding: 0.9rem 1.8rem;
-  border-radius: 12px;
-  background: #F4C400;
-  color: #071F2B;
+  gap: 10px;
+  color: #F4C400;
   font-family: 'Outfit', sans-serif;
   font-weight: 700;
-  font-size: 1rem;
-  text-decoration: none;
+  font-size: 1.02rem;
+  letter-spacing: 0.02em;
 }
-body.customer-area-body .ca-photo-empty-cta:hover,
-body.customer-area-body .ca-photo-empty-cta:focus-visible {
-  background: #ffd21f;
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+body.customer-area-body .ca-photo-empty-arrow {
+  transition: transform 0.3s ease;
+}
+body.customer-area-body .ca-photo-empty-link:hover .ca-photo-empty-arrow {
+  transform: translateX(5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  body.customer-area-body .ca-photo-empty-link .ca-photo-empty-img,
+  body.customer-area-body .ca-photo-empty-arrow { transition: none; }
 }
 @media (max-width: 640px) {
   body.customer-area-body .ca-photo-empty { min-height: 460px; }
@@ -9692,5 +9716,4 @@ body.customer-area-body .ca-photo-empty-cta:focus-visible {
   }
   body.customer-area-body .ca-photo-empty-img:first-child { grid-row: span 2; }
   body.customer-area-body .ca-photo-empty-body { padding: 22px; }
-  body.customer-area-body .ca-photo-empty-cta { width: 100%; }
 }

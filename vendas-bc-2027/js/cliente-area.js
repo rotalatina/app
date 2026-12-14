@@ -1764,19 +1764,23 @@
      tres fotos reais da escuna com a placa "YOU SHOULD BE
      HERE!", frase unica. Caminho a partir da Minha Conta
      (vendas-bc-2027/ -> ../img-videos/). */
-  function emptyPhotoHtml(photos, alt, ctaHtml) {
-    var imgs = photos.map(function (photo, i) {
-      return '<img class="ca-photo-empty-img" src="' + photo + '" alt="' +
-        (i === 0 ? alt : '') + '" loading="lazy">';
+  function emptyPhotoHtml(photos) {
+    var imgs = photos.map(function (photo) {
+      return '<img class="ca-photo-empty-img" src="' + photo + '" alt="" loading="lazy">';
     }).join('');
-    return '<section class="ca-photo-empty">' +
-      '<div class="ca-photo-empty-grid" aria-hidden="false">' + imgs + '</div>' +
-      '<div class="ca-photo-empty-shade" aria-hidden="true"></div>' +
-      '<div class="ca-photo-empty-body">' +
-        '<h3 class="ca-photo-empty-title">Você deveria estar aqui!</h3>' +
-        (ctaHtml || '') +
-      '</div>' +
-    '</section>';
+    return '<a class="ca-photo-empty-link" href="./index.html#formatos" ' +
+        'aria-label="Você deveria estar aqui! Ver pacotes">' +
+      '<section class="ca-photo-empty">' +
+        '<div class="ca-photo-empty-grid" aria-hidden="true">' + imgs + '</div>' +
+        '<div class="ca-photo-empty-shade" aria-hidden="true"></div>' +
+        '<div class="ca-photo-empty-body">' +
+          '<h3 class="ca-photo-empty-title">Você deveria estar aqui!</h3>' +
+          '<span class="ca-photo-empty-rule" aria-hidden="true"></span>' +
+          '<span class="ca-photo-empty-line">Ver pacotes ' +
+            '<span class="ca-photo-empty-arrow" aria-hidden="true">→</span></span>' +
+        '</div>' +
+      '</section>' +
+    '</a>';
   }
 
   function renderOrdersList(orders) {
@@ -1786,9 +1790,7 @@
     if (!orders || orders.length === 0) {
       c.innerHTML =
         gatewayReturnBannerHtml() +
-        emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100807.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101537.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102553.jpg'],
-          'Participantes na escuna segurando a placa You should be here',
-          '<a href="./index.html#formatos" class="ca-photo-empty-cta">Conhecer as experiências</a>');
+        emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100807.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101537.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102553.jpg']);
       return;
     }
 
@@ -2252,9 +2254,7 @@
 
     if (!reservations || reservations.length === 0) {
       /* Vazio (micro 4): padrao unico, sem emoji. */
-      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_102138.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103150.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103244.jpg'],
-        'Participantes na escuna segurando a placa You should be here',
-        '<a href="./hospedagem.html" class="ca-photo-empty-cta">Explorar hospedagem</a>');
+      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_102138.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103150.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103244.jpg']);
       return;
     }
 
@@ -2652,9 +2652,7 @@
     var coll = list.filter(function (p) { return p.scope === 'collective'; });
 
     if (!priv.length && !coll.length) {
-      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_101241.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102715.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103004.jpg'],
-        'Participantes na escuna segurando a placa You should be here',
-        '<a href="./hospedagem.html" class="ca-photo-empty-cta">Explorar hospedagem</a>');
+      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_101241.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102715.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103004.jpg']);
       return;
     }
 
@@ -3277,9 +3275,7 @@
         var hasOrders = state.orders.length > 0;
         var awaiting = state.gatewayReturn && state.gatewayReturn.status === 'awaiting';
         if (!hasOrders && !awaiting) {
-          html += emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100853.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101426.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103653.jpg'],
-            'Participantes na escuna segurando a placa You should be here',
-            '<a class="ca-photo-empty-cta" href="./index.html#formatos">Explorar pacotes</a>');
+          html += emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100853.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101426.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103653.jpg']);
         } else {
           html +=
             '<section class="ca-vch-card ca-vch-empty">' +
@@ -3567,8 +3563,7 @@
     updateMessagesBadge();
 
     if (!items.length) {
-      container.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100942.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101310.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_104000.jpg'],
-        'Participantes na escuna segurando a placa You should be here', '');
+      container.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100942.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101310.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_104000.jpg']);
       return;
     }
 
