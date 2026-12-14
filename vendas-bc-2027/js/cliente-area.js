@@ -2985,23 +2985,25 @@
 
   // Resgate por código curto (camada de proteção, 10/12/2026): só
   // funciona logado e só na conta do e-mail cadastrado pelo comprador.
-  // Sem login, a aba mostra o pedido de login em vez do formulário.
+  // Reserva discreta no fim da aba (micro 6, 14/12/2026): quem comprou
+  // ja ve o voucher sozinho pelo vinculo do e-mail; isto e para quem
+  // teve o ingresso comprado por outra pessoa e ainda nao apareceu.
   function renderVoucherClaimHtml() {
     if (!state.user) {
       return (
-        '<section class="ca-vch-card ca-voucher-claim">' +
-          '<span class="ca-vch-eyebrow">Tem um código de voucher?</span>' +
-          '<h3 class="ca-vch-claim-title">Entre na sua conta para usar o código</h3>' +
-          '<p class="ca-vch-note">O código só funciona na conta do e-mail cadastrado para você.</p>' +
+        '<section class="ca-vch-card ca-voucher-claim ca-voucher-claim--discreet">' +
+          '<span class="ca-vch-eyebrow">Ingresso comprado por outra pessoa?</span>' +
+          '<h3 class="ca-vch-claim-title">Entre para resgatar pelo código</h3>' +
+          '<p class="ca-vch-note">Se outra pessoa comprou seu ingresso e ele ainda não apareceu, entre com o e-mail cadastrado para você e use o código do voucher.</p>' +
           '<button type="button" class="ca-vch-cta" id="ca-voucher-claim-login-btn">Entrar na Minha Conta</button>' +
         '</section>'
       );
     }
     return (
-      '<section class="ca-vch-card ca-voucher-claim">' +
-        '<span class="ca-vch-eyebrow">Tem um código de voucher?</span>' +
+      '<section class="ca-vch-card ca-voucher-claim ca-voucher-claim--discreet">' +
+        '<span class="ca-vch-eyebrow">Ingresso comprado por outra pessoa?</span>' +
         '<h3 class="ca-vch-claim-title">Resgatar pelo código</h3>' +
-        '<p class="ca-vch-note">O código só funciona na conta do e-mail cadastrado para você.</p>' +
+        '<p class="ca-vch-note">Só se o voucher ainda não apareceu: digite o código que você recebeu. Ele só funciona nesta conta, no e-mail cadastrado para você.</p>' +
         '<form id="ca-voucher-claim-form" class="ca-voucher-claim-form" novalidate>' +
           '<label class="ca-label ca-vch-label" for="ca-voucher-claim-code">Código do voucher</label>' +
           '<div class="ca-voucher-claim-row">' +
@@ -3060,7 +3062,7 @@
       }
       var data = (res && res.data) || {};
       if (data.ok === true) {
-        say('Voucher vinculado à sua conta. Ele aparece abaixo.', false);
+        say('Voucher vinculado à sua conta. Ele aparece aqui na aba.', false);
         showToast('Voucher resgatado.', 'success');
         await loadVouchers();
         return;
@@ -3112,8 +3114,7 @@
     var companionBanner = roomShareCompanionBanner();
     var singleCompanion = singleCompanionShare();
 
-    // Resgate por código (camada de proteção): sempre no topo da aba.
-    var html = companionBanner + renderVoucherClaimHtml();
+    var html = companionBanner;
 
     /* Retorno do gateway (Decisão 75): NSU pendente = "aguardando
        confirmação do pagamento", nunca "Aguardando quitação
@@ -3233,6 +3234,8 @@
       }
     }
 
+    // Resgate por código: reserva discreta, sempre no fim da aba.
+    html += renderVoucherClaimHtml();
     c.innerHTML = html;
     bindVoucherClaimForm();
     var retryBtn = document.getElementById('ca-voucher-retry');

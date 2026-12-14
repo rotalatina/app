@@ -9168,3 +9168,41 @@ body.customer-area-body .ca-modal-card--password .ca-input:focus {
   }
   body.customer-area-body #tab-pane-profile .ca-cover-btn { width: 100%; }
 }
+
+/* Vouchers — resgate pelo codigo discreto no fim da aba
+   (micro 6, 14/12/2026): reserva para quem teve o ingresso
+   comprado por outra pessoa; nao compete com o ingresso. */
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+  border-radius: 0;
+  padding: 1.6rem 0.2rem 0.4rem;
+  margin: 0.6rem 0 0;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-vch-claim-title {
+  font-size: 1.05rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-voucher-claim-form {
+  margin-top: 1rem;
+  max-width: 560px;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-voucher-claim-input {
+  min-height: 52px;
+  font-size: 0.98rem;
+}
+body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-vch-cta {
+  background: transparent;
+  border: 1px solid rgba(244, 196, 0, 0.55);
+  color: #F6F1E6;
+  min-height: 52px;
+  padding: 0.7rem 1.4rem;
+}
+@media (max-width: 720px) {
+  body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-voucher-claim-row {
+    flex-direction: column;
+  }
+  body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-vch-cta {
+    width: 100%;
+  }
+}
