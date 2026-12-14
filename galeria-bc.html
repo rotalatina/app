@@ -417,7 +417,7 @@
       .year-btn::after, .sub-filter-btn::after { transition: none; }
     }
 
-    /* ================= GALERIA (ALVENARIA CSS GRID) ================= */
+    /* ================= GALERIA (MOSAICO EDITORIAL) ================= */
     .gallery-wrap {
       max-width: 1380px !important;
       width: 94% !important;
@@ -425,27 +425,39 @@
       padding: 30px 0 20px 0;
     }
 
+    /* Mosaico de verdade: larguras e alturas variadas em ciclo editorial,
+       fluxo denso preenche os buracos sem corte uniforme. */
     .gallery-masonry {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 96px;
+      grid-auto-flow: dense;
+      gap: 14px;
     }
 
     .photo-tile {
       position: relative;
-      aspect-ratio: 4 / 3;
-      border-radius: 12px;
+      grid-row: span 3;
+      border-radius: 20px;
       overflow: hidden;
       background: #0A2636;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(216, 199, 161, 0.22);
       cursor: zoom-in;
-      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
+    .photo-tile.is-wide { grid-column: span 2; }
+    .photo-tile.is-tall { grid-row: span 5; }
+    .photo-tile.is-big { grid-column: span 2; grid-row: span 5; }
+
     .photo-tile:hover {
-      transform: scale(1.03);
-      border-color: rgba(244, 196, 0, 0.65);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 16px rgba(244, 196, 0, 0.22);
+      border-color: rgba(216, 199, 161, 0.55);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .photo-tile:focus-visible {
+      outline: 2px solid var(--gold-accent);
+      outline-offset: 3px;
     }
 
     .photo-tile img {
@@ -455,120 +467,160 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.25s ease;
+      transition: transform 0.45s ease;
     }
 
-    .photo-tile img.img-broken { opacity: 0.18; }
+    .photo-tile:hover img { transform: scale(1.04); }
 
+    /* Foto quebrada: some a imagem, fica o recado discreto e nao abre lightbox */
+    .photo-tile.is-broken { cursor: default; }
+    .photo-tile.is-broken img, .photo-tile.is-broken .tile-hint { display: none; }
+    .photo-tile .tile-broken-note {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      color: rgba(216, 199, 161, 0.75);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+    }
+    .photo-tile.is-broken .tile-broken-note { display: flex; }
+
+    /* Legenda do dia: texto com sombra, sem pilula nem vidro */
     .photo-tile .tile-hint {
       position: absolute;
-      left: 10px; bottom: 10px;
-      font-size: 0.62rem;
+      left: 14px; bottom: 12px;
+      font-size: 0.68rem;
       font-weight: 800;
-      letter-spacing: 0.6px;
-      color: rgba(255, 255, 255, 0.82);
-      background: rgba(7, 31, 43, 0.6);
-      border: 1px solid rgba(244, 196, 0, 0.35);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      padding: 4px 9px;
-      border-radius: 20px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #FFFFFF;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 2px 12px rgba(0, 0, 0, 0.7);
       opacity: 0;
-      transform: translateY(6px);
-      transition: all 0.25s ease;
+      transform: translateY(4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
       pointer-events: none;
     }
 
-    .photo-tile:hover .tile-hint { opacity: 1; transform: translateY(0); }
+    .photo-tile:hover .tile-hint,
+    .photo-tile:focus-visible .tile-hint { opacity: 1; transform: translateY(0); }
 
+    /* Card de conversao no padrao unico, ocupando duas colunas do mosaico */
     .gallery-cta-card {
       position: relative;
-      aspect-ratio: 4 / 3;
-      border-radius: 12px;
+      grid-column: span 2;
+      grid-row: span 3;
+      border-radius: 20px;
       overflow: hidden;
-      cursor: pointer;
       background: linear-gradient(160deg, #0A2636 0%, #071F2B 100%);
-      border: 1.5px solid #F4C400;
+      border: 1px solid rgba(216, 199, 161, 0.4);
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       gap: 8px;
-      text-align: center;
-      padding: 16px 14px;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      text-align: left;
+      padding: 26px 28px;
     }
 
-    .gallery-cta-card:hover {
-      transform: scale(1.03);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 18px rgba(244, 196, 0, 0.28);
+    .gallery-cta-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: #D8C7A1;
     }
 
-    .gallery-cta-badge {
-      font-size: 0.72rem;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: var(--gold-accent);
-      background: rgba(244, 196, 0, 0.12);
-      border: 1px solid rgba(244, 196, 0, 0.45);
-      padding: 5px 12px;
-      border-radius: 30px;
-      white-space: nowrap;
+    .gallery-cta-eyebrow::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold-accent);
+      flex: none;
+    }
+
+    .gallery-cta-title {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #FFFFFF;
     }
 
     .gallery-cta-text {
-      color: rgba(255, 255, 255, 0.85);
-      font-size: 0.85rem;
-      line-height: 1.45;
-      font-weight: 600;
-      max-width: 230px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      font-weight: 500;
+      max-width: 340px;
     }
 
     .gallery-cta-link {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      margin-top: 6px;
       color: #0A2636;
-      background: linear-gradient(135deg, #F4C400, #FFD52E);
+      background: var(--gold-accent);
       text-decoration: none;
-      font-size: 0.82rem;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      padding: 9px 20px;
-      border-radius: 40px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 12px 24px;
+      border-radius: 20px;
+      transition: background 0.2s ease, transform 0.2s ease;
     }
 
-    .gallery-cta-link:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(244, 196, 0, 0.4); }
+    .gallery-cta-link:hover { background: var(--gold-hover); transform: translateY(-2px); }
+    .gallery-cta-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 
     .load-more-zone {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 12px;
-      padding: 28px 0 16px 0;
+      padding: 32px 0 16px 0;
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
     .load-more-zone.is-hidden { opacity: 0; transform: translateY(8px); pointer-events: none; }
 
     .load-more-btn {
-      background: linear-gradient(135deg, #F4C400, #FFD52E);
+      background: var(--gold-accent);
       color: #0A2636;
       border: none;
-      font-size: 0.9rem;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      padding: 14px 34px;
-      border-radius: 50px;
-      box-shadow: 0 12px 34px rgba(244, 196, 0, 0.4), 0 0 18px rgba(244, 196, 0, 0.25);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      font-size: 0.92rem;
+      font-weight: 800;
+      min-height: 54px;
+      padding: 15px 32px;
+      border-radius: 20px;
+      transition: background 0.2s ease, transform 0.2s ease;
     }
 
-    .load-more-btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 16px 42px rgba(244, 196, 0, 0.5); }
+    .load-more-btn:hover { background: var(--gold-hover); transform: translateY(-2px); }
+    .load-more-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 
     .load-progress-dot {
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.68);
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: rgba(216, 199, 161, 0.72);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .photo-tile, .photo-tile img, .photo-tile .tile-hint,
+      .gallery-cta-link, .load-more-btn, .load-more-zone { transition: none; }
+      .photo-tile:hover img { transform: none; }
     }
 
     /* ================= LIGHTBOX PREMIUM DE FOTOS ================= */
@@ -852,8 +904,8 @@
     .cta-btn:hover svg { transform: translateX(4px); }
 
     /* ================= RESPONSIVO ================= */
-    @media (min-width: 993px) {
-      .gallery-masonry { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 992px) {
+      .gallery-masonry { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 84px; }
     }
 
     @media (max-width: 768px) {
@@ -863,7 +915,8 @@
       .year-btn { font-size: 0.98rem; }
       .sub-filter-btn { font-size: 0.7rem; letter-spacing: 1.4px; }
 
-      .gallery-masonry { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .gallery-masonry { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 72px; gap: 8px; }
+      .photo-tile { border-radius: 14px; }
       .hero-metrics { padding: 14px 2px; }
       .hero-metric { padding: 2px 4px; }
       .hero-metric .num { font-size: 1.15rem; }
@@ -877,37 +930,24 @@
       .hero-badge::before,
       .hero-badge::after { width: 20px; }
 
-      /* CORREÇÃO EXCLUSIVA MOBILE: CARD DE CONVERSÃO NA GRADE */
+      /* Card de conversao no mobile: largura cheia do mosaico, texto curto */
       .gallery-cta-card {
-        padding: 10px 8px !important;
-        gap: 5px !important;
-        justify-content: center !important;
-        align-items: center !important;
+        grid-column: span 2;
+        padding: 20px !important;
+        gap: 6px !important;
       }
 
-      .gallery-cta-badge {
-        font-size: 0.56rem !important;
-        letter-spacing: 0.8px !important;
-        padding: 2px 7px !important;
-        margin-bottom: 2px !important;
-      }
+      .gallery-cta-title { font-size: 1.18rem !important; }
 
       .gallery-cta-text {
-        font-size: 0.68rem !important;
-        line-height: 1.24 !important;
-        font-weight: 600 !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        color: rgba(255, 255, 255, 0.9) !important;
+        font-size: 0.8rem !important;
+        line-height: 1.4 !important;
       }
 
       .gallery-cta-link {
-        font-size: 0.68rem !important;
-        font-weight: 900 !important;
-        padding: 6px 12px !important;
-        border-radius: 30px !important;
-        white-space: nowrap !important;
-        margin-top: 2px !important;
+        min-height: 46px !important;
+        font-size: 0.84rem !important;
+        padding: 11px 20px !important;
       }
     }
   </style>
@@ -1011,7 +1051,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
   <section class="gallery-wrap" id="galleryWrap" hidden>
     <div class="gallery-masonry" id="masonryGrid"></div>
     <div class="load-more-zone" id="loadMoreZone">
-      <button type="button" class="load-more-btn" id="loadMoreBtn">Carregar Mais Momentos (+24)</button>
+      <button type="button" class="load-more-btn" id="loadMoreBtn">Ver mais momentos</button>
       <div class="load-progress-dot" id="loadProgress"></div>
     </div>
   </section>
@@ -1194,24 +1234,34 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       }
 
       // ---------- Galeria ----------
+      var PAGE_SIZE = 12;
+
+      // Ciclo editorial do mosaico: foto grande, larga e alta entre as comuns
+      var TILE_PATTERN = ['', '', 'is-wide', '', 'is-tall', '', '', 'is-wide', '', '', 'is-big', ''];
+
       function buildCtaCard() {
         var card = document.createElement('div');
         card.className = 'gallery-cta-card';
 
-        var badge = document.createElement('span');
-        badge.className = 'gallery-cta-badge';
-        badge.textContent = '🌴 VIVÊNCIA BC';
+        var eyebrow = document.createElement('span');
+        eyebrow.className = 'gallery-cta-eyebrow';
+        eyebrow.textContent = 'Próxima edição · 14–16/05/2027';
+
+        var title = document.createElement('h3');
+        title.className = 'gallery-cta-title';
+        title.textContent = 'Você nessa foto em 2027';
 
         var txt = document.createElement('p');
         txt.className = 'gallery-cta-text';
-        txt.textContent = 'Sentiu a vibe? Você pode estar nessa foto na próxima edição.';
+        txt.textContent = 'Três dias de bachata, escuna e Ilha Grande.';
 
         var link = document.createElement('a');
         link.className = 'gallery-cta-link';
-        link.href = 'bc.html#manifesto'; // Direciona para o cadastro da bc.html
-        link.textContent = 'Garantir Minha Vaga ➔';
+        link.href = 'vendas-bc-2027/index.html#formatos';
+        link.textContent = 'Ver pacotes';
 
-        card.appendChild(badge);
+        card.appendChild(eyebrow);
+        card.appendChild(title);
         card.appendChild(txt);
         card.appendChild(link);
         return card;
@@ -1235,22 +1285,44 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       function buildPhotoTile(idx) {
         var path = state.photos[idx];
         var tile = document.createElement('div');
-        tile.className = 'photo-tile';
+        var shape = TILE_PATTERN[idx % TILE_PATTERN.length];
+        tile.className = 'photo-tile' + (shape ? ' ' + shape : '');
+        tile.setAttribute('role', 'button');
+        tile.setAttribute('tabindex', '0');
+        tile.setAttribute('aria-label', 'Abrir foto ' + (idx + 1) + ' da ' + YEAR_CAPTION[state.year]);
 
         var img = document.createElement('img');
         img.loading = 'lazy';
         img.decoding = 'async';
         img.src = urlEnc(path);
         img.alt = 'Foto da ' + YEAR_CAPTION[state.year];
-        img.onerror = function () { img.classList.add('img-broken'); };
+        img.onerror = function () {
+          tile.classList.add('is-broken');
+          tile.removeAttribute('tabindex');
+          tile.removeAttribute('role');
+          tile.setAttribute('aria-label', 'Foto indisponível');
+        };
         tile.appendChild(img);
+
+        var note = document.createElement('span');
+        note.className = 'tile-broken-note';
+        note.textContent = 'Foto indisponível';
+        tile.appendChild(note);
 
         var hint = document.createElement('span');
         hint.className = 'tile-hint';
         hint.textContent = catLabel(state.year, state.cat);
         tile.appendChild(hint);
 
-        tile.addEventListener('click', function () { openLightbox(idx); });
+        tile.addEventListener('click', function () {
+          if (!tile.classList.contains('is-broken')) openLightbox(idx);
+        });
+        tile.addEventListener('keydown', function (e) {
+          if ((e.key === 'Enter' || e.key === ' ') && !tile.classList.contains('is-broken')) {
+            e.preventDefault();
+            openLightbox(idx);
+          }
+        });
         return tile;
       }
 
@@ -1258,14 +1330,14 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         var total = state.photos.length;
         var shown = Math.min(state.loaded, total);
         el.loadProgress.textContent = 'Mostrando ' + shown + ' de ' + total + ' fotos';
-        el.loadMoreBtn.textContent = 'Carregar Mais Momentos (+' + Math.min(24, total - shown) + ')';
+        el.loadMoreBtn.textContent = 'Ver mais momentos (+' + Math.min(PAGE_SIZE, total - shown) + ')';
         var done = shown >= total;
         el.loadMoreZone.classList.toggle('is-hidden', done);
       }
 
       function refreshView() {
         state.photos = getActivePhotos();
-        state.loaded = Math.min(24, state.photos.length);
+        state.loaded = Math.min(PAGE_SIZE, state.photos.length);
 
         el.galleryWrap.hidden = false;
         el.filterNote.textContent = state.photos.length + ' momentos';
@@ -1276,7 +1348,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       }
 
       function loadMore() {
-        var newLoaded = Math.min(state.loaded + 24, state.photos.length);
+        var newLoaded = Math.min(state.loaded + PAGE_SIZE, state.photos.length);
         var prev = state.loaded;
         state.loaded = newLoaded;
 
@@ -1291,6 +1363,15 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       }
 
       el.loadMoreBtn.addEventListener('click', loadMore);
+
+      // Carregamento progressivo: ao rolar perto do fim, entram mais fotos
+      // sozinhas; o botao continua como caminho manual.
+      if ('IntersectionObserver' in window) {
+        var loadObserver = new IntersectionObserver(function (entries) {
+          if (entries[0].isIntersecting && state.loaded < state.photos.length) loadMore();
+        }, { rootMargin: '600px 0px' });
+        loadObserver.observe(el.loadMoreZone);
+      }
 
       // ---------- Lightbox ----------
       function captionFor(idx) {
