@@ -347,69 +347,77 @@
 
     /* ================= SEÇÃO 2: DESTAQUE BC ================= */
     .section-featured-event {
-      background-color: #EAE2D5 !important;
-      padding: 105px 0;
+      background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%) !important;
+      padding: 110px 0;
     }
 
     .event-spotlight-card {
-      background: #FFFFFF !important;
-      border: 1px solid rgba(7, 19, 43, 0.1) !important;
-      border-radius: 28px;
-      padding: 48px;
+      background: #071F2B !important;
+      border: 1px solid rgba(216, 199, 161, 0.35) !important;
+      border-radius: 20px;
+      padding: 52px;
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
-      gap: 44px;
+      gap: 48px;
       align-items: center;
-      box-shadow: 0 22px 48px rgba(7, 19, 43, 0.08) !important;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.35) !important;
     }
 
     .event-badge {
-      background: rgba(14, 59, 176, 0.08) !important;
-      color: #0E3BB0 !important;
-      border: 1px solid rgba(14, 59, 176, 0.25) !important;
-      font-size: 0.72rem;
+      color: #D8C7A1 !important;
+      font-size: 0.74rem;
       font-weight: 800;
-      letter-spacing: 1.5px;
-      padding: 5px 14px;
-      border-radius: 30px;
-      display: inline-block;
-      margin-bottom: 14px;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .event-badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #F4C400;
+      flex-shrink: 0;
     }
 
     .event-title {
-      color: #07132B !important;
-      font-size: clamp(1.9rem, 3.2vw, 2.7rem);
-      font-weight: 900;
-      margin: 0 0 12px 0;
+      color: #FFFFFF !important;
+      font-size: clamp(2.2rem, 3.6vw, 3.1rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      margin: 0 0 14px 0;
     }
 
     .event-subtitle {
-      color: #4A5872 !important;
+      color: rgba(232, 238, 242, 0.82) !important;
       font-size: 1.05rem;
       line-height: 1.55;
-      margin: 0 0 24px 0;
+      margin: 0 0 28px 0;
     }
 
     .event-highlights-list {
       list-style: none;
       padding: 0;
-      margin: 0 0 32px 0;
+      margin: 0 0 36px 0;
       display: flex;
       flex-direction: column;
-      gap: 12px;
     }
 
     .event-highlights-list li {
-      color: #273449 !important;
-      font-size: 0.94rem;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      color: #E8EEF2 !important;
+      font-size: 0.98rem;
+      line-height: 1.45;
+      padding: 15px 0;
+      border-top: 1px solid rgba(216, 199, 161, 0.22);
     }
 
-    .bullet-check {
-      color: #0E3BB0 !important;
-      font-weight: 900;
+    .event-highlights-list li:last-child {
+      border-bottom: 1px solid rgba(216, 199, 161, 0.22);
     }
 
     .gold-cta-btn {
@@ -419,11 +427,12 @@
       background: #F4C400 !important;
       color: #040915 !important;
       text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 900;
-      padding: 15px 32px;
-      border-radius: 40px;
-      box-shadow: 0 10px 22px rgba(244, 196, 0, 0.35);
+      font-size: 0.98rem;
+      font-weight: 800;
+      min-height: 56px;
+      padding: 0 30px;
+      border-radius: 20px;
+      box-shadow: none;
       transition: transform 0.25s ease, background 0.25s ease;
     }
 
@@ -439,7 +448,8 @@
       min-height: 380px;
       border-radius: 20px;
       overflow: hidden;
-      box-shadow: 0 12px 28px rgba(7, 19, 43, 0.12);
+      border: 1px solid rgba(216, 199, 161, 0.35);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
     }
 
     .event-visual-preview .preview-full-img {
@@ -451,18 +461,26 @@
 
     .visual-floating-tag {
       position: absolute;
-      bottom: 16px;
-      left: 16px;
-      background: rgba(7, 19, 43, 0.75);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      bottom: 18px;
+      left: 20px;
       color: #FFFFFF;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 800;
-      letter-spacing: 1.2px;
-      padding: 8px 16px;
-      border-radius: 30px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .visual-floating-tag::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #F4C400;
+      flex-shrink: 0;
     }
 
     /* ================= SEÇÃO 3: GALERIA ================= */
@@ -1086,42 +1104,49 @@
 
       /* SEÇÃO 2: DESTAQUE BC */
       .section-featured-event {
-        padding: 60px 0 !important;
+        padding: 72px 0 !important;
       }
 
       .event-spotlight-card {
         display: flex !important;
         flex-direction: column !important;
-        padding: 24px 18px !important;
-        gap: 24px !important;
+        align-items: stretch !important;
+        padding: 30px 22px !important;
+        gap: 28px !important;
         border-radius: 20px !important;
       }
 
       .event-title {
-        font-size: 1.6rem !important;
-        line-height: 1.2 !important;
+        font-size: 2rem !important;
+        line-height: 1.08 !important;
       }
 
       .event-subtitle {
-        font-size: 0.9rem !important;
-        margin-bottom: 18px !important;
+        font-size: 0.98rem !important;
+        margin-bottom: 22px !important;
       }
 
       .event-highlights-list {
-        margin-bottom: 24px !important;
-        gap: 10px !important;
+        margin-bottom: 28px !important;
       }
 
       .event-highlights-list li {
-        font-size: 0.86rem !important;
+        font-size: 0.94rem !important;
+        padding: 13px 0 !important;
+      }
+
+      .event-cta-wrap .gold-cta-btn {
+        width: 100% !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
       }
 
       .event-visual-preview {
         width: 100% !important;
-        height: 250px !important;
-        min-height: 250px !important;
+        height: 280px !important;
+        min-height: 280px !important;
         display: block !important;
-        border-radius: 16px !important;
+        border-radius: 20px !important;
       }
 
       /* SEÇÃO 3: GALERIA MOBILE */
@@ -1498,20 +1523,20 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
     <div class="site-container">
       <div class="event-spotlight-card">
         <div class="event-content">
-          <span class="event-badge">NOSSO EVENTO</span>
-          <h2 class="event-title">BACHATAS DO CARIBE</h2>
-          <p class="event-subtitle">Três dias de imersão para desconectar da rotina e se conectar com a natureza, vivendo aventuras e novas histórias através da dança e da socialização.</p>
+          <span class="event-badge">Nosso evento</span>
+          <h2 class="event-title">Bachatas do Caribe</h2>
+          <p class="event-subtitle">Três dias de escuna, praias e bachata em Ilha Grande.</p>
 
           <ul class="event-highlights-list">
-            <li><span class="bullet-check">✓</span> Passeio exclusivo de escuna pelas enseadas mais paradisíacas da Costa Verde</li>
-            <li><span class="bullet-check">✓</span> Vivências com foco principal nas águas e trilhas preservadas da Ilha Grande</li>
-            <li><span class="bullet-check">✓</span> Práticas e oficinas descontraídas de dança para todos os níveis</li>
-            <li><span class="bullet-check">✓</span> Ambiente integrador e acolhedor para fazer amigos reais e criar memórias</li>
+            <li>Escuna pelas enseadas da Costa Verde</li>
+            <li>Águas e trilhas preservadas da Ilha Grande</li>
+            <li>Aulas e práticas para todos os níveis</li>
+            <li>Gente nova, amigos reais, memórias</li>
           </ul>
 
           <div class="event-cta-wrap">
             <a href="bc.html" class="gold-cta-btn">
-              <span>CONHECER A PRÓXIMA EDIÇÃO</span>
+              <span>Conhecer a próxima edição</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </a>
           </div>
@@ -1520,7 +1545,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         <div class="event-visual-preview">
           <img src="./img-videos/BC/fotos/2026/sabado/DJI_20260516111649_0230_D.jpg" alt="Bachatas do Caribe na Ilha Grande" class="preview-full-img">
           <div class="visual-floating-tag">
-            <span>COSTA VERDE &bull; ILHA GRANDE</span>
+            <span>Costa Verde &bull; Ilha Grande</span>
           </div>
         </div>
       </div>
