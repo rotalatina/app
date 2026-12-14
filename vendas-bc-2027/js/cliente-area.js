@@ -1278,6 +1278,7 @@
         if (badgeCount) badgeCount.textContent = completedOrders.length;
         state.ordersLoaded = true;
         renderParticipantRole();
+        updateRegistrationBadge();
         renderOrdersList(completedOrders);
         await loadPaymentPlans(completedOrders);
       }
@@ -2739,6 +2740,7 @@
       state.voucherReady = isReady;
       state.vouchersLoaded = true;
       renderParticipantRole();
+      updateRegistrationBadge();
       renderVouchers(list, isReady);
     } catch (err) {
       console.warn('Consulta à credencial oficial:', err);
@@ -3785,7 +3787,10 @@
   function updateRegistrationBadge() {
     var badge = document.getElementById('tab-badge-registration');
     if (!badge) return;
-    var show = state.registrationEligible && state.registrationState === 'pending_submission';
+    // Ficha aberta como pré-cadastro (decisão de Max, 14/12/2026):
+    // sem compra/vínculo não há cobrança. O "!" só aparece para quem
+    // tem fato no backend (mesma fonte do rótulo) e ainda não preencheu.
+    var show = isOfficialParticipant() && state.registrationEligible && state.registrationState === 'pending_submission';
     badge.hidden = !show;
     badge.textContent = show ? '!' : '';
   }
