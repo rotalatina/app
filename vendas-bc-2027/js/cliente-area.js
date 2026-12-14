@@ -906,6 +906,34 @@
     return (first + second).toUpperCase();
   }
 
+  // Rótulo embaixo do nome (decisão de Max, 14/12/2026): sem compra,
+  // nada. "Participante Oficial" só com fato no backend, derivado das
+  // fontes que a Minha Conta já carrega — pedido confirmado/parcial
+  // (state.orders, já filtrado em loadOrders) ou credencial vinculada
+  // não cancelada (state.voucherCreds, de bdc2027_my_credential; cobre
+  // quem outra pessoa comprou e vinculou). Sem nova consulta.
+  function isOfficialParticipant() {
+    if (Array.isArray(state.orders) && state.orders.length > 0) return true;
+    if (Array.isArray(state.voucherCreds)) {
+      return state.voucherCreds.some(function (c) {
+        return c && c.credential_state !== 'cancelled';
+      });
+    }
+    return false;
+  }
+
+  function renderParticipantRole() {
+    var sRole = document.getElementById('ca-sidebar-user-role');
+    if (!sRole) return;
+    if (isOfficialParticipant()) {
+      sRole.textContent = 'Participante Oficial';
+      sRole.hidden = false;
+    } else {
+      sRole.textContent = '';
+      sRole.hidden = true;
+    }
+  }
+
   function renderHeaderUser() {
     var wrap = document.getElementById('ca-user-pill-wrap');
     if (wrap && state.user) {
@@ -936,7 +964,6 @@
 
     // Sidebar desktop
     var sName = document.getElementById('ca-sidebar-user-name');
-    var sRole = document.getElementById('ca-sidebar-user-role');
     if (sName && state.user) {
       var displayName = state.nickname || (state.profile && state.profile.full_name) || state.user.email.split('@')[0];
       var fullName = (state.profile && state.profile.full_name) || displayName;
@@ -950,9 +977,7 @@
         }
       }
     }
-    if (sRole) {
-      sRole.textContent = 'Participante Oficial';
-    }
+    renderParticipantRole();
 
     var btnSideOut = document.getElementById('btn-ca-logout-sidebar');
     if (btnSideOut) {
@@ -1252,6 +1277,7 @@
         state.orders = completedOrders;
         if (badgeCount) badgeCount.textContent = completedOrders.length;
         state.ordersLoaded = true;
+        renderParticipantRole();
         renderOrdersList(completedOrders);
         await loadPaymentPlans(completedOrders);
       }
@@ -2712,6 +2738,7 @@
       state.voucherCreds = list;
       state.voucherReady = isReady;
       state.vouchersLoaded = true;
+      renderParticipantRole();
       renderVouchers(list, isReady);
     } catch (err) {
       console.warn('Consulta à credencial oficial:', err);
