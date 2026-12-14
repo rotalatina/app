@@ -4507,3 +4507,71 @@ body[data-page="adicionais"] .flow-addons-title {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-size: clamp(1.55rem, 3vw, 2.1rem); font-weight: 800;
 }
+
+/* --- Adicionais micro 2: cards inclusos premium (14/12/2026) ---
+   Petróleo/fio areia/raio 20, fora a pílula turquesa (ponto + texto),
+   nota curta, Escolher pousada padrão. Lógica incluso intacta. */
+body[data-page="adicionais"] .addon-included-card {
+  background: linear-gradient(165deg, #0A2636 0%, #071F2B 100%);
+  border: 1px solid rgba(216,199,161,.35); border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35);
+  padding: 1.25rem; justify-content: flex-start;
+}
+body[data-page="adicionais"] .addon-included-card:hover {
+  border-color: rgba(244,196,0,.65); transform: none;
+}
+body[data-page="adicionais"] .addon-included-card .addon-card-media {
+  border: 1px solid rgba(216,199,161,.35); border-radius: 14px;
+  margin-bottom: 1rem;
+}
+body[data-page="adicionais"] .addon-included-card .addon-card-img,
+body[data-page="adicionais"] .addon-included-card .addon-card-placeholder { border-radius: 14px; }
+body[data-page="adicionais"] .addon-included-status {
+  display: inline-flex; align-items: center; gap: .5rem; align-self: flex-start;
+  color: #D8C7A1; font-size: .72rem; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase; margin-bottom: .55rem;
+}
+body[data-page="adicionais"] .addon-included-status::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400; flex: none;
+}
+body[data-page="adicionais"] .addon-included-card .flow-addon-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.25rem; font-weight: 800; line-height: 1.2;
+  white-space: normal; overflow: visible; text-overflow: clip;
+}
+body[data-page="adicionais"] .addon-included-card .addon-description {
+  color: rgba(216,199,161,.9); font-size: .88rem; line-height: 1.5;
+  margin: .45rem 0 0;
+}
+body[data-page="adicionais"] .addon-included-note {
+  color: #D8C7A1; font-size: .85rem; line-height: 1.45;
+  margin: .6rem 0 1rem; padding-top: .7rem;
+  border-top: 1px solid rgba(216,199,161,.25);
+}
+body[data-page="adicionais"] .addon-included-card .btn-goto-lodging {
+  margin-top: auto;
+  min-height: 52px; border-radius: 20px; width: 100%;
+  background: #F4C400; border: 1px solid #F4C400; color: #071F2B;
+  font-family: 'Outfit', sans-serif; font-size: .95rem; font-weight: 800;
+  box-shadow: none;
+}
+body[data-page="adicionais"] .addon-included-card .btn-goto-lodging:hover { background: #FFD23F; }
+body[data-page="adicionais"] .addon-included-card .btn-goto-lodging:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  body[data-page="adicionais"] .addon-included-card { padding: .85rem; border-radius: 20px; }
+  body[data-page="adicionais"] .addon-included-card .addon-card-media { margin-bottom: .7rem; }
+  body[data-page="adicionais"] .addon-included-status { font-size: .6rem; letter-spacing: .12em; }
+  body[data-page="adicionais"] .addon-included-card .flow-addon-title { font-size: .98rem; }
+  body[data-page="adicionais"] .addon-included-card .addon-description { font-size: .74rem; }
+  body[data-page="adicionais"] .addon-included-note { font-size: .74rem; }
+  body[data-page="adicionais"] .addon-included-card .btn-goto-lodging {
+    min-height: 48px; font-size: .8rem; white-space: normal; line-height: 1.2;
+    padding: .5rem .4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="adicionais"] .addon-included-card { transition: none; }
+}

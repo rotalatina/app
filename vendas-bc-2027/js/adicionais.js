@@ -476,10 +476,10 @@
       if (isIncludedItem(item)) {
         return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
           renderAddonMediaHtml(item) +
-          '<span class="addon-included-badge">Incluso no pacote</span>' +
+          '<span class="addon-included-status">Incluso no pacote</span>' +
           '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
           descricaoHtml +
-          '<p class="addon-included-note">Já faz parte da sua experiência. Sem cobrança adicional.</p>' +
+          '<p class="addon-included-note">Sem cobrança adicional.</p>' +
         '</article>';
       }
 
@@ -500,10 +500,10 @@
         if (pkgIncludesLodging) {
           return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
             renderAddonMediaHtml(item) +
-            '<span class="addon-included-badge">Incluso no pacote</span>' +
+            '<span class="addon-included-status">Incluso no pacote</span>' +
             '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
             descricaoHtml +
-            '<p class="addon-included-note">Sua hospedagem já está coberta pelo pacote. Escolha a pousada na etapa de hospedagem.</p>' +
+            '<p class="addon-included-note">Hospedagem coberta pelo pacote.</p>' +
             '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>' +
           '</article>';
         }
@@ -548,10 +548,10 @@
         if (pkgIncludesBus) {
           return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
             renderAddonMediaHtml(item) +
-            '<span class="addon-included-badge">Incluso no pacote</span>' +
+            '<span class="addon-included-status">Incluso no pacote</span>' +
             '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
             descricaoHtml +
-            '<p class="addon-included-note">Seu ônibus ida e volta já está no pacote. No resumo você escolhe o embarque: SP ou RJ.</p>' +
+            '<p class="addon-included-note">Ida e volta inclusas. Embarque SP ou RJ no resumo.</p>' +
           '</article>';
         }
         var pessoasOnibus = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function'
