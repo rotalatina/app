@@ -9233,7 +9233,6 @@ body.customer-area-body #tab-pane-participants .ca-part-avatar {
   border-radius: 50%;
   overflow: hidden;
 }
-body.customer-area-body .ca-user-avatar-img,
 body.customer-area-body .ca-sidebar-avatar-img,
 body.customer-area-body .ca-drawer-avatar img,
 body.customer-area-body #tab-pane-participants .ca-part-avatar-img {
@@ -9245,6 +9244,21 @@ body.customer-area-body #tab-pane-participants .ca-part-avatar-img {
   object-fit: cover;
   object-position: center;
   display: block;
+}
+/* Cabecalho: a foto E o avatar (img com as duas classes), nao
+   mora dentro de caixa nenhuma — width/height 100% aqui vira
+   100% da pilula e achata em oval (print do Max, 14/12/2026).
+   O tamanho quadrado vem das regras do topo (28px, 32px no
+   mobile, 36px no desktop >=1024px); aqui so o recorte. Vale
+   para qualquer conta, com foto ou iniciais. */
+body.customer-area-body img.ca-user-avatar-img {
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  box-sizing: border-box;
+}
+body.customer-area-body span.ca-user-avatar {
+  box-sizing: border-box;
 }
 body.customer-area-body #tab-pane-profile .ca-profile-avatar-wrap,
 body.customer-area-body #tab-pane-profile .ca-profile-avatar-click {
