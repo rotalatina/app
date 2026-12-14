@@ -981,10 +981,9 @@
     if (!containerEl || loadedInns.length === 0) return;
 
     if (!currentMode) {
-      containerEl.innerHTML = '<div class="flow-empty-box" style="margin:1rem auto;padding:1.75rem 1.25rem;width:100%;">' +
-        '<div class="flow-empty-icon">🏝️</div>' +
+      containerEl.innerHTML = '<div class="flow-empty-box">' +
         '<h3 class="flow-empty-title">Escolha sua modalidade acima</h3>' +
-        '<p class="flow-empty-desc">Selecione entre <strong>Privativo</strong> ou <strong>Compartilhado</strong> para visualizar as opções disponíveis em Araçatiba.</p>' +
+        '<p class="flow-empty-desc">Privativo ou Compartilhado para ver as pousadas de Araçatiba.</p>' +
       '</div>';
       return;
     }
@@ -995,10 +994,9 @@
        o cliente podia pular a escolha sem perceber. No privativo não há
        perfil e nada muda. */
     if (currentMode === 'coletivo' && !currentProfile) {
-      containerEl.innerHTML = '<div class="flow-empty-box" style="margin:1rem auto;padding:1.75rem 1.25rem;width:100%;">' +
-        '<div class="flow-empty-icon">👥</div>' +
+      containerEl.innerHTML = '<div class="flow-empty-box">' +
         '<h3 class="flow-empty-title">Escolha o perfil do quarto compartilhado</h3>' +
-        '<p class="flow-empty-desc">Antes de ver as pousadas, escolha acima se o quarto compartilhado é <strong>Feminino</strong>, <strong>Masculino</strong> ou <strong>Misto</strong>. Assim a sua vaga fica no quarto certo e o pedido registra o perfil escolhido.</p>' +
+        '<p class="flow-empty-desc">Feminino, Masculino ou Misto — escolha acima para ver as pousadas.</p>' +
       '</div>';
       return;
     }
@@ -1009,10 +1007,9 @@
     });
 
     if (innsToRender.length === 0) {
-      containerEl.innerHTML = '<div class="flow-empty-box" style="margin:1rem auto;padding:2rem 1.5rem;width:100%;">' +
-        '<div class="flow-empty-icon">🏖️</div>' +
+      containerEl.innerHTML = '<div class="flow-empty-box">' +
         '<h3 class="flow-empty-title">Nenhuma pousada com modalidade ' + (currentMode === 'coletivo' ? 'coletiva' : 'privativa') + ' disponível</h3>' +
-        '<p class="flow-empty-desc">Não há vagas homologadas pela curadoria para esta modalidade no momento.</p>' +
+        '<p class="flow-empty-desc">Sem vagas nesta modalidade no momento.</p>' +
       '</div>';
       return;
     }
@@ -1035,11 +1032,10 @@
         return innQualifiesIncluded(inn, currentMode);
       });
       if (filteredInns.length === 0) {
-        containerEl.innerHTML = '<div class="flow-empty-box" style="margin:1rem auto;padding:2rem 1.5rem;width:100%;">' +
-          '<div class="flow-empty-icon">🏖️</div>' +
+        containerEl.innerHTML = '<div class="flow-empty-box">' +
           '<h3 class="flow-empty-title">Nenhuma pousada inclusa no pacote nesta modalidade</h3>' +
-          '<p class="flow-empty-desc">Nenhuma tarifa homologada está sem acréscimo para a sua compra no momento.</p>' +
-          '<div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">' +
+          '<p class="flow-empty-desc">Nenhuma sem acréscimo no momento. Veja todas as pousadas.</p>' +
+          '<div class="flow-empty-actions">' +
             '<button type="button" id="btn-show-all-inns" class="btn btn-outline">Ver todas as pousadas</button>' +
           '</div>' +
         '</div>';

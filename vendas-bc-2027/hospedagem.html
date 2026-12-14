@@ -68,9 +68,9 @@
           </div>
         </div>
 
-        <div id="inns-loading-state" style="text-align:center;padding:3rem 0;">
-          <div class="flow-loader-spinner" style="margin:0 auto 1rem auto;width:40px;height:40px;border:3px solid rgba(255,255,255,0.1);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;"></div>
-          <p style="color:var(--muted);font-size:0.9rem;">Consultando pousadas homologadas em Araçatiba...</p>
+        <div id="inns-loading-state" class="flow-loading-state" role="status" aria-live="polite">
+          <div class="flow-loader-spinner" aria-hidden="true"></div>
+          <p>Consultando pousadas em Araçatiba…</p>
         </div>
 
         <!-- Container dinâmico das pousadas -->
@@ -78,20 +78,11 @@
 
         <!-- Estado Vazio Honesto (renderizado quando 0 pousadas retornadas) -->
         <div id="inns-empty-state" class="flow-empty-box" style="display:none;">
-          <div class="flow-empty-icon">🏖️</div>
-          <h3 class="flow-empty-title">Pousadas em Fase de Homologação Tarifária</h3>
-          <p class="flow-empty-desc">
-            As pousadas parceiras de Enseada de Araçatiba estão finalizando os laudos de vistoria e as tarifas oficiais congeladas para o Bachatas do Caribe 2027.
-            <br><br>
-            Você pode <strong>garantir seu pacote e adicionais agora</strong> sem nenhum custo adicional de hospedagem, e reservar sua pousada assim que a vitrine oficial for liberada para os inscritos.
-          </p>
-          <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
-            <button type="button" id="btn-continue-no-lodging" class="btn btn-gold">
-              Continuar sem Hospedagem Oficial →
-            </button>
-            <a href="./index.html#formatos" id="btn-choose-another-package" class="btn btn-outline">
-              ← Escolher Outro Pacote
-            </a>
+          <h3 class="flow-empty-title">Pousadas em homologação</h3>
+          <p class="flow-empty-desc">As tarifas oficiais ainda estão sendo fechadas. Garanta o pacote agora e escolha a pousada quando a vitrine abrir.</p>
+          <div class="flow-empty-actions">
+            <button type="button" id="btn-continue-no-lodging" class="btn btn-gold">Continuar sem hospedagem</button>
+            <a href="./index.html#formatos" id="btn-choose-another-package" class="btn btn-outline">Escolher outro pacote</a>
           </div>
         </div>
       </section>
