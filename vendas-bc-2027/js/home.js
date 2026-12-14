@@ -664,7 +664,7 @@ window.Home = (function () {
     var cards = d.depoimentos.map(function (t, i) {
       return '<article class="video-cover-card" data-dep-index="' + i + '" onclick="openVideoModal(' + i + ')" role="button" tabindex="0" aria-label="Assistir relato de ' + esc(t.autor) + '">' +
         '<div class="cover-media-wrap">' +
-        '<img src="https://i.ytimg.com/vi/' + esc(t.id) + '/maxresdefault.jpg" alt="Depoimento de ' + esc(t.autor) + '" class="cover-thumb" loading="lazy" decoding="async" onerror="this.src=\'https://i.ytimg.com/vi/' + esc(t.id) + '/hqdefault.jpg\';">' +
+        '<img src="https://i.ytimg.com/vi/' + esc(t.id) + '/hqdefault.jpg" alt="Depoimento de ' + esc(t.autor) + '" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low">' +
         '<div class="cover-glass-overlay"></div>' +
         '<div class="play-action-circle"><span class="play-triangle" aria-hidden="true">▶</span></div>' +
         '</div>' +

@@ -4114,3 +4114,114 @@ body[data-page="home"] .sec--mosaico .mosaico-glass-shim { display: none; }
   body[data-page="home"] .sec--mosaico .mosaico-circle-btn { transition: none; }
   body[data-page="home"] .sec--mosaico .mosaico-item:hover { transform: none !important; }
 }
+
+
+/* Pacotes micro 5 — depoimentos premium (14/12/2026), escopado à home.
+   Cards finos mantidos (185px desktop / 220px mobile), sombra sutil na
+   capa, hqdefault preguiçoso, lightbox petróleo opaco fio areia sem
+   vidro nem glow. Vizinhos não usam .sec--depoimentos. */
+body[data-page="home"] .sec--depoimentos {
+  background: linear-gradient(180deg, #05161F 0%, #071F2B 55%, #05161F 100%);
+  padding: 110px 0 104px;
+}
+body[data-page="home"] .sec--depoimentos .testimonials-track .video-cover-card {
+  background: linear-gradient(180deg, #0A2636, #071F2B) !important;
+  border: 1px solid rgba(216,199,161,.42) !important;
+  border-radius: 20px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.35);
+}
+body[data-page="home"] .sec--depoimentos .testimonials-track .video-cover-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(244,196,0,.7) !important;
+  box-shadow: 0 16px 34px rgba(0,0,0,.5);
+}
+body[data-page="home"] .sec--depoimentos .testimonials-track .video-cover-card:focus-visible {
+  outline: 3px solid #F4C400; outline-offset: 3px;
+}
+/* Sombra sutil na capa: interna, mais forte embaixo, sem véu de vidro */
+body[data-page="home"] .sec--depoimentos .cover-media-wrap {
+  box-shadow: inset 0 -42px 42px -18px rgba(0,0,0,.55), inset 0 18px 28px -18px rgba(0,0,0,.35);
+}
+body[data-page="home"] .sec--depoimentos .cover-glass-overlay {
+  background: linear-gradient(180deg, rgba(7,31,43,.08) 0%, rgba(7,31,43,.38) 92%);
+}
+body[data-page="home"] .sec--depoimentos .play-action-circle {
+  background: #F4C400; box-shadow: 0 10px 24px rgba(0,0,0,.42);
+}
+body[data-page="home"] .sec--depoimentos .video-cover-card:hover .play-action-circle {
+  background: #FFD643; box-shadow: 0 12px 28px rgba(0,0,0,.48);
+}
+body[data-page="home"] .sec--depoimentos .cover-meta-badge {
+  color: #D8C7A1; letter-spacing: .18em;
+  display: inline-flex !important; align-items: center; gap: 8px;
+}
+body[data-page="home"] .sec--depoimentos .cover-meta-badge::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400; flex-shrink: 0;
+}
+body[data-page="home"] .sec--depoimentos .cover-author {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif; font-weight: 800;
+}
+body[data-page="home"] .sec--depoimentos .cover-quote { color: #EDE3CE; }
+/* Lightbox petróleo padrão único */
+body[data-page="home"] .sec--depoimentos .video-theater-overlay {
+  background: rgba(5,22,31,.96);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+body[data-page="home"] .sec--depoimentos .theater-dialog {
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.5);
+  border-radius: 20px;
+  box-shadow: 0 28px 70px rgba(0,0,0,.65);
+  padding: 22px 22px 20px;
+}
+body[data-page="home"] .sec--depoimentos .theater-video-frame {
+  border: 1px solid rgba(216,199,161,.45);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.55);
+}
+body[data-page="home"] .sec--depoimentos .theater-close-btn,
+body[data-page="home"] .sec--depoimentos .theater-nav-btn {
+  background: #0A2636;
+  border: 1px solid rgba(216,199,161,.55);
+  border-radius: 14px;
+  color: #F3EAD8;
+  box-shadow: 0 10px 24px rgba(0,0,0,.45);
+}
+body[data-page="home"] .sec--depoimentos .theater-close-btn { top: 12px; right: 12px; z-index: 11; }
+body[data-page="home"] .sec--depoimentos .theater-close-btn:hover,
+body[data-page="home"] .sec--depoimentos .theater-nav-btn:hover {
+  background: #F4C400; color: #071F2B; border-color: #F4C400;
+}
+body[data-page="home"] .sec--depoimentos .theater-close-btn:focus-visible,
+body[data-page="home"] .sec--depoimentos .theater-nav-btn:focus-visible {
+  outline: 3px solid #fff; outline-offset: 3px;
+}
+body[data-page="home"] .sec--depoimentos .theater-tag {
+  color: #D8C7A1; letter-spacing: .18em;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+body[data-page="home"] .sec--depoimentos .theater-tag::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: #F4C400;
+}
+body[data-page="home"] .sec--depoimentos .theater-title {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif; font-weight: 800;
+}
+body[data-page="home"] .sec--depoimentos .theater-text { color: #EDE3CE; }
+@media (max-width: 768px) {
+  body[data-page="home"] .sec--depoimentos { padding: 72px 0 68px; }
+  body[data-page="home"] .sec--depoimentos .theater-dialog { padding: 16px 14px 16px; max-width: 94vw; }
+  body[data-page="home"] .sec--depoimentos .theater-prev { left: 8px; }
+  body[data-page="home"] .sec--depoimentos .theater-next { right: 8px; }
+  body[data-page="home"] .sec--depoimentos .theater-nav-btn { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="home"] .sec--depoimentos .video-cover-card,
+  body[data-page="home"] .sec--depoimentos .cover-thumb,
+  body[data-page="home"] .sec--depoimentos .play-action-circle,
+  body[data-page="home"] .sec--depoimentos .video-theater-overlay,
+  body[data-page="home"] .sec--depoimentos .theater-close-btn,
+  body[data-page="home"] .sec--depoimentos .theater-nav-btn { transition: none; }
+  body[data-page="home"] .sec--depoimentos .video-cover-card:hover { transform: none; }
+  body[data-page="home"] .sec--depoimentos .video-cover-card:hover .cover-thumb { transform: none; }
+}
