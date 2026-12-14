@@ -4225,3 +4225,160 @@ body[data-page="home"] .sec--depoimentos .theater-text { color: #EDE3CE; }
   body[data-page="home"] .sec--depoimentos .video-cover-card:hover { transform: none; }
   body[data-page="home"] .sec--depoimentos .video-cover-card:hover .cover-thumb { transform: none; }
 }
+
+/* ============================================================
+   Pacotes micro 6 — Formatos premium (14/12/2026)
+   Escopado em body[data-page="home"] .sec--formatos: vizinhos
+   do fluxo intactos. Preço do Supabase, trava de compra,
+   modal e lógica não mudam; crédito interno nunca aparece.
+   ============================================================ */
+body[data-page="home"] .sec--formatos {
+  background: linear-gradient(180deg, #071F2B, #05161F) !important;
+  padding: 104px 0 96px;
+}
+body[data-page="home"] .sec--formatos .eyebrow {
+  color: #D8C7A1; letter-spacing: .18em; text-transform: uppercase;
+}
+body[data-page="home"] .sec--formatos .eyebrow::before {
+  background: #F4C400; box-shadow: none;
+}
+body[data-page="home"] .sec--formatos .sec-title {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif; font-weight: 800;
+}
+body[data-page="home"] .sec--formatos .sec-lead { color: #EDE3CE; font-weight: 400; }
+body[data-page="home"] .sec--formatos .pkg-card {
+  background: linear-gradient(180deg, #0A2636, #071F2B) !important;
+  border: 1px solid rgba(216,199,161,.45) !important;
+  border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(0,0,0,.5) !important;
+}
+body[data-page="home"] .sec--formatos .pkg-card.is-destaque {
+  background: linear-gradient(180deg, #0D2E42, #071F2B) !important;
+  border: 1px solid rgba(244,196,0,.8) !important;
+  box-shadow: 0 22px 52px rgba(0,0,0,.58) !important;
+}
+body[data-page="home"] .sec--formatos .pkg-card.is-flex {
+  border-color: rgba(216,199,161,.6) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-page="home"] .sec--formatos .pkg-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(244,196,0,.75) !important;
+    box-shadow: 0 24px 56px rgba(0,0,0,.6) !important;
+  }
+  body[data-page="home"] .sec--formatos .pkg-card:hover .pkg-card-img { transform: scale(1.04); }
+}
+body[data-page="home"] .sec--formatos .pkg-media-overlay {
+  background: linear-gradient(180deg, rgba(7,31,43,.05) 0%, rgba(7,31,43,.55) 72%, #071F2B 100%);
+}
+body[data-page="home"] .sec--formatos .pkg-card.is-destaque .pkg-media-overlay {
+  background: linear-gradient(180deg, rgba(7,31,43,.05) 0%, rgba(7,31,43,.55) 72%, #071F2B 100%);
+}
+/* Badge: ponto + texto, sem pílula nem vidro */
+body[data-page="home"] .sec--formatos .pkg-badge-pill,
+body[data-page="home"] .sec--formatos .pkg-card.is-destaque .pkg-badge-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  top: 14px; left: 16px; padding: 0;
+  background: transparent; border: 0; border-radius: 0;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  color: #F4C400; font-size: .68rem; font-weight: 800;
+  letter-spacing: .16em; text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(0,0,0,.8), 0 2px 14px rgba(0,0,0,.65);
+  box-shadow: none;
+}
+body[data-page="home"] .sec--formatos .pkg-badge-pill::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400; flex-shrink: 0;
+}
+body[data-page="home"] .sec--formatos .pkg-card-body { padding: 22px 22px 24px; gap: 16px; }
+body[data-page="home"] .sec--formatos .pkg-name {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif;
+  font-size: 1.55rem; font-weight: 800; color: #fff; margin: 0 0 6px;
+}
+body[data-page="home"] .sec--formatos .pkg-card.is-destaque .pkg-name { color: #fff; }
+body[data-page="home"] .sec--formatos .pkg-tagline {
+  color: #EDE3CE; font-weight: 400; font-size: .9rem; line-height: 1.55;
+}
+body[data-page="home"] .sec--formatos .pkg-price {
+  font-family: 'Bricolage Grotesque','Outfit',sans-serif;
+  font-size: 2rem; font-weight: 800; color: #fff; line-height: 1.1;
+  padding-top: 16px; border-top: 1px solid rgba(216,199,161,.35);
+}
+body[data-page="home"] .sec--formatos .pkg-card.is-destaque .pkg-price { color: #F4C400; }
+body[data-page="home"] .sec--formatos .pkg-price span {
+  font-family: 'Outfit',sans-serif; font-size: .78rem; color: #D8C7A1; font-weight: 600;
+}
+/* Expansível editorial: linha com fio areia, sem caixa */
+body[data-page="home"] .sec--formatos .pkg-expand {
+  min-height: 52px; padding: 14px 2px;
+  background: transparent; border: 0;
+  border-top: 1px solid rgba(216,199,161,.35); border-radius: 0;
+  color: #F3EAD8; font-size: .88rem; font-weight: 700;
+}
+body[data-page="home"] .sec--formatos .pkg-expand:hover { background: transparent; color: #F4C400; }
+body[data-page="home"] .sec--formatos .pkg-expand:focus-visible {
+  outline: 3px solid #F4C400; outline-offset: 3px;
+}
+body[data-page="home"] .sec--formatos .pkg-expand-ico-wrap {
+  width: 32px; height: 32px; border-radius: 14px;
+  background: transparent; border: 1px solid rgba(216,199,161,.55);
+  color: #F4C400;
+}
+body[data-page="home"] .sec--formatos .pkg-card.is-expanded .pkg-expand-ico-wrap {
+  transform: rotate(45deg); background: transparent; border-color: #F4C400;
+}
+body[data-page="home"] .sec--formatos .pkg-detail {
+  border-top: 1px solid rgba(216,199,161,.35); padding-top: 16px;
+}
+body[data-page="home"] .sec--formatos .pkg-detail h4 {
+  color: #D8C7A1; letter-spacing: .16em; margin-bottom: 6px;
+}
+body[data-page="home"] .sec--formatos .pkg-detail .list { gap: 0; }
+body[data-page="home"] .sec--formatos .pkg-detail .list li {
+  padding: 8px 0; border-bottom: 1px solid rgba(216,199,161,.18);
+  color: #F3EAD8; font-weight: 500; line-height: 1.45;
+}
+body[data-page="home"] .sec--formatos .pkg-detail .list li:last-child { border-bottom: 0; }
+body[data-page="home"] .sec--formatos .list--tick li::before { color: #F4C400; }
+body[data-page="home"] .sec--formatos .list--plus li::before { color: #D8C7A1; }
+/* Botão padrão: raio 20, 56px, sem brilho */
+body[data-page="home"] .sec--formatos .pkg-cta-wrap .btn {
+  min-height: 56px; border-radius: 20px; font-size: .92rem;
+}
+body[data-page="home"] .sec--formatos .pkg-cta-wrap .btn-gold {
+  background: #F4C400; color: #071F2B; box-shadow: 0 12px 28px rgba(0,0,0,.4);
+}
+body[data-page="home"] .sec--formatos .pkg-cta-wrap .btn-gold:hover {
+  transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0,0,0,.45);
+}
+body[data-page="home"] .sec--formatos .pkg-cta-wrap .btn-outline {
+  border: 1px solid rgba(216,199,161,.6); color: #F3EAD8; background: transparent;
+}
+body[data-page="home"] .sec--formatos .pkg-cta-wrap .btn-outline:hover {
+  border-color: #F4C400; color: #F4C400;
+}
+body[data-page="home"] .sec--formatos .pkg-cta-wrap .btn:focus-visible {
+  outline: 3px solid #fff; outline-offset: 3px;
+}
+@media (max-width: 900px) {
+  body[data-page="home"] .sec--formatos { padding: 72px 0 68px; }
+  body[data-page="home"] .sec--formatos .pkg-card {
+    background: linear-gradient(180deg, #0A2636, #071F2B) !important;
+    border-color: rgba(216,199,161,.5) !important;
+    box-shadow: 0 -8px 24px rgba(0,0,0,.6), 0 18px 44px rgba(0,0,0,.65) !important;
+  }
+  body[data-page="home"] .sec--formatos .pkg-card.is-destaque {
+    background: linear-gradient(180deg, #0D2E42, #071F2B) !important;
+    border-color: rgba(244,196,0,.85) !important;
+  }
+  body[data-page="home"] .sec--formatos .pkg-card-body { padding: 20px 18px 22px; }
+  body[data-page="home"] .sec--formatos .pkg-price { font-size: 1.85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="home"] .sec--formatos .pkg-card,
+  body[data-page="home"] .sec--formatos .pkg-card-img,
+  body[data-page="home"] .sec--formatos .pkg-expand-ico-wrap,
+  body[data-page="home"] .sec--formatos .pkg-cta-wrap .btn { transition: none; }
+  body[data-page="home"] .sec--formatos .pkg-card:hover { transform: none; }
+  body[data-page="home"] .sec--formatos .pkg-card:hover .pkg-card-img { transform: none; }
+}

@@ -798,7 +798,7 @@ window.Home = (function () {
     return '<section class="sec sec--formatos" id="formatos">' +
       '<div class="sec-transition-blur sec-transition-blur--top" aria-hidden="true"></div>' +
       '<div class="container">' +
-      cabecalho('ATO III · ESCOLHA SUA EXPERIÊNCIA', 'Quatro maneiras de viver o Bachatas do Caribe.', leadFormatos) +
+      cabecalho('Escolha sua experiência', 'Quatro maneiras de viver o Bachatas do Caribe.', leadFormatos) +
       '<div class="pkg-stack" data-pkg-stack>' + cards + '</div>' +
       '</div>' +
       '<div class="sec-transition-blur sec-transition-blur--bottom" aria-hidden="true"></div>' +
