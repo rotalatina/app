@@ -5994,3 +5994,59 @@ body[data-page="resumo"] .rm-progress-bar {
   body[data-page="resumo"] .rm-escuna-bob,
   body[data-page="resumo"] .rm-progress-bar { animation: none; }
 }
+
+/* --- Resumo correções print Max (14/12/2026) ---
+   1) Mobile: botões SP/RJ proporcionais, fonte menor, escolha clara.
+   2) Resumo longo cortado em cards com respiro: pacote, acomodação,
+      adicionais, fim de semana, ônibus, quem vai e totais, um card
+      por assunto. Escopado no resumo; lógica/total intactos. */
+body[data-page="resumo"] .flow-order-breakdown-card {
+  background: none; border: 0; border-radius: 0;
+  padding: 0; box-shadow: none;
+  display: flex; flex-direction: column; gap: 1rem;
+}
+body[data-page="resumo"] .review-items-head {
+  margin-bottom: 0; padding-bottom: 0; border-bottom: 0;
+}
+body[data-page="resumo"] .review-breakdown-card,
+body[data-page="resumo"] .bus-boarding-box:not(:empty),
+body[data-page="resumo"] .review-who-list:not(:empty) {
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.35); border-radius: 20px;
+  padding: 1.35rem 1.25rem; margin-bottom: 0;
+  box-shadow: 0 18px 40px rgba(0,0,0,.32);
+}
+body[data-page="resumo"] .review-item-section { border-bottom: 0; }
+body[data-page="resumo"] .review-por-dia:empty,
+body[data-page="resumo"] .bus-boarding-box:empty,
+body[data-page="resumo"] .participants-box:empty,
+body[data-page="resumo"] .room-companions-box:empty,
+body[data-page="resumo"] .room-share-code-box:empty,
+body[data-page="resumo"] .review-who-list:empty { display: none; }
+body[data-page="resumo"] .participants-box,
+body[data-page="resumo"] .room-companions-box,
+body[data-page="resumo"] .room-share-code-box { margin-bottom: 0; }
+body[data-page="resumo"] .review-totals-card .review-subtotals {
+  margin-top: 0; padding-top: 0; border-top: 0;
+}
+@media (max-width: 768px) {
+  body[data-page="resumo"] .flow-order-breakdown-card { gap: .85rem; }
+  body[data-page="resumo"] .review-breakdown-card,
+  body[data-page="resumo"] .bus-boarding-box:not(:empty),
+  body[data-page="resumo"] .review-who-list:not(:empty) {
+    padding: 1.15rem 1rem;
+  }
+}
+@media (max-width: 560px) {
+  body[data-page="resumo"] .bus-boarding-options { gap: .55rem; }
+  body[data-page="resumo"] .bus-boarding-option {
+    min-height: 52px; padding: .55rem .6rem;
+    gap: .45rem; font-size: .75rem; line-height: 1.25;
+    border-radius: 14px;
+  }
+  body[data-page="resumo"] .bus-boarding-option::after { font-size: .9rem; }
+  body[data-page="resumo"] .bus-boarding-dot { width: 16px; height: 16px; }
+  body[data-page="resumo"] .bus-boarding-option.is-selected .bus-boarding-dot {
+    box-shadow: inset 0 0 0 3px #071F2B;
+  }
+}

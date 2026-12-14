@@ -43,7 +43,7 @@
           </div>
 
           <!-- Pacote -->
-          <div class="review-item-section">
+          <div class="review-item-section review-breakdown-card">
             <div class="review-item-row">
               <div class="review-item-main">
                 <span class="review-section-tag">Pacote base</span>
@@ -56,7 +56,7 @@
           </div>
 
           <!-- Hospedagem -->
-          <div class="review-item-section">
+          <div class="review-item-section review-breakdown-card">
             <div class="review-item-row">
               <div class="review-item-main">
                 <span class="review-section-tag">Acomodação</span>
@@ -69,7 +69,7 @@
           </div>
 
           <!-- Adicionais -->
-          <div class="review-item-section review-addons-section">
+          <div class="review-item-section review-addons-section review-breakdown-card">
             <span class="review-section-tag">Adicionais</span>
             <div id="review-addons-list">
               <p class="review-addons-empty">Nenhum serviço adicional selecionado.</p>
@@ -77,7 +77,7 @@
           </div>
 
           <!-- Por dia (bloco compacto, renderizado por resumo.js) -->
-          <div id="review-por-dia" class="review-por-dia"></div>
+          <div id="review-por-dia" class="review-por-dia review-breakdown-card"></div>
 
           <!-- Ônibus do comprador: embarque SP ou RJ (renderizado por resumo.js, só quem tem direito ao ônibus) -->
           <div id="bus-boarding-box" class="bus-boarding-box"></div>
@@ -94,7 +94,8 @@
           <!-- Quem vai (leitura consolidada, renderizada por resumo.js) -->
           <div id="review-participants-read" class="review-who-list"></div>
 
-          <!-- Subtotais por grupo -->
+          <!-- Subtotais + total: card próprio -->
+          <div class="review-totals-card review-breakdown-card">
           <div id="review-subtotals" class="review-subtotals">
             <div class="review-subtotal-row"><span>Pacote</span><strong id="review-sub-pkg">R$ 0</strong></div>
             <div class="review-subtotal-row"><span>Hospedagem</span><strong id="review-sub-lodging">R$ 0</strong></div>
@@ -111,6 +112,7 @@
               <strong id="review-payment-method">Pix à vista</strong>
               <span id="review-payment-note">Padrão do checkout — você pode trocar no painel de pagamento.</span>
             </div>
+          </div>
           </div>
         </div>
 
