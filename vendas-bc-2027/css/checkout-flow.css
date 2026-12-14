@@ -5300,3 +5300,66 @@ body[data-page="resumo"] .review-who-tag::before {
 @media (prefers-reduced-motion: reduce) {
   body[data-page="resumo"] .participant-input { transition: none; }
 }
+
+/* --- Resumo micro 5: declaração de ocupação premium (14/12/2026) ---
+   Sim/não editorial sem pré-marcação, no mesmo desenho do ônibus
+   (ponto + texto, ativo branco com sublinhado amarelo); fichas das
+   vagas reusam o padrão dos participantes (participant-*). Lógica,
+   validações e estado intactos. Escopado no resumo. */
+body[data-page="resumo"] .room-companions-box { margin-bottom: 1.5rem; }
+body[data-page="resumo"] .room-companions-box:empty { margin-bottom: 0; }
+body[data-page="resumo"] .room-declaration-lead {
+  margin: .45rem 0 1rem; color: rgba(216,199,161,.92);
+  font-size: .86rem; line-height: 1.55;
+}
+body[data-page="resumo"] .room-declaration-options {
+  display: flex; flex-wrap: wrap; gap: .25rem 2rem;
+}
+body[data-page="resumo"] .room-declaration-option {
+  display: inline-flex; align-items: center; gap: .55rem;
+  min-height: 52px; padding: .6rem .1rem; cursor: pointer;
+  background: none; border: 0; border-radius: 0;
+  border-bottom: 2px solid rgba(216,199,161,.35);
+  color: rgba(216,199,161,.92); font-size: .95rem; font-weight: 700;
+  font-family: 'Outfit', sans-serif; text-align: left;
+  transition: color .2s ease, border-color .2s ease;
+}
+body[data-page="resumo"] .room-declaration-option:hover {
+  color: #FFF; border-bottom-color: rgba(244,196,0,.65);
+}
+body[data-page="resumo"] .room-declaration-option.is-selected {
+  color: #FFF; border-bottom-color: #F4C400;
+}
+body[data-page="resumo"] .room-declaration-option:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+body[data-page="resumo"] .room-declaration-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex: none;
+  background: rgba(216,199,161,.45);
+}
+body[data-page="resumo"] .room-declaration-option.is-selected .room-declaration-dot {
+  background: #F4C400;
+}
+body[data-page="resumo"] .room-declaration-error {
+  margin-top: .6rem; color: #F0A35E;
+  font-size: .82rem; font-weight: 700; line-height: 1.5;
+}
+body[data-page="resumo"] .room-declaration-error.is-hidden { display: none; }
+body[data-page="resumo"] .room-declaration-note {
+  margin: .9rem 0 1rem; color: rgba(216,199,161,.92);
+  font-size: .86rem; line-height: 1.55;
+}
+body[data-page="resumo"] .room-companion-optional {
+  color: rgba(216,199,161,.92); font-size: .72rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+  font-family: 'Outfit', sans-serif;
+}
+@media (max-width: 560px) {
+  body[data-page="resumo"] .room-declaration-options { gap: .25rem 1.25rem; }
+  body[data-page="resumo"] .room-declaration-option {
+    flex: 1 1 200px; font-size: .9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="resumo"] .room-declaration-option { transition: none; }
+}

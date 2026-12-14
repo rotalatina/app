@@ -1503,45 +1503,39 @@
     /* Trocou de quarto/pacote/quantidade: a escolha continua valendo
        enquanto houver vagas — só volta a null sem vagas (acima). */
     var declaration = roomDeclarationOf(state);
-    var inputStyle = 'width:100%;box-sizing:border-box;background:#040915;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:0.7rem 0.9rem;color:#FFF;font-size:0.9rem;outline:none;';
-    var labelStyle = 'display:block;font-size:0.78rem;font-weight:700;color:var(--muted);margin:0 0 0.3rem 0;';
     var vagas = Number(state.lodging.guestsCount || 1);
     var roomLabel = state.lodging.roomName
       ? 'Quarto ' + escapeHtml(state.lodging.roomName) + ' (' + vagas + ' vagas)'
       : 'Quarto privativo (' + vagas + ' vagas)';
     var optionBtn = function (value, label) {
       var selected = declaration === value;
-      return '<button type="button" data-room-declaration="' + value + '" aria-pressed="' + (selected ? 'true' : 'false') + '" ' +
-        'style="flex:1;min-width:200px;text-align:left;cursor:pointer;border-radius:12px;padding:0.85rem 1rem;font-size:0.9rem;font-weight:700;' +
-        (selected
-          ? 'background:rgba(244,196,0,0.12);border:1.5px solid #F4C400;color:#FFF;'
-          : 'background:rgba(4,9,21,0.6);border:1px solid rgba(255,255,255,0.15);color:var(--muted);') + '">' +
-        '<span style="color:' + (selected ? '#F4C400' : 'rgba(255,255,255,0.35)') + ';">●</span> ' + label + '</button>';
+      return '<button type="button" class="room-declaration-option' + (selected ? ' is-selected' : '') + '" data-room-declaration="' + value + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+        '<span class="room-declaration-dot" aria-hidden="true"></span>' + label + '</button>';
     };
-    var html = '<span class="flow-mod-tag" style="margin-bottom:0.75rem;">Vai dividir este quarto?</span>' +
-      '<p style="font-size:0.82rem;color:var(--muted);margin:0.25rem 0 0.9rem 0;">' + roomLabel + ' — você pode indicar até ' + slots + (slots > 1 ? ' acompanhantes' : ' acompanhante') + '.</p>' +
-      '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.9rem;">' +
+    var html = '<span class="review-section-tag">Vai dividir este quarto?</span>' +
+      '<p class="room-declaration-lead">' + roomLabel + ' — você pode indicar até ' + slots + (slots > 1 ? ' acompanhantes' : ' acompanhante') + '.</p>' +
+      '<div class="room-declaration-options">' +
         optionBtn('solo', 'Não, somente eu') +
         optionBtn('companions', 'Sim, vou indicar acompanhantes') +
       '</div>' +
-      '<div data-room-declaration-error style="display:none;font-size:0.82rem;color:#F87171;margin-bottom:0.9rem;"></div>';
+      '<div class="room-declaration-error is-hidden" data-room-declaration-error></div>';
     if (declaration === 'solo') {
-      html += '<p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.9rem 0;">Você pode adicionar acompanhantes depois, na Minha Conta.</p>';
+      html += '<p class="room-declaration-note">Você pode adicionar acompanhantes depois, na Minha Conta.</p>';
     } else if (declaration === 'companions') {
-      html += '<p style="font-size:0.82rem;color:var(--muted);margin:0 0 1rem 0;">Cada acompanhante compra o ingresso em separado e recebe o convite por e-mail.</p>';
+      html += '<p class="room-declaration-note">Cada acompanhante compra o ingresso em separado e recebe o convite por e-mail.</p>';
       for (var i = 0; i < slots; i++) {
         var c = arr[i] || { full_name: '', email: '', phone: '' };
-        html += '<div data-room-companion-card="' + i + '" style="background:rgba(4,9,21,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1rem 1.1rem;margin-bottom:0.9rem;">' +
-          '<div style="font-size:0.95rem;font-weight:800;color:#FFF;margin-bottom:0.8rem;">Acompanhante ' + (i + 1) + (i === 0 ? '' : ' <span style="font-size:0.78rem;font-weight:700;color:var(--muted);">(opcional)</span>') + '</div>' +
-          '<div style="margin-bottom:0.7rem;"><label style="' + labelStyle + '">Nome completo</label>' +
-          '<input type="text" data-rc-field="full_name" data-rc-idx="' + i + '" value="' + escapeHtml(c.full_name || '') + '" placeholder="Nome completo" autocomplete="off" style="' + inputStyle + '"></div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">' +
-          '<div><label style="' + labelStyle + '">Celular</label>' +
-          '<input type="tel" inputmode="numeric" maxlength="11" data-rc-field="phone" data-rc-idx="' + i + '" value="' + escapeHtml(c.phone || '') + '" placeholder="(00) 00000-0000" autocomplete="off" style="' + inputStyle + '"></div>' +
-          '<div><label style="' + labelStyle + '">E-mail</label>' +
-          '<input type="email" data-rc-field="email" data-rc-idx="' + i + '" value="' + escapeHtml(c.email || '') + '" placeholder="email@exemplo.com" autocomplete="off" style="' + inputStyle + '"></div>' +
+        html += '<div class="participant-card" data-room-companion-card="' + i + '">' +
+          '<div class="participant-card-title">Acompanhante ' + (i + 1) + (i === 0 ? '' : ' <span class="room-companion-optional">(opcional)</span>') + '</div>' +
+          '<div class="participant-field"><label class="participant-label">Nome completo</label>' +
+          '<input class="participant-input" type="text" data-rc-field="full_name" data-rc-idx="' + i + '" value="' + escapeHtml(c.full_name || '') + '" placeholder="Nome completo" autocomplete="off"></div>' +
+          '<div class="participant-fields">' +
+          '<div class="participant-field"><label class="participant-label">Celular</label>' +
+          '<input class="participant-input" type="tel" inputmode="numeric" maxlength="11" data-rc-field="phone" data-rc-idx="' + i + '" value="' + escapeHtml(c.phone || '') + '" placeholder="(00) 00000-0000" autocomplete="off"></div>' +
+          '<div class="participant-field"><label class="participant-label">E-mail</label>' +
+          '<input class="participant-input" type="email" data-rc-field="email" data-rc-idx="' + i + '" value="' + escapeHtml(c.email || '') + '" placeholder="email@exemplo.com" autocomplete="off"></div>' +
           '</div>' +
-          '<div data-room-companion-error="' + i + '" style="display:none;font-size:0.8rem;color:#F87171;margin-top:0.6rem;"></div>' +
+          '<div class="participant-error is-hidden" data-room-companion-error="' + i + '"></div>' +
           '</div>';
       }
     }
@@ -1600,12 +1594,12 @@
     if (!declaration) {
       if (declErr) {
         declErr.textContent = 'Responda: vai dividir este quarto?';
-        declErr.style.display = 'block';
+        declErr.classList.remove('is-hidden');
       }
       if (typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return false;
     }
-    if (declErr) { declErr.textContent = ''; declErr.style.display = 'none'; }
+    if (declErr) { declErr.textContent = ''; declErr.classList.add('is-hidden'); }
     if (declaration === 'solo') return true;
     var n = window.BC_SALE_STATE ? window.BC_SALE_STATE.ticketCount(st) : 1;
     var vagas = Number(st.lodging.guestsCount || 1);
@@ -1660,7 +1654,7 @@
           errEl.textContent = (i === 0 && !hasAny)
             ? 'Indique pelo menos 1 acompanhante.'
             : 'Acompanhante ' + (i + 1) + ': ' + problems.join(', ') + '.';
-          errEl.style.display = 'block';
+          errEl.classList.remove('is-hidden');
           ok = false;
         } else {
           errEl.textContent = '';
