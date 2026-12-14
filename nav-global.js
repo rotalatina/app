@@ -100,7 +100,8 @@
     }
 
 
-    /* CÁPSULA DO TOPO */
+    /* CABECALHO PREMIUM (14/12/2026): petroleo opaco, fio areia,
+       fontes oficiais, sem pilula generica. Classes e IDs de sempre. */
     .capsule-header-wrapper {
       position: fixed;
       top: 14px;
@@ -115,289 +116,179 @@
       padding: 0 14px;
       margin: 0 auto !important;
       pointer-events: none;
+      font-family: 'Outfit', system-ui, sans-serif;
     }
-
-
     .capsule-header {
       pointer-events: auto;
-      width: min(1060px, 94%) !important;
-      background: rgba(11, 27, 79, 0.88);
-      backdrop-filter: blur(20px) saturate(130%);
-      -webkit-backdrop-filter: blur(20px) saturate(130%);
-      border: 1px solid rgba(226, 232, 240, 0.35);
-      border-bottom: 2.5px solid var(--rl-yellow);
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 16px rgba(244, 196, 0, 0.12);
-      border-radius: 60px;
-      padding: 8px 18px !important;
+      width: min(1120px, 96%) !important;
+      background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+      border: 1px solid rgba(216, 199, 161, 0.38);
+      box-shadow: 0 18px 44px rgba(2, 10, 16, 0.5);
+      border-radius: 20px;
+      padding: 10px 22px !important;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px !important;
-      margin: 10px auto 0 auto !important;
-      transition: all 0.3s ease;
+      gap: 22px !important;
+      margin: 0 auto !important;
+      box-sizing: border-box;
     }
-
-
     .capsule-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      flex-shrink: 0;
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none; flex-shrink: 0;
     }
-
-
+    .capsule-brand:focus-visible, .nav-item-link:focus-visible,
+    .dropdown-link:focus-visible, .radio-toggle-btn:focus-visible,
+    .radio-tuner-btn:focus-visible, .drawer-toggle-btn:focus-visible {
+      outline: 2px solid var(--rl-yellow); outline-offset: 3px;
+    }
     .capsule-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      overflow: hidden;
-      border: 2px solid var(--rl-yellow);
-      background: #061238;
-      box-shadow: 0 0 10px rgba(244, 196, 0, 0.4);
-      flex-shrink: 0;
+      width: 42px; height: 42px; border-radius: 50%;
+      overflow: hidden; border: 1px solid rgba(216, 199, 161, 0.65);
+      background: #071F2B; flex-shrink: 0; box-sizing: border-box;
     }
-
-
-    .capsule-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-
+    .capsule-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .capsule-title {
       color: #FFFFFF;
-      font-size: 0.94rem;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
+      font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+      font-size: 1.02rem; font-weight: 800; letter-spacing: 0.05em;
+      display: flex; align-items: baseline; gap: 8px; white-space: nowrap;
     }
-
-
     .capsule-sub-badge {
-      background: var(--rl-yellow);
-      color: var(--rl-blue);
-      font-size: 0.60rem;
-      font-weight: 900;
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-
-
-    /* NAVEGAÇÃO DESKTOP */
-    .capsule-nav {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
-
-
-    .nav-item-link {
-      color: rgba(255, 255, 255, 0.85);
-      text-decoration: none;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      transition: color 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-    }
-
-
-    .nav-item-link:hover, .nav-item-link.active {
       color: var(--rl-yellow);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.66rem; font-weight: 800; letter-spacing: 0.22em;
+    }
+    .capsule-sub-badge::before {
+      content: ""; display: inline-block; width: 5px; height: 5px;
+      border-radius: 50%; background: var(--rl-yellow);
+      margin-right: 8px; vertical-align: 2px;
     }
 
-
+    /* NAVEGACAO DESKTOP editorial */
+    .capsule-nav { display: flex; align-items: center; gap: 34px; }
+    .nav-item-link {
+      position: relative; color: #E8E2D4; text-decoration: none;
+      font-size: 0.86rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; transition: color 0.2s ease;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      padding: 8px 0;
+    }
+    .nav-item-link::after {
+      content: ""; position: absolute; left: 0; right: 100%; bottom: 2px;
+      height: 2px; background: var(--rl-yellow);
+      transition: right 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .nav-item-link:hover, .nav-item-link.active { color: #FFFFFF; }
+    .nav-item-link:hover::after, .nav-item-link.active::after { right: 0; }
+    .nav-item-link.active { color: var(--rl-yellow); }
+    .nav-arrow { color: rgba(216, 199, 161, 0.8); font-size: 0.7rem; }
     .nav-dropdown-wrapper {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      padding: 14px 0;
+      position: relative; display: inline-flex; align-items: center; padding: 12px 0;
     }
-
-
     .nav-dropdown-card {
-      position: absolute;
-      top: 100%;
-      left: 50%;
+      position: absolute; top: 100%; left: 50%;
       transform: translateX(-50%) translateY(6px);
-      background: rgba(6, 18, 50, 0.96);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-top: 2px solid var(--rl-yellow);
-      border-radius: 16px;
-      padding: 10px;
-      min-width: 230px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      z-index: 10000;
+      background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+      border: 1px solid rgba(216, 199, 161, 0.35);
+      border-radius: 20px; padding: 8px 20px; min-width: 264px;
+      box-shadow: 0 24px 56px rgba(2, 10, 16, 0.55);
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+      display: flex; flex-direction: column; z-index: 10000; box-sizing: border-box;
     }
-
-
     .nav-dropdown-card::before {
-      content: "";
-      position: absolute;
-      top: -18px;
-      left: 0;
-      width: 100%;
-      height: 18px;
-      background: transparent;
+      content: ""; position: absolute; top: -18px; left: 0;
+      width: 100%; height: 18px; background: transparent;
     }
-
-
     .nav-dropdown-wrapper:hover .nav-dropdown-card,
     .nav-dropdown-wrapper.is-open .nav-dropdown-card {
-      opacity: 1 !important;
-      visibility: visible !important;
+      opacity: 1 !important; visibility: visible !important;
       pointer-events: auto !important;
       transform: translateX(-50%) translateY(0) !important;
     }
-
-
     .dropdown-link {
-      text-decoration: none;
-      padding: 8px 12px;
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      transition: background 0.2s ease;
+      text-decoration: none; padding: 11px 0;
+      display: flex; flex-direction: column; gap: 2px;
+      border-bottom: 1px solid rgba(246, 241, 230, 0.12);
     }
-
-
-    .dropdown-link:hover {
-      background: rgba(244, 196, 0, 0.12);
+    .dropdown-link:last-child { border-bottom: 0; }
+    .dd-title {
+      color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+      font-size: 0.92rem; font-weight: 800; transition: color 0.2s ease;
     }
+    .dd-sub { color: rgba(246, 241, 230, 0.6); font-size: 0.74rem; }
+    .dropdown-link:hover .dd-title, .dropdown-link:focus-visible .dd-title { color: var(--rl-yellow); }
+    .dropdown-divider { display: none; }
 
-
-    .dd-title { color: #FFFFFF; font-size: 0.82rem; font-weight: 800; }
-    .dd-sub { color: #94A3B8; font-size: 0.68rem; margin-top: 2px; }
-    .dropdown-link:hover .dd-title { color: var(--rl-yellow); }
-    .dropdown-divider { height: 1px; background: rgba(255, 255, 255, 0.08); margin: 4px 6px; }
-
-
-    /* PLAYER DE RÁDIO DESKTOP */
+    /* RADIO INTEGRADO: sem caixa dentro de caixa, fio areia separa */
     .capsule-radio-box {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(6, 18, 50, 0.78);
-      border: 1px solid rgba(244, 196, 0, 0.35);
-      padding: 4px 10px;
-      border-radius: 40px;
-      user-select: none;
-      transition: all 0.25s ease;
-      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 12px;
+      border-left: 1px solid rgba(216, 199, 161, 0.35);
+      padding-left: 22px; user-select: none; flex-shrink: 0;
     }
-
-
-    .capsule-radio-box:hover, .capsule-radio-box.is-playing {
-      border-color: var(--rl-yellow);
-      box-shadow: 0 0 12px rgba(244, 196, 0, 0.25);
-    }
-
-
-    .radio-live-status { display: flex; align-items: center; gap: 5px; }
+    .radio-live-status { display: flex; align-items: center; }
     .live-blink-dot {
-      width: 7px;
-      height: 7px;
-      background: #EF4444;
-      border-radius: 50%;
-      box-shadow: 0 0 8px #EF4444;
-      animation: pulseLive 1.4s infinite ease-in-out;
+      width: 7px; height: 7px; background: #EF4444; border-radius: 50%;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+      animation: pulseLive 1.8s infinite ease-in-out; flex-shrink: 0;
     }
-
-
     @keyframes pulseLive {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.85); }
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
     }
-
-
-    .radio-info-text { display: flex; flex-direction: column; line-height: 1.15; cursor: pointer; }
+    .radio-info-text { display: flex; flex-direction: column; line-height: 1.2; cursor: pointer; }
     .radio-station-title {
-      color: #FFFFFF;
-      font-size: 0.78rem;
-      font-weight: 800;
-      white-space: nowrap;
-      max-width: 140px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: flex;
-      align-items: center;
-      gap: 4px;
+      color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+      font-size: 0.88rem; font-weight: 800; white-space: nowrap;
+      max-width: 150px; overflow: hidden; text-overflow: ellipsis;
+      display: flex; align-items: center; gap: 4px;
     }
-    .radio-hint-sub { color: var(--rl-yellow); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.3px; }
-
-
-    .equalizer-bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; padding: 0 2px; }
-    .equalizer-bars .bar { width: 3px; height: 3px; background: var(--rl-yellow); border-radius: 2px; }
+    .radio-hint-sub {
+      color: rgba(216, 199, 161, 0.85); font-size: 0.62rem; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+    }
+    .equalizer-bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+    .equalizer-bars .bar { width: 3px; height: 3px; background: rgba(216, 199, 161, 0.7); border-radius: 2px; }
+    .is-playing .bar { background: var(--rl-yellow); }
     .is-playing .bar-1 { animation: soundBars 0.7s infinite ease-in-out 0.1s; }
     .is-playing .bar-2 { animation: soundBars 0.7s infinite ease-in-out 0.3s; }
     .is-playing .bar-3 { animation: soundBars 0.7s infinite ease-in-out 0.2s; }
     .is-playing .bar-4 { animation: soundBars 0.7s infinite ease-in-out 0.4s; }
-
-
     @keyframes soundBars { 0%, 100% { height: 3px; } 50% { height: 12px; } }
-
-
     .radio-toggle-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--rl-yellow);
-      border: none;
-      color: var(--rl-blue);
-      font-size: 0.72rem;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.2s ease;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--rl-yellow); border: none; color: #071F2B;
+      font-size: 0.78rem; font-weight: 900; display: flex;
+      align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.2s ease; flex-shrink: 0;
     }
-    .radio-toggle-btn:hover { transform: scale(1.08); }
-
-
+    .radio-toggle-btn:hover { transform: scale(1.06); }
     .radio-tuner-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(244, 196, 0, 0.12);
-      border: 1px solid rgba(244, 196, 0, 0.45);
-      color: var(--rl-yellow);
-      border-radius: 20px;
-      padding: 4px 9px;
-      cursor: pointer;
+      background: transparent; border: 0; padding: 8px 0; cursor: pointer;
+      color: #E8E2D4; position: relative;
     }
-    .tuner-btn-text { font-size: 0.68rem; font-weight: 900; letter-spacing: 0.4px; }
-
-
+    .radio-tuner-btn::after {
+      content: ""; position: absolute; left: 0; right: 100%; bottom: 4px;
+      height: 2px; background: var(--rl-yellow);
+      transition: right 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .radio-tuner-btn:hover { color: #FFFFFF; }
+    .radio-tuner-btn:hover::after { right: 0; }
+    .tuner-btn-text {
+      font-family: 'Outfit', sans-serif; font-size: 0.74rem;
+      font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+    }
     .drawer-toggle-btn {
-      display: none;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1.5px solid rgba(244, 196, 0, 0.4);
-      color: var(--rl-yellow);
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+      display: none; width: 46px; height: 46px; border-radius: 14px;
+      background: transparent; border: 1px solid rgba(216, 199, 161, 0.45);
+      color: #F6F1E6; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .drawer-toggle-btn:hover { border-color: var(--rl-yellow); color: var(--rl-yellow); }
+    @media (prefers-reduced-motion: reduce) {
+      .live-blink-dot, .is-playing .bar { animation: none; }
+      .nav-item-link::after, .radio-tuner-btn::after, .nav-dropdown-card { transition: none; }
     }
 
 
@@ -562,7 +453,7 @@
       .capsule-nav { display: none !important; }
       .drawer-toggle-btn { display: flex !important; }
       .capsule-header-wrapper { top: 10px !important; padding: 0 12px !important; }
-      .capsule-header { width: 100% !important; padding: 8px 16px !important; border-radius: 40px !important; }
+      .capsule-header { width: 100% !important; padding: 9px 10px 9px 16px !important; border-radius: 20px !important; }
       .tuner-modal-backdrop { align-items: flex-end !important; padding: 0 !important; }
       .tuner-modal-card { width: 100% !important; border-radius: 20px 20px 0 0 !important; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }
       .footer-main-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
@@ -614,32 +505,32 @@
             </a>
             <div class="nav-dropdown-card">
               <a href="bc.html" class="dropdown-link" onclick="window.goToBcHero(event)">
-                <span class="dd-title">🌴 Próxima Edição</span>
+                <span class="dd-title">Próxima Edição</span>
                 <small class="dd-sub">Lista VIP e detalhes</small>
               </a>
               <div class="dropdown-divider"></div>
               <a href="galeria-bc.html" class="dropdown-link">
-                <span class="dd-title">📸 Galeria de Edições</span>
+                <span class="dd-title">Galeria de Edições</span>
                 <small class="dd-sub">Fotos dos nossos eventos</small>
               </a>
               <div class="dropdown-divider"></div>
               <a href="bc.html#depoimentos" class="dropdown-link">
-                <span class="dd-title">💬 Depoimentos</span>
+                <span class="dd-title">Depoimentos</span>
                 <small class="dd-sub">Experiências de quem já viveu</small>
               </a>
               <div class="dropdown-divider"></div>
               <a href="${VENDAS_APP_HREF}" class="dropdown-link">
-                <span class="dd-title">🎟️ Escolher meu pacote</span>
+                <span class="dd-title">Escolher meu pacote</span>
                 <small class="dd-sub">Garanta seu acesso à edição 2027</small>
               </a>
               <div class="dropdown-divider"></div>
               <a href="${MINHA_CONTA_HREF}" class="dropdown-link">
-                <span class="dd-title">👤 Minha Conta</span>
+                <span class="dd-title">Minha Conta</span>
                 <small class="dd-sub">Pedidos, hospedagem, vouchers e perfil</small>
               </a>
               <div class="dropdown-divider"></div>
               <a href="termos.html" class="dropdown-link">
-                <span class="dd-title">📄 Termos</span>
+                <span class="dd-title">Termos</span>
                 <small class="dd-sub">Regras e condições de participação</small>
               </a>
             </div>
@@ -660,7 +551,7 @@
             <span id="radioIconDesktop">▶</span>
           </button>
           <button type="button" class="radio-tuner-btn" onclick="window.toggleTunerModal(true)">
-            <span class="tuner-btn-text">RITMOS</span>
+            <span class="tuner-btn-text">Ritmos</span>
           </button>
         </div>
 
