@@ -1803,24 +1803,24 @@
     if (st.lodging && st.lodging.innId) { box.innerHTML = ''; return; }
     var v = validatedRoomShare(st);
     var code = String(st.roomShareCode || '');
-    var inputStyle = 'flex:1;min-width:180px;box-sizing:border-box;background:#040915;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:0.7rem 0.9rem;color:#FFF;font-size:0.9rem;outline:none;text-transform:uppercase;';
     var html = '';
     /* Pergunta 14: o aviso vive junto do campo (é re-renderizado com
        ele) e o botão volta para a escolha do pacote levando o código. */
     if (roomShareRecoveryMode) {
-      html += '<div id="room-share-recovery-notice" role="alert" style="background:rgba(4,9,21,0.7);border:1.5px solid rgba(244,196,0,0.5);border-radius:14px;padding:1rem 1.1rem;margin-bottom:1rem;">' +
-        '<div style="font-size:1rem;font-weight:800;color:#FFF;margin-bottom:0.4rem;">Você chegou direto ao resumo</div>' +
-        '<p style="font-size:0.85rem;color:var(--muted);line-height:1.55;margin:0 0 0.9rem 0;">A sua escolha não veio junto e o código do quarto compartilhado se perdeu no caminho. Cole o código do convite no campo abaixo — ele fica guardado e vale quando você escolher o pacote.</p>' +
-        '<button type="button" data-room-share-action="choose-package" class="btn btn-gold" style="padding:0.7rem 1.2rem;">Escolher meu pacote</button>' +
+      html += '<div id="room-share-recovery-notice" class="rs-card rs-card--recovery" role="alert">' +
+        '<div class="rs-title">Você chegou direto ao resumo</div>' +
+        '<p class="rs-meta">Cole o código do convite abaixo. Ele vale ao escolher o pacote.</p>' +
+        '<div class="rs-actions"><button type="button" data-room-share-action="choose-package" class="rs-validate">Escolher meu pacote</button></div>' +
       '</div>';
     }
-    html += '<span class="flow-mod-tag" style="margin-bottom:0.75rem;">Quarto compartilhado</span>';
+    html += '<div class="rs-card' + (v && v.code ? ' rs-card--ok' : '') + '">' +
+      '<p class="rs-eyebrow"><span class="rs-dot"></span>Código do quarto</p>';
     if (!v && !roomShareRecoveryMode) {
       /* Obrigatoriedade visível antes do clique: pacote com hospedagem
          incluída e sem quarto próprio só fecha com o código validado. */
       html += packageIncludesLodgingResumo(st)
-        ? '<p style="font-size:0.82rem;color:#FBBF24;font-weight:700;margin:0.25rem 0 1rem 0;">Código necessário para fechar sem quarto próprio.</p>'
-        : '<p style="font-size:0.82rem;color:var(--muted);margin:0.25rem 0 1rem 0;">Tem um código? Valide para entrar no quarto.</p>';
+        ? '<p class="rs-hint rs-hint--warn">Código necessário para fechar sem quarto próprio.</p>'
+        : '<p class="rs-hint">Tem um código? Valide para entrar no quarto.</p>';
     }
     if (v && v.code) {
       var n = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function')
@@ -1829,48 +1829,51 @@
       var occupantsNames = (Array.isArray(v.occupantsDetail) ? v.occupantsDetail : [])
         .map(function (o) { return String((o && o.full_name) || '').trim(); }).filter(Boolean);
       var buyerLabel = roomStatusLabel(roomStatusForEmail(v, buyerEmailForRead) || 'declared', v.buyerName);
-      html += '<div style="background:rgba(4,9,21,0.6);border:1px solid rgba(63,184,176,0.4);border-radius:14px;padding:1rem 1.1rem;margin-bottom:0.9rem;">' +
-        '<div style="font-size:0.95rem;font-weight:800;color:#FFF;margin-bottom:0.4rem;">✓ Você vai dividir o quarto ' + escapeHtml(v.roomName || '') +
+      html += '<div class="rs-title">Você vai dividir o quarto ' + escapeHtml(v.roomName || '') +
           (v.unitLabel && v.unitLabel !== v.roomName ? ' · ' + escapeHtml(v.unitLabel) : '') +
           ' da pousada ' + escapeHtml(v.innName || '') + ' com ' + escapeHtml(v.buyerName || '') + '.</div>' +
         (buyerLabel
-          ? '<div style="font-size:0.82rem;font-weight:700;color:' + buyerLabel.color + ';margin-bottom:0.4rem;">' + escapeHtml(buyerLabel.text) + '</div>'
+          ? '<p class="rs-meta rs-meta--status" style="color:' + buyerLabel.color + ';">' + escapeHtml(buyerLabel.text) + '</p>'
           : '') +
         (v.remainingVagas != null && v.roomCapacity
-          ? '<div style="font-size:0.85rem;color:#FFF;font-weight:700;margin-bottom:0.3rem;">' + v.remainingVagas + ' vagas restantes de ' + v.roomCapacity + '</div>'
+          ? '<p class="rs-meta">' + v.remainingVagas + ' vagas restantes de ' + v.roomCapacity + '</p>'
           : (v.remainingVagas != null
-            ? '<div style="font-size:0.85rem;color:#FFF;font-weight:700;margin-bottom:0.3rem;">' + v.remainingVagas + (Number(v.remainingVagas) === 1 ? ' vaga restante' : ' vagas restantes') + '</div>'
+            ? '<p class="rs-meta">' + v.remainingVagas + (Number(v.remainingVagas) === 1 ? ' vaga restante' : ' vagas restantes') + '</p>'
             : '')) +
         (occupantsNames.length
-          ? '<div style="font-size:0.82rem;color:var(--muted);margin-bottom:0.3rem;">Já no quarto: ' + occupantsNames.map(escapeHtml).join(', ') + '</div>'
+          ? '<p class="rs-meta">Já no quarto: ' + occupantsNames.map(escapeHtml).join(', ') + '</p>'
           : (v.occupants != null && Number(v.occupants) > 0
-            ? '<div style="font-size:0.82rem;color:var(--muted);margin-bottom:0.3rem;">Já no quarto: ' + v.occupants + (Number(v.occupants) === 1 ? ' pessoa' : ' pessoas') + '</div>'
+            ? '<p class="rs-meta">Já no quarto: ' + v.occupants + (Number(v.occupants) === 1 ? ' pessoa' : ' pessoas') + '</p>'
             : '')) +
-        '<div style="font-size:0.82rem;color:var(--muted);line-height:1.5;">' +
-          (Number(v.discountPerTicket) > 0
-            ? (declaredN >= n
-              ? 'O desconto de R$ 350,00 por ingresso já está aplicado no total abaixo.'
-              : 'Desconto aplicado para ' + declaredN + ' de ' + n + ' ingressos — só quem ' + escapeHtml(v.buyerName || 'a dona do quarto') + ' cadastrou.')
-            : 'O total é o preço do ingresso — este pacote não tem desconto para quarto compartilhado.') +
-        '</div>' +
-        '<div data-room-share-checking style="display:none;font-size:0.82rem;color:#FBBF24;margin-top:0.5rem;">Conferindo o código…</div>' +
-        '<div style="margin-top:0.8rem;"><button type="button" data-room-share-action="clear" class="btn btn-outline btn-sm" style="border-color:rgba(255,255,255,0.15);color:var(--muted);">Trocar código</button></div>' +
-      '</div>';
+        /* Desconto editorial sem valor na caixa: a linha com o total do
+           desconto já mora no detalhamento; aqui nada do valor interno. */
+        (Number(v.discountPerTicket) > 0
+          ? '<div class="rs-discount"><span>Desconto do quarto compartilhado' +
+              (declaredN < n ? ' (' + declaredN + ' de ' + n + ' ingressos)' : '') +
+              '</span><strong>Aplicado no total</strong></div>' +
+            (declaredN < n
+              ? '<p class="rs-meta">Só quem ' + escapeHtml(v.buyerName || 'a dona do quarto') + ' cadastrou.</p>'
+              : '')
+          : '<p class="rs-meta">Sem desconto neste pacote — este pacote não tem desconto para quarto compartilhado.</p>') +
+        '<div data-room-share-checking class="rs-checking is-hidden">Conferindo o código…</div>' +
+        '<div class="rs-actions"><button type="button" data-room-share-action="clear" class="rs-clear">Trocar código</button></div>';
     } else {
-      html += '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">' +
-        '<input type="text" id="room-share-code-input" value="' + escapeHtml(code) + '" placeholder="BDC-12345" autocomplete="off" spellcheck="false" style="' + inputStyle + '">' +
-        '<button type="button" data-room-share-action="validate" class="btn btn-gold" style="padding:0.7rem 1.2rem;">Validar</button>' +
+      html += '<div class="rs-row">' +
+        '<input type="text" id="room-share-code-input" class="rs-input" value="' + escapeHtml(code) + '" placeholder="BDC-12345" autocomplete="off" spellcheck="false" aria-label="Código do quarto compartilhado">' +
+        '<button type="button" data-room-share-action="validate" class="rs-validate">Validar</button>' +
       '</div>';
       if (code && !buyerEmailForRead) {
-        html += '<p style="font-size:0.82rem;color:#FBBF24;margin:0.75rem 0 0 0;">Código ' + escapeHtml(code) + ' guardado. Entre na sua conta para validar — o código só vale comprando com o mesmo e-mail que a compradora registrou para você.</p>';
+        html += '<p class="rs-hint rs-hint--warn">Código ' + escapeHtml(code) + ' guardado. Entre na sua conta para validar.</p>';
       } else if (ROOM_SHARE_CODE_RE.test(code)) {
-        html += '<p style="font-size:0.82rem;color:#FBBF24;font-weight:700;margin:0.75rem 0 0 0;">Código ainda não validado.</p>';
+        html += '<p class="rs-hint rs-hint--warn">Código ainda não validado.</p>';
+      } else {
+        html += '<p class="rs-hint">Código do e-mail do convite.</p>';
       }
     }
     if (roomShareNotice) {
-      var color = roomShareNotice.kind === 'info' ? '#FBBF24' : '#F87171';
-      html += '<div style="font-size:0.82rem;color:' + color + ';margin-top:0.75rem;line-height:1.5;">' + escapeHtml(roomShareNotice.text) + '</div>';
+      html += '<div class="rs-notice rs-notice--' + (roomShareNotice.kind === 'info' ? 'info' : 'error') + '" role="alert">' + escapeHtml(roomShareNotice.text) + '</div>';
     }
+    html += '</div>';
     box.innerHTML = html;
 
     /* Um único ouvinte no container (delegação), mesmo padrão das fichas:
@@ -1913,7 +1916,7 @@
     var seq = ++roomShareValidationSeq;
     roomShareValidating = true;
     var checking = document.querySelector ? document.querySelector('[data-room-share-checking]') : null;
-    if (checking) checking.style.display = 'block';
+    if (checking) checking.classList.remove('is-hidden');
     try {
       var data = await callValidateRoomCode(code, buyerEmailForRead, st.packageCode, n, emails);
       if (seq !== roomShareValidationSeq) return; /* resposta velha */
@@ -1971,13 +1974,13 @@
        pacote; a validação acontece no resumo, com o pacote escolhido. */
     if (!freshState().packageCode) {
       window.BC_SALE_STATE.saveState({ roomShareCode: code });
-      roomShareNotice = { kind: 'info', text: 'Código ' + code + ' guardado. Agora escolha seu pacote para validar o desconto — a validação acontece no resumo.' };
+      roomShareNotice = { kind: 'info', text: 'Código ' + code + ' guardado. Agora escolha seu pacote para validar o desconto.' };
       renderRoomShareCode(freshState());
       return;
     }
     if (!buyerEmailForRead) {
       window.BC_SALE_STATE.saveState({ roomShareCode: code });
-      roomShareNotice = { kind: 'error', text: 'Entre na sua conta para validar o código — o código só vale comprando com o mesmo e-mail que a compradora registrou para você.' };
+      roomShareNotice = { kind: 'error', text: 'Entre na sua conta para validar o código.' };
       renderRoomShareCode(freshState());
       return;
     }
@@ -2019,7 +2022,7 @@
     if (v && v.code) {
       if (roomShareValidating || roomShareValidationStale(st)) {
         if (!roomShareValidating && buyerEmailForRead) runRoomShareValidation(v.code);
-        roomShareNotice = { kind: 'info', text: 'Conferindo o código com os e-mails atuais…' };
+        roomShareNotice = { kind: 'info', text: 'Conferindo o código…' };
         renderRoomShareCode(st);
         scrollToBox();
         return false;
@@ -2073,7 +2076,7 @@
     if (ROOM_SHARE_CODE_RE.test(typed)) {
       roomShareNotice = {
         kind: 'error',
-        text: 'Valide o código do quarto compartilhado para concluir — ou apague o código para continuar sem ele.'
+        text: 'Valide o código para concluir — ou apague o código.'
       };
       renderRoomShareCode(st);
       scrollToBox();
@@ -2082,7 +2085,7 @@
     if (!packageIncludesLodgingResumo(st)) return true;
     roomShareNotice = {
       kind: 'error',
-      text: 'Para concluir sem escolher um quarto, informe e valide o código do quarto compartilhado — ou volte e escolha a sua hospedagem.'
+      text: 'Informe e valide o código — ou volte e escolha sua hospedagem.'
     };
     renderRoomShareCode(st);
     scrollToBox();
