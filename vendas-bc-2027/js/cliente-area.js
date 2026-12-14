@@ -1817,7 +1817,7 @@
     if (!orders || orders.length === 0) {
       c.innerHTML =
         gatewayReturnBannerHtml() +
-        emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100807.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101537.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102553.jpg']);
+        emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100807.jpg', '../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-669%20%28convert.io%29.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102553.jpg']);
       return;
     }
 
@@ -2281,7 +2281,7 @@
 
     if (!reservations || reservations.length === 0) {
       /* Vazio (micro 4): padrao unico, sem emoji. */
-      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_102138.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103150.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103244.jpg']);
+      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-815%20%28convert.io%29.jpg', '../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-846%20%28convert.io%29.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_104000.jpg']);
       return;
     }
 
@@ -2679,7 +2679,7 @@
     var coll = list.filter(function (p) { return p.scope === 'collective'; });
 
     if (!priv.length && !coll.length) {
-      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_101241.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102715.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103004.jpg']);
+      c.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_102415.jpg', '../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-832%20%28convert.io%29.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102715.jpg']);
       return;
     }
 
@@ -3302,7 +3302,7 @@
         var hasOrders = state.orders.length > 0;
         var awaiting = state.gatewayReturn && state.gatewayReturn.status === 'awaiting';
         if (!hasOrders && !awaiting) {
-          html += emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100853.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101426.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103653.jpg']);
+          html += emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_103653.jpg', '../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-707%20%28convert.io%29.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103620.jpg']);
         } else {
           html +=
             '<section class="ca-vch-card ca-vch-empty">' +
@@ -3590,7 +3590,7 @@
     updateMessagesBadge();
 
     if (!items.length) {
-      container.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100942.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_101310.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_104000.jpg']);
+      container.innerHTML = emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_101537.jpg', '../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-830%20%28convert.io%29.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103113.jpg']);
       return;
     }
 
