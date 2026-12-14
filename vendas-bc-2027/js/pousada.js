@@ -1470,13 +1470,24 @@
           /* "N unidades" só no card por tipo (cadastro antigo, sem
              physical_units): o card por unidade JÁ É uma unidade. */
           if (!entry.unitLabel && room.units_count) meta.push(room.units_count + (Number(room.units_count) === 1 ? ' unidade' : ' unidades'));
+          /* Coletivo premium (micro 5, 14/12/2026): card informativo no
+             mesmo padrão do privativo — nome uma vez, vagas ponto +
+             texto, comodidades sem chip. Sem botão: a seleção é a
+             pousada, no card de tarifa da lateral. */
+          var colAmenities = (Array.isArray(room.amenities) ? room.amenities : []).map(function (a) { return String(a || '').trim(); }).filter(Boolean);
+          var colAmenitiesHtml = colAmenities.length
+            ? '<span class="flow-room-amenities">' + colAmenities.map(function (a) { return '<span class="flow-room-amenity"><span class="flow-room-amenity-dot" aria-hidden="true"></span>' + escHtml(a) + '</span>'; }).join('') + '</span>'
+            : '';
           return '<div class="flow-detail-room" data-unit-id="' + escHtml(entry.unitId || '') + '">' +
             '<span class="flow-room-photo-zoom" data-room-index="' + entryIdx + '" title="Toque para ver as fotos do quarto">' +
               '<img class="flow-detail-room-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(displayRoomName(entry)) + '" loading="lazy">' +
               '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
             '</span>' +
-            '<div class="flow-detail-room-info"><strong>' + escHtml(displayRoomName(entry)) + '</strong>' +
-            '<span>' + escHtml(meta.join(' · ')) + '</span></div></div>';
+            '<div class="flow-detail-room-info">' +
+              '<span class="flow-detail-room-name">' + escHtml(displayRoomName(entry)) + '</span>' +
+              (entry.capacity ? '<span class="flow-detail-room-seats"><span class="flow-detail-room-seats-dot" aria-hidden="true"></span>' + entry.capacity + ' vagas</span>' : '') +
+              '<span class="flow-detail-room-meta">' + escHtml(meta.join(' · ')) + '</span>' +
+            '</div>' + colAmenitiesHtml + '</div>';
         }).join('') + '</div></div>';
       }
     } else if (!isCollective) {
@@ -1499,15 +1510,19 @@
         var savedStateCol = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : null;
         if (savedStateCol && savedStateCol.lodging && String(savedStateCol.lodging.innId || savedStateCol.lodging.publicLodgingId || '') === String(inn.id)) isSavedInn = true;
       } catch (e) {}
+      /* Card de tarifa coletivo premium (micro 5, 14/12/2026): preço
+         editorial só do extra (crédito invisível), perfil ponto +
+         texto sem pílula, selecionar no padrão. Lógica intacta. */
       selectHtml =
-        '<div class="flow-detail-select">' +
+        '<div class="flow-detail-select flow-detail-select--collective">' +
           '<div class="flow-detail-price">' +
             '<div class="flow-price-subtitle">Tarifa Coletiva</div>' +
-            '<div class="flow-price-val">' + colExtra.display + '<small>' + colExtra.unit + '</small></div>' +
+            '<div class="flow-price-val' + (colExtra.extra > 0 ? '' : ' is-covered') + '">' + colExtra.display + '<small>' + colExtra.unit + '</small></div>' +
             '<div class="flow-price-info">' + colExtra.info + '</div>' +
-            '<div class="flow-detail-tariff">Tarifa da pousada: ' + formatMoney(colPrice) + ' por pessoa · Quarto compartilhado · Perfil ' + profileLabel + '</div>' +
+            '<div class="flow-detail-tariff">Tarifa da pousada: ' + formatMoney(colPrice) + ' por pessoa</div>' +
+            '<div class="flow-detail-profile"><span class="flow-detail-profile-dot" aria-hidden="true"></span>Quarto compartilhado · Perfil ' + profileLabel + '</div>' +
           '</div>' +
-          '<button type="button" class="btn flow-detail-select-btn' + (isSavedInn ? ' is-active' : '') + '" id="btn-detail-select"' + (colPrice > 0 ? '' : ' disabled') + '>' + (isSavedInn ? '✓ Selecionada' : 'Selecionar Pousada') + '</button>' +
+          '<button type="button" class="btn flow-detail-select-btn' + (isSavedInn ? ' is-active' : '') + '" id="btn-detail-select" aria-pressed="' + (isSavedInn ? 'true' : 'false') + '"' + (colPrice > 0 ? '' : ' disabled') + '>' + (isSavedInn ? '✓ Selecionada' : 'Selecionar Pousada') + '</button>' +
           (colPrice > 0 ? '' : '<div class="flow-detail-unavailable">Sem tarifa homologada para esta ocupação.</div>') +
         '</div>';
     } else {
