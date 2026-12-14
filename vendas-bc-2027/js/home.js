@@ -312,7 +312,7 @@ window.Home = (function () {
     }).join('');
 
     var rowsHtml = ETAPAS_COMO_FUNCIONA.map(function (etapa, idx) {
-      var thumbUrl = 'https://i.ytimg.com/vi/' + etapa.id + '/hqdefault.jpg';
+      var thumbUrl = 'https://i.ytimg.com/vi/' + etapa.id + '/maxresdefault.jpg';
       var thumbFallback = 'https://i.ytimg.com/vi/' + etapa.id + '/hqdefault.jpg';
 
       var itensPraticos = etapa.pratica.map(function (p) {
@@ -323,7 +323,7 @@ window.Home = (function () {
       var videoCardHtml = '<article class="video-cover-card" data-video-id="' + etapa.id + '" data-video-title="' + esc(etapa.titulo) + '" tabindex="0" role="region" aria-label="Etapa ' + etapa.n + ': ' + esc(etapa.titulo) + '">' +
         '<div class="cover-media-wrap" role="button" tabindex="0" aria-label="Assistir: ' + esc(etapa.titulo) + '">' +
           '<div class="trilha-thumb-bg" style="background-image: url(\'' + thumbUrl + '\');" aria-hidden="true"></div>' +
-          '<img src="' + thumbUrl + '" alt="Vídeo: ' + esc(etapa.titulo) + '" class="cover-thumb" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + thumbFallback + '\';if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(' + thumbFallback + ')\';">' +
+          '<img src="' + thumbUrl + '" alt="Vídeo: ' + esc(etapa.titulo) + '" class="cover-thumb" loading="lazy" decoding="async" onload="if(this.naturalWidth<=120&&this.src.indexOf(\'maxresdefault\')>-1){this.src=this.src.replace(\'maxresdefault\',\'hqdefault\');if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(\'+this.src+\')\'}" onerror="this.onerror=null;this.src=\'' + thumbFallback + '\';if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(' + thumbFallback + ')\';">' +
           '<div class="cover-glass-overlay"></div>' +
           '<div class="play-action-circle"><span class="play-triangle">▶</span></div>' +
         '</div>' +
@@ -664,7 +664,7 @@ window.Home = (function () {
     var cards = d.depoimentos.map(function (t, i) {
       return '<article class="video-cover-card" data-dep-index="' + i + '" onclick="openVideoModal(' + i + ')" role="button" tabindex="0" aria-label="Assistir relato de ' + esc(t.autor) + '">' +
         '<div class="cover-media-wrap">' +
-        '<img src="https://i.ytimg.com/vi/' + esc(t.id) + '/hqdefault.jpg" alt="Depoimento de ' + esc(t.autor) + '" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low">' +
+        '<img src="https://i.ytimg.com/vi/' + esc(t.id) + '/maxresdefault.jpg" onerror="this.onerror=null;this.src=this.src.replace(\'maxresdefault\',\'hqdefault\')" onload="if(this.naturalWidth<=120&&this.src.indexOf(\'maxresdefault\')>-1)this.src=this.src.replace(\'maxresdefault\',\'hqdefault\')" alt="Depoimento de ' + esc(t.autor) + '" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low">' +
         '<div class="cover-glass-overlay"></div>' +
         '<div class="play-action-circle"><span class="play-triangle" aria-hidden="true">▶</span></div>' +
         '</div>' +
@@ -1346,10 +1346,10 @@ function shell(d) {
           closeBtn.addEventListener('click', function (ev) {
             ev.stopPropagation();
             card.classList.remove('is-playing');
-            var thumbUrl = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+            var thumbUrl = 'https://i.ytimg.com/vi/' + id + '/maxresdefault.jpg';
             var thumbFallback = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
             mediaWrap.innerHTML = '<div class="trilha-thumb-bg" style="background-image: url(\'' + thumbUrl + '\');" aria-hidden="true"></div>' +
-              '<img src="' + thumbUrl + '" alt="Vídeo: ' + esc(title) + '" class="cover-thumb" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + thumbFallback + '\';if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(' + thumbFallback + ')\';">' +
+              '<img src="' + thumbUrl + '" alt="Vídeo: ' + esc(title) + '" class="cover-thumb" loading="lazy" decoding="async" onload="if(this.naturalWidth<=120&&this.src.indexOf(\'maxresdefault\')>-1){this.src=this.src.replace(\'maxresdefault\',\'hqdefault\');if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(\'+this.src+\')\'}" onerror="this.onerror=null;this.src=\'' + thumbFallback + '\';if(this.previousElementSibling)this.previousElementSibling.style.backgroundImage=\'url(' + thumbFallback + ')\';">' +
               '<div class="cover-glass-overlay"></div>' +
               '<div class="play-action-circle"><span class="play-triangle">▶</span></div>';
           });
