@@ -1050,22 +1050,21 @@
     }
 
     /* ========================================================
-       LIGHTBOX MODAL DE VÍDEO
+       LIGHTBOX DEPOIMENTOS — PADRÃO ÚNICO (micro 7)
        ======================================================== */
     .video-theater-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(2, 5, 12, 0.92);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: rgba(7, 31, 43, 0.94);
       z-index: 100020;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 24px 16px;
+      box-sizing: border-box;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.3s ease, visibility 0.3s ease;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
     }
 
     .video-theater-overlay.is-active {
@@ -1078,104 +1077,142 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      max-width: 90vw;
+      max-width: 92vw;
+      padding: 22px 22px 20px;
+      box-sizing: border-box;
+      background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+      border: 1px solid rgba(216, 199, 161, 0.55);
+      border-radius: 20px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
     }
 
     .theater-close-btn {
       position: absolute;
-      top: -46px;
-      right: 0;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      top: 14px;
+      right: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: transparent;
+      border: 1px solid rgba(216, 199, 161, 0.55);
       color: #FFFFFF;
-      font-size: 1.1rem;
+      font-size: 1rem;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.2s ease;
+      z-index: 11;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
     .theater-close-btn:hover {
       background: #F4C400;
-      color: #040915;
+      color: #071F2B;
       border-color: #F4C400;
     }
 
     .theater-nav-btn {
       position: absolute;
-      top: 45%;
+      top: 42%;
       transform: translateY(-50%);
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      background: rgba(11, 27, 79, 0.85);
-      border: 1.5px solid rgba(244, 196, 0, 0.5);
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(7, 31, 43, 0.92);
+      border: 1px solid rgba(216, 199, 161, 0.55);
       color: #F4C400;
-      font-size: 1.8rem;
+      font-size: 1.7rem;
       line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       z-index: 10;
-      transition: all 0.2s ease;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
     .theater-nav-btn:hover {
       background: #F4C400;
-      color: #040915;
-      transform: translateY(-50%) scale(1.08);
+      color: #071F2B;
+      border-color: #F4C400;
     }
 
-    .theater-prev { left: -60px; }
-    .theater-next { right: -60px; }
+    .theater-close-btn:focus-visible,
+    .theater-nav-btn:focus-visible {
+      outline: 2px solid #F4C400;
+      outline-offset: 3px;
+    }
+
+    .theater-prev { left: -64px; }
+    .theater-next { right: -64px; }
 
     .theater-video-frame {
       position: relative;
-      width: min(360px, 80vw);
-      height: min(640px, 72vh);
+      width: min(360px, 78vw, calc(68vh * 9 / 16));
+      aspect-ratio: 9 / 16;
       background: #000;
       border-radius: 20px;
       overflow: hidden;
-      border: 1.5px solid rgba(244, 196, 0, 0.6);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(244, 196, 0, 0.25);
+      border: 1px solid rgba(216, 199, 161, 0.55);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
     }
 
     .theater-video-frame iframe {
       width: 100%;
       height: 100%;
       border: 0;
+      display: block;
     }
 
     .theater-caption {
       text-align: center;
-      margin-top: 14px;
+      margin-top: 18px;
       max-width: 360px;
     }
 
     .theater-tag {
-      color: #F4C400;
-      font-size: 0.65rem;
-      font-weight: 800;
-      letter-spacing: 1px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #D8C7A1;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
     }
+
+    .theater-tag::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #F4C400;
+      flex: 0 0 auto;
+    }
+
+    .theater-tag:empty { display: none; }
 
     .theater-title {
       color: #FFFFFF;
-      font-size: 1.1rem;
-      font-weight: 900;
-      margin: 4px 0 2px 0;
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.15;
+      margin: 8px 0 6px 0;
     }
 
     .theater-text {
-      color: #94A3B8;
-      font-size: 0.8rem;
-      line-height: 1.4;
+      color: #E7DFCF;
+      font-size: 0.92rem;
+      line-height: 1.55;
       margin: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .video-theater-overlay,
+      .theater-close-btn,
+      .theater-nav-btn { transition: none; }
     }
 
     /* COMPORTAMENTO MOBILE: CARROSSEL COM RESPIRO */
@@ -1203,12 +1240,14 @@
         flex: 0 0 220px;
       }
 
-      .theater-prev { left: -14px; }
-      .theater-next { right: -14px; }
+      .theater-dialog { padding: 18px 14px 18px; }
+
+      .theater-prev { left: 8px; }
+      .theater-next { right: 8px; }
 
       .theater-nav-btn {
-        width: 38px;
-        height: 38px;
+        width: 44px;
+        height: 44px;
         font-size: 1.4rem;
       }
     }
@@ -1462,327 +1501,6 @@
         width: 100%;
         font-size: 0.88rem;
         padding: 14px 20px;
-      }
-    }
-
-    /* ========================================================
-       MODAL VIP LISTA DE PRÉ-CADASTRO (bc.html)
-       ======================================================== */
-    .vip-modal-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 30000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(2, 5, 12, 0.82);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.35s ease;
-    }
-
-    .vip-modal-overlay.is-active {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .vip-modal-card {
-      position: relative;
-      width: min(560px, 100%);
-      max-height: 92vh;
-      overflow-y: auto;
-      background: linear-gradient(160deg, rgba(11, 27, 79, 0.95) 0%, rgba(4, 9, 21, 0.98) 100%);
-      border: 1px solid rgba(244, 196, 0, 0.45);
-      border-radius: 26px;
-      padding: 36px 30px 30px;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75), 0 0 40px rgba(244, 196, 0, 0.12);
-      box-sizing: border-box;
-      transform: scale(0.94) translateY(24px);
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .vip-modal-overlay.is-active .vip-modal-card {
-      transform: scale(1) translateY(0);
-    }
-
-    .vip-modal-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #FFFFFF;
-      font-size: 1.1rem;
-      line-height: 1;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-    }
-
-    .vip-modal-close:hover {
-      background: rgba(244, 196, 0, 0.2);
-      border-color: rgba(244, 196, 0, 0.6);
-      color: #F4C400;
-    }
-
-    .vip-modal-header {
-      text-align: center;
-      margin-bottom: 22px;
-    }
-
-    .vip-badge-tag {
-      display: inline-block;
-      background: rgba(244, 196, 0, 0.12);
-      border: 1px solid rgba(244, 196, 0, 0.4);
-      color: #F4C400;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 1.6px;
-      padding: 5px 14px;
-      border-radius: 20px;
-      margin-bottom: 12px;
-    }
-
-    .vip-title {
-      color: #FFFFFF;
-      font-size: clamp(1.4rem, 3vw, 1.9rem);
-      font-weight: 900;
-      margin: 0 0 8px 0;
-      letter-spacing: -0.5px;
-    }
-
-    .vip-desc {
-      color: #94A3B8;
-      font-size: 0.92rem;
-      line-height: 1.5;
-      margin: 0;
-    }
-
-    .vip-field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .vip-field-group label {
-      color: #CBD5E1;
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-    }
-
-    .vip-field-group input,
-    .vip-field-group select {
-      width: 100%;
-      box-sizing: border-box;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 12px;
-      color: #FFFFFF;
-      font: inherit;
-      font-size: 0.95rem;
-      padding: 12px 14px;
-      outline: none;
-      transition: border-color 0.2s ease, background 0.2s ease;
-    }
-
-    .vip-field-group input:focus,
-    .vip-field-group select:focus {
-      border-color: rgba(244, 196, 0, 0.7);
-      background: rgba(244, 196, 0, 0.06);
-    }
-
-    .vip-field-group select option {
-      background: #0B1B4F;
-      color: #FFFFFF;
-    }
-
-    .vip-grid-2col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .vip-submit-btn {
-      width: 100%;
-      margin-top: 8px;
-      background: linear-gradient(135deg, #F4C400 0%, #D4A300 100%);
-      color: #040915 !important;
-      border: none;
-      font: inherit;
-      font-size: 1rem;
-      font-weight: 900;
-      padding: 16px 24px;
-      border-radius: 40px;
-      cursor: pointer;
-      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.35);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-    }
-
-    .vip-submit-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 32px rgba(244, 196, 0, 0.5);
-    }
-
-    .vip-submit-btn:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-
-    /* ESTADOS DE ERRO DO FORMULÁRIO */
-    .vip-field-group input.has-error {
-      border-color: #EF4444 !important;
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.35) !important;
-      background: rgba(239, 68, 68, 0.08) !important;
-    }
-
-    .label-hint {
-      color: #94A3B8;
-      font-size: 0.68rem;
-      font-weight: 500;
-    }
-
-    .vip-field-group select.has-error {
-      border-color: #EF4444 !important;
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.35) !important;
-      background: rgba(239, 68, 68, 0.08) !important;
-    }
-
-    .vip-error-msg {
-      display: none;
-      color: #F87171;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      margin-top: 4px;
-      line-height: 1.2;
-    }
-
-    .vip-error-msg.is-visible {
-      display: block;
-      animation: vipShake 0.25s ease-in-out;
-    }
-
-    @keyframes vipShake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-4px); }
-      75% { transform: translateX(4px); }
-    }
-
-    /* TELA DE SUCESSO */
-    .vip-success-box {
-      display: none;
-      text-align: center;
-      padding: 10px 6px;
-    }
-
-    .success-icon-wrap {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 18px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
-      color: #FFFFFF;
-      font-size: 1.8rem;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 10px 24px rgba(37, 211, 102, 0.35);
-    }
-
-    .success-title {
-      color: #F4C400;
-      font-size: clamp(1.15rem, 3vw, 1.4rem);
-      font-weight: 900;
-      margin: 0 0 10px 0;
-      letter-spacing: -0.3px;
-    }
-
-    .success-desc {
-      color: #94A3B8;
-      font-size: 0.93rem;
-      line-height: 1.6;
-      margin: 0;
-    }
-
-    .vip-modal-close-done {
-      margin-top: 6px;
-      background: transparent;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #CBD5E1;
-      font: inherit;
-      font-size: 0.9rem;
-      font-weight: 800;
-      padding: 12px 26px;
-      border-radius: 30px;
-      cursor: pointer;
-      transition: border-color 0.2s ease, color 0.2s ease;
-    }
-
-    .vip-modal-close-done:hover {
-      border-color: rgba(244, 196, 0, 0.6);
-      color: #F4C400;
-    }
-
-    /* AÇÕES DA TELA DE SUCESSO */
-    .vip-success-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin: 24px 0;
-      width: 100%;
-    }
-
-    .action-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 14px 20px;
-      border-radius: 14px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      text-decoration: none;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .action-btn:hover {
-      transform: translateY(-2px);
-    }
-
-    .action-whatsapp {
-      background: #25D366;
-      color: #040915 !important;
-      box-shadow: 0 8px 20px rgba(37, 211, 102, 0.3);
-    }
-
-    .action-instagram {
-      background: linear-gradient(45deg, #833AB4 0%, #FD1D1D 50%, #FCB045 100%);
-      color: #FFFFFF !important;
-      box-shadow: 0 8px 20px rgba(253, 29, 29, 0.3);
-    }
-
-    .btn-icon {
-      font-size: 1.1rem;
-    }
-
-    @media (max-width: 600px) {
-      .vip-grid-2col {
-        grid-template-columns: 1fr;
-        gap: 0;
-      }
-      .vip-modal-card {
-        padding: 28px 18px 22px;
       }
     }
 
@@ -2428,7 +2146,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
   </section>
 
   <!-- DISPLAY TEATRAL DE VÍDEO (LIGHTBOX MODAL) -->
-  <div id="videoTheaterModal" class="video-theater-overlay" onclick="closeVideoModal(event)">
+  <div id="videoTheaterModal" class="video-theater-overlay" role="dialog" aria-modal="true" aria-label="Depoimento em vídeo" onclick="closeVideoModal(event)">
     <div class="theater-dialog" onclick="event.stopPropagation()">
 
       <!-- BOTÃO FECHAR -->
@@ -2791,333 +2509,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       }, { passive: true });
     });
 
-    // === ATIVAÇÃO API GOOGLE SHEETS — FORMULÁRIO VIP ===
-    const VIP_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7hDCrAXv4fFxGzutCh4aGjPuZpB4oFvtHjQkWhHTBuNTRvpC4F92Rw-a3Zh-fVw-XOg/exec";
-
-    function openPreCadastroModal() {
-      const modal = document.getElementById('vipModalOverlay');
-      if (modal) modal.classList.add('is-active');
-    }
-
-    function closePreCadastroModal(e) {
-      const modal = document.getElementById('vipModalOverlay');
-      if (modal) modal.classList.remove('is-active');
-    }
-
-    // 1. BLOQUEIO FÍSICO: LIBERA SHIFT, TECLAS DE CONTROLE, DÍGITOS E O SINAL DE '+'
-    function blockAlphaKeys(e, input) {
-      // Libera qualquer tecla especial do sistema (Shift, Alt, Backspace, Delete, Tab, Setas, etc.)
-      if (e.key.length > 1 || e.ctrlKey || e.metaKey) {
-        return true;
-      }
-
-      // Libera o '+' para DDI internacional
-      if (e.key === '+') {
-        return true;
-      }
-
-      // Libera números de 0 a 9
-      if (e.key >= '0' && e.key <= '9') {
-        return true;
-      }
-
-      // Bloqueia qualquer letra ou símbolo alfabético no ato
-      e.preventDefault();
-      return false;
-    }
-
-    // 2. FORMATAÇÃO INTELIGENTE (INTERNACIONAL COM '+' VS NACIONAL COM DDD)
-    function forceOnlyNumbers(input) {
-      let val = input.value;
-
-      // Se houver '+' digitado em qualquer momento, ativa o Modo Internacional
-      if (val.includes('+')) {
-        const digits = val.replace(/\D/g, '');
-        input.value = '+' + digits.slice(0, 15); // Padrão internacional E.164 (até 15 dígitos)
-      } else {
-        // Modo Nacional Brasil com máscara automática
-        let digits = val.replace(/\D/g, '');
-        if (digits.length > 11) digits = digits.slice(0, 11);
-
-        if (digits.length > 10) {
-          input.value = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
-        } else if (digits.length > 6) {
-          input.value = `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
-        } else if (digits.length > 2) {
-          input.value = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-        } else if (digits.length > 0) {
-          input.value = `(${digits}`;
-        } else {
-          input.value = '';
-        }
-      }
-
-      const err = document.getElementById('err-leadWhatsapp');
-      if (err) {
-        err.textContent = '';
-        err.classList.remove('is-visible');
-        input.classList.remove('has-error');
-      }
-    }
-
-    // 3. COLAGEM BLINDADA (SUPORTA INTERNACIONAL E NACIONAL)
-    function handlePhonePaste(e, input) {
-      e.preventDefault();
-      const pasted = (e.clipboardData || window.clipboardData).getData('text');
-      const isIntl = pasted.trim().includes('+');
-      const cleanDigits = pasted.replace(/\D/g, '');
-
-      input.value = isIntl ? '+' + cleanDigits : cleanDigits;
-      forceOnlyNumbers(input);
-    }
-
-    // LIMPA OS ERROS AUTOMATICAMENTE AO INTERAGIR
-    ['leadNome', 'leadEmail', 'leadNivel', 'leadVeterano', 'leadFormato'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.addEventListener('input', () => clearFieldError(id));
-        el.addEventListener('change', () => clearFieldError(id));
-      }
-    });
-
-    function setFieldError(id, msg) {
-      const field = document.getElementById(id);
-      const errEl = document.getElementById(`err-${id}`);
-      if (field) field.classList.add('has-error');
-      if (errEl) {
-        errEl.textContent = msg;
-        errEl.classList.add('is-visible');
-      }
-    }
-
-    function clearFieldError(id) {
-      const field = document.getElementById(id);
-      const errEl = document.getElementById(`err-${id}`);
-      if (field) field.classList.remove('has-error');
-      if (errEl) {
-        errEl.textContent = '';
-        errEl.classList.remove('is-visible');
-      }
-    }
-
-    // VALIDAÇÃO OBRIGATÓRIA DE TODOS OS CAMPOS
-    function validateVipForm(payload) {
-      let isValid = true;
-
-      // 1. NOME COMPLETO: mínimo 2 palavras, sem dígitos ou símbolos
-      const nameWords = payload.nome.split(/\s+/).filter(w => w.length > 1);
-      const hasDigitsOrSymbols = /[\d!@#$%¨&*()_+=\[\]{};:?,.<>]/g.test(payload.nome);
-      if (nameWords.length < 2 || hasDigitsOrSymbols || payload.nome.length < 5) {
-        setFieldError('leadNome', 'Informe seu nome e sobrenome completos (sem números).');
-        isValid = false;
-      }
-
-      // 2. WHATSAPP: Nacional (DDD 11-99 e 10-11 dígitos) OU Internacional (com + e min 8 dígitos)
-      const rawPhone = payload.whatsapp;
-      const digits = rawPhone.replace(/\D/g, '');
-      if (rawPhone.startsWith('+')) {
-        if (digits.length < 8 || digits.length > 16) {
-          setFieldError('leadWhatsapp', 'Número internacional inválido. Use formato: +[código][número].');
-          isValid = false;
-        }
-      } else {
-        const ddd = parseInt(digits.substring(0, 2), 10);
-        const validDDD = digits.length >= 2 && ddd >= 11 && ddd <= 99;
-        if (!validDDD || (digits.length !== 10 && digits.length !== 11)) {
-          setFieldError('leadWhatsapp', 'Informe um WhatsApp com DDD válido ou inicie com + se for de fora.');
-          isValid = false;
-        }
-      }
-
-      // 3. E-MAIL OBRIGATÓRIO E VÁLIDO
-      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-      if (!emailRegex.test(payload.email)) {
-        setFieldError('leadEmail', 'Digite um e-mail válido com domínio (ex: nome@dominio.com).');
-        isValid = false;
-      }
-
-      // 4. SELECTS OBRIGATÓRIOS
-      if (!payload.nivel) {
-        setFieldError('leadNivel', 'Selecione seu nível de dança.');
-        isValid = false;
-      }
-      if (!payload.veterano) {
-        setFieldError('leadVeterano', 'Selecione se já participou do evento.');
-        isValid = false;
-      }
-      if (!payload.formato) {
-        setFieldError('leadFormato', 'Selecione seu formato de hospedagem pretendido.');
-        isValid = false;
-      }
-
-      return isValid;
-    }
-
-    async function handleVipFormSubmit(e) {
-      e.preventDefault();
-
-      const payload = {
-        nome: document.getElementById('leadNome').value.trim(),
-        whatsapp: document.getElementById('leadWhatsapp').value.trim(),
-        email: document.getElementById('leadEmail').value.trim(),
-        nivel: document.getElementById('leadNivel').value,
-        formato: document.getElementById('leadFormato').value,
-        veterano: document.getElementById('leadVeterano').value
-      };
-
-      const isValid = validateVipForm(payload);
-      if (!isValid) return;
-
-      const btn = document.getElementById('btnSubmitVip');
-      const btnText = document.getElementById('btnSubmitText');
-      btn.disabled = true;
-      btnText.textContent = "Gravando na Lista VIP...";
-
-      try {
-        await fetch(VIP_APPS_SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        document.getElementById('vipLeadForm').style.display = 'none';
-        document.getElementById('vipSuccessState').style.display = 'block';
-      } catch (err) {
-        alert("Ocorreu uma instabilidade na conexão. Tente novamente.");
-        btn.disabled = false;
-        btnText.textContent = "Confirmar Meu Acesso Prioritário ➔";
-      }
-    }
-
-    // Abre o modal também pelos links "#lista-vip" do hero
-    document.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('a[href="#lista-vip"]').forEach(link => {
-        link.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          openPreCadastroModal();
-        });
-      });
-    });
   </script>
-
-  <!-- ========================================================
-       MODAL VIP: PRÉ-CADASTRO COM GOOGLE SHEETS
-       ======================================================== -->
-  <div class="vip-modal-overlay" id="vipModalOverlay" role="dialog" aria-modal="true" aria-labelledby="vipModalTitle">
-    <div class="vip-modal-card">
-      <button type="button" class="vip-modal-close" onclick="closePreCadastroModal()" aria-label="Fechar">✕</button>
-
-      <div class="vip-modal-header">
-        <span class="vip-badge-tag">ABRIL 2027 • LOTE ZERO</span>
-        <h3 class="vip-title" id="vipModalTitle">Lista VIP Bachatas do Caribe</h3>
-        <p class="vip-desc">Cadastre-se para receber em primeira mão o link de vagas e a reserva de quartos.</p>
-      </div>
-
-      <!-- FORMULÁRIO COM TODOS OS CAMPOS OBRIGATÓRIOS -->
-      <form id="vipLeadForm" novalidate onsubmit="handleVipFormSubmit(event)">
-        <!-- NOME COMPLETO -->
-        <div class="vip-field-group">
-          <label for="leadNome">Nome Completo *</label>
-          <input type="text" id="leadNome" placeholder="Seu nome e sobrenome" autocomplete="name">
-          <span class="vip-error-msg" id="err-leadNome"></span>
-        </div>
-
-        <div class="vip-grid-2col">
-          <!-- WHATSAPP / TELEFONE (INTERNACIONAL OU BRASIL) -->
-          <div class="vip-field-group">
-            <label for="leadWhatsapp">WhatsApp * <span class="label-hint">(ou com +DDI se for gringo)</span></label>
-            <input
-              type="tel"
-              id="leadWhatsapp"
-              placeholder="(11) 99999-9999 ou +1..."
-              maxlength="20"
-              autocomplete="tel"
-              onkeydown="return blockAlphaKeys(event, this)"
-              oninput="forceOnlyNumbers(this)"
-              onpaste="handlePhonePaste(event, this)"
-            >
-            <span class="vip-error-msg" id="err-leadWhatsapp"></span>
-          </div>
-
-          <!-- E-MAIL -->
-          <div class="vip-field-group">
-            <label for="leadEmail">E-mail *</label>
-            <input type="email" id="leadEmail" placeholder="seu@email.com" autocomplete="email">
-            <span class="vip-error-msg" id="err-leadEmail"></span>
-          </div>
-        </div>
-
-        <div class="vip-grid-2col">
-          <!-- NÍVEL DE DANÇA -->
-          <div class="vip-field-group">
-            <label for="leadNivel">Seu nível de dança *</label>
-            <select id="leadNivel">
-              <option value="" disabled selected>Selecione seu nível...</option>
-              <option value="Iniciante do Zero">Iniciante do Zero</option>
-              <option value="Básico / Intermediário">Básico / Intermediário</option>
-              <option value="Avançado / Professor">Avançado / Professor</option>
-              <option value="Apenas Turismo (Acompanhante)">Apenas Turismo (Acompanhante)</option>
-            </select>
-            <span class="vip-error-msg" id="err-leadNivel"></span>
-          </div>
-
-          <!-- JÁ PARTICIPOU? -->
-          <div class="vip-field-group">
-            <label for="leadVeterano">Já participou do BC? *</label>
-            <select id="leadVeterano">
-              <option value="" disabled selected>Selecione uma opção...</option>
-              <option value="Não, é a primeira vez">Não, é a primeira vez</option>
-              <option value="Sim, já sou veterano(a)">Sim, já sou veterano(a)</option>
-            </select>
-            <span class="vip-error-msg" id="err-leadVeterano"></span>
-          </div>
-        </div>
-
-        <!-- FORMATO DE HOSPEDAGEM -->
-        <div class="vip-field-group">
-          <label for="leadFormato">Formato de hospedagem desejado *</label>
-          <select id="leadFormato">
-            <option value="" disabled selected>Como pretende se hospedar?...</option>
-            <option value="Quarto Compartilhado (Vou sozinho/a)">Quarto Compartilhado (Vou sozinho/a)</option>
-            <option value="Quarto Privativo (Casal/Dupla)">Quarto Privativo (Casal/Dupla)</option>
-            <option value="Grupo de Amigos">Grupo de Amigos</option>
-            <option value="Ainda não decidi">Ainda não decidi</option>
-          </select>
-          <span class="vip-error-msg" id="err-leadFormato"></span>
-        </div>
-
-        <button type="submit" id="btnSubmitVip" class="vip-submit-btn">
-          <span id="btnSubmitText">Confirmar Meu Acesso Prioritário ➔</span>
-        </button>
-      </form>
-
-      <!-- TELA DE SUCESSO: COM GRUPO VIP E INSTAGRAM -->
-      <div id="vipSuccessState" class="vip-success-box" style="display: none;">
-        <div class="success-icon-wrap">✓</div>
-        <h4 class="success-title">Cadastro Prioritário Confirmado!</h4>
-        <p class="success-desc">
-          Seus dados foram salvos no Lote Zero. Para não perder as prévias de datas e valores, entre no nosso grupo silencioso e siga o Instagram oficial:
-        </p>
-
-        <div class="vip-success-actions">
-          <!-- BOTÃO DO GRUPO VIP NO WHATSAPP -->
-          <a href="https://chat.whatsapp.com/HamnGsaa0mFFVhT6rxstJC?s=cl&p=a&mlu=4&ilr=4" target="_blank" rel="noopener noreferrer" class="action-btn action-whatsapp">
-            <span class="btn-icon">💬</span>
-            <span>Entrar no Grupo VIP do WhatsApp</span>
-          </a>
-
-          <!-- BOTÃO DO INSTAGRAM OFICIAL -->
-          <a href="https://www.instagram.com/rotalatina_/" target="_blank" rel="noopener noreferrer" class="action-btn action-instagram">
-            <span class="btn-icon">📸</span>
-            <span>Seguir @rotalatina_ no Instagram</span>
-          </a>
-        </div>
-
-        <button type="button" class="vip-modal-close-done" onclick="closePreCadastroModal()">Fechar</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ========================================================
        CONTROLE DO LIGHTBOX TEATRAL DE DEPOIMENTOS
@@ -3244,7 +2636,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
 
     // Quando o usuário chega vindo de um botão externo com #manifesto
     window.addEventListener('load', () => {
-      if (window.location.hash === '#manifesto' || window.location.hash === '#lista-vip') {
+      if (window.location.hash === '#manifesto') {
         setTimeout(() => {
           const manifesto = document.getElementById('manifesto');
           if (manifesto) {
