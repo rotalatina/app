@@ -624,23 +624,20 @@
     }
 
     /* ================= LIGHTBOX PREMIUM DE FOTOS ================= */
-    /* FUNDO COM BLUR PROFUNDO */
+    /* Petroleo opaco, fio areia, sem vidro e sem pilula */
     .lightbox-modal {
       position: fixed;
       inset: 0;
-      background: rgba(7, 31, 43, 0.94);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
       z-index: 100005;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
       align-items: center;
-      padding: 16px 20px;
+      padding: 14px 20px 16px;
       box-sizing: border-box;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.3s ease, visibility 0.3s ease;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
     }
 
     .lightbox-modal.is-open {
@@ -648,204 +645,234 @@
       visibility: visible;
     }
 
-    /* TOPO: BARRA DE INFORMAÇÕES */
     .lightbox-topbar {
       width: 100%;
-      max-width: 900px;
+      max-width: 1100px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 0;
+      gap: 16px;
+      padding: 2px 0 12px;
+      border-bottom: 1px solid rgba(216, 199, 161, 0.22);
       z-index: 10;
     }
 
     .lightbox-meta {
       display: flex;
+      align-items: baseline;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Contador editorial: numero grande, sem moldura */
+    .lightbox-counter {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .lightbox-counter .lightbox-counter-total {
+      color: rgba(216, 199, 161, 0.75);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    /* Legenda: ponto + texto, sem pilula */
+    .lightbox-badge {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-    }
-
-    .lightbox-pill-counter {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #F8FAFC;
-      font-size: 0.76rem;
-      font-weight: 800;
-      padding: 5px 12px;
-      border-radius: 20px;
-      letter-spacing: 0.5px;
-    }
-
-    .lightbox-pill-badge {
-      background: rgba(244, 196, 0, 0.14);
-      border: 1px solid rgba(244, 196, 0, 0.4);
-      color: #F4C400;
+      color: #D8C7A1;
       font-size: 0.74rem;
-      font-weight: 800;
-      padding: 5px 12px;
-      border-radius: 20px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .lightbox-close-btn {
-      width: 36px;
-      height: 36px;
+    .lightbox-badge::before {
+      content: '';
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #F4C400;
+      flex: none;
+    }
+
+    .lightbox-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+
+    .lightbox-cta-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #F4C400;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-decoration: none;
+      padding-bottom: 3px;
+      border-bottom: 2px solid rgba(244, 196, 0, 0.45);
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .lightbox-cta-link:hover { border-bottom-color: #F4C400; }
+    .lightbox-cta-link:focus-visible { outline: 2px solid #F4C400; outline-offset: 3px; }
+
+    .lightbox-close-btn,
+    .lightbox-nav-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: #0A2636;
+      border: 1px solid rgba(216, 199, 161, 0.4);
       color: #FFFFFF;
-      font-size: 1.1rem;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+      flex: none;
     }
 
-    .lightbox-close-btn:hover {
-      background: rgba(244, 196, 0, 0.25);
+    .lightbox-close-btn:hover,
+    .lightbox-nav-btn:hover {
       border-color: #F4C400;
       color: #F4C400;
-      transform: scale(1.08);
     }
 
-    /* CENTRO: FOTO & NAVEGAÇÃO */
+    .lightbox-close-btn:focus-visible,
+    .lightbox-nav-btn:focus-visible {
+      outline: 2px solid #F4C400;
+      outline-offset: 3px;
+    }
+
     .lightbox-stage {
       position: relative;
       flex: 1;
+      min-height: 0;
       width: 100%;
-      max-width: 1020px;
+      max-width: 1100px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 10px 0;
+      margin: 14px 0 12px;
     }
 
     .lightbox-image-wrapper {
       max-width: 100%;
-      max-height: 72vh;
+      max-height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
+      border-radius: 20px;
+      touch-action: none;
+      cursor: zoom-in;
     }
+
+    .lightbox-image-wrapper.is-zoomed { cursor: grab; }
+    .lightbox-image-wrapper.is-panning { cursor: grabbing; }
 
     .lightbox-image {
       max-width: 100%;
-      max-height: 72vh;
+      max-height: calc(100svh - 230px);
       object-fit: contain;
-      border-radius: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 20px rgba(244, 196, 0, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      border: 1px solid rgba(216, 199, 161, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       user-select: none;
+      -webkit-user-drag: none;
+      transform-origin: center center;
+      will-change: transform;
     }
 
     .lightbox-nav-btn {
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: rgba(7, 31, 43, 0.75);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1.5px solid rgba(244, 196, 0, 0.4);
-      color: #F4C400;
-      font-size: 1.1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
       z-index: 10;
     }
 
-    .lightbox-nav-btn.prev { left: 8px; }
-    .lightbox-nav-btn.next { right: 8px; }
+    .lightbox-nav-btn.prev { left: 10px; }
+    .lightbox-nav-btn.next { right: 10px; }
 
-    .lightbox-nav-btn:hover {
-      background: #F4C400;
-      color: #071F2B;
-      box-shadow: 0 0 16px rgba(244, 196, 0, 0.4);
-      transform: translateY(-50%) scale(1.1);
-    }
-
-    /* RODAPÉ: BOTÃO CTA DE CONVERSÃO */
-    .lightbox-footer {
+    /* Tira de miniaturas */
+    .lightbox-thumbs {
       width: 100%;
+      max-width: 1100px;
       display: flex;
-      justify-content: center;
-      padding-bottom: 6px;
-      z-index: 10;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 10px 2px 4px;
+      border-top: 1px solid rgba(216, 199, 161, 0.22);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(216, 199, 161, 0.45) transparent;
+      -webkit-overflow-scrolling: touch;
     }
 
-    .lightbox-cta-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      background: linear-gradient(135deg, #F4C400 0%, #E5AA00 100%);
-      color: #071F2B !important;
-      font-size: 0.86rem;
-      font-weight: 900;
-      text-decoration: none;
-      padding: 12px 24px;
-      border-radius: 40px;
-      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.35);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    .lightbox-thumb {
+      flex: none;
+      width: 64px;
+      height: 48px;
+      padding: 0;
+      border: 1px solid rgba(216, 199, 161, 0.25);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0A2636;
+      opacity: 0.55;
+      cursor: pointer;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
     }
 
-    .lightbox-cta-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 30px rgba(244, 196, 0, 0.5);
-      background: #FFD426;
+    .lightbox-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
     }
 
-    .cta-arrow {
-      font-size: 1rem;
-      transition: transform 0.2s ease;
+    .lightbox-thumb:hover { opacity: 0.9; }
+
+    .lightbox-thumb.is-active {
+      opacity: 1;
+      border-color: #F4C400;
+      box-shadow: 0 0 0 1px #F4C400;
     }
 
-    .lightbox-cta-button:hover .cta-arrow {
-      transform: translateX(4px);
+    .lightbox-thumb:focus-visible {
+      outline: 2px solid #F4C400;
+      outline-offset: 2px;
+      opacity: 1;
     }
 
-    /* AJUSTES MOBILE */
     @media (max-width: 768px) {
-      .lightbox-modal {
-        padding: 12px 10px;
-      }
-
-      .lightbox-topbar {
-        padding: 4px 6px;
-      }
-
-      .lightbox-pill-counter,
-      .lightbox-pill-badge {
-        font-size: 0.68rem;
-        padding: 4px 8px;
-      }
-
-      .lightbox-image-wrapper,
-      .lightbox-image {
-        max-height: 64vh;
-      }
-
-      .lightbox-nav-btn {
-        width: 36px;
-        height: 36px;
-        font-size: 0.9rem;
-      }
-
+      .lightbox-modal { padding: 10px 10px 12px; }
+      .lightbox-meta { gap: 12px; }
+      .lightbox-counter { font-size: 0.95rem; }
+      .lightbox-badge { font-size: 0.66rem; letter-spacing: 1.1px; }
+      .lightbox-cta-link { display: none; }
+      .lightbox-close-btn, .lightbox-nav-btn { width: 42px; height: 42px; }
+      .lightbox-image { max-height: calc(100svh - 205px); }
       .lightbox-nav-btn.prev { left: 4px; }
       .lightbox-nav-btn.next { right: 4px; }
+      .lightbox-thumb { width: 54px; height: 42px; }
+    }
 
-      .lightbox-cta-button {
-        width: 100%;
-        max-width: 360px;
-        font-size: 0.78rem;
-        padding: 11px 16px;
-        border-radius: 30px;
-      }
+    @media (prefers-reduced-motion: reduce) {
+      .lightbox-modal, .lightbox-thumb, .lightbox-cta-link,
+      .lightbox-close-btn, .lightbox-nav-btn { transition: none; }
     }
 
     /* ================= CTA FINAL ================= */
@@ -1060,33 +1087,37 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
        LIGHTBOX PREMIUM DE FOTOS EM TELA CHEIA
        ============================================================ -->
   <div id="lightboxModal" class="lightbox-modal" role="dialog" aria-modal="true" aria-label="Visualização da foto" aria-hidden="true">
-    <!-- BARRA SUPERIOR EM VIDRO -->
     <div class="lightbox-topbar">
       <div class="lightbox-meta">
-        <span id="lightboxCounter" class="lightbox-pill-counter">1 / 169</span>
-        <span id="lightboxBadge" class="lightbox-pill-badge">Edição 2026 • Sexta</span>
+        <span id="lightboxCounter" class="lightbox-counter" aria-live="polite">1 <span class="lightbox-counter-total">de 169</span></span>
+        <span id="lightboxBadge" class="lightbox-badge">Edição 2026 • Sexta</span>
       </div>
-      <button type="button" class="lightbox-close-btn" onclick="closeLightbox()" aria-label="Fechar">✕</button>
+      <div class="lightbox-top-actions">
+        <a href="vendas-bc-2027/index.html#formatos" class="lightbox-cta-link">
+          <span>Ver pacotes</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </a>
+        <button type="button" class="lightbox-close-btn" onclick="closeLightbox()" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg>
+        </button>
+      </div>
     </div>
 
-    <!-- ÁREA CENTRAL COM FOTO E NAVEGAÇÃO -->
     <div class="lightbox-stage">
-      <button type="button" class="lightbox-nav-btn prev" onclick="navigateLightbox(-1)" aria-label="Anterior">❮</button>
+      <button type="button" class="lightbox-nav-btn prev" onclick="navigateLightbox(-1)" aria-label="Foto anterior">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 5 8 12 15 19"></polyline></svg>
+      </button>
 
-      <div class="lightbox-image-wrapper">
-        <img id="lightboxImage" src="" alt="Momento Rota Latina" class="lightbox-image">
+      <div class="lightbox-image-wrapper" id="lightboxWrapper">
+        <img id="lightboxImage" src="" alt="Momento Rota Latina" class="lightbox-image" draggable="false">
       </div>
 
-      <button type="button" class="lightbox-nav-btn next" onclick="navigateLightbox(1)" aria-label="Próxima">❯</button>
+      <button type="button" class="lightbox-nav-btn next" onclick="navigateLightbox(1)" aria-label="Próxima foto">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 5 16 12 9 19"></polyline></svg>
+      </button>
     </div>
 
-    <!-- RODAPÉ: BOTÃO CTA DE IMPACTO DOURADO -->
-    <div class="lightbox-footer">
-      <a href="bc.html#manifesto" class="lightbox-cta-button">
-        <span>🌴 Quero viver essa experiência no próximo BC</span>
-        <span class="cta-arrow">➔</span>
-      </a>
-    </div>
+    <nav class="lightbox-thumbs" id="lightboxThumbs" aria-label="Miniaturas das fotos"></nav>
   </div>
 
   <!-- ============================================================
@@ -1095,7 +1126,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
   <section class="cta-final">
     <h2>Quer Viver Essa Experiência na Próxima Edição?</h2>
     <p>Garanta a sua vaga na lista VIP do próximo encontro. Vagas limitadas, energia ilimitada: reserve o seu lugar antes que as escunas zarpem de novo.</p>
-    <a href="bc.html#manifesto" class="cta-btn">
+    <a href="vendas-bc-2027/index.html#formatos" class="cta-btn">
       <span>Quero Minha Vaga VIP</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -1151,7 +1182,12 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         photos: [],
         loaded: 0,
         lightboxIndex: -1,
-        touchStartX: 0
+        touchStartX: 0,
+        thumbsKey: '',
+        zoomScale: 1,
+        zoomX: 0,
+        zoomY: 0,
+        suppressSwipe: false
       };
 
       var el = {
@@ -1166,7 +1202,9 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         lightboxModal: document.getElementById('lightboxModal'),
         lightboxImage: document.getElementById('lightboxImage'),
         lightboxCounter: document.getElementById('lightboxCounter'),
-        lightboxBadge: document.getElementById('lightboxBadge')
+        lightboxBadge: document.getElementById('lightboxBadge'),
+        lightboxWrapper: document.getElementById('lightboxWrapper'),
+        lightboxThumbs: document.getElementById('lightboxThumbs')
       };
 
       // ---------- Helpers ----------
@@ -1380,19 +1418,191 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         return YEAR_CAPTION[state.year] + ' • ' + (cat ? cat.label : dayKey);
       }
 
-      function openLightbox(idx) {
+      // Pre-carrega anterior e proxima para a navegacao nao esperar a rede.
+      var preloaded = [];
+      function preloadNeighbours(idx) {
+        var total = state.photos.length;
+        if (total < 2) return;
+        preloaded = [(idx - 1 + total) % total, (idx + 1) % total].map(function (i) {
+          var img = new Image();
+          img.decoding = 'async';
+          img.src = urlEnc(state.photos[i]);
+          return img;
+        });
+      }
+
+      function buildThumbs() {
+        var key = state.year + '|' + state.cat + '|' + state.photos.length + '|' + (state.photos[0] || '');
+        if (key === state.thumbsKey) return;
+        state.thumbsKey = key;
+        el.lightboxThumbs.innerHTML = '';
+        state.photos.forEach(function (path, idx) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'lightbox-thumb';
+          b.setAttribute('aria-label', 'Ver foto ' + (idx + 1) + ' de ' + state.photos.length);
+          var img = document.createElement('img');
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.alt = '';
+          img.src = urlEnc(path);
+          b.appendChild(img);
+          b.addEventListener('click', function () { showPhoto(idx); });
+          el.lightboxThumbs.appendChild(b);
+        });
+      }
+
+      function markActiveThumb(idx) {
+        var thumbs = el.lightboxThumbs.children;
+        for (var i = 0; i < thumbs.length; i++) {
+          var active = i === idx;
+          thumbs[i].classList.toggle('is-active', active);
+          if (active) thumbs[i].setAttribute('aria-current', 'true');
+          else thumbs[i].removeAttribute('aria-current');
+        }
+        var current = thumbs[idx];
+        if (current) {
+          var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          el.lightboxThumbs.scrollTo({
+            left: current.offsetLeft - (el.lightboxThumbs.clientWidth - current.clientWidth) / 2,
+            behavior: reduced ? 'auto' : 'smooth'
+          });
+        }
+      }
+
+      // ---------- Zoom: pinca, duplo toque e arrastar ampliado ----------
+      function clampZoom() {
+        state.zoomScale = Math.min(4, Math.max(1, state.zoomScale));
+        if (state.zoomScale === 1) { state.zoomX = 0; state.zoomY = 0; return; }
+        var img = el.lightboxImage;
+        var wrap = el.lightboxWrapper;
+        var maxX = Math.max(0, (img.offsetWidth * state.zoomScale - wrap.clientWidth) / 2);
+        var maxY = Math.max(0, (img.offsetHeight * state.zoomScale - wrap.clientHeight) / 2);
+        state.zoomX = Math.min(maxX, Math.max(-maxX, state.zoomX));
+        state.zoomY = Math.min(maxY, Math.max(-maxY, state.zoomY));
+      }
+
+      function applyZoom() {
+        clampZoom();
+        el.lightboxImage.style.transform =
+          'translate(' + state.zoomX + 'px, ' + state.zoomY + 'px) scale(' + state.zoomScale + ')';
+        el.lightboxWrapper.classList.toggle('is-zoomed', state.zoomScale > 1);
+      }
+
+      function resetZoom() {
+        state.zoomScale = 1;
+        state.zoomX = 0;
+        state.zoomY = 0;
+        applyZoom();
+      }
+
+      function toggleZoom() {
+        if (state.zoomScale > 1) resetZoom();
+        else { state.zoomScale = 2.2; applyZoom(); }
+      }
+
+      var pointers = {};
+      var pointerCount = 0;
+      var pinchStartDist = 0;
+      var pinchStartScale = 1;
+      var panStart = null;
+      var lastTapAt = 0;
+      var tapStart = null;
+      var gestureWasPinch = false;
+
+      function pointerList() {
+        return Object.keys(pointers).map(function (k) { return pointers[k]; });
+      }
+
+      el.lightboxWrapper.addEventListener('pointerdown', function (e) {
+        pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        pointerCount++;
+        state.suppressSwipe = false;
+        if (pointerCount === 2) {
+          var pts = pointerList();
+          pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+          pinchStartScale = state.zoomScale;
+          panStart = null;
+          gestureWasPinch = true;
+          state.suppressSwipe = true;
+        } else if (pointerCount === 1) {
+          tapStart = { x: e.clientX, y: e.clientY, at: Date.now() };
+          if (state.zoomScale > 1) {
+            panStart = { x: e.clientX, y: e.clientY, zoomX: state.zoomX, zoomY: state.zoomY };
+            el.lightboxWrapper.classList.add('is-panning');
+            state.suppressSwipe = true;
+          }
+        }
+        if (el.lightboxWrapper.setPointerCapture) {
+          try { el.lightboxWrapper.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      });
+
+      el.lightboxWrapper.addEventListener('pointermove', function (e) {
+        if (!pointers[e.pointerId]) return;
+        pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (pointerCount === 2) {
+          var pts = pointerList();
+          var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+          state.zoomScale = pinchStartScale * (dist / pinchStartDist);
+          applyZoom();
+        } else if (pointerCount === 1 && panStart) {
+          state.zoomX = panStart.zoomX + (e.clientX - panStart.x);
+          state.zoomY = panStart.zoomY + (e.clientY - panStart.y);
+          applyZoom();
+        }
+      });
+
+      function endPointer(e) {
+        if (!pointers[e.pointerId]) return;
+        delete pointers[e.pointerId];
+        pointerCount = Math.max(0, pointerCount - 1);
+        if (pointerCount < 2) pinchStartDist = 0;
+        if (pointerCount === 0) {
+          panStart = null;
+          el.lightboxWrapper.classList.remove('is-panning');
+          if (state.zoomScale <= 1.02) resetZoom();
+          // Duplo toque / duplo clique alterna o zoom.
+          if (tapStart && !gestureWasPinch) {
+            var moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+            var now = Date.now();
+            if (moved < 12 && now - tapStart.at < 350) {
+              if (now - lastTapAt < 350) { toggleZoom(); lastTapAt = 0; }
+              else lastTapAt = now;
+            }
+          }
+          tapStart = null;
+          gestureWasPinch = false;
+        }
+      }
+
+      el.lightboxWrapper.addEventListener('pointerup', endPointer);
+      el.lightboxWrapper.addEventListener('pointercancel', endPointer);
+
+      function showPhoto(idx) {
         if (!state.photos.length) return;
         state.lightboxIndex = idx;
+        resetZoom();
         el.lightboxImage.src = urlEnc(state.photos[idx]);
         el.lightboxImage.alt = captionFor(idx);
-        el.lightboxCounter.textContent = (idx + 1) + ' / ' + state.photos.length;
+        el.lightboxCounter.innerHTML = (idx + 1) +
+          ' <span class="lightbox-counter-total">de ' + state.photos.length + '</span>';
         el.lightboxBadge.textContent = captionFor(idx);
+        buildThumbs();
+        markActiveThumb(idx);
+        preloadNeighbours(idx);
+      }
+
+      function openLightbox(idx) {
+        if (!state.photos.length) return;
+        showPhoto(idx);
         el.lightboxModal.classList.add('is-open');
         el.lightboxModal.setAttribute('aria-hidden', 'false');
         document.body.classList.add('chrome-fixed');
       }
 
       function closeLightbox() {
+        resetZoom();
         el.lightboxModal.classList.remove('is-open');
         el.lightboxModal.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('chrome-fixed');
@@ -1402,10 +1612,8 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         var idx = state.lightboxIndex + delta;
         if (idx < 0) idx = state.photos.length - 1;
         if (idx >= state.photos.length) idx = 0;
-        openLightbox(idx);
+        showPhoto(idx);
       }
-
-      el.lightboxImage.addEventListener('click', function () { navigateLightbox(1); });
 
       document.addEventListener('keydown', function (e) {
         if (!el.lightboxModal.classList.contains('is-open')) return;
@@ -1419,6 +1627,9 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       }, { passive: true });
 
       el.lightboxModal.addEventListener('touchend', function (e) {
+        // Pinca, arrastar ampliado e tira de miniaturas nao viram swipe.
+        if (state.suppressSwipe || state.zoomScale > 1) return;
+        if (e.target.closest && e.target.closest('.lightbox-thumbs')) return;
         var dx = e.changedTouches[0].clientX - state.touchStartX;
         if (Math.abs(dx) > 40) {
           if (dx < 0) navigateLightbox(1);
