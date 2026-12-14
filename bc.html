@@ -140,7 +140,7 @@
       gap: 12px;
       min-height: 56px;
       background: #F4C400;
-      color: #071F2B !important;
+      color: #071F2B;
       text-decoration: none;
       font-weight: 800;
       font-size: 1rem;
@@ -161,7 +161,7 @@
       min-height: 56px;
       background: transparent;
       border: 1px solid rgba(216, 199, 161, 0.65);
-      color: #FFFFFF !important;
+      color: #FFFFFF;
       text-decoration: none;
       font-weight: 700;
       font-size: 1rem;
@@ -231,52 +231,52 @@
       }
 
       .bc-hero-section {
-        min-height: 100svh !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        padding-top: 95px !important;
-        padding-bottom: 85px !important; /* Respiro amplo para não encostar no mini-player de rodapé */
-        box-sizing: border-box !important;
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding-top: 95px;
+        padding-bottom: 85px; /* Respiro amplo para não encostar no mini-player de rodapé */
+        box-sizing: border-box;
       }
 
       .bc-hero-actions {
-        flex-direction: column !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        padding: 0 14px !important;
-        box-sizing: border-box !important;
-        align-items: center !important;
-        gap: 12px !important;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
+        padding: 0 14px;
+        box-sizing: border-box;
+        align-items: center;
+        gap: 12px;
       }
 
       .bc-btn-primary, .bc-btn-glass {
-        width: 100% !important;
-        max-width: min(320px, 100%) !important;
-        box-sizing: border-box !important;
-        text-align: center !important;
-        min-height: 56px !important;
-        padding: 0 16px !important;
-        font-size: 0.95rem !important;
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
+        width: 100%;
+        max-width: min(320px, 100%);
+        box-sizing: border-box;
+        text-align: center;
+        min-height: 56px;
+        padding: 0 16px;
+        font-size: 0.95rem;
+        display: flex;
+        justify-content: center;
+        align-items: center;
       }
 
       /* BOTÃO DE SOM INTEGRADO AO FLUXO (NUNCA MAIS COBRE O BOTÃO DE VIDRO) */
       .bc-sound-toggle-wrapper {
-        position: relative !important;
-        bottom: auto !important;
-        right: auto !important;
-        left: auto !important;
-        transform: none !important;
-        margin-top: 18px !important;
-        margin-bottom: 6px !important;
-        width: 100% !important;
-        display: flex !important;
-        justify-content: center !important;
-        z-index: 10 !important;
+        position: relative;
+        bottom: auto;
+        right: auto;
+        left: auto;
+        transform: none;
+        margin-top: 18px;
+        margin-bottom: 6px;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        z-index: 10;
       }
     }
 
@@ -750,7 +750,7 @@
 
     .bc-focal-stage-wrapper.is-dragging {
       cursor: grabbing;
-      scroll-snap-type: none !important;
+      scroll-snap-type: none;
     }
 
     .bc-focal-stage-wrapper::-webkit-scrollbar {
@@ -930,7 +930,7 @@
 
     .testimonials-scroller-wrap.is-dragging {
       cursor: grabbing;
-      scroll-snap-type: none !important;
+      scroll-snap-type: none;
     }
 
     .testimonials-scroller-wrap::-webkit-scrollbar {
@@ -1298,209 +1298,6 @@
 
       .play-triangle {
         font-size: 0.95rem;
-      }
-    }
-
-    /* ========================================================
-       MANIFESTO KINÉTICO COM CTA (bc.html)
-       ======================================================== */
-    /* FUNDO AZUL MARINHO DA MARCA */
-    .bc-manifesto-section {
-      position: relative;
-      height: calc(100vh + 2600px); /* Curso ampliado para dar tempo a cada palavra */
-      background: #040915;
-      overflow: visible;
-    }
-
-    .manifesto-stage {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 50%, #06153b 0%, #040915 80%);
-      box-sizing: border-box;
-      padding: 24px;
-    }
-
-    .manifesto-ambient-glow {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 700px;
-      height: 700px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(244, 196, 0, 0.12) 0%, rgba(11, 27, 79, 0.25) 50%, transparent 75%);
-      pointer-events: none;
-      filter: blur(70px);
-    }
-
-    .manifesto-top-tag {
-      position: absolute;
-      top: 40px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: rgba(244, 196, 0, 0.6);
-      font-size: 0.74rem;
-      font-weight: 800;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-    }
-
-    .manifesto-viewport {
-      position: relative;
-      width: 100%;
-      max-width: 1100px;
-      min-height: 260px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-    }
-
-    /* PALAVRAS COM TRANSIÇÃO MAIS LONGA E AVELUDADA */
-    .manifesto-phrase,
-    .manifesto-phrase-up {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Bricolage Grotesque', sans-serif;
-      font-style: italic;
-      font-weight: 500;
-      font-size: clamp(2.4rem, 8vw, 7.5rem);
-      line-height: 1.1;
-      letter-spacing: -1px;
-      color: #F8FAFC;
-      opacity: 0;
-      filter: blur(18px);
-      transform: scale(0.92) translateY(35px);
-      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-                  filter 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-                  transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-      pointer-events: none;
-      user-select: none;
-      will-change: opacity, filter, transform;
-    }
-
-    .manifesto-phrase.active,
-    .manifesto-phrase-up.active {
-      opacity: 1;
-      filter: blur(0px);
-      transform: scale(1) translateY(0);
-    }
-
-    .manifesto-phrase.disintegrating,
-    .manifesto-phrase-up.disintegrating {
-      opacity: 0;
-      filter: blur(24px);
-      transform: scale(1.16) translateY(-30px);
-    }
-
-    /* CARD DO BOTÃO CTA */
-    .manifesto-cta-box {
-      position: relative;
-      z-index: 5;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      background: rgba(11, 27, 79, 0.55);
-      border: 1.5px solid rgba(244, 196, 0, 0.5);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      padding: 36px 30px;
-      border-radius: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(244, 196, 0, 0.15);
-      opacity: 0;
-      transform: scale(0.9) translateY(40px);
-      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-      pointer-events: none;
-    }
-
-    .manifesto-cta-box.is-visible {
-      opacity: 1;
-      transform: scale(1) translateY(0);
-      pointer-events: auto;
-    }
-
-    .cta-mini-badge {
-      background: rgba(244, 196, 0, 0.15);
-      border: 1px solid rgba(244, 196, 0, 0.4);
-      color: #F4C400;
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 1px;
-      padding: 4px 12px;
-      border-radius: 20px;
-    }
-
-    .cta-box-title {
-      color: #FFFFFF;
-      font-size: clamp(1.3rem, 2.5vw, 1.8rem);
-      font-weight: 900;
-      margin: 0;
-      letter-spacing: -0.4px;
-    }
-
-    .manifesto-cta-btn {
-      background: linear-gradient(135deg, #F4C400 0%, #D4A300 100%);
-      color: #040915 !important;
-      border: none;
-      font-size: 1rem;
-      font-weight: 900;
-      padding: 16px 32px;
-      border-radius: 40px;
-      cursor: pointer;
-      box-shadow: 0 10px 25px rgba(244, 196, 0, 0.4);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .manifesto-cta-btn:hover {
-      transform: translateY(-3px) scale(1.02);
-      box-shadow: 0 15px 35px rgba(244, 196, 0, 0.6);
-    }
-
-    /* CONTADOR NUMÉRICO */
-    .manifesto-counter-wrapper {
-      position: absolute;
-      bottom: 40px;
-      right: 50px;
-      z-index: 10;
-    }
-
-    .manifesto-counter {
-      font-family: 'Bricolage Grotesque', sans-serif;
-      font-size: clamp(3rem, 7vw, 5.5rem);
-      font-weight: 400;
-      color: rgba(244, 196, 0, 0.8);
-      letter-spacing: -2px;
-      line-height: 1;
-      user-select: none;
-    }
-
-    /* AJUSTE CRUCIAL: ELEVAÇÃO NO MOBILE PARA NÃO BATER NO RÁDIO */
-    @media (max-width: 768px) {
-      .manifesto-counter-wrapper {
-        bottom: 92px !important; /* Altura de segurança acima do player de rodapé */
-        right: 20px !important;
-      }
-      .manifesto-top-tag {
-        top: 24px;
-      }
-      .manifesto-cta-box {
-        padding: 24px 18px;
-        width: 90%;
-      }
-      .manifesto-cta-btn {
-        width: 100%;
-        font-size: 0.88rem;
-        padding: 14px 20px;
       }
     }
 
@@ -2412,105 +2209,6 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
     });
   </script>
 
-  <!-- ENGINE DO MANIFESTO (DIREÇÃO + DWELL + CTA) -->
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const manifestoSection = document.getElementById('manifesto');
-      const downPhrases = document.querySelectorAll('.manifesto-phrase');
-      const upPhrases = document.querySelectorAll('.manifesto-phrase-up');
-      const downFlowContainer = document.querySelector('.manifesto-flow-down');
-      const upFlowContainer = document.querySelector('.manifesto-flow-up');
-      const ctaBox = document.getElementById('manifestoCtaBox');
-      const counterEl = document.getElementById('manifestoCounter');
-      const manifestoTag = document.getElementById('manifestoTag');
-      const ctaBoxTitle = document.getElementById('ctaBoxTitle');
-      const ctaBtnText = document.getElementById('ctaBtnText');
-
-      if (!manifestoSection || !counterEl) return;
-
-      let lastScrollY = window.scrollY;
-      let reachedEnd = false;
-      let currentDirectionMode = 'down'; // 'down' ou 'up'
-      let lastActiveIdx = -1;
-
-      window.addEventListener('scroll', () => {
-        const currentScrollY = window.scrollY;
-        const isScrollingUp = currentScrollY < lastScrollY;
-        lastScrollY = currentScrollY;
-
-        const rect = manifestoSection.getBoundingClientRect();
-        const totalScroll = manifestoSection.offsetHeight - window.innerHeight;
-        if (totalScroll <= 0) return;
-
-        const scrolled = Math.min(Math.max(-rect.top, 0), totalScroll);
-        const progress = scrolled / totalScroll; // 0.0 a 1.0
-
-        // Se o usuário subiu completamente e saiu da seção, reseta para modo de descida
-        if (scrolled <= 0) {
-          reachedEnd = false;
-          currentDirectionMode = 'down';
-          if (downFlowContainer) downFlowContainer.style.display = 'block';
-          if (upFlowContainer) upFlowContainer.style.display = 'none';
-          if (manifestoTag) manifestoTag.textContent = 'EXPERIÊNCIA 2027';
-        }
-
-        // Detecta se atingiu o fim da esteira de palavras
-        if (progress >= 0.88) {
-          reachedEnd = true;
-        }
-
-        // Inteligência Direcional: Se chegou ao fim e começou a subir, ativa o modo de Retenção
-        if (reachedEnd && isScrollingUp && currentDirectionMode !== 'up') {
-          currentDirectionMode = 'up';
-          if (downFlowContainer) downFlowContainer.style.display = 'none';
-          if (upFlowContainer) upFlowContainer.style.display = 'block';
-          if (manifestoTag) manifestoTag.textContent = 'NÃO DEIXE PARA DEPOIS';
-          if (ctaBoxTitle) ctaBoxTitle.textContent = 'A Escuna Tem Apenas 80 Lugares';
-          if (ctaBtnText) ctaBtnText.textContent = 'Não Quero Perder a Prioridade ➔';
-        } else if (!isScrollingUp && currentDirectionMode === 'up' && progress > 0.9) {
-          // Se estiver descendo no topo final, mantém o CTA pronto
-        }
-
-        // Atualiza contador numérico 001 - 100
-        const counterVal = Math.min(100, Math.max(1, Math.floor(progress * 99) + 1));
-        counterEl.textContent = String(counterVal).padStart(3, '0');
-
-        // Controle de exibição do Botão CTA (aparece a partir de 88% de progresso)
-        if (progress >= 0.88) {
-          ctaBox.classList.add('is-visible');
-          // Desvanece frases de fundo para dar foco total ao CTA
-          downPhrases.forEach(p => p.classList.remove('active'));
-          upPhrases.forEach(p => p.classList.remove('active'));
-          return;
-        } else {
-          ctaBox.classList.remove('is-visible');
-        }
-
-        // Controle das frases ativas com Dwell Time (tempo congelado nítido)
-        const activeCollection = currentDirectionMode === 'down' ? downPhrases : upPhrases;
-        const totalSteps = activeCollection.length;
-        const stepProgress = progress / 0.88; // Normaliza até o surgimento do CTA
-        const step = Math.min(totalSteps - 1, Math.floor(stepProgress * totalSteps));
-
-        if (step !== lastActiveIdx) {
-          activeCollection.forEach((phrase, idx) => {
-            if (idx === step) {
-              phrase.classList.remove('disintegrating');
-              phrase.classList.add('active');
-            } else if (idx < step) {
-              phrase.classList.remove('active');
-              phrase.classList.add('disintegrating');
-            } else {
-              phrase.classList.remove('active', 'disintegrating');
-            }
-          });
-          lastActiveIdx = step;
-        }
-      }, { passive: true });
-    });
-
-  </script>
-
   <!-- ========================================================
        CONTROLE DO LIGHTBOX TEATRAL DE DEPOIMENTOS
        ======================================================== -->
@@ -2634,27 +2332,13 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       if (e.key === 'ArrowRight') changeTheaterVideo(1);
     });
 
-    // Quando o usuário chega vindo de um botão externo com #manifesto
-    window.addEventListener('load', () => {
-      if (window.location.hash === '#manifesto') {
-        setTimeout(() => {
-          const manifesto = document.getElementById('manifesto');
-          if (manifesto) {
-            // Posiciona a rolagem exatamente no final da esteira, onde o botão dourado já está aceso
-            const targetScroll = manifesto.offsetTop + (manifesto.offsetHeight - window.innerHeight);
-            window.scrollTo({ top: targetScroll, behavior: 'smooth' });
-          }
-        }, 350);
-      }
-    });
-
     // Impede o navegador de restaurar a rolagem anterior no meio da página
     if ('scrollRestoration' in history) {
       history.scrollRestoration = 'manual';
     }
 
     window.addEventListener('load', () => {
-      // Se não houver âncora específica de seção (#manifesto, etc.) ou se for #hero, vai direto para o topo
+      // Sem âncora de seção, ou com #hero, vai direto para o topo
       if (!window.location.hash || window.location.hash === '#hero') {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
