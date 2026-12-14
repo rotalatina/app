@@ -2,18 +2,18 @@
    CHECKOUT FLOW & HOSPEDAGEM — Bachatas do Caribe 2027
    ------------------------------------------------------------
    Identidade Oficial "Noite Caribe":
-   - Fundo petróleo/noturno (#041a22 / #040915)
+   - Fundo petróleo (#071F2B / #0A2636)
    - Acentos Dourado (#F4C400) e Turquesa (#3FB8B0)
-   - Tipografia Plus Jakarta Sans
+   - Tipografia Bricolage Grotesque + Outfit
    ============================================================ */
 
 /* --- DIREÇÃO VISUAL "ILHA À NOITE" (CHECKOUT) --- */
 body[data-page="adicionais"],
 body[data-page="resumo"] {
-  background-color: #040915;
+  background-color: #071F2B;
   background-image:
-    linear-gradient(180deg, rgba(2, 11, 24, 0.88) 0%, rgba(4, 9, 21, 0.96) 360px, #040915 100%),
-    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(10, 25, 47, 0.75) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(5, 22, 31, 0.88) 0%, rgba(7, 31, 43, 0.96) 360px, #071F2B 100%),
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(10, 38, 54, 0.75) 0%, transparent 70%),
     url("../../img-videos/BC/fotos/2024/bc%20ilha%20grande/20241115_180403.jpg");
   background-size: cover;
   background-position: center top;
@@ -23,10 +23,10 @@ body[data-page="resumo"] {
 }
 
 body[data-page="hospedagem"] {
-  background-color: #040915;
+  background-color: #071F2B;
   background-image:
-    linear-gradient(180deg, rgba(2, 11, 24, 0.88) 0%, rgba(4, 9, 21, 0.96) 360px, #040915 100%),
-    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(10, 25, 47, 0.75) 0%, transparent 70%);
+    linear-gradient(180deg, rgba(5, 22, 31, 0.88) 0%, rgba(7, 31, 43, 0.96) 360px, #071F2B 100%),
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(10, 38, 54, 0.75) 0%, transparent 70%);
   background-size: auto;
   background-position: center top;
   background-repeat: no-repeat;
@@ -37,7 +37,7 @@ body[data-page="hospedagem"] {
 .flow-header {
   position: relative;
   z-index: 10;
-  background: rgba(4, 9, 21, 0.92);
+  background: rgba(7, 31, 43, 0.92);
   border-bottom: 1px solid rgba(63, 184, 176, 0.22);
   padding: 108px 0 1.25rem;
 }
@@ -174,7 +174,7 @@ body[data-page="hospedagem"] {
 
 .flow-audio-btn.is-playing .flow-audio-icon {
   background: var(--gold, #F4C400);
-  color: #040915;
+  color: #071F2B;
 }
 
 .flow-audio-eq {
@@ -253,7 +253,7 @@ body[data-page="hospedagem"] {
 
 .flow-step.is-active .flow-step-num {
   background: var(--gold, #F4C400);
-  color: #040915;
+  color: #071F2B;
   box-shadow: 0 0 10px rgba(244, 196, 0, 0.5);
 }
 
@@ -360,7 +360,7 @@ body[data-page="hospedagem"] {
 
 .flow-pkg-price-badge {
   text-align: right;
-  background: rgba(4, 9, 21, 0.6);
+  background: rgba(7, 31, 43, 0.6);
   border: 1px solid rgba(244, 196, 0, 0.3);
   padding: 0.75rem 1.25rem;
   border-radius: 12px;
@@ -387,7 +387,7 @@ body[data-page="hospedagem"] {
    Solução do ativo/inativo (09/12/2026): a metade ativa fica cheia e
    forte na cor dela + ✓ no título, e a inativa é atenuada para metade
    da opacidade — óbvio à primeira vista sem criar dois botões
-   separados. Paleta fixa: amarelo #F4C400, azul-marinho 2 #0B1B4F. --- */
+   separados. Paleta fixa: amarelo #F4C400, azul-marinho 2 #0A2636. --- */
 .flow-modalities-box {
   background: transparent;
   border: 0;
@@ -466,17 +466,17 @@ body[data-page="hospedagem"] {
 }
 
 #mod-card-collective.is-selected .flow-mod-title {
-  color: #040915;
+  color: #071F2B;
 }
 
 #mod-card-collective.is-selected .flow-mod-desc {
-  color: rgba(4, 9, 21, 0.75);
+  color: rgba(7, 31, 43, 0.75);
 }
 
 /* Privativo ativo: azul-marinho 2 cheio, texto branco, filete claro
    interno para o bloco marinho se destacar do fundo escuro. */
 #mod-card-private.is-selected {
-  background: #0B1B4F;
+  background: #0A2636;
   box-shadow: 0 2px 10px rgba(11, 27, 79, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 
@@ -605,7 +605,7 @@ body[data-page="hospedagem"] {
 
 .flow-profile-pill.is-active {
   background: var(--turq, #3FB8B0);
-  color: #040915;
+  color: #071F2B;
   border-color: var(--turq, #3FB8B0);
   box-shadow: 0 0 12px rgba(63, 184, 176, 0.5);
 }
@@ -618,7 +618,7 @@ body[data-page="hospedagem"] {
 }
 
 .flow-select {
-  background: #040915;
+  background: #071F2B;
   color: #FFF;
   border: 1px solid rgba(63, 184, 176, 0.4);
   border-radius: 8px;
@@ -676,7 +676,7 @@ body[data-page="hospedagem"] {
   padding: 0.4rem 0.45rem;
   border-radius: 9px;
   border: 1px solid rgba(63, 184, 176, 0.32);
-  background: rgba(4, 9, 21, 0.5);
+  background: rgba(7, 31, 43, 0.5);
   color: #F8FAFC;
   font-size: 0.74rem;
   font-weight: 700;
@@ -726,7 +726,7 @@ body[data-page="hospedagem"] {
 
 .flow-inn-media {
   position: relative;
-  background: #040915;
+  background: #071F2B;
   height: 100%;
   min-height: 150px;
 }
@@ -875,7 +875,7 @@ body[data-page="hospedagem"] {
 
 .flow-inn-pricing-col {
   padding: 1.5rem;
-  background: rgba(4, 9, 21, 0.5);
+  background: rgba(7, 31, 43, 0.5);
   border-left: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
@@ -936,7 +936,7 @@ body[data-page="hospedagem"] {
   position: relative;
   border-radius: 14px;
   overflow: hidden;
-  background: #040915;
+  background: #071F2B;
 }
 
 .flow-detail-main-photo {
@@ -962,7 +962,7 @@ body[data-page="hospedagem"] {
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  background: #040915;
+  background: #071F2B;
 }
 
 .flow-detail-thumb img {
@@ -1076,7 +1076,7 @@ body[data-page="hospedagem"] {
   gap: 0.1rem 0.75rem;
   align-items: center;
   text-align: left;
-  background: rgba(4, 9, 21, 0.5);
+  background: rgba(7, 31, 43, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   padding: 0.7rem 0.9rem;
@@ -1223,7 +1223,7 @@ body[data-page="hospedagem"] {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: rgba(4, 9, 21, 0.85);
+  background: rgba(7, 31, 43, 0.85);
   color: var(--gold, #F4C400);
   border: 1px solid rgba(244, 196, 0, 0.5);
   pointer-events: none;
@@ -1264,7 +1264,7 @@ body[data-page="hospedagem"] {
   font-size: 0.95rem;
   font-weight: 800;
   color: var(--gold, #F4C400);
-  background: rgba(4, 9, 21, 0.92);
+  background: rgba(7, 31, 43, 0.92);
   border: 1px solid rgba(244, 196, 0, 0.6);
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
@@ -1370,7 +1370,7 @@ body[data-page="hospedagem"] {
   height: 38px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(4, 9, 21, 0.8);
+  background: rgba(7, 31, 43, 0.8);
   color: #FFF;
   font-size: 1.4rem;
   line-height: 1;
@@ -1525,7 +1525,7 @@ body[data-page="hospedagem"] {
 }
 
 .flow-addon-card {
-  background: linear-gradient(165deg, rgba(10, 25, 47, 0.88) 0%, rgba(4, 26, 34, 0.92) 100%);
+  background: linear-gradient(165deg, rgba(10, 38, 54, 0.88) 0%, rgba(4, 26, 34, 0.92) 100%);
   border: 1px solid rgba(212, 175, 55, 0.2);
   border-radius: 16px;
   padding: 1.25rem;
@@ -1555,7 +1555,7 @@ body[data-page="hospedagem"] {
   margin-bottom: 0.9rem;
   border-radius: 12px;
   overflow: hidden;
-  background: rgba(4, 9, 21, 0.55);
+  background: rgba(7, 31, 43, 0.55);
 }
 
 .addon-card-img {
@@ -1681,7 +1681,7 @@ body[data-page="hospedagem"] {
   border: 1px solid rgba(212, 175, 55, 0.3);
   border-radius: 8px;
   overflow: hidden;
-  background: rgba(4, 9, 21, 0.5);
+  background: rgba(7, 31, 43, 0.5);
 }
 
 .addon-qty-btn {
@@ -1719,7 +1719,7 @@ body[data-page="hospedagem"] {
   position: sticky;
   bottom: 0;
   z-index: 999;
-  background: rgba(4, 9, 21, 0.96);
+  background: rgba(7, 31, 43, 0.96);
   border-top: 1.5px solid rgba(244, 196, 0, 0.4);
   padding: 1rem 0;
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
@@ -1865,7 +1865,7 @@ body[data-page="hospedagem"] {
 
 .flow-input {
   width: 100%;
-  background: #040915;
+  background: #071F2B;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 8px;
   padding: 0.65rem 0.85rem;
@@ -2160,7 +2160,7 @@ body[data-page="hospedagem"] {
     box-shadow: 0 2px 10px rgba(244, 196, 0, 0.35);
   }
   #mod-card-private.is-selected {
-    background: #0B1B4F;
+    background: #0A2636;
     box-shadow: 0 2px 10px rgba(11, 27, 79, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
   }
   .flow-modality-card.is-selected::after {
@@ -2199,7 +2199,7 @@ body[data-page="hospedagem"] {
   }
   #modality-suboptions-stage .flow-select,
   #modality-suboptions-stage .flow-profile-pill {
-    background: rgba(4, 9, 21, 0.38);
+    background: rgba(7, 31, 43, 0.38);
     border-color: rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
@@ -2332,7 +2332,7 @@ body[data-page="hospedagem"] {
   padding: 1rem 1.1rem;
   border-radius: 14px;
   border: 1px solid rgba(63, 184, 176, 0.35);
-  background: linear-gradient(145deg, rgba(7, 31, 43, 0.95), rgba(4, 9, 21, 0.92));
+  background: linear-gradient(145deg, rgba(7, 31, 43, 0.95), rgba(7, 31, 43, 0.92));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 
@@ -2480,10 +2480,10 @@ body[data-page="hospedagem"] {
 
 /* --- RESUMO FIEL E PREMIUM (08/12/2026) --- */
 /* Fontes oficiais: Bricolage Grotesque nos títulos, Outfit no texto.
-   style.css define * { font-family: 'Plus Jakarta Sans' } (espec. 0),
+   style.css define a fonte base (espec. 0),
    por isso o escopo body[data-page] * é necessário aqui. */
 body[data-page="resumo"] *, body[data-page="hospedagem"] * {
-  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Outfit', system-ui, sans-serif;
 }
 body[data-page="resumo"] h1, body[data-page="resumo"] h2, body[data-page="resumo"] h3, body[data-page="resumo"] h4,
 body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page="hospedagem"] h3, body[data-page="hospedagem"] h4 {
@@ -2638,7 +2638,7 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
     border: 0;
     border-radius: 12px;
     overflow: hidden;
-    background: #040915;
+    background: #071F2B;
     cursor: zoom-in;
   }
   .flow-mosaic-tile img {
@@ -2683,7 +2683,7 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(4, 9, 21, 0.55);
+    background: rgba(7, 31, 43, 0.55);
     color: #FFF;
     font-size: 1rem;
     font-weight: 800;
@@ -2708,7 +2708,7 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
   /* Coluna lateral compacta: tarifa + ação (sem botão esticado). */
   .flow-detail-side {
     margin-top: 0;
-    background: rgba(4, 9, 21, 0.5);
+    background: rgba(7, 31, 43, 0.5);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 14px;
     padding: 1rem 1.1rem;
@@ -2735,7 +2735,7 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 12px;
     overflow: hidden;
-    background: rgba(4, 9, 21, 0.5);
+    background: rgba(7, 31, 43, 0.5);
   }
   .flow-detail-room .flow-room-photo-zoom {
     width: 100%;
@@ -2821,7 +2821,7 @@ body[data-page="hospedagem"] h1, body[data-page="hospedagem"] h2, body[data-page
    body[data-page="hospedagem"] do resumo premium): Outfit no texto,
    Bricolage Grotesque nos títulos. */
 .flow-inn-page-wrap * {
-  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Outfit', system-ui, sans-serif;
 }
 .flow-inn-page-wrap h1, .flow-inn-page-wrap h2, .flow-inn-page-wrap h3, .flow-inn-page-wrap h4 {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
@@ -3055,7 +3055,7 @@ a.flow-inn-side-contact:hover {
   white-space: nowrap;
 }
 .flow-inn-side-card {
-  background: rgba(4, 9, 21, 0.5);
+  background: rgba(7, 31, 43, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
   padding: 1rem 1.1rem;
@@ -3087,7 +3087,7 @@ a.flow-inn-side-contact:hover {
   align-items: flex-start;
   gap: 0.4rem;
   padding: 0.9rem;
-  background: rgba(4, 9, 21, 0.5);
+  background: rgba(7, 31, 43, 0.5);
   border: 1px dashed rgba(255, 255, 255, 0.2);
   border-radius: 12px;
   color: #CBD5E1;
@@ -3204,7 +3204,7 @@ body[data-page="home"] .cmp-m-price:empty { min-height: 1.05rem; }
 /* Fontes oficiais também na página dos pacotes (ordem de Max,
    14/12/2026): Bricolage nos títulos, Outfit no texto. */
 body[data-page="home"] * {
-  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Outfit', system-ui, sans-serif;
 }
 body[data-page="home"] h1, body[data-page="home"] h2,
 body[data-page="home"] h3, body[data-page="home"] h4 {
