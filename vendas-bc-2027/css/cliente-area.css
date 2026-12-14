@@ -9399,3 +9399,127 @@ body.customer-area-body .ca-pwd-alert {
 body.customer-area-body .ca-pwd-alert--error {
   border-left-color: #E4572E; background: rgba(228, 87, 46, 0.10);
 }
+
+/* Perfil — capa e foto so aqui, lapis sutil (Max, 14/12/2026).
+   Hero sem icone de capa; capa em faixa larga bonita na aba,
+   lapis discreto no canto abre os arquivos e o ajuste. */
+body.customer-area-body .ca-hero-cover-control { display: none; }
+body.customer-area-body #tab-pane-profile .ca-prof-cover {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(232, 220, 196, 0.16);
+  background: linear-gradient(150deg, #0E3042, #071F2B 65%);
+}
+body.customer-area-body #tab-pane-profile .ca-prof-cover-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 6;
+  max-width: none;
+  object-fit: cover;
+  object-position: center;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-cover-img[hidden] { display: none; }
+body.customer-area-body #tab-pane-profile .ca-prof-cover-placeholder {
+  aspect-ratio: 16 / 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  text-align: center;
+  padding: 1rem;
+  box-sizing: border-box;
+  color: #E8DCC4;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-cover-placeholder[hidden] { display: none; }
+body.customer-area-body #tab-pane-profile .ca-prof-cover-placeholder span {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #FFF;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-cover-placeholder small {
+  color: #94A3B8;
+  font-size: 0.9rem;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-pencil {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 31, 43, 0.55);
+  border: 1px solid rgba(232, 220, 196, 0.4);
+  color: #F6F1E6;
+  cursor: pointer;
+  box-shadow: none;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-cover-pencil {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  z-index: 2;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-pencil:hover,
+body.customer-area-body #tab-pane-profile .ca-prof-pencil:focus-visible {
+  border-color: rgba(244, 196, 0, 0.8);
+  color: #F4C400;
+  background: rgba(7, 31, 43, 0.85);
+  outline: none;
+}
+body.customer-area-body #tab-pane-profile .ca-avatar-edit-chip.ca-prof-pencil {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-cover-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1.4rem;
+  margin-top: 0.7rem;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-cover-foot .ca-prof-note { margin: 0; }
+body.customer-area-body #tab-pane-profile .ca-prof-cover-remove {
+  min-height: 52px;
+  padding: 0 0.1rem;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid rgba(244, 196, 0, 0.55);
+  color: #F6F1E6;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+body.customer-area-body #tab-pane-profile .ca-prof-cover-remove[hidden] { display: none; }
+/* Editor da capa: mesma maquina do avatar, palco em faixa larga */
+body.customer-area-body .ca-avatar-editor-overlay.is-cover .ca-avatar-editor-card {
+  max-width: 720px;
+}
+body.customer-area-body .ca-avatar-editor-stage.is-cover {
+  width: min(640px, 88vw);
+  height: auto;
+  aspect-ratio: 16 / 6;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 2px rgba(244, 196, 0, 0.85),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+}
+@media (max-width: 720px) {
+  body.customer-area-body #tab-pane-profile .ca-prof-cover-img,
+  body.customer-area-body #tab-pane-profile .ca-prof-cover-placeholder {
+    aspect-ratio: 16 / 9;
+  }
+  body.customer-area-body .ca-avatar-editor-stage.is-cover {
+    width: min(92vw, 560px);
+    aspect-ratio: 16 / 9;
+  }
+}

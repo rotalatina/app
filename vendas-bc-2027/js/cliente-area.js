@@ -3308,24 +3308,21 @@
     updateCoverUI(url);
   }
 
-  function closeHeroCoverMenu() {
-    var menu = document.getElementById('ca-hero-cover-menu');
-    var btn = document.getElementById('ca-hero-cover-btn');
-    if (menu) menu.hidden = true;
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  }
-
   function updateCoverUI(url) {
     var add = document.getElementById('prof-cover-add');
     var remove = document.getElementById('prof-cover-remove');
-    var btn = document.getElementById('ca-hero-cover-btn');
-    if (add) add.textContent = url ? 'Trocar foto de capa' : 'Adicionar foto de capa';
+    var preview = document.getElementById('prof-cover-preview');
+    var placeholder = document.getElementById('prof-cover-placeholder');
+    if (preview) {
+      if (url) { preview.src = url; preview.hidden = false; }
+      else { preview.hidden = true; preview.removeAttribute('src'); }
+    }
+    if (placeholder) placeholder.hidden = !!url;
     if (remove) remove.hidden = !url;
-    if (btn) {
-      var label = url ? 'Trocar ou remover a foto de capa' : 'Adicionar foto de capa';
-      btn.title = label;
-      btn.setAttribute('aria-label', label);
-      btn.classList.toggle('has-cover', !!url);
+    if (add) {
+      var label = url ? 'Trocar foto de capa' : 'Adicionar foto de capa';
+      add.title = label;
+      add.setAttribute('aria-label', label);
     }
   }
 
@@ -5034,7 +5031,11 @@
     return /\.(jpe?g|png|webp)$/i.test(file.name || '');
   }
 
-  function openAvatarCropEditor(file) {
+  function openAvatarCropEditor(file) { openPhotoCropEditor(file, 'avatar'); }
+  function openCoverCropEditor(file) { openPhotoCropEditor(file, 'cover'); }
+
+  function openPhotoCropEditor(file, kind) {
+    var isCover = kind === 'cover';
     if (!file || !isSupportedAvatarImage(file)) {
       showToast('Selecione uma imagem JPG, PNG ou WebP.', 'error');
       return;
@@ -5048,17 +5049,17 @@
     var objectUrl = URL.createObjectURL(file);
     var overlay = document.createElement('div');
     overlay.id = 'ca-avatar-editor-overlay';
-    overlay.className = 'ca-avatar-editor-overlay';
+    overlay.className = 'ca-avatar-editor-overlay' + (isCover ? ' is-cover' : '');
     overlay.innerHTML =
       '<div class="ca-avatar-editor-card" role="dialog" aria-modal="true" aria-labelledby="ca-avatar-editor-title" aria-describedby="ca-avatar-editor-desc">' +
         '<button type="button" class="ca-avatar-editor-close" id="ca-avatar-editor-close" aria-label="Fechar editor de foto">&times;</button>' +
         '<div class="ca-avatar-editor-head">' +
-          '<span class="ca-prof-modal-eyebrow">Foto do perfil</span>' +
-          '<h3 class="ca-avatar-editor-title" id="ca-avatar-editor-title">Ajuste sua foto</h3>' +
-          '<p class="ca-avatar-editor-desc" id="ca-avatar-editor-desc">Arraste para posicionar, use o zoom e enquadre o rosto dentro do círculo. No celular, use dois dedos para aproximar.</p>' +
+          '<span class="ca-prof-modal-eyebrow">' + (isCover ? 'Foto de capa' : 'Foto do perfil') + '</span>' +
+          '<h3 class="ca-avatar-editor-title" id="ca-avatar-editor-title">' + (isCover ? 'Ajuste sua capa' : 'Ajuste sua foto') + '</h3>' +
+          '<p class="ca-avatar-editor-desc" id="ca-avatar-editor-desc">' + (isCover ? 'Arraste para posicionar e use o zoom. É assim que a capa vai aparecer no topo da sua conta.' : 'Arraste para posicionar, use o zoom e enquadre o rosto dentro do círculo. No celular, use dois dedos para aproximar.') + '</p>' +
         '</div>' +
         '<div class="ca-avatar-editor-stage-wrap">' +
-          '<div class="ca-avatar-editor-stage" id="ca-avatar-editor-stage" tabindex="0" role="application" aria-label="Área de recorte circular. Arraste com o mouse ou o dedo e use as setas do teclado para ajustar a posição.">' +
+          '<div class="ca-avatar-editor-stage' + (isCover ? ' is-cover' : '') + '" id="ca-avatar-editor-stage" tabindex="0" role="application" aria-label="' + (isCover ? 'Área de ajuste da capa em faixa larga.' : 'Área de recorte circular.') + ' Arraste com o mouse ou o dedo e use as setas do teclado para ajustar a posição.">' +
             '<img class="ca-avatar-editor-img" id="ca-avatar-editor-img" alt="Pré-visualização do recorte da foto" draggable="false">' +
           '</div>' +
         '</div>' +
@@ -5069,7 +5070,7 @@
         '</div>' +
         '<div class="ca-avatar-editor-actions">' +
           '<button type="button" class="btn-ca btn-ca-outline" id="ca-avatar-editor-reset">Restaurar</button>' +
-          '<button type="button" class="btn-ca btn-ca-gold" id="ca-avatar-editor-apply">Salvar foto</button>' +
+          '<button type="button" class="btn-ca btn-ca-gold" id="ca-avatar-editor-apply">' + (isCover ? 'Salvar capa' : 'Salvar foto') + '</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(overlay);
@@ -5089,7 +5090,8 @@
 
     var naturalW = 0;
     var naturalH = 0;
-    var stageSize = 0;
+    var stageW = 0;
+    var stageH = 0;
     var baseScale = 1;
     var zoom = AVATAR_EDITOR_MIN_ZOOM;
     var offset = { x: 0, y: 0 };
@@ -5141,16 +5143,17 @@
 
     function measure() {
       var rect = stage.getBoundingClientRect();
-      stageSize = rect.width || 240;
+      stageW = rect.width || 240;
+      stageH = rect.height || stageW;
       if (!naturalW || !naturalH) return;
-      baseScale = Math.max(stageSize / naturalW, stageSize / naturalH);
+      baseScale = Math.max(stageW / naturalW, stageH / naturalH);
     }
 
     function clampOffset() {
       var width = naturalW * baseScale * zoom;
       var height = naturalH * baseScale * zoom;
-      var maxX = Math.max(0, (width - stageSize) / 2);
-      var maxY = Math.max(0, (height - stageSize) / 2);
+      var maxX = Math.max(0, (width - stageW) / 2);
+      var maxY = Math.max(0, (height - stageH) / 2);
       offset.x = Math.min(maxX, Math.max(-maxX, offset.x));
       offset.y = Math.min(maxY, Math.max(-maxY, offset.y));
     }
@@ -5161,8 +5164,8 @@
       var height = naturalH * baseScale * zoom;
       imgEl.style.width = width + 'px';
       imgEl.style.height = height + 'px';
-      imgEl.style.left = ((stageSize - width) / 2 + offset.x) + 'px';
-      imgEl.style.top = ((stageSize - height) / 2 + offset.y) + 'px';
+      imgEl.style.left = ((stageW - width) / 2 + offset.x) + 'px';
+      imgEl.style.top = ((stageH - height) / 2 + offset.y) + 'px';
       var percent = Math.round(zoom * 100);
       zoomInput.value = String(percent);
       zoomValue.textContent = percent + '%';
@@ -5217,27 +5220,39 @@
 
     function buildCroppedFile(callback) {
       var scale = baseScale * zoom;
-      var sourceSize = stageSize / scale;
-      var sourceX = -((stageSize - naturalW * scale) / 2 + offset.x) / scale;
-      var sourceY = -((stageSize - naturalH * scale) / 2 + offset.y) / scale;
-      sourceX = Math.min(Math.max(0, sourceX), Math.max(0, naturalW - sourceSize));
-      sourceY = Math.min(Math.max(0, sourceY), Math.max(0, naturalH - sourceSize));
+      var sourceW = stageW / scale;
+      var sourceH = stageH / scale;
+      var sourceX = -((stageW - naturalW * scale) / 2 + offset.x) / scale;
+      var sourceY = -((stageH - naturalH * scale) / 2 + offset.y) / scale;
+      sourceX = Math.min(Math.max(0, sourceX), Math.max(0, naturalW - sourceW));
+      sourceY = Math.min(Math.max(0, sourceY), Math.max(0, naturalH - sourceH));
+      var outW = isCover ? 1600 : AVATAR_EDITOR_OUTPUT_SIZE;
+      var outH = isCover ? Math.max(1, Math.round(1600 * stageH / stageW)) : AVATAR_EDITOR_OUTPUT_SIZE;
 
       var canvas = document.createElement('canvas');
-      canvas.width = AVATAR_EDITOR_OUTPUT_SIZE;
-      canvas.height = AVATAR_EDITOR_OUTPUT_SIZE;
+      canvas.width = outW;
+      canvas.height = outH;
       var ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.clearRect(0, 0, AVATAR_EDITOR_OUTPUT_SIZE, AVATAR_EDITOR_OUTPUT_SIZE);
+      ctx.clearRect(0, 0, outW, outH);
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(AVATAR_EDITOR_OUTPUT_SIZE / 2, AVATAR_EDITOR_OUTPUT_SIZE / 2, AVATAR_EDITOR_OUTPUT_SIZE / 2, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(imgEl, sourceX, sourceY, sourceSize, sourceSize, 0, 0, AVATAR_EDITOR_OUTPUT_SIZE, AVATAR_EDITOR_OUTPUT_SIZE);
+      if (!isCover) {
+        ctx.beginPath();
+        ctx.arc(outW / 2, outH / 2, outW / 2, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+      }
+      ctx.drawImage(imgEl, sourceX, sourceY, sourceW, sourceH, 0, 0, outW, outH);
       ctx.restore();
 
+      if (isCover) {
+        canvas.toBlob(function (blob) {
+          if (!blob) { callback(new Error('Não foi possível gerar a capa ajustada.')); return; }
+          callback(null, new File([blob], 'cover.jpg', { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.88);
+        return;
+      }
       canvas.toBlob(function (blob) {
         if (!blob) {
           callback(new Error('Não foi possível gerar a imagem ajustada.'));
@@ -5313,17 +5328,25 @@
         if (err) {
           showToast(err.message, 'error');
           applyBtn.disabled = false;
-          applyBtn.textContent = 'Salvar foto';
+          applyBtn.textContent = isCover ? 'Salvar capa' : 'Salvar foto';
           return;
         }
         try {
-          await saveCroppedAvatar(croppedFile);
-          closeEditor();
-          showToast('Foto de perfil atualizada!', 'success');
+          if (isCover) {
+            await saveCoverPhoto(croppedFile);
+            closeEditor();
+            showToast('Foto de capa atualizada!', 'success');
+            setProfileFeedback('Foto de capa atualizada. Ela já aparece no topo da sua conta.', 'success');
+          } else {
+            await saveCroppedAvatar(croppedFile);
+            closeEditor();
+            showToast('Foto de perfil atualizada!', 'success');
+          }
         } catch (saveErr) {
-          showToast('Erro ao salvar a foto: ' + (saveErr && saveErr.message ? saveErr.message : 'tente novamente'), 'error');
+          showToast('Erro ao salvar ' + (isCover ? 'a capa' : 'a foto') + ': ' + (saveErr && saveErr.message ? saveErr.message : 'tente novamente'), 'error');
+          if (isCover) setProfileFeedback('Não foi possível salvar a capa. Tente novamente.', 'error');
           applyBtn.disabled = false;
-          applyBtn.textContent = 'Salvar foto';
+          applyBtn.textContent = isCover ? 'Salvar capa' : 'Salvar foto';
         }
       });
     });
@@ -5561,30 +5584,13 @@
       };
     }
 
-    // Foto de capa mora no hero: icone discreto abre adicionar/
-    // trocar/remover; remover volta o video na hora.
-    var heroCoverBtn = document.getElementById('ca-hero-cover-btn');
-    var heroCoverMenu = document.getElementById('ca-hero-cover-menu');
-    var heroCoverControl = document.getElementById('ca-hero-cover-control');
-    if (heroCoverBtn && heroCoverMenu) {
-      heroCoverBtn.onclick = function (e) {
-        e.stopPropagation();
-        var open = heroCoverMenu.hidden;
-        heroCoverMenu.hidden = !open;
-        heroCoverBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      };
-      document.addEventListener('click', function (e) {
-        if (heroCoverControl && !heroCoverControl.contains(e.target)) closeHeroCoverMenu();
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeHeroCoverMenu();
-      });
-    }
+    // Foto de capa mora no Perfil: lapis abre os arquivos e o
+    // ajuste em faixa larga; remover volta o video no hero.
     var coverInput = document.getElementById('prof-cover-input');
     var coverRemoveBtn = document.getElementById('prof-cover-remove');
     var coverAddLabel = document.getElementById('prof-cover-add');
     if (coverInput) {
-      coverInput.onchange = async function (e) {
+      coverInput.onchange = function (e) {
         var file = e.target.files && e.target.files[0];
         e.target.value = '';
         if (!file) return;
@@ -5596,23 +5602,12 @@
           showToast('A imagem deve ter no máximo 20 MB.', 'error');
           return;
         }
-        closeHeroCoverMenu();
-        if (coverAddLabel) coverAddLabel.textContent = 'Salvando capa...';
-        try {
-          await saveCoverPhoto(file);
-          showToast('Foto de capa atualizada!', 'success');
-          setProfileFeedback('Foto de capa atualizada. Ela já aparece no topo da sua conta.', 'success');
-        } catch (err) {
-          showToast('Erro ao salvar a capa: ' + (err && err.message ? err.message : 'tente novamente'), 'error');
-          setProfileFeedback('Não foi possível salvar a capa. Tente novamente.', 'error');
-          updateCoverUI(state.coverUrl);
-        }
+        openCoverCropEditor(file);
       };
     }
     if (coverRemoveBtn) {
       coverRemoveBtn.onclick = async function () {
         coverRemoveBtn.disabled = true;
-        closeHeroCoverMenu();
         try {
           await removeCoverPhoto();
           showToast('Foto de capa removida. O vídeo voltou.', 'success');

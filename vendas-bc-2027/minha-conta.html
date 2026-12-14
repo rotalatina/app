@@ -136,18 +136,6 @@
     <div class="ca-hero-inner">
       <h1 class="ca-hero-title" id="ca-hero-greeting">Olá! Carregando sua conta...</h1>
     </div>
-    <div class="ca-hero-cover-control" id="ca-hero-cover-control">
-      <button type="button" class="ca-hero-cover-btn" id="ca-hero-cover-btn" title="Foto de capa" aria-label="Foto de capa" aria-haspopup="menu" aria-expanded="false" aria-controls="ca-hero-cover-menu">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8.5" cy="10" r="1.6"></circle><path d="m21 15-4.6-4.6a2 2 0 0 0-2.8 0L6 18"></path></svg>
-      </button>
-      <div class="ca-hero-cover-menu" id="ca-hero-cover-menu" role="menu" aria-label="Foto de capa" hidden>
-        <span class="ca-hero-cover-menu-eyebrow">Topo da conta</span>
-        <label class="ca-hero-cover-menu-item" for="prof-cover-input" id="prof-cover-add" role="menuitem">Adicionar foto de capa</label>
-        <button type="button" class="ca-hero-cover-menu-item ca-hero-cover-menu-remove" id="prof-cover-remove" role="menuitem" hidden>Remover capa e voltar o vídeo</button>
-        <p class="ca-hero-cover-menu-note">Sem foto de capa, o vídeo passa no topo.</p>
-      </div>
-      <input type="file" id="prof-cover-input" accept="image/jpeg,image/png,image/webp" hidden>
-    </div>
   </section>
 
   <!-- Navegação Horizontal Mobile / Tablet (complementar ao Drawer) -->
@@ -484,6 +472,26 @@
           </header>
           <div class="ca-prof-card">
             <form id="form-ca-profile">
+              <div class="ca-prof-section ca-prof-cover-section">
+                <div class="ca-prof-section-head">
+                  <span class="ca-prof-section-eyebrow">Topo da conta</span>
+                  <h3 class="ca-prof-section-title">Foto de capa</h3>
+                </div>
+                <div class="ca-prof-cover" id="prof-cover-preview-wrap">
+                  <img id="prof-cover-preview" class="ca-prof-cover-img" src="" alt="Foto de capa da sua conta" hidden>
+                  <div id="prof-cover-placeholder" class="ca-prof-cover-placeholder">
+                    <span>Sem foto de capa</span>
+                    <small>O vídeo passa no topo da sua conta.</small>
+                  </div>
+                  <label class="ca-prof-pencil ca-prof-cover-pencil" for="prof-cover-input" id="prof-cover-add" title="Adicionar foto de capa" aria-label="Adicionar foto de capa"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"></path></svg></label>
+                  <input type="file" id="prof-cover-input" accept="image/jpeg,image/png,image/webp" hidden>
+                </div>
+                <div class="ca-prof-cover-foot">
+                  <p class="ca-prof-note">Toque no lápis para escolher e ajustar a capa.</p>
+                  <button type="button" class="ca-prof-cover-remove" id="prof-cover-remove" hidden>Remover capa e voltar o vídeo</button>
+                </div>
+              </div>
+
               <div class="ca-prof-section ca-prof-identity">
                 <div class="ca-prof-section-head">
                   <span class="ca-prof-section-eyebrow">Foto e nome</span>
@@ -494,7 +502,7 @@
                     <label class="ca-profile-avatar-click" for="prof-avatar-input" title="Trocar foto — toque para trocar ou ajustar" aria-label="Trocar foto de perfil">
                       <img id="prof-avatar" class="ca-profile-avatar" src="" alt="Foto do perfil" hidden>
                       <div id="prof-avatar-placeholder" class="ca-profile-avatar-placeholder" aria-hidden="true"></div>
-                      <span class="ca-avatar-edit-chip" aria-hidden="true">
+                      <span class="ca-avatar-edit-chip ca-prof-pencil" aria-hidden="true">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                           <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"></path>
                         </svg>
@@ -503,7 +511,7 @@
                     <input type="file" id="prof-avatar-input" accept="image/jpeg,image/png,image/webp" hidden>
                   </div>
                   <div class="ca-profile-avatar-info">
-                    <p class="ca-prof-note">Toque na foto para trocar ou ajustar.</p>
+                    <p class="ca-prof-note">Toque no lápis para escolher e ajustar sua foto.</p>
                     <button type="button" class="ca-avatar-remove-link" id="prof-avatar-remove" title="Remover foto" hidden>Remover foto</button>
                     <div class="ca-field">
                       <label class="ca-label" for="prof-nickname">Apelido</label>
