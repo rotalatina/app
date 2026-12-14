@@ -3533,3 +3533,123 @@ body[data-page="hospedagem"] .flow-included-only-btn:focus-visible {
   body[data-page="hospedagem"] .flow-included-only-btn,
   body[data-page="hospedagem"] .flow-included-only-btn::after { transition: none; }
 }
+
+/* --- Hospedagem micro 4: cards das pousadas premium (14/12/2026) ---
+   Foto contida, nome Bricolage, vagas ponto + texto sem badge, preço
+   editorial só do extra, fora endereço e emoji, esgotado discreto.
+   Navegação/modalidade/perfil/filtro intactos, crédito invisível. */
+body[data-page="hospedagem"] .flow-inns-grid { gap: 1.25rem; }
+body[data-page="hospedagem"] .flow-inn-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.35); border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35);
+  transition: border-color .2s ease, transform .2s ease;
+}
+body[data-page="hospedagem"] .flow-inn-card:hover {
+  border-color: rgba(244,196,0,.65); transform: translateY(-2px);
+}
+body[data-page="hospedagem"] .flow-inn-card:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+body[data-page="hospedagem"] .flow-inn-media { overflow: hidden; background: #071F2B; }
+body[data-page="hospedagem"] .flow-inn-img {
+  display: block; transition: transform .35s ease;
+}
+body[data-page="hospedagem"] .flow-inn-card:hover .flow-inn-img { transform: scale(1.03); }
+body[data-page="hospedagem"] .flow-blue-seal-badge {
+  top: 12px; left: 12px; gap: .45rem; padding: .4rem .7rem;
+  background: rgba(7,31,43,.92); border: 1px solid rgba(216,199,161,.45);
+  border-radius: 14px; box-shadow: none; color: #E9DCC0;
+  font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
+}
+body[data-page="hospedagem"] .flow-seal-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #38BDF8; flex: none;
+}
+body[data-page="hospedagem"] .flow-inn-body { padding: 1.2rem 1.35rem 1.3rem; gap: .65rem; }
+body[data-page="hospedagem"] .flow-inn-head h3 {
+  margin: 0; color: #FFF; line-height: 1.2;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.35rem; font-weight: 800;
+}
+body[data-page="hospedagem"] .flow-inn-selected-badge {
+  margin-left: .55rem; padding: 0; background: none; border-radius: 0;
+  color: #F4C400; font-size: .68rem; letter-spacing: .14em;
+}
+body[data-page="hospedagem"] .flow-inn-selected-badge::before {
+  content: ''; display: inline-block; width: 7px; height: 7px;
+  margin-right: .4rem; border-radius: 50%; background: #F4C400;
+  vertical-align: 1px;
+}
+body[data-page="hospedagem"] .flow-seats-wrap { margin: .45rem 0 .1rem; }
+body[data-page="hospedagem"] .flow-seats {
+  display: inline-flex; align-items: center; gap: .45rem;
+  color: #A7E8C5; font-size: .8rem; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+}
+body[data-page="hospedagem"] .flow-seats-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #34D399; flex: none;
+}
+body[data-page="hospedagem"] .flow-seats--soldout { color: #D8C7A1; }
+body[data-page="hospedagem"] .flow-seats--soldout .flow-seats-dot { background: #D8C7A1; }
+body[data-page="hospedagem"] .flow-inn-location {
+  margin: .35rem 0 0; color: #D8C7A1; font-size: .85rem; letter-spacing: .04em;
+}
+body[data-page="hospedagem"] .flow-inn-desc { color: #E9DCC0; font-size: .9rem; line-height: 1.55; }
+body[data-page="hospedagem"] .flow-inn-foot {
+  align-items: flex-end; gap: .85rem; padding-top: .9rem; margin-top: .35rem;
+  border-top: 1px solid rgba(216,199,161,.3);
+}
+body[data-page="hospedagem"] .flow-price-subtitle {
+  color: #D8C7A1; font-size: .7rem; font-weight: 700; letter-spacing: .16em;
+}
+body[data-page="hospedagem"] .flow-price-val {
+  color: #FFF; line-height: 1.15;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.55rem; font-weight: 800;
+}
+body[data-page="hospedagem"] .flow-price-val small { color: #D8C7A1; font-size: .8rem; }
+body[data-page="hospedagem"] .flow-price-info { color: #D8C7A1; font-size: .8rem; line-height: 1.45; }
+body[data-page="hospedagem"] .flow-view-inn-btn {
+  min-height: 52px; padding: .8rem 1.35rem; border-radius: 20px;
+  background: #F4C400; border: 1px solid #F4C400; color: #071F2B;
+  font-size: .92rem; font-weight: 800;
+}
+body[data-page="hospedagem"] .flow-view-inn-btn:hover { background: #FFD83D; color: #071F2B; }
+body[data-page="hospedagem"] .flow-remove-inn-btn {
+  min-height: 52px; padding: .8rem 1.1rem; border-radius: 20px;
+  background: none; border: 1px solid rgba(216,199,161,.55); color: #E9DCC0;
+  font-size: .88rem;
+}
+body[data-page="hospedagem"] .flow-remove-inn-btn:hover {
+  border-color: #F4C400; color: #F4C400;
+}
+body[data-page="hospedagem"] .flow-view-inn-btn:focus-visible,
+body[data-page="hospedagem"] .flow-remove-inn-btn:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+body[data-page="hospedagem"] .flow-inn-card--soldout { opacity: 1; cursor: default; }
+body[data-page="hospedagem"] .flow-inn-card--soldout:hover {
+  border-color: rgba(216,199,161,.35); transform: none;
+}
+body[data-page="hospedagem"] .flow-inn-card--soldout .flow-inn-img {
+  filter: saturate(.45) brightness(.82);
+}
+body[data-page="hospedagem"] .flow-inn-card--soldout:hover .flow-inn-img { transform: none; }
+body[data-page="hospedagem"] .flow-view-inn-btn:disabled {
+  background: none; border-color: rgba(216,199,161,.4); color: #D8C7A1;
+  cursor: not-allowed;
+}
+@media (max-width: 860px) {
+  body[data-page="hospedagem"] .flow-inn-media { height: 190px; min-height: 0; }
+  body[data-page="hospedagem"] .flow-inn-body { padding: 1.1rem 1.15rem 1.2rem; }
+  body[data-page="hospedagem"] .flow-inn-head h3 { font-size: 1.25rem; }
+  body[data-page="hospedagem"] .flow-inn-foot { align-items: stretch; }
+  body[data-page="hospedagem"] .flow-view-inn-btn,
+  body[data-page="hospedagem"] .flow-remove-inn-btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="hospedagem"] .flow-inn-card,
+  body[data-page="hospedagem"] .flow-inn-img { transition: none; }
+  body[data-page="hospedagem"] .flow-inn-card:hover,
+  body[data-page="hospedagem"] .flow-inn-card:hover .flow-inn-img { transform: none; }
+}

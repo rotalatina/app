@@ -1087,7 +1087,7 @@
 
       var photoUrl = inn.cover_photo_url || '../img-videos/fotos-gerais/ilha-grande-mar.jpg';
       var blueSealHtml = inn.is_blue_seal
-        ? '<div class="flow-blue-seal-badge">🛡️ Selo Azul Curadoria</div>'
+        ? '<div class="flow-blue-seal-badge"><span class="flow-seal-dot"></span>Selo Azul Curadoria</div>'
         : '';
       var selectedBadgeHtml = (selectedInnId && String(selectedInnId) === String(inn.id))
         ? ' <span class="flow-inn-selected-badge">Selecionada</span>'
@@ -1098,9 +1098,9 @@
       // escolhida pelo cliente não é bloqueada (ele já segura a vaga).
       var soldOut = inn.sold_out === true && !isSelectedInn;
       var seatsBadgeHtml = soldOut
-        ? '<span class="flow-seats-badge flow-seats-badge--soldout">Esgotado</span>'
+        ? '<span class="flow-seats flow-seats--soldout"><span class="flow-seats-dot"></span>Esgotado</span>'
         : (typeof inn.remaining_seats === 'number'
-          ? '<span class="flow-seats-badge">Restam ' + inn.remaining_seats + (inn.remaining_seats === 1 ? ' vaga' : ' vagas') + '</span>'
+          ? '<span class="flow-seats"><span class="flow-seats-dot"></span>Restam ' + inn.remaining_seats + (inn.remaining_seats === 1 ? ' vaga' : ' vagas') + '</span>'
           : '');
       var removeBtnHtml = (selectedInnId && String(selectedInnId) === String(inn.id))
         ? '<button type="button" class="btn flow-remove-inn-btn" data-inn-id="' + inn.id + '">Remover</button>'
@@ -1114,8 +1114,8 @@
         '<div class="flow-inn-body">' +
           '<div class="flow-inn-head">' +
             '<h3>' + escHtml(inn.name || 'Pousada Parceira') + selectedBadgeHtml + '</h3>' +
-            (seatsBadgeHtml ? '<div style="margin:0.2rem 0 0.1rem;">' + seatsBadgeHtml + '</div>' : '') +
-            '<div class="flow-inn-location">📍 ' + escHtml(inn.address || 'Enseada de Araçatiba') + ', Ilha Grande • RJ</div>' +
+            (seatsBadgeHtml ? '<div class="flow-seats-wrap">' + seatsBadgeHtml + '</div>' : '') +
+            '<div class="flow-inn-location">Araçatiba, Ilha Grande</div>' +
           '</div>' +
           '<p class="flow-inn-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
           '<div class="flow-inn-foot">' +
