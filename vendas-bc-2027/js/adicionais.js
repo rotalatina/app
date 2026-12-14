@@ -40,21 +40,11 @@
     });
   }
 
-  function getCategoryIcon(category) {
-    var cat = slugify(category);
-    if (cat === 'transporte') return '🚌';
-    if (cat === 'refeicao' || cat === 'gastronomia') return '🍽️';
-    if (cat === 'atividade') return '🌊';
-    if (cat === 'experiencia') return '✨';
-    return '🎟️';
-  }
-
   function renderAddonMediaHtml(item) {
     if (!item.image_url) return '';
-    var icon = getCategoryIcon(item.category);
     return '<div class="addon-card-media">' +
-      '<img src="' + escapeHtml(item.image_url) + '" alt="' + escapeHtml(item.name) + '" class="addon-card-img" loading="lazy" onerror="this.style.display=\'none\';if(this.nextElementSibling){this.nextElementSibling.style.display=\'flex\';}">' +
-      '<div class="addon-card-placeholder" style="display:none;" aria-hidden="true"><span>' + icon + '</span></div>' +
+      '<img src="' + escapeHtml(item.image_url) + '" alt="Foto de ' + escapeHtml(item.name) + '" class="addon-card-img" loading="lazy" decoding="async" onerror="this.classList.add(\'is-hidden\');if(this.nextElementSibling){this.nextElementSibling.classList.remove(\'is-hidden\');}">' +
+      '<div class="addon-card-placeholder is-hidden" aria-hidden="true"></div>' +
     '</div>';
   }
 
@@ -207,8 +197,7 @@
       window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'adicionais', backUrl);
     }
 
-    // Atualiza resumo superior e barra inferior
-    updateTopSummary(state);
+    // Atualiza a barra inferior
     updateBottomSummary();
 
     // Carrega catálogo dinâmico oficial do Supabase
@@ -357,7 +346,6 @@
         state = reconcileSavedAddons(state, loadedAddons);
       }
 
-      updateTopSummary(state);
       renderAddonsGrid(state);
       updateBottomSummary();
     } catch (err) {
@@ -389,40 +377,6 @@
     });
     if (nextAddons.length === state.addons.length) return state;
     return window.BC_SALE_STATE.saveState({ addons: nextAddons });
-  }
-
-  function updateTopSummary(state) {
-    var pkgNameEl = document.getElementById('info-pkg-name');
-    var pkgPriceEl = document.getElementById('info-pkg-price');
-    var lodgingNameEl = document.getElementById('info-lodging-name');
-    var wrapLodgingInvite = document.getElementById('wrap-lodging-invite');
-
-    if (pkgNameEl) pkgNameEl.textContent = 'Pacote ' + (state.packageName || state.packageCode);
-    if (pkgPriceEl) pkgPriceEl.textContent = 'R$ ' + Number(state.basePrice || 0).toLocaleString('pt-BR');
-
-    if (lodgingNameEl) {
-      if (state.lodging && state.lodging.innName) {
-        var modText = state.lodging.mode === 'privativo' ? 'Quarto Privativo' : 'Quarto Coletivo';
-        /* Mostra só o extra acima do crédito de R$ 350; tarifa coberta não soma nada. */
-        var lodgingExtra = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingExtra === 'function')
-          ? window.BC_SALE_STATE.lodgingExtra(state) : Number(state.lodging.price || 0);
-        var paidLodgingAddon = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.lodgingAddonQty === 'function'
-          ? window.BC_SALE_STATE.lodgingAddonQty(state) > 0 : false;
-        var priceText = lodgingExtra > 0 ? ' (+R$ ' + Number(lodgingExtra).toLocaleString('pt-BR') + ')'
-          : (paidLodgingAddon ? ' (sem extra)' : ' (sem acréscimo)');
-        lodgingNameEl.textContent = state.lodging.innName + ' • ' + modText + priceText;
-        lodgingNameEl.style.color = 'var(--gold, #F4C400)';
-        if (wrapLodgingInvite) wrapLodgingInvite.style.display = 'none';
-      } else {
-        lodgingNameEl.textContent = 'Hospedagem por conta própria';
-        lodgingNameEl.style.color = 'var(--turq, #3FB8B0)';
-        if (state.packageCode === 'essencial' || state.packageCode === 'monte') {
-          if (wrapLodgingInvite) wrapLodgingInvite.style.display = 'block';
-        } else {
-          if (wrapLodgingInvite) wrapLodgingInvite.style.display = 'none';
-        }
-      }
-    }
   }
 
   function renderAddonsGrid(state) {
@@ -634,7 +588,6 @@
         }
         var stRemoved = window.BC_SALE_STATE.getState();
         renderAddonsGrid(stRemoved);
-        updateTopSummary(stRemoved);
         updateBottomSummary();
       });
     });

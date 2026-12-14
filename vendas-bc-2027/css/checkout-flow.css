@@ -4905,3 +4905,21 @@ body[data-page="adicionais"] .addon-state-btn:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body[data-page="adicionais"] .addon-skeleton-card { animation: none; }
 }
+
+/* --- Adicionais micro 7: limpeza (14/12/2026) ---
+   Placeholder da foto sem emoji e sem inline (visibilidade por
+   classe is-hidden), foco visível em todos os botões da página.
+   Escopado nos adicionais. */
+body[data-page="adicionais"] .addon-card-img.is-hidden,
+body[data-page="adicionais"] .addon-card-placeholder.is-hidden { display: none; }
+body[data-page="adicionais"] .addon-card-placeholder {
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.35);
+}
+body[data-page="adicionais"] .addon-card-placeholder::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400;
+}
+body[data-page="adicionais"] button:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
