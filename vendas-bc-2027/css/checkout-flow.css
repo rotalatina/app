@@ -5149,3 +5149,69 @@ body[data-page="resumo"] .review-payment-line strong {
   body[data-page="resumo"] .review-total-value { font-size: 1.55rem; }
   body[data-page="resumo"] .review-payment-line { flex-direction: column; gap: .15rem; }
 }
+
+/* --- Resumo micro 3: ônibus premium (14/12/2026) ---
+   Pergunta SP/RJ editorial sem pílula: ponto + texto, ativo branco
+   com sublinhado amarelo, erro curto. Mesmo desenho para comprador
+   e fichas (helper único). Escopado no resumo; obrigatório sem
+   pré-marcação e trava do Prosseguir intactos. */
+body[data-page="resumo"] .bus-boarding-box { margin-bottom: 1.5rem; }
+body[data-page="resumo"] .bus-boarding-box:empty { margin-bottom: 0; }
+body[data-page="resumo"] .bus-boarding-lead {
+  margin: .45rem 0 1rem; color: rgba(216,199,161,.92);
+  font-size: .86rem; line-height: 1.55;
+}
+body[data-page="resumo"] .bus-boarding-buyer {
+  padding-top: 1rem; border-top: 1px solid rgba(216,199,161,.18);
+}
+body[data-page="resumo"] .bus-boarding-buyer-name {
+  color: #FFF; font-size: 1rem; font-weight: 800;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+}
+body[data-page="resumo"] .bus-boarding-question { margin-top: .9rem; }
+body[data-page="resumo"] .bus-boarding-label {
+  color: #D8C7A1; font-size: .72rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+body[data-page="resumo"] .bus-boarding-options {
+  display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin-top: .35rem;
+}
+body[data-page="resumo"] .bus-boarding-option {
+  display: inline-flex; align-items: center; gap: .55rem;
+  min-height: 52px; padding: .6rem .1rem; cursor: pointer;
+  background: none; border: 0; border-radius: 0;
+  border-bottom: 2px solid rgba(216,199,161,.35);
+  color: rgba(216,199,161,.92); font-size: .95rem; font-weight: 700;
+  font-family: 'Outfit', sans-serif; text-align: left;
+  transition: color .2s ease, border-color .2s ease;
+}
+body[data-page="resumo"] .bus-boarding-option:hover {
+  color: #FFF; border-bottom-color: rgba(244,196,0,.65);
+}
+body[data-page="resumo"] .bus-boarding-option.is-selected {
+  color: #FFF; border-bottom-color: #F4C400;
+}
+body[data-page="resumo"] .bus-boarding-option:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+body[data-page="resumo"] .bus-boarding-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex: none;
+  background: rgba(216,199,161,.45);
+}
+body[data-page="resumo"] .bus-boarding-option.is-selected .bus-boarding-dot {
+  background: #F4C400;
+}
+body[data-page="resumo"] .bus-boarding-error {
+  margin-top: .6rem; color: #F0A35E;
+  font-size: .82rem; font-weight: 700; line-height: 1.5;
+}
+body[data-page="resumo"] .bus-boarding-error.is-hidden { display: none; }
+@media (max-width: 560px) {
+  body[data-page="resumo"] .bus-boarding-options { gap: .25rem 1.25rem; }
+  body[data-page="resumo"] .bus-boarding-option {
+    flex: 1 1 140px; font-size: .9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="resumo"] .bus-boarding-option { transition: none; }
+}

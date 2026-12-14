@@ -1369,16 +1369,13 @@
   function busBoardingQuestionHtml(selected, idxAttr) {
     var optionBtn = function (value, label) {
       var isSel = selected === value;
-      return '<button type="button" ' + idxAttr + ' data-bus-boarding-value="' + value + '" aria-pressed="' + (isSel ? 'true' : 'false') + '" ' +
-        'style="flex:1;min-width:150px;text-align:left;cursor:pointer;border-radius:12px;padding:0.85rem 1rem;font-size:0.9rem;font-weight:700;' +
-        (isSel
-          ? 'background:rgba(244,196,0,0.12);border:1.5px solid #F4C400;color:#FFF;'
-          : 'background:rgba(4,9,21,0.6);border:1px solid rgba(255,255,255,0.15);color:var(--muted);') + '">' +
-        '<span style="color:' + (isSel ? '#F4C400' : 'rgba(255,255,255,0.35)') + ';">●</span> ' + label + '</button>';
+      return '<button type="button" class="bus-boarding-option' + (isSel ? ' is-selected' : '') + '" ' + idxAttr +
+        ' data-bus-boarding-value="' + value + '" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
+        '<span class="bus-boarding-dot" aria-hidden="true"></span>' + label + '</button>';
     };
-    return '<div style="margin-top:0.9rem;">' +
-      '<div style="font-size:0.82rem;font-weight:800;color:#FFF;margin-bottom:0.5rem;">Ônibus: embarque SP ou RJ?</div>' +
-      '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;">' +
+    return '<div class="bus-boarding-question">' +
+      '<div class="bus-boarding-label">Ônibus: embarque SP ou RJ?</div>' +
+      '<div class="bus-boarding-options">' +
         optionBtn('SP', 'São Paulo (SP)') +
         optionBtn('RJ', 'Rio de Janeiro (RJ)') +
       '</div></div>';
@@ -1393,13 +1390,13 @@
     var selected = busBoardingOf(state.buyerBusBoarding);
     var n = window.BC_SALE_STATE.ticketCount(state);
     box.innerHTML =
-      '<span class="flow-mod-tag" style="margin-bottom:0.75rem;">Ônibus</span>' +
-      '<p style="font-size:0.82rem;color:var(--muted);margin:0.25rem 0 1rem 0;">Ida e volta do mesmo destino.' +
-        (n > 1 ? ' Cada pessoa responde o seu embarque — o seu é aqui, o dos demais na ficha de cada um.' : '') + '</p>' +
-      '<div style="background:rgba(4,9,21,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1rem 1.1rem;">' +
-        '<div style="font-size:0.95rem;font-weight:800;color:#FFF;">Você (comprador)</div>' +
+      '<span class="review-section-tag">Ônibus</span>' +
+      '<p class="bus-boarding-lead">Ida e volta do mesmo destino.' +
+        (n > 1 ? ' Cada pessoa responde o seu.' : '') + '</p>' +
+      '<div class="bus-boarding-buyer">' +
+        '<div class="bus-boarding-buyer-name">Você (comprador)</div>' +
         busBoardingQuestionHtml(selected, 'data-bus-boarding-buyer="1"') +
-        '<div data-bus-boarding-error style="display:none;font-size:0.8rem;color:#F87171;margin-top:0.6rem;"></div>' +
+        '<div class="bus-boarding-error is-hidden" data-bus-boarding-error role="alert"></div>' +
       '</div>';
     if (!box.__busBoardingListener) {
       box.__busBoardingListener = true;
@@ -1427,8 +1424,8 @@
       if (box && typeof box.querySelector === 'function') {
         var errEl = box.querySelector('[data-bus-boarding-error]');
         if (errEl) {
-          errEl.textContent = 'Escolha o seu embarque do ônibus: SP ou RJ.';
-          errEl.style.display = 'block';
+          errEl.textContent = 'Escolha SP ou RJ.';
+          errEl.classList.remove('is-hidden');
         }
       }
       if (box && typeof box.scrollIntoView === 'function') {
@@ -1438,7 +1435,7 @@
     }
     if (box && typeof box.querySelector === 'function') {
       var okErr = box.querySelector('[data-bus-boarding-error]');
-      if (okErr) { okErr.textContent = ''; okErr.style.display = 'none'; }
+      if (okErr) { okErr.textContent = ''; okErr.classList.add('is-hidden'); }
     }
     var n = window.BC_SALE_STATE ? window.BC_SALE_STATE.ticketCount(st) : 1;
     var parts = Array.isArray(st.participants) ? st.participants : [];
@@ -1450,7 +1447,7 @@
         var pErr = pBox.querySelector('[data-part-error="' + i + '"]');
         if (pErr) {
           pErr.textContent = 'Participante ' + (i + 2) + (name ? ' (' + name + ')' : '') +
-            ': escolha o embarque do ônibus, SP ou RJ.';
+            ': escolha SP ou RJ.';
           pErr.style.display = 'block';
         }
         var card = pBox.querySelector('[data-participant-card="' + i + '"]');
