@@ -401,38 +401,6 @@
     }
 
 
-    /* MINI PLAYER RODAPÉ (MOBILE) */
-    .mobile-bottom-player {
-      display: none;
-      position: fixed;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 24px);
-      max-width: 440px;
-      background: rgba(255, 255, 255, 0.12) !important;
-      backdrop-filter: blur(25px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(25px) saturate(180%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.28) !important;
-      border-bottom: 1px solid rgba(244, 196, 0, 0.5) !important;
-      border-radius: 50px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45) !important;
-      padding: 7px 14px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      z-index: 9998;
-      box-sizing: border-box;
-    }
-    .mobile-player-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
-    .mobile-station-info { display: flex; flex-direction: column; min-width: 0; }
-    .mobile-station-title { color: #FFFFFF; font-size: 0.82rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
-    .mobile-station-sub { color: var(--rl-yellow); font-size: 0.64rem; font-weight: 700; }
-    .mobile-player-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .mobile-play-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--rl-yellow); border: none; color: var(--rl-blue); font-size: 0.88rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .mobile-ritmos-btn { background: rgba(244, 196, 0, 0.15); border: 1px solid rgba(244, 196, 0, 0.5); color: var(--rl-yellow); font-size: 0.68rem; font-weight: 900; padding: 6px 10px; border-radius: 20px; cursor: pointer; }
-
-
     /* MODAL DA RADIO (padrao unico editorial, 14/12/2026) */
     .tuner-modal-backdrop {
       position: fixed; inset: 0; background: rgba(2, 5, 12, 0.72);
@@ -593,19 +561,12 @@
       #radioBoxDesktop { display: none !important; }
       .capsule-nav { display: none !important; }
       .drawer-toggle-btn { display: flex !important; }
-      .mobile-bottom-player { display: flex !important; }
-      .mobile-bottom-player.is-hidden-checkout { display: none !important; }
       .capsule-header-wrapper { top: 10px !important; padding: 0 12px !important; }
       .capsule-header { width: 100% !important; padding: 8px 16px !important; border-radius: 40px !important; }
       .tuner-modal-backdrop { align-items: flex-end !important; padding: 0 !important; }
       .tuner-modal-card { width: 100% !important; border-radius: 20px 20px 0 0 !important; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }
       .footer-main-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
-      .site-global-footer { padding: 45px 0 85px 0 !important; }
-      /* Home no fluxo (08/12/2026): com o dock escondido no mobile, o
-         rodapé da escolha de pacote não reserva os 85px do dock — volta
-         ao padding inferior base (30px). Só na home: nas demais páginas
-         do fluxo a barra fixa de resumo ocupa o rodapé. */
-      body[data-page="home"] .site-global-footer { padding: 45px 0 30px 0 !important; }
+      .site-global-footer { padding: 45px 0 30px 0 !important; }
     }
   `;
 
@@ -715,23 +676,6 @@
     </header>
 
 
-    <div class="mobile-bottom-player" id="mobileRadioDock">
-      <div class="mobile-player-left" onclick="window.toggleTunerModal(true)">
-        <div class="radio-live-status"><span class="live-blink-dot"></span></div>
-        <div class="mobile-station-info">
-          <span class="mobile-station-title" id="radioCurrentTitleMobile">${initialStation.name}</span>
-          <small class="mobile-station-sub">Ao Vivo • Toque para trocar ▾</small>
-        </div>
-      </div>
-      <div class="mobile-player-right">
-        <button type="button" class="mobile-ritmos-btn" onclick="window.toggleTunerModal(true)">RITMOS</button>
-        <button type="button" class="mobile-play-btn" id="btnRadioMobile" onclick="window.toggleRadioHeader()" aria-label="Tocar rádio">
-          <span id="radioIconMobile">▶</span>
-        </button>
-      </div>
-    </div>
-
-
     <audio id="audioStreamBachata" preload="none">
       <source id="audioSourceDynamic" src="${resolveAudioUrl(initialStation.url)}" type="audio/mpeg">
     </audio>
@@ -834,51 +778,19 @@
   // ========================================================
   const audio = document.getElementById('audioStreamBachata');
   const boxDesktop = document.getElementById('radioBoxDesktop');
-  const boxMobile = document.getElementById('mobileRadioDock');
 
-  function isCheckoutFlowPage() {
-    try {
-      const page = document.body && document.body.getAttribute('data-page');
-      if (page === 'hospedagem' || page === 'adicionais' || page === 'resumo' || page === 'pousada' || page === 'home') return true;
-      const path = (window.location && window.location.pathname) || '';
-      return /\/(hospedagem|adicionais|resumo|pousada|home)(\.html)?$/i.test(path);
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function syncMobileRadioDockVisibility() {
-    if (!boxMobile) return;
-    boxMobile.classList.toggle('is-hidden-checkout', isCheckoutFlowPage());
-  }
-  window.syncMobileRadioDockVisibility = syncMobileRadioDockVisibility;
-
-  syncMobileRadioDockVisibility();
-  window.addEventListener('popstate', syncMobileRadioDockVisibility);
-  window.addEventListener('hashchange', syncMobileRadioDockVisibility);
-  if (typeof MutationObserver !== 'undefined' && document.body) {
-    new MutationObserver(syncMobileRadioDockVisibility).observe(document.body, {
-      attributes: true,
-      attributeFilter: ['data-page']
-    });
-  }
   const titleDesktop = document.getElementById('radioCurrentTitleDesktop');
-  const titleMobile = document.getElementById('radioCurrentTitleMobile');
   const iconDesktop = document.getElementById('radioIconDesktop');
-  const iconMobile = document.getElementById('radioIconMobile');
   const stationsContainer = document.getElementById('stationsContainer');
 
 
   function updatePlayerUI(isPlaying) {
     const symbol = isPlaying ? '⏸' : '▶';
     if (iconDesktop) iconDesktop.innerText = symbol;
-    if (iconMobile) iconMobile.innerText = symbol;
     if (isPlaying) {
       if (boxDesktop) boxDesktop.classList.add('is-playing');
-      if (boxMobile) boxMobile.classList.add('is-playing');
     } else {
       if (boxDesktop) boxDesktop.classList.remove('is-playing');
-      if (boxMobile) boxMobile.classList.remove('is-playing');
     }
   }
 
@@ -903,7 +815,6 @@
     currentStationIndex = idx;
     const st = RADIO_STATIONS[idx];
     if (titleDesktop) titleDesktop.innerHTML = st.name;
-    if (titleMobile) titleMobile.innerHTML = st.name;
     renderStationsUI();
     audio.src = resolveAudioUrl(st.url);
     audio.load();
