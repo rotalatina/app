@@ -1521,7 +1521,8 @@ ul, ol { list-style: none; }
   position: relative;
   border-radius: 10px;
   overflow: hidden;
-  background: transparent;
+  /* Fundo petróleo enquanto a foto preguiçosa não chega: sem buraco. */
+  background: #0a2636;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease, filter 0.35s ease;
   will-change: transform, opacity;

@@ -598,10 +598,13 @@ window.Home = (function () {
     function fotoItem(path, idx, extraClass) {
       var thumbMob = MAP_THUMBS_MOBILE[path] || path;
       var thumbDesk = MAP_THUMBS_DESKTOP[path] || path;
+      /* Mosaico preguiçoso (conserto 3 da lentidão, 14/12/2026): a foto
+         nasce sem src/srcset — nada baixa na abertura. Quem liga é o
+         observador do init quando a seção chega perto da rolagem. */
       return '<div class="mosaico-item mosaico-item--' + (idx + 1) + (extraClass ? ' ' + extraClass : '') + '" style="--idx:' + idx + '">' +
         '<picture class="mosaico-pic">' +
-          '<source media="(max-width: 900px)" srcset="' + esc(mid(thumbMob)) + '">' +
-          '<img class="mosaico-img" src="' + esc(mid(thumbDesk)) + '" alt="Momento real Bachatas do Caribe" loading="eager" decoding="async">' +
+          '<source media="(max-width: 900px)" data-srcset="' + esc(mid(thumbMob)) + '">' +
+          '<img class="mosaico-img" data-src="' + esc(mid(thumbDesk)) + '" alt="Momento real Bachatas do Caribe" loading="lazy" fetchpriority="low" decoding="async">' +
         '</picture>' +
         '<div class="mosaico-glass-shim"></div>' +
       '</div>';
@@ -2004,19 +2007,36 @@ function init(root, dados) {
       }, true);
     }
 
-    /* --- Pré-carregamento antecipado das fotos do Mosaico (Mobile e Desktop) --- */
-    try {
-      var isMobileScreen = window.innerWidth <= 900;
-      var thumbMap = isMobileScreen ? MAP_THUMBS_MOBILE : MAP_THUMBS_DESKTOP;
-      var preloads = thumbMap ? Object.keys(thumbMap).map(function (k) { return thumbMap[k]; }) : [];
-      if (preloads && preloads.length) {
-        preloads.forEach(function (relPath) {
-          var pImg = new Image();
-          pImg.decoding = 'async';
-          pImg.src = mid(relPath);
+    /* --- Mosaico preguiçoso (conserto 3 da lentidão, 14/12/2026) ---
+       Antes: as 45 miniaturas pré-carregavam na abertura (1,09 MB no
+       mobile, 2,71 MB no desktop) competindo com hero e vídeo, e as
+       fotos ainda nasciam eager. Agora nada do mosaico baixa até a
+       seção chegar a 800px da tela; aí src/srcset entram de uma vez,
+       antes da animação de entrada (350px), sem buraco visual. */
+    var secMosaicoLazy = root.querySelector('#mosaico');
+    if (secMosaicoLazy) {
+      var loadMosaicoPhotos = function () {
+        secMosaicoLazy.querySelectorAll('source[data-srcset]').forEach(function (s) {
+          s.srcset = s.getAttribute('data-srcset');
+          s.removeAttribute('data-srcset');
         });
+        secMosaicoLazy.querySelectorAll('img.mosaico-img[data-src]').forEach(function (img) {
+          img.src = img.getAttribute('data-src');
+          img.removeAttribute('data-src');
+        });
+      };
+      if (window.IntersectionObserver) {
+        var mosaicoObs = new IntersectionObserver(function (entries) {
+          if (entries.some(function (e) { return e.isIntersecting; })) {
+            mosaicoObs.disconnect();
+            loadMosaicoPhotos();
+          }
+        }, { rootMargin: '800px 0px 800px 0px' });
+        mosaicoObs.observe(secMosaicoLazy);
+      } else {
+        loadMosaicoPhotos();
       }
-    } catch (e) {}
+    }
 
     /* --- Intersection Observer para ativação de animações de entrada --- */
     if (window.IntersectionObserver) {
