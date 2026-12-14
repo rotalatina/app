@@ -607,7 +607,7 @@ window.Home = (function () {
       return '<div class="mosaico-item mosaico-item--' + (idx + 1) + (extraClass ? ' ' + extraClass : '') + '" style="--idx:' + idx + '">' +
         '<picture class="mosaico-pic">' +
           '<source media="(max-width: 900px)" data-srcset="' + esc(mid(thumbMob)) + '">' +
-          '<img class="mosaico-img" data-src="' + esc(mid(thumbDesk)) + '" alt="Momento real Bachatas do Caribe" loading="lazy" fetchpriority="low" decoding="async">' +
+          '<img class="mosaico-img" data-src="' + esc(mid(thumbDesk)) + '" alt="Momento real Bachatas do Caribe, foto ' + (idx + 1) + '" loading="lazy" fetchpriority="low" decoding="async">' +
         '</picture>' +
         '<div class="mosaico-glass-shim"></div>' +
       '</div>';

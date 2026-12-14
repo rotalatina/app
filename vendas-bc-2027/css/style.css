@@ -6,16 +6,11 @@
    ============================================================ */
 
 :root {
-  --deep: #0A2636;
   --ink: #071F2B;
   --ink-2: #05161F;
   --gold: #F4C400;
-  --gold-soft: #FFD52E;
-  --gold-deep: #D4A300;
   --turq: #3FB8B0;
-  --sand: #F6F1E6;
   --text: #FFFFFF;
-  --darktext: #07132B;
   --muted: #94A3B8;
   --muted-dark: #4A5872;
   --glass: rgba(255,255,255,0.06);
@@ -113,11 +108,6 @@ ul, ol { list-style: none; }
 .btn-ghost { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.18); }
 .btn-ghost:hover { background: rgba(255,255,255,.12); border-color: var(--gold); }
 .btn-sm { padding: 11px 20px; font-size: .82rem; min-height: 44px; }
-.link-arrow {
-  display: inline-flex; align-items: center; gap: 8px; color: var(--gold);
-  font-weight: 800; font-size: .92rem; padding: 10px 0; border-bottom: 1px solid rgba(244,196,0,.35);
-}
-.link-arrow:hover { border-color: var(--gold); gap: 14px; }
 .note { color: var(--muted); font-size: .85rem; margin-top: 24px; }
 .note a { color: var(--gold); text-decoration: underline; }
 .honest { color: var(--muted-dark); font-size: .8rem; margin-top: 16px; font-style: italic; }
@@ -196,41 +186,12 @@ ul, ol { list-style: none; }
 }
 .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 
-/* Animação suave e sofisticada no botão Conheça os formatos */
-.btn-animated {
-  position: relative;
-  animation: heroCtaPulse 2.6s ease-in-out infinite;
-  box-shadow: 0 0 0 0 rgba(244,196,0,.45), 0 10px 26px rgba(244,196,0,.34);
-}
-@keyframes heroCtaPulse {
-  0% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(244,196,0,.5), 0 10px 26px rgba(244,196,0,.34);
-  }
-  50% {
-    transform: scale(1.038);
-    box-shadow: 0 0 0 12px rgba(244,196,0,0), 0 14px 32px rgba(244,196,0,.46);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(244,196,0,0), 0 10px 26px rgba(244,196,0,.34);
-  }
-}
-.btn-animated:hover {
-  animation-play-state: paused;
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 16px 36px rgba(244,196,0,.55);
-}
-@media (prefers-reduced-motion: reduce) {
-  .btn-animated { animation: none; }
-}
 
 /* ============================================================
    ENCERRAMENTO — MAIS DO QUE UMA VIAGEM
    ============================================================ */
 .sec--manifesto { background: var(--ink-2); text-align: center; }
 .manifesto { font-family: 'Outfit', system-ui, sans-serif; font-weight: 700; font-size: clamp(1.8rem, 4.6vw, 3.4rem); line-height: 1.16; letter-spacing: -.4px; margin-bottom: 22px; }
-.manifesto-l1, .manifesto-l2 { display: block; }
 .manifesto-lead { color: var(--muted); font-weight: 300; font-size: clamp(1rem, 1.6vw, 1.14rem); line-height: 1.72; max-width: 620px; margin: 0 auto 30px; }
 .sec--encerramento {
   position: relative;
@@ -2265,7 +2226,6 @@ ul, ol { list-style: none; }
   .hero-title { font-size: clamp(1.8rem, 7.5vw, 2.5rem); width: 100%; max-width: 100%; }
   .hero-actions { flex-direction: column; width: 100%; max-width: 100%; }
   .hero-actions .btn { width: 100%; max-width: 100%; }
-  .hero-sound { margin-top: 18px; }
 }
 
 @media (max-width: 560px) {
@@ -3371,13 +3331,6 @@ ul, ol { list-style: none; }
   min-height: 44px;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .btn-animated:hover {
-    animation-play-state: paused;
-    transform: translateY(-2px) scale(1.03);
-    box-shadow: 0 16px 36px rgba(244, 196, 0, 0.55);
-  }
-}
 
 @media (max-width: 768px) {
   .hero-logo-stage {
@@ -3410,8 +3363,7 @@ ul, ol { list-style: none; }
   .hero-choreo-support,
   .hero-choreo-support-delay,
   .hero-choreo-actions,
-  .hero-video,
-  .btn-animated {
+  .hero-video {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -3798,7 +3750,7 @@ body[data-page="home"] .sec--como-funciona {
 }
 body[data-page="home"] .sec--como-funciona::before,
 body[data-page="home"] .sec--como-funciona::after { display: none; }
-body[data-page="home"] .sec--como-funciona .sec-head--trilha { margin-bottom: 56px !important; }
+body[data-page="home"] .sec--como-funciona .sec-head--trilha { margin-bottom: 56px; }
 body[data-page="home"] .sec--como-funciona .trilha-eyebrow {
   display: flex !important; align-items: center; gap: 14px;
   color: #D8C7A1; font-size: .78rem; font-weight: 700;
@@ -4640,7 +4592,7 @@ body[data-page="home"] .sec--faq .note {
   border: 0; border-radius: 0; box-shadow: none; padding: 0;
   color: #EDE3CE !important; text-shadow: 0 1px 10px rgba(5,22,31,.85) !important;
 }
-body[data-page="home"] .sec--faq .note a { color: #F4C400 !important; text-underline-offset: 4px !important; }
+body[data-page="home"] .sec--faq .note a { color: #F4C400; text-underline-offset: 4px !important; }
 
 /* Encerramento — manifesto editorial sobre a foto, pessoas livres no centro */
 body[data-page="home"] .sec--encerramento .encerramento-eyebrow {
@@ -4680,7 +4632,7 @@ body[data-page="home"] .sec--encerramento .encerramento-cta:focus-visible {
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
     box-shadow: 0 14px 34px rgba(0,0,0,.42) !important;
   }
-  body[data-page="home"] .sec--faq .faq-item[open] { border-color: rgba(244,196,0,.75) !important; }
+  body[data-page="home"] .sec--faq .faq-item[open] { border-color: rgba(244,196,0,.75); }
   body[data-page="home"] .sec--faq .faq-item summary { min-height: 58px; padding: 16px 18px; gap: 14px; }
   body[data-page="home"] .sec--faq .faq-q { text-shadow: none !important; font-size: .96rem; }
   body[data-page="home"] .sec--faq .faq-a { margin: 0 18px; padding-bottom: 20px; }
