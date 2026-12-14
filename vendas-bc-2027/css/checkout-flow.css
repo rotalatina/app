@@ -3378,13 +3378,21 @@ body[data-page="hospedagem"] .flow-profile-pill.is-active {
 body[data-page="hospedagem"] #room-share-box { max-width: 720px; margin: 1.25rem auto 0; }
 body[data-page="hospedagem"] .rs-open-wrap { text-align: center; }
 body[data-page="hospedagem"] .rs-open {
-  background: none; border: 0; cursor: pointer; min-height: 52px;
-  padding: .65rem .1rem; color: #D8C7A1; font-family: 'Outfit', sans-serif;
-  font-size: .92rem; font-weight: 700; text-decoration: none;
-  border-bottom: 1px solid rgba(216,199,161,.45);
-  transition: color .2s ease, border-color .2s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  width: auto; max-width: 100%; background: none; border: 0; cursor: pointer;
+  min-height: 44px; padding: .55rem .25rem; color: #D8C7A1;
+  font-family: 'Outfit', sans-serif; font-size: .78rem; font-weight: 600;
+  line-height: 1.35; text-align: center;
+  text-decoration: underline; text-decoration-color: rgba(244,196,0,.75);
+  text-decoration-thickness: 1px; text-underline-offset: .28em;
+  transition: color .2s ease, text-decoration-color .2s ease;
 }
-body[data-page="hospedagem"] .rs-open:hover { color: #FFF; border-bottom-color: #F4C400; }
+body[data-page="hospedagem"] .rs-open::after {
+  content: '›'; flex: none; color: #F4C400; font-size: 1rem; font-weight: 800;
+  line-height: 1; text-decoration: none; transition: transform .2s ease;
+}
+body[data-page="hospedagem"] .rs-open:hover { color: #FFF; text-decoration-color: #F4C400; }
+body[data-page="hospedagem"] .rs-open:hover::after { transform: translateX(2px); }
 body[data-page="hospedagem"] .rs-card {
   margin: 1rem auto 0; max-width: 520px; box-sizing: border-box;
   background: linear-gradient(180deg, #0A2636, #071F2B);
@@ -3450,6 +3458,7 @@ body[data-page="hospedagem"] .rs-clear:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-page="hospedagem"] .rs-open,
+  body[data-page="hospedagem"] .rs-open::after,
   body[data-page="hospedagem"] .rs-validate { transition: none; }
 }
 

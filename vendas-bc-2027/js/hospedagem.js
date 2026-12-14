@@ -664,7 +664,7 @@
     } else {
       var showForm = roomShareFormOpen || !!code;
       html = '<div class="rs-open-wrap">' +
-        '<button type="button" data-room-share-action="open" class="rs-open">Vou dividir um quarto já reservado (tenho um código)</button>' +
+        '<button type="button" data-room-share-action="open" class="rs-open" aria-controls="room-share-form" aria-expanded="' + (showForm ? 'true' : 'false') + '">Vou dividir um quarto já reservado (tenho um código)</button>' +
       '</div>' +
       '<div id="room-share-form" class="rs-card' + (showForm ? '' : ' is-hidden') + '">' +
         '<p class="rs-eyebrow"><span class="rs-dot"></span>Código do quarto</p>' +
