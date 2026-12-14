@@ -876,6 +876,269 @@
     }
   }
 
+
+  // ========================================================
+  // 7. CURSOR ESCUNA COM PIRATA (so paginas da raiz)
+  // Movido do index em 14/12/2026: mesmo desenho fluido aprovado,
+  // so desktop com ponteiro fino, reduced-motion respeitado.
+  // Correcao de Max: nunca no fluxo de vendas (vendas-bc-2027)
+  // nem na Minha Conta - trava por caminho, CSS incluso.
+  // ========================================================
+  const cursorNaRaiz = !/\/vendas-bc-2027\//.test(window.location.pathname);
+  const cursorStyles = `
+    /* ================= CURSOR ESCUNA ================= */
+    @media (hover: hover) and (pointer: fine) {
+      body, a, button, [role="button"], input, select, textarea {
+        cursor: none;
+      }
+
+      .custom-cursor-escuna {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 46px;
+        height: 46px;
+        pointer-events: none;
+        z-index: 999999;
+        opacity: 0;
+        transform-origin: 45px 30px;
+        will-change: transform;
+        filter: drop-shadow(0 5px 9px rgba(4, 9, 21, 0.5));
+        transition: opacity 0.25s ease;
+      }
+
+      .custom-cursor-escuna.is-visible { opacity: 1; }
+
+      .custom-cursor-escuna svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+
+      .custom-cursor-escuna .escuna-bob {
+        transform-origin: 50% 78%;
+        animation: escunaBob 2.6s ease-in-out infinite;
+      }
+
+      @keyframes escunaBob {
+        0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+        50% { transform: translateY(-1.6px) rotate(1.2deg); }
+      }
+
+      .custom-cursor-escuna.is-hovering {
+        filter: drop-shadow(0 0 13px rgba(244, 196, 0, 0.95)) brightness(1.08);
+      }
+
+      .escuna-wake {
+        position: fixed;
+        pointer-events: none;
+        z-index: 999998;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(216,199,161,0.55) 55%, rgba(216,199,161,0) 100%);
+        transform: translate(-50%, -50%);
+        animation: escunaWakeFade 0.7s ease-out forwards;
+      }
+
+      @keyframes escunaWakeFade {
+        0% { opacity: 0.85; }
+        100% {
+          opacity: 0;
+          transform: translate(calc(-50% + var(--drift-x, 0px)), calc(-50% + var(--drift-y, 0px))) scale(2.6);
+        }
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .custom-cursor-escuna, .escuna-wake { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .custom-cursor-escuna .escuna-bob { animation: none; }
+      .escuna-wake { display: none; }
+    }
+  `;
+  if (cursorNaRaiz) {
+    const cursorStyleSheet = document.createElement('style');
+    cursorStyleSheet.innerText = cursorStyles;
+    document.head.appendChild(cursorStyleSheet);
+  }
+
+  const cursorHTML = `
+  <div class="custom-cursor-escuna" id="cursorEscuna" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g class="escuna-bob">
+        <!-- bandeira -->
+        <path d="M32 3 L44 6.5 L32 10 Z" fill="#F4C400"/>
+        <!-- mastros -->
+        <path d="M32 3 V40" stroke="#5B3A24" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M18 14 V40" stroke="#5B3A24" stroke-width="2" stroke-linecap="round"/>
+        <!-- velas -->
+        <path d="M34 12 C42 16 45 24 43 33 L34 33 Z" fill="#F3E9D2"/>
+        <path d="M30 12 C23 16 20 24 22 33 L30 33 Z" fill="#E7D9BC"/>
+        <path d="M20 18 C25 21 27 27 26 34 L20 34 Z" fill="#F3E9D2"/>
+        <!-- pirata -->
+        <circle cx="40" cy="34" r="4.6" fill="#E8B48C"/>
+        <path d="M34.5 32.5 C36 28.5 44 28.5 45.5 32.5 C42 30.8 38 30.8 34.5 32.5 Z" fill="#071F2B"/>
+        <circle cx="41.8" cy="34.2" r="1.5" fill="#071F2B"/>
+        <path d="M36 39 C37 36.5 43 36.5 44 39 L44.6 44 L35.4 44 Z" fill="#0A2636"/>
+        <path d="M40 37.5 L40 44" stroke="#F4C400" stroke-width="1.6"/>
+        <!-- casco -->
+        <path d="M6 42 L58 42 L51 54 C44 58 20 58 13 54 Z" fill="#071F2B"/>
+        <path d="M6 42 L58 42 L56 46 L8 46 Z" fill="#F4C400"/>
+        <circle cx="24" cy="51" r="2" fill="#D8C7A1"/>
+        <circle cx="34" cy="52" r="2" fill="#D8C7A1"/>
+        <circle cx="44" cy="51" r="2" fill="#D8C7A1"/>
+        <!-- proa: ponto exato do clique -->
+        <path d="M58 42 L63 38 L57 47 Z" fill="#5B3A24"/>
+      </g>
+    </svg>
+  </div>
+  `;
+
+(function() {
+  if (!cursorNaRaiz) return;
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+  if (document.getElementById('cursorEscuna')) return;
+  document.body.insertAdjacentHTML('beforeend', cursorHTML);
+  const escuna = document.getElementById('cursorEscuna');
+  if (!escuna) return;
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let mouseX = -100, mouseY = -100;
+  let currentX = -100, currentY = -100;
+  let velX = 0, velY = 0;
+  let facingAngle = 0, targetFacingAngle = 0;
+  let tilt = 0, scale = 1, targetScale = 1;
+  let lastTrail = 0, wakeCount = 0, raf = null, lastFrame = 0, started = false;
+
+  // Amortecimento exponencial independente da taxa de quadros:
+  // o mesmo movimento a 60Hz ou 120Hz, sem salto ao mudar de direcao.
+  function damp(current, target, rate, dt) {
+    return current + (target - current) * (1 - Math.exp(-rate * dt));
+  }
+
+  function startLoop() {
+    if (!raf) {
+      lastFrame = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+  }
+
+  window.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    if (!started) {
+      // Primeiro movimento: nasce no mouse, sem voar pela tela.
+      currentX = mouseX;
+      currentY = mouseY;
+      started = true;
+    }
+    escuna.classList.add('is-visible');
+    startLoop();
+  }, { passive: true });
+
+  document.addEventListener('mouseleave', () => escuna.classList.remove('is-visible'));
+
+  function createWake(x, y, angleDeg) {
+    const p = document.createElement('div');
+    p.className = 'escuna-wake';
+    const size = Math.random() * 4 + 5;
+    const dir = Math.cos(angleDeg * Math.PI / 180);
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = (x - dir * 30) + 'px';
+    p.style.top = (y + 14) + 'px';
+    p.style.setProperty('--drift-x', (-dir * (Math.random() * 16 + 10)) + 'px');
+    p.style.setProperty('--drift-y', ((Math.random() - 0.5) * 10) + 'px');
+    wakeCount++;
+    document.body.appendChild(p);
+    setTimeout(() => { p.remove(); wakeCount--; }, 700);
+  }
+
+  function loop(now) {
+    const dt = Math.min(Math.max((now - lastFrame) / 1000, 0.001), 0.05);
+    lastFrame = now;
+
+    const prevX = currentX;
+    const prevY = currentY;
+    if (reduced) {
+      currentX = mouseX;
+      currentY = mouseY;
+    } else {
+      currentX = damp(currentX, mouseX, 30, dt);
+      currentY = damp(currentY, mouseY, 30, dt);
+    }
+
+    // Velocidade suavizada (px/s): decide virada e inclinacao sem tremida.
+    const instVelX = (currentX - prevX) / dt;
+    const instVelY = (currentY - prevY) / dt;
+    velX = damp(velX, instVelX, 14, dt);
+    velY = damp(velY, instVelY, 14, dt);
+
+    // Histerese: so vira com movimento horizontal claro; parado, mantem o rumo.
+    if (velX > 90) targetFacingAngle = 0;
+    else if (velX < -90) targetFacingAngle = 180;
+
+    // Virada interpolada (rotateY): o barco gira como quem manobra,
+    // em vez de espelhar de uma vez com scaleX.
+    facingAngle = reduced
+      ? targetFacingAngle
+      : damp(facingAngle, targetFacingAngle, 11, dt);
+
+    const targetTilt = reduced ? 0 : Math.max(Math.min(velX * 0.006, 7), -7);
+    tilt = damp(tilt, targetTilt, 10, dt);
+    scale = damp(scale, targetScale, 14, dt);
+
+    // Proa da escuna no ponto exato do mouse (transform-origin 45px 30px).
+    escuna.style.transform =
+      'translate3d(' + (currentX - 45) + 'px,' + (currentY - 30) + 'px,0)' +
+      ' rotate(' + tilt + 'deg)' +
+      ' rotateY(' + facingAngle + 'deg)' +
+      ' scale(' + scale + ')';
+
+    // Rastro leve, gerado pelo movimento ja suavizado.
+    if (!reduced && now - lastTrail > 42 && wakeCount < 18 &&
+        Math.hypot(velX, velY) > 160) {
+      createWake(currentX, currentY, facingAngle);
+      lastTrail = now;
+    }
+
+    const settled =
+      Math.abs(mouseX - currentX) < 0.15 &&
+      Math.abs(mouseY - currentY) < 0.15 &&
+      Math.abs(targetFacingAngle - facingAngle) < 0.4 &&
+      Math.abs(targetTilt - tilt) < 0.05 &&
+      Math.abs(targetScale - scale) < 0.005 &&
+      Math.hypot(velX, velY) < 12;
+
+    if (!settled) {
+      raf = requestAnimationFrame(loop);
+    } else {
+      currentX = mouseX;
+      currentY = mouseY;
+      facingAngle = targetFacingAngle;
+      tilt = targetTilt;
+      scale = targetScale;
+      raf = null;
+    }
+  }
+
+  const clickables = 'a, button, [role="button"], input, select, textarea, .capsule-radio-box, .pillar-card, .teaser-item';
+  document.addEventListener('mouseover', (e) => {
+    if (e.target.closest(clickables)) { escuna.classList.add('is-hovering'); targetScale = 1.18; startLoop(); }
+  });
+  document.addEventListener('mouseout', (e) => {
+    if (e.target.closest(clickables)) { escuna.classList.remove('is-hovering'); targetScale = 1; startLoop(); }
+  });
+  window.addEventListener('mousedown', () => { targetScale = 0.92; startLoop(); });
+  window.addEventListener('mouseup', () => {
+    targetScale = escuna.classList.contains('is-hovering') ? 1.18 : 1;
+    startLoop();
+  });
+})();
+
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', renderGlobalFooter);
   } else {
