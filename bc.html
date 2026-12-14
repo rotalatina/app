@@ -953,6 +953,7 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
       cursor: pointer;
       scroll-snap-align: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
       transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
     }
 
@@ -988,6 +989,8 @@
       position: absolute;
       inset: 0;
       background: linear-gradient(180deg, rgba(4, 9, 21, 0.2) 0%, rgba(4, 9, 21, 0.85) 92%);
+      box-shadow: inset 0 -28px 36px rgba(0, 0, 0, 0.38), inset 0 14px 24px rgba(0, 0, 0, 0.22);
+      pointer-events: none;
     }
 
     /* BOTÃO PLAY ELEGANTE */
@@ -2127,7 +2130,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 0: LETÍCIA -->
           <article class="video-cover-card" onclick="openVideoModal(0)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/VFhbQc-IHVE/maxresdefault.jpg" alt="Depoimento Letícia" class="cover-thumb" onerror="this.src='https://i.ytimg.com/vi/VFhbQc-IHVE/hqdefault.jpg';">
+              <img src="https://i.ytimg.com/vi/VFhbQc-IHVE/hqdefault.jpg" alt="Depoimento Letícia" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2141,7 +2144,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 1: GISLEINE -->
           <article class="video-cover-card" onclick="openVideoModal(1)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/gwHfTcGaTPI/maxresdefault.jpg" alt="Depoimento Gisleine" class="cover-thumb" onerror="this.src='https://i.ytimg.com/vi/gwHfTcGaTPI/hqdefault.jpg';">
+              <img src="https://i.ytimg.com/vi/gwHfTcGaTPI/hqdefault.jpg" alt="Depoimento Gisleine" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2155,7 +2158,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 2: VIBE EM ARAÇATIBA -->
           <article class="video-cover-card" onclick="openVideoModal(2)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/alyxbp3KQfg/maxresdefault.jpg" alt="Depoimento Araçatiba" class="cover-thumb" onerror="this.src='https://i.ytimg.com/vi/alyxbp3KQfg/hqdefault.jpg';">
+              <img src="https://i.ytimg.com/vi/alyxbp3KQfg/hqdefault.jpg" alt="Depoimento Araçatiba" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2169,7 +2172,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 3: RODA ANIVERSARIANTES -->
           <article class="video-cover-card" onclick="openVideoModal(3)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/LN0WAwLGNQE/maxresdefault.jpg" alt="Roda de Aniversariantes" class="cover-thumb" onerror="this.src='https://i.ytimg.com/vi/LN0WAwLGNQE/hqdefault.jpg';">
+              <img src="https://i.ytimg.com/vi/LN0WAwLGNQE/hqdefault.jpg" alt="Roda de Aniversariantes" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2183,7 +2186,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 4: DJ DEMON -->
           <article class="video-cover-card" onclick="openVideoModal(4)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/YprHxUjg5v4/hqdefault.jpg" alt="Depoimento DJ Demon" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/YprHxUjg5v4/hqdefault.jpg" alt="Depoimento DJ Demon" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2197,7 +2200,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 5: ROSE MARAVILHA -->
           <article class="video-cover-card" onclick="openVideoModal(5)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/da9OnVte3N0/hqdefault.jpg" alt="Depoimento Rose Maravilha" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/da9OnVte3N0/hqdefault.jpg" alt="Depoimento Rose Maravilha" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2211,7 +2214,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 6: ILZA -->
           <article class="video-cover-card" onclick="openVideoModal(6)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/QC1D5GzM8FE/hqdefault.jpg" alt="Depoimento Ilza" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/QC1D5GzM8FE/hqdefault.jpg" alt="Depoimento Ilza" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2225,7 +2228,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 7: PROFS MARCUS E MAÍSA -->
           <article class="video-cover-card" onclick="openVideoModal(7)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/ioFSaKaz7kA/hqdefault.jpg" alt="Depoimento Marcus e Maísa" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/ioFSaKaz7kA/hqdefault.jpg" alt="Depoimento Marcus e Maísa" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2239,7 +2242,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 8: BIANCA -->
           <article class="video-cover-card" onclick="openVideoModal(8)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/KgOdzFLbuDE/hqdefault.jpg" alt="Depoimento Bianca" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/KgOdzFLbuDE/hqdefault.jpg" alt="Depoimento Bianca" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2253,7 +2256,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 9: FOTOMAN -->
           <article class="video-cover-card" onclick="openVideoModal(9)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/cqVTBAy2-3w/hqdefault.jpg" alt="Depoimento Fotoman" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/cqVTBAy2-3w/hqdefault.jpg" alt="Depoimento Fotoman" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2267,7 +2270,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 10: PROFS RAPHAEL E KARINNY -->
           <article class="video-cover-card" onclick="openVideoModal(10)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/xFtgyJ9IkS4/hqdefault.jpg" alt="Depoimento Raphael e Karinny" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/xFtgyJ9IkS4/hqdefault.jpg" alt="Depoimento Raphael e Karinny" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2281,7 +2284,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 11: MÔNICA -->
           <article class="video-cover-card" onclick="openVideoModal(11)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/HJtbq2OnmF4/hqdefault.jpg" alt="Depoimento Mônica" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/HJtbq2OnmF4/hqdefault.jpg" alt="Depoimento Mônica" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2295,7 +2298,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 12: ILZA NA PRAIA -->
           <article class="video-cover-card" onclick="openVideoModal(12)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/4iWmXpuAyxs/hqdefault.jpg" alt="Depoimento Ilza na Praia" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/4iWmXpuAyxs/hqdefault.jpg" alt="Depoimento Ilza na Praia" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2309,7 +2312,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 13: PROF. CAMI -->
           <article class="video-cover-card" onclick="openVideoModal(13)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/FyyO5UWinN8/hqdefault.jpg" alt="Depoimento Prof. Cami" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/FyyO5UWinN8/hqdefault.jpg" alt="Depoimento Prof. Cami" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2323,7 +2326,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 14: COMUNIDADE BC -->
           <article class="video-cover-card" onclick="openVideoModal(14)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/TNFNH6epDho/hqdefault.jpg" alt="Depoimento Comunidade BC" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/TNFNH6epDho/hqdefault.jpg" alt="Depoimento Comunidade BC" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2337,7 +2340,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 15: VIVÊNCIA ILHA GRANDE -->
           <article class="video-cover-card" onclick="openVideoModal(15)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/E6JKmZY2uV4/hqdefault.jpg" alt="Depoimento Vivência" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/E6JKmZY2uV4/hqdefault.jpg" alt="Depoimento Vivência" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2351,7 +2354,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 16: SOCIAL NO DECK -->
           <article class="video-cover-card" onclick="openVideoModal(16)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/Z4MCDRxAAUw/hqdefault.jpg" alt="Depoimento Social no Deck" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/Z4MCDRxAAUw/hqdefault.jpg" alt="Depoimento Social no Deck" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2365,7 +2368,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 17: ESCUNA EM ALTO MAR -->
           <article class="video-cover-card" onclick="openVideoModal(17)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/9eYBfUELdl8/hqdefault.jpg" alt="Depoimento Escuna" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/9eYBfUELdl8/hqdefault.jpg" alt="Depoimento Escuna" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2379,7 +2382,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 18: APRENDIZADO DO ZERO -->
           <article class="video-cover-card" onclick="openVideoModal(18)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/kqWGLJgyDy4/hqdefault.jpg" alt="Depoimento Aprendizado" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/kqWGLJgyDy4/hqdefault.jpg" alt="Depoimento Aprendizado" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2393,7 +2396,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 19: CONFRATERNIZAÇÃO -->
           <article class="video-cover-card" onclick="openVideoModal(19)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/QbhcizgeON4/hqdefault.jpg" alt="Depoimento Confraternização" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/QbhcizgeON4/hqdefault.jpg" alt="Depoimento Confraternização" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
@@ -2407,7 +2410,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           <!-- CARD 20: CELEBRAÇÃO FINAL -->
           <article class="video-cover-card" onclick="openVideoModal(20)">
             <div class="cover-media-wrap">
-              <img src="https://i.ytimg.com/vi/S6Kf6YfRb60/hqdefault.jpg" alt="Depoimento Celebração" class="cover-thumb">
+              <img src="https://i.ytimg.com/vi/S6Kf6YfRb60/hqdefault.jpg" alt="Depoimento Celebração" class="cover-thumb" loading="lazy" decoding="async" fetchpriority="low" width="480" height="360">
               <div class="cover-glass-overlay"></div>
               <div class="play-action-circle"><span class="play-triangle">▶</span></div>
             </div>
