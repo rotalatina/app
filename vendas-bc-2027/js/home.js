@@ -738,12 +738,12 @@ window.Home = (function () {
   function precoCardHtml(f) {
     if (!temPreco(f)) return '';
     return (f.codigo === 'monte')
-      ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR')
+      ? '<span class="preco-a-partir">A partir de</span> R$ ' + Number(f.preco).toLocaleString('pt-BR')
       : (esc(C.preco(f)) + (f.precoMinimo ? '' : '<span>/pessoa</span>'));
   }
   function precoCurtoHtml(f) {
     if (!temPreco(f)) return '';
-    return (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
+    return (f.codigo === 'monte') ? '<span class="preco-a-partir">A partir de</span> R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
   }
 
   /* ---------------------------------------------------------
@@ -1194,7 +1194,7 @@ function shell(d) {
             var priceEl = card.querySelector('.pkg-price');
             if (priceEl) {
               var novoPreco = (f.codigo === 'monte')
-                ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR')
+                ? '<span class="preco-a-partir">A partir de</span> R$ ' + Number(f.preco).toLocaleString('pt-BR')
                 : (esc(C.preco(f)) + (f.precoMinimo ? '' : '<span>/pessoa</span>'));
               if (priceEl.innerHTML !== novoPreco) {
                 priceEl.innerHTML = novoPreco;
@@ -1215,7 +1215,7 @@ function shell(d) {
             }
             var thPriceEl = thPkg.querySelector('.cmp-head-price');
             if (thPriceEl) {
-              var precoHead = (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
+              var precoHead = (f.codigo === 'monte') ? '<span class="preco-a-partir">A partir de</span> R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
               if (thPriceEl.innerHTML !== precoHead) {
                 thPriceEl.innerHTML = precoHead;
               }
@@ -1231,7 +1231,7 @@ function shell(d) {
             }
             var mPriceEl = mPanel.querySelector('.cmp-m-price');
             if (mPriceEl) {
-              var precoMobile = (f.codigo === 'monte') ? 'A partir de R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
+              var precoMobile = (f.codigo === 'monte') ? '<span class="preco-a-partir">A partir de</span> R$ ' + Number(f.preco).toLocaleString('pt-BR') : esc(C.preco(f));
               if (mPriceEl.innerHTML !== precoMobile) {
                 mPriceEl.innerHTML = precoMobile;
               }

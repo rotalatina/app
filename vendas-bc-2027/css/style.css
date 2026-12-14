@@ -4655,3 +4655,14 @@ body[data-page="home"] .sec--encerramento .encerramento-cta:focus-visible {
   body[data-page="home"] .sec--faq .faq-footer .btn,
   body[data-page="home"] .sec--encerramento .encerramento-cta { transition: none; }
 }
+
+/* "A partir de" discreto, preco em destaque */
+body[data-page="home"] .preco-a-partir {
+  font-family: Outfit, sans-serif;
+  font-size: .92rem;
+  font-weight: 500;
+  color: #D8C7A1;
+  letter-spacing: .02em;
+  margin-right: .15em;
+  vertical-align: baseline;
+}
