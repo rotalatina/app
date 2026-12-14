@@ -38,7 +38,7 @@
       font-family: 'Outfit', sans-serif;
     }
 
-    h1, h2, h3, h4, .footer-logo-title {
+    h1, h2, h3, h4 {
       font-family: 'Bricolage Grotesque', sans-serif;
     }
 
@@ -773,159 +773,77 @@
     }
 
 
-    /* ================= SEÇÃO 5: RODAPÉ ================= */
-    .site-footer {
-      background: #02050D !important;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 60px 0 24px 0;
-    }
 
-    .footer-top-grid {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr 1fr;
-      gap: 40px;
-      margin-bottom: 40px;
-    }
-
-    .footer-logo-title {
-      color: #FFFFFF;
-      font-size: 1.15rem;
-      font-weight: 900;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .badge-bc {
-      background: #F4C400;
-      color: #040915;
-      font-size: 0.65rem;
-      font-weight: 900;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-
-    .footer-tagline {
-      color: #94A3B8;
-      font-size: 0.85rem;
-      line-height: 1.6;
-      max-width: 320px;
-    }
-
-    .footer-nav-col h4 {
-      color: #FFFFFF;
-      font-size: 0.88rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      margin: 0 0 16px 0;
-    }
-
-    .footer-nav-col ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .footer-nav-col a {
-      color: #94A3B8;
-      text-decoration: none;
-      font-size: 0.84rem;
-      transition: color 0.2s ease;
-    }
-
-    .footer-nav-col a:hover {
-      color: #F4C400;
-    }
-
-    .footer-highlight {
-      color: #F4C400;
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
-
-    .footer-sub {
-      color: #94A3B8;
-      font-size: 0.82rem;
-    }
-
-    .footer-bottom-bar {
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      padding-top: 24px;
-      text-align: center;
-    }
-
-    .footer-bottom-bar p {
-      color: #64748B;
-      font-size: 0.76rem;
-      margin: 0;
-    }
-
-    /* ================= CURSOR IATE ================= */
+    /* ================= CURSOR ESCUNA ================= */
     @media (hover: hover) and (pointer: fine) {
       body, a, button, [role="button"], input, select, textarea {
-        cursor: none !important;
+        cursor: none;
       }
 
-      .custom-cursor-yacht {
+      .custom-cursor-escuna {
         position: fixed;
         top: 0;
         left: 0;
-        width: 38px;
-        height: 38px;
+        width: 46px;
+        height: 46px;
         pointer-events: none;
         z-index: 999999;
-        transform: translate(-50%, -60%);
+        opacity: 0;
+        transform-origin: 45px 30px;
         will-change: transform;
-        filter: drop-shadow(0 4px 8px rgba(4, 9, 21, 0.45));
-        transition: filter 0.25s ease;
+        filter: drop-shadow(0 5px 9px rgba(4, 9, 21, 0.5));
+        transition: opacity 0.25s ease, filter 0.25s ease;
       }
 
-      .custom-cursor-yacht img {
+      .custom-cursor-escuna.is-visible { opacity: 1; }
+
+      .custom-cursor-escuna svg {
         width: 100%;
         height: 100%;
-        object-fit: contain;
         display: block;
+        overflow: visible;
       }
 
-      .custom-cursor-yacht.is-hovering {
-        filter: drop-shadow(0 0 12px rgba(244, 196, 0, 0.95)) brightness(1.1);
-        transform: translate(-50%, -60%) scale(1.25) !important;
+      .custom-cursor-escuna .escuna-bob {
+        transform-origin: 50% 78%;
+        animation: escunaBob 2.6s ease-in-out infinite;
       }
 
-      .yacht-wake-bubble {
+      @keyframes escunaBob {
+        0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+        50% { transform: translateY(-1.6px) rotate(1.2deg); }
+      }
+
+      .custom-cursor-escuna.is-hovering {
+        filter: drop-shadow(0 0 13px rgba(244, 196, 0, 0.95)) brightness(1.08);
+      }
+
+      .escuna-wake {
         position: fixed;
-        pointer-events: none !important;
+        pointer-events: none;
         z-index: 999998;
         border-radius: 50%;
-        background: #F4C400;
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        box-shadow: 0 0 6px rgba(4, 9, 21, 0.4), 0 0 10px rgba(244, 196, 0, 0.6);
+        background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(216,199,161,0.55) 55%, rgba(216,199,161,0) 100%);
         transform: translate(-50%, -50%);
-        animation: wakeBubbleFade 0.65s ease-out forwards;
+        animation: escunaWakeFade 0.7s ease-out forwards;
       }
 
-      @keyframes wakeBubbleFade {
-        0% {
-          opacity: 0.9;
-          transform: translate(-50%, -50%) scale(1);
-        }
-        50% { opacity: 0.6; }
+      @keyframes escunaWakeFade {
+        0% { opacity: 0.85; }
         100% {
           opacity: 0;
-          transform: translate(calc(-50% + var(--drift-x, 0px)), calc(-50% + var(--drift-y, 0px))) scale(2.4);
+          transform: translate(calc(-50% + var(--drift-x, 0px)), calc(-50% + var(--drift-y, 0px))) scale(2.6);
         }
       }
     }
 
     @media (hover: none), (pointer: coarse) {
-      .custom-cursor-yacht, .yacht-wake-bubble {
-        display: none !important;
-      }
+      .custom-cursor-escuna, .escuna-wake { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .custom-cursor-escuna .escuna-bob { animation: none; }
+      .escuna-wake { display: none; }
     }
 
     /* ================= MEDIA QUERIES MOBILE (max-width: 768px) ================= */
@@ -1268,10 +1186,6 @@
         box-sizing: border-box;
       }
 
-      /* RODAPÉ */
-      .site-footer {
-        padding: 45px 0 24px 0 !important;
-      }
 
       .footer-top-grid {
         grid-template-columns: 1fr !important;
@@ -1734,84 +1648,118 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
 
   <script src="nav-global.js?v=3a922d4"></script>
 
-  <!-- CURSOR IATE -->
-  <div class="custom-cursor-yacht" id="cursorYacht">
-    <img src="./img-videos/logos/iate.png" alt="Iate Cursor" onerror="this.src='./img-videos/logos/iate.svg'">
+  <!-- CURSOR ESCUNA COM PIRATA -->
+  <div class="custom-cursor-escuna" id="cursorEscuna" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g class="escuna-bob">
+        <!-- bandeira -->
+        <path d="M32 3 L44 6.5 L32 10 Z" fill="#F4C400"/>
+        <!-- mastros -->
+        <path d="M32 3 V40" stroke="#5B3A24" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M18 14 V40" stroke="#5B3A24" stroke-width="2" stroke-linecap="round"/>
+        <!-- velas -->
+        <path d="M34 12 C42 16 45 24 43 33 L34 33 Z" fill="#F3E9D2"/>
+        <path d="M30 12 C23 16 20 24 22 33 L30 33 Z" fill="#E7D9BC"/>
+        <path d="M20 18 C25 21 27 27 26 34 L20 34 Z" fill="#F3E9D2"/>
+        <!-- pirata -->
+        <circle cx="40" cy="34" r="4.6" fill="#E8B48C"/>
+        <path d="M34.5 32.5 C36 28.5 44 28.5 45.5 32.5 C42 30.8 38 30.8 34.5 32.5 Z" fill="#071F2B"/>
+        <circle cx="41.8" cy="34.2" r="1.5" fill="#071F2B"/>
+        <path d="M36 39 C37 36.5 43 36.5 44 39 L44.6 44 L35.4 44 Z" fill="#0A2636"/>
+        <path d="M40 37.5 L40 44" stroke="#F4C400" stroke-width="1.6"/>
+        <!-- casco -->
+        <path d="M6 42 L58 42 L51 54 C44 58 20 58 13 54 Z" fill="#071F2B"/>
+        <path d="M6 42 L58 42 L56 46 L8 46 Z" fill="#F4C400"/>
+        <circle cx="24" cy="51" r="2" fill="#D8C7A1"/>
+        <circle cx="34" cy="52" r="2" fill="#D8C7A1"/>
+        <circle cx="44" cy="51" r="2" fill="#D8C7A1"/>
+        <!-- proa: ponto exato do clique -->
+        <path d="M58 42 L63 38 L57 47 Z" fill="#5B3A24"/>
+      </g>
+    </svg>
   </div>
 
   <script>
   (function() {
-    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
-    const yacht = document.getElementById('cursorYacht');
-    if (!yacht) return;
+    const escuna = document.getElementById('cursorEscuna');
+    if (!escuna) return;
 
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mouseX = -100, mouseY = -100;
     let currentX = -100, currentY = -100;
-    let facingDir = 1;
-    let tilt = 0;
-    let lastTrail = 0;
+    let facingDir = 1, tilt = 0, scale = 1, targetScale = 1;
+    let lastTrail = 0, wakeCount = 0, raf = null;
 
     window.addEventListener('mousemove', (e) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
+      escuna.classList.add('is-visible');
+      if (!raf) raf = requestAnimationFrame(loop);
 
+      if (reduced) return;
       const now = performance.now();
-      if (now - lastTrail > 20) {
-        createWakeParticle(mouseX, mouseY, facingDir);
+      if (now - lastTrail > 34 && wakeCount < 26) {
+        createWake(mouseX, mouseY, facingDir);
         lastTrail = now;
       }
-    });
+    }, { passive: true });
 
-    function createWakeParticle(x, y, dir) {
+    document.addEventListener('mouseleave', () => escuna.classList.remove('is-visible'));
+
+    function createWake(x, y, dir) {
       const p = document.createElement('div');
-      p.className = 'yacht-wake-bubble';
-
+      p.className = 'escuna-wake';
       const size = Math.random() * 4 + 5;
       p.style.width = size + 'px';
       p.style.height = size + 'px';
-
-      const startX = x - (dir * 14);
-      const startY = y + 12;
-      p.style.left = startX + 'px';
-      p.style.top = startY + 'px';
-
-      const driftX = -dir * (Math.random() * 18 + 10);
-      const driftY = (Math.random() - 0.5) * 12;
-      p.style.setProperty('--drift-x', driftX + 'px');
-      p.style.setProperty('--drift-y', driftY + 'px');
-
+      p.style.left = (x - dir * 30) + 'px';
+      p.style.top = (y + 14) + 'px';
+      p.style.setProperty('--drift-x', (-dir * (Math.random() * 16 + 10)) + 'px');
+      p.style.setProperty('--drift-y', ((Math.random() - 0.5) * 10) + 'px');
+      wakeCount++;
       document.body.appendChild(p);
-      setTimeout(() => { p.remove(); }, 650);
+      setTimeout(() => { p.remove(); wakeCount--; }, 700);
     }
 
     function loop() {
       const dx = mouseX - currentX;
       const dy = mouseY - currentY;
-
-      currentX += dx * 0.28;
-      currentY += dy * 0.28;
+      const ease = reduced ? 1 : 0.32;
+      currentX += dx * ease;
+      currentY += dy * ease;
 
       if (dx > 1) facingDir = 1;
       else if (dx < -1) facingDir = -1;
 
-      const targetTilt = Math.max(Math.min(dx * 0.4, 8), -8);
+      const targetTilt = reduced ? 0 : Math.max(Math.min(dx * 0.35, 7), -7);
       tilt += (targetTilt - tilt) * 0.15;
+      scale += (targetScale - scale) * 0.22;
 
-      yacht.style.left = currentX + 'px';
-      yacht.style.top = currentY + 'px';
-      yacht.style.transform = `translate(-50%, -60%) scaleX(${facingDir}) rotate(${tilt * facingDir}deg)`;
+      // proa da escuna no ponto exato do mouse
+      escuna.style.transform =
+        'translate(' + (currentX - 45) + 'px,' + (currentY - 30) + 'px)' +
+        ' scaleX(' + facingDir + ') rotate(' + (tilt * facingDir) + 'deg) scale(' + scale + ')';
 
-      requestAnimationFrame(loop);
+      if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1 || Math.abs(targetScale - scale) > 0.01) {
+        raf = requestAnimationFrame(loop);
+      } else {
+        raf = null;
+      }
     }
-    requestAnimationFrame(loop);
 
     const clickables = 'a, button, [role="button"], input, select, textarea, .capsule-radio-box, .pillar-card, .teaser-item';
     document.addEventListener('mouseover', (e) => {
-      if (e.target.closest(clickables)) yacht.classList.add('is-hovering');
+      if (e.target.closest(clickables)) { escuna.classList.add('is-hovering'); targetScale = 1.18; if (!raf) raf = requestAnimationFrame(loop); }
     });
     document.addEventListener('mouseout', (e) => {
-      if (e.target.closest(clickables)) yacht.classList.remove('is-hovering');
+      if (e.target.closest(clickables)) { escuna.classList.remove('is-hovering'); targetScale = 1; if (!raf) raf = requestAnimationFrame(loop); }
+    });
+    window.addEventListener('mousedown', () => { targetScale = 0.92; if (!raf) raf = requestAnimationFrame(loop); });
+    window.addEventListener('mouseup', () => {
+      targetScale = escuna.classList.contains('is-hovering') ? 1.18 : 1;
+      if (!raf) raf = requestAnimationFrame(loop);
     });
   })();
   </script>
