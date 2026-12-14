@@ -73,8 +73,7 @@
       state = window.BC_SALE_STATE.getState();
     }
 
-    // 3. Atualiza Banner do Pacote e Resumo Inferior
-    updatePackageBanner(state);
+    // 3. Atualiza o resumo inferior
     updateSummaryBar();
 
     // 4. Configura ouvintes dos seletores de modalidade
@@ -95,24 +94,6 @@
 
     // 6. Carrega pousadas homologadas da view pública
     await loadPublicLodging();
-  }
-
-  function updatePackageBanner(state) {
-    var titleEl = document.getElementById('pkg-title-display');
-    var descEl = document.getElementById('pkg-desc-display');
-    var priceEl = document.getElementById('pkg-price-display');
-
-    if (titleEl) titleEl.textContent = 'Pacote ' + (state.packageName || state.packageCode);
-    if (priceEl) priceEl.textContent = 'R$ ' + Number(state.basePrice || 0).toLocaleString('pt-BR');
-    if (descEl) {
-      if (state.packageCode === 'experience') {
-        descEl.textContent = 'Experiência máxima em Araçatiba com passaporte de refeições e acesso VIP.';
-      } else if (state.packageCode === 'confort') {
-        descEl.textContent = 'Conforto e comodidade com hospedagem oficial nas pousadas credenciadas.';
-      } else {
-        descEl.textContent = 'Selecione sua hospedagem oficial homologada pela curadoria do evento.';
-      }
-    }
   }
 
   function prefersReducedMotion() {
@@ -490,7 +471,7 @@
          continua exatamente a mesma de applyModeSelection. */
       function revealSuboptions(el, show) {
         if (!el) return;
-        el.style.display = show ? 'block' : 'none';
+        el.classList.toggle('is-hidden', !show);
         el.classList.remove('is-revealing');
         if (show) {
           void el.offsetWidth;
@@ -515,7 +496,10 @@
 
     function resetProfileChoice() {
       currentProfile = null;
-      document.querySelectorAll('.flow-profile-pill').forEach(function (b) { b.classList.remove('is-active'); });
+      document.querySelectorAll('.flow-profile-pill').forEach(function (b) {
+        b.classList.remove('is-active');
+        b.setAttribute('aria-pressed', 'false');
+      });
     }
 
     // Restaura modalidade somente se já existir escolha salva no carrinho
@@ -524,7 +508,9 @@
       if (initialState.lodging.mode === 'coletivo' && initialState.lodging.profile) {
         currentProfile = initialState.lodging.profile;
         document.querySelectorAll('.flow-profile-pill').forEach(function (b) {
-          b.classList.toggle('is-active', b.getAttribute('data-profile') === currentProfile);
+          var isCurrentProfile = b.getAttribute('data-profile') === currentProfile;
+          b.classList.toggle('is-active', isCurrentProfile);
+          b.setAttribute('aria-pressed', isCurrentProfile ? 'true' : 'false');
         });
       }
       applyModeSelection(initialState.lodging.mode, false, false, false, false);
@@ -561,8 +547,12 @@
     profileButtons.forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        profileButtons.forEach(function (b) { b.classList.remove('is-active'); });
+        profileButtons.forEach(function (b) {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-pressed', 'false');
+        });
         btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
         currentProfile = btn.getAttribute('data-profile') || 'feminino';
         persistLodgingMode('coletivo', true);
         updateSummaryBar();
@@ -580,7 +570,6 @@
   }
 
   function setupNavigationButtons() {
-    var skipTop = document.getElementById('btn-skip-lodging-top');
     var continueEmpty = document.getElementById('btn-continue-no-lodging');
     var bottomAdvance = document.getElementById('btn-bottom-advance');
 
@@ -604,7 +593,6 @@
       }
     }
 
-    if (skipTop) skipTop.addEventListener('click', advanceWithoutLodging);
     if (continueEmpty) continueEmpty.addEventListener('click', advanceWithoutLodging);
 
     /* "Escolher Outro Pacote" (estado vazio) tem a mesma intenção
@@ -678,7 +666,7 @@
       html = '<div class="rs-open-wrap">' +
         '<button type="button" data-room-share-action="open" class="rs-open">Vou dividir um quarto já reservado (tenho um código)</button>' +
       '</div>' +
-      '<div id="room-share-form" class="rs-card" style="display:' + (showForm ? 'block' : 'none') + ';">' +
+      '<div id="room-share-form" class="rs-card' + (showForm ? '' : ' is-hidden') + '">' +
         '<p class="rs-eyebrow"><span class="rs-dot"></span>Código do quarto</p>' +
         '<div class="rs-row">' +
           '<input type="text" id="room-share-code-input" class="rs-input" value="' + escHtml(code) + '" placeholder="BDC-12345" autocomplete="off" spellcheck="false" aria-label="Código do quarto compartilhado">' +
@@ -834,11 +822,11 @@
         .from('app_bdc2027_public_lodging')
         .select('*');
 
-      if (loadingEl) loadingEl.style.display = 'none';
+      if (loadingEl) loadingEl.classList.add('is-hidden');
 
       if (res.error) {
         console.warn('Erro ao consultar view pública de hospedagem:', res.error);
-        if (emptyEl) emptyEl.style.display = 'block';
+        if (emptyEl) emptyEl.classList.remove('is-hidden');
         return;
       }
 
@@ -852,19 +840,19 @@
 
       if (loadedInns.length === 0) {
         // Estado Vazio Honesto Canônico
-        if (emptyEl) emptyEl.style.display = 'block';
-        if (containerEl) containerEl.style.display = 'none';
+        if (emptyEl) emptyEl.classList.remove('is-hidden');
+        if (containerEl) containerEl.classList.add('is-hidden');
       } else {
-        if (emptyEl) emptyEl.style.display = 'none';
-        /* Sem display inline: o CSS decide — coluna única no mobile,
+        if (emptyEl) emptyEl.classList.add('is-hidden');
+        /* Sem classe is-hidden: o CSS decide — coluna única no mobile,
            grade de 3 colunas no desktop (min-width: 861px). */
-        if (containerEl) containerEl.style.display = '';
+        if (containerEl) containerEl.classList.remove('is-hidden');
         renderInnsList();
       }
     } catch (err) {
       console.warn('Falha na requisição de hospedagem:', err);
-      if (loadingEl) loadingEl.style.display = 'none';
-      if (emptyEl) emptyEl.style.display = 'block';
+      if (loadingEl) loadingEl.classList.add('is-hidden');
+      if (emptyEl) emptyEl.classList.remove('is-hidden');
     } finally {
       lodgingReady = true;
       if (pendingScrollAfterLoad) {
@@ -1104,7 +1092,7 @@
 
       return '<article class="flow-inn-card' + (soldOut ? ' flow-inn-card--soldout' : '') + '" data-inn-id="' + inn.id + '" tabindex="0" role="button" aria-label="Ver pousada ' + escHtml(inn.name || 'Pousada') + '">' +
         '<div class="flow-inn-media">' +
-          '<img class="flow-inn-img" src="' + escHtml(photoUrl) + '" alt="' + escHtml(inn.name || 'Pousada') + '" loading="lazy">' +
+          '<img class="flow-inn-img" src="' + escHtml(photoUrl) + '" alt="Foto da pousada ' + escHtml(inn.name || 'parceira') + ' em Araçatiba, Ilha Grande" loading="lazy" decoding="async">' +
           blueSealHtml +
         '</div>' +
         '<div class="flow-inn-body">' +
@@ -1187,20 +1175,20 @@
         var lodLabel = state.lodging.innName;
         if (state.lodging.roomName) lodLabel += ' — ' + state.lodging.roomName;
         lodgingStatusEl.textContent = lodLabel + ' (' + (state.lodging.mode === 'privativo' ? 'Privativo' : 'Coletivo') + ')';
-        lodgingStatusEl.style.color = 'var(--gold, #F4C400)';
+        lodgingStatusEl.classList.add('is-selected-lodging');
       } else if (validatedRoomShare(state)) {
         /* Quarto compartilhado validado: o Avançar funciona sem escolher
            quarto — a barra mostra o quarto da compradora. */
         var vBar = validatedRoomShare(state);
         lodgingStatusEl.textContent = 'Quarto compartilhado — ' + (vBar.innName || '') + (vBar.roomName ? ' · ' + vBar.roomName : '');
-        lodgingStatusEl.style.color = 'var(--gold, #F4C400)';
+        lodgingStatusEl.classList.add('is-selected-lodging');
       } else if (state.roomShareCode) {
         /* Código provisório (sem login): a validação acontece no resumo. */
         lodgingStatusEl.textContent = 'Quarto compartilhado (código ' + state.roomShareCode + ' — a validar no resumo)';
-        lodgingStatusEl.style.color = 'var(--turq, #3FB8B0)';
+        lodgingStatusEl.classList.remove('is-selected-lodging');
       } else {
         lodgingStatusEl.innerHTML = '<span class="flow-desktop-text">Nenhuma (Por conta própria)</span><span class="flow-mobile-text">Nenhum</span>';
-        lodgingStatusEl.style.color = 'var(--turq, #3FB8B0)';
+        lodgingStatusEl.classList.remove('is-selected-lodging');
       }
     }
 

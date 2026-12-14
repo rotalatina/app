@@ -628,26 +628,6 @@ body[data-page="hospedagem"] {
   cursor: pointer;
 }
 
-/* --- PULSOS DE ORIENTACAO: um por vez, curto, sem brilho e sem estado preso --- */
-@keyframes flowProfilePillPulse {
-  0%   { scale: 1; }
-  42%  { scale: 1.055; }
-  100% { scale: 1; }
-}
-.flow-profile-pill.is-pulsing {
-  animation: flowProfilePillPulse 620ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes flowModCardPulse {
-  0%   { scale: 1; }
-  42%  { scale: 1.03; }
-  100% { scale: 1; }
-}
-/* A entrada usa transform; o pulso usa a propriedade scale, que é independente. */
-#mod-card-collective.is-pulsing,
-#mod-card-private.is-pulsing {
-  animation: flowModCardPulse 720ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
 /* --- OCUPACAO ESCOLHIDA POR ACOMODACAO (tiers reais) --- */
 .flow-tier-wrap {
   margin-top: 0.7rem;
@@ -2112,15 +2092,13 @@ body[data-page="hospedagem"] {
   }
   .flow-modalities-box > * { position: static; z-index: auto; }
   .flow-modalities-head .eyebrow,
-  .flow-modalities-head h2,
-  .flow-modalities-head p {
+  .flow-modalities-head h2 {
     text-shadow: none;
   }
   .flow-modalities-head { margin-bottom: 1.15rem; max-width: 42rem; }
   /* Frase numa so linha no mobile (09/12/2026, a pedido do Max):
      1.3rem quebrava em duas linhas; 1rem cabe. */
   .flow-modalities-head h2 { font-size: 1rem; }
-  .flow-modalities-head p { color: #EAF1F8 !important; font-size: 0.84rem; line-height: 1.45; }
 
   .flow-modalities-grid {
     gap: 0;
@@ -2258,13 +2236,6 @@ body[data-page="hospedagem"] {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
-  }
-  /* Sem pulso quando o usuario pede menos movimento. */
-  .flow-profile-pill.is-pulsing,
-  #mod-card-collective.is-pulsing,
-  #mod-card-private.is-pulsing {
-    animation: none !important;
-    scale: 1 !important;
   }
 }
 
@@ -3218,6 +3189,8 @@ body[data-page="home"] h3, body[data-page="home"] h4 {
    (JS e CSS). Escopo só da hospedagem: vizinhos do fluxo intactos,
    lógica de estado sem toque. */
 body[data-page="hospedagem"] .flow-modalities-head h2 {
+  color: #FFF;
+  margin: 0.25rem 0;
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-size: clamp(1.35rem, 2.6vw, 1.7rem);
   font-weight: 800;
@@ -3306,7 +3279,7 @@ body[data-page="hospedagem"] .flow-suboptions-wrap {
 body[data-page="hospedagem"] .flow-suboptions-wrap .flow-label {
   display: block;
   color: #D8C7A1;
-  font-size: .78rem;
+  font-size: .82rem;
   font-weight: 700;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -3402,7 +3375,7 @@ body[data-page="hospedagem"] .flow-profile-pill.is-active {
    Caixa padrão único petróleo/fio areia/raio 20, campo e botão
    proporcionais (56px lado a lado também no mobile), aviso curto.
    Validação provisória e ?codigo= intactos. Escopo hospedagem. */
-body[data-page="hospedagem"] #room-share-box { max-width: 720px; margin-left: auto; margin-right: auto; }
+body[data-page="hospedagem"] #room-share-box { max-width: 720px; margin: 1.25rem auto 0; }
 body[data-page="hospedagem"] .rs-open-wrap { text-align: center; }
 body[data-page="hospedagem"] .rs-open {
   background: none; border: 0; cursor: pointer; min-height: 52px;
@@ -3786,4 +3759,21 @@ body[data-page="hospedagem"] .flow-loading-state p {
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-page="hospedagem"] .flow-loader-spinner { animation-duration: 2.4s; }
+}
+
+/* Hospedagem micro 7 — limpeza (14/12/2026): estilos inline do HTML/JS
+   viraram classes escopadas; desenho e lógica intactos, vizinhos intactos.
+   is-hidden substitui display inline; cor do status vira classe. */
+body[data-page="hospedagem"] .is-hidden { display: none; }
+body[data-page="hospedagem"] .flow-summary-actions {
+  display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+}
+body[data-page="hospedagem"] #summary-lodging-status { color: var(--turq, #3FB8B0); }
+body[data-page="hospedagem"] #summary-lodging-status.is-selected-lodging {
+  color: var(--gold, #F4C400);
+}
+@media (max-width: 860px) {
+  body[data-page="hospedagem"] .flow-summary-actions {
+    justify-content: space-between; gap: 0.65rem; flex-wrap: nowrap; width: 100%;
+  }
 }

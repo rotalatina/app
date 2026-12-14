@@ -23,7 +23,7 @@
       <!-- Seletor de Modalidade: Coletiva vs Privativa -->
       <section class="flow-modalities-box">
         <div class="flow-modalities-head">
-          <h2 style="font-weight:800;color:#FFF;margin:0.25rem 0;">Como você prefere se hospedar?</h2>
+          <h2>Como você prefere se hospedar?</h2>
         </div>
 
         <div class="flow-modalities-grid" role="group" aria-label="Modalidade de acomodação">
@@ -42,18 +42,18 @@
 
         <!-- Seleção Progressiva Condicional -->
         <div id="modality-suboptions-stage">
-          <div class="flow-suboptions-wrap" id="wrap-collective-profiles" style="display:none;">
-            <label class="flow-label" style="font-size:0.82rem;">Selecione o perfil do quarto compartilhado:</label>
+          <div class="flow-suboptions-wrap is-hidden" id="wrap-collective-profiles">
+            <label class="flow-label" id="collective-profile-label">Selecione o perfil do quarto compartilhado:</label>
             <div class="flow-profiles-pills">
-              <button type="button" class="flow-profile-pill" data-profile="feminino">Feminino</button>
-              <button type="button" class="flow-profile-pill" data-profile="masculino">Masculino</button>
-              <button type="button" class="flow-profile-pill" data-profile="misto">Misto</button>
+              <button type="button" class="flow-profile-pill" data-profile="feminino" aria-pressed="false">Feminino</button>
+              <button type="button" class="flow-profile-pill" data-profile="masculino" aria-pressed="false">Masculino</button>
+              <button type="button" class="flow-profile-pill" data-profile="misto" aria-pressed="false">Misto</button>
             </div>
           </div>
         </div>
 
         <!-- Código do quarto compartilhado (renderizado por hospedagem.js, acompanhante) -->
-        <div id="room-share-box" style="margin-top:1.25rem;"></div>
+        <div id="room-share-box"></div>
       </section>
 
       <!-- Lista de Pousadas com Estado Vazio Honesto -->
@@ -74,10 +74,10 @@
         </div>
 
         <!-- Container dinâmico das pousadas -->
-        <div id="inns-container" class="flow-inns-grid" style="display:none;"></div>
+        <div id="inns-container" class="flow-inns-grid is-hidden"></div>
 
         <!-- Estado Vazio Honesto (renderizado quando 0 pousadas retornadas) -->
-        <div id="inns-empty-state" class="flow-empty-box" style="display:none;">
+        <div id="inns-empty-state" class="flow-empty-box is-hidden">
           <h3 class="flow-empty-title">Pousadas em homologação</h3>
           <p class="flow-empty-desc">As tarifas oficiais ainda estão sendo fechadas. Garanta o pacote agora e escolha a pousada quando a vitrine abrir.</p>
           <div class="flow-empty-actions">
@@ -99,7 +99,7 @@
         </div>
         <div class="flow-summary-item">
           <span class="flow-summary-label"><span class="flow-desktop-text">Hospedagem Selecionada</span><span class="flow-mobile-text">Hospedagem</span></span>
-          <span class="flow-summary-val" id="summary-lodging-status" style="color:var(--turq);"><span class="flow-desktop-text">Nenhuma (Por conta própria)</span><span class="flow-mobile-text">Nenhum</span></span>
+          <span class="flow-summary-val" id="summary-lodging-status"><span class="flow-desktop-text">Nenhuma (Por conta própria)</span><span class="flow-mobile-text">Nenhum</span></span>
         </div>
         <div class="flow-summary-item">
           <span class="flow-summary-label">Adicionais</span>
@@ -107,7 +107,7 @@
         </div>
       </div>
 
-      <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+      <div class="flow-summary-actions">
         <div class="flow-summary-total-wrap" id="summary-total-wrap">
           <div class="flow-summary-label">Subtotal da Compra</div>
           <div class="flow-total-val" id="summary-total-val">R$ 0</div>
