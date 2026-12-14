@@ -303,13 +303,16 @@
     }
     .terms-card-section li:first-child::before { top: 0.65em; }
 
+    /* Destaque (micro 5): petróleo opaco, fio areia, filete amarelo à
+       esquerda — mesmo padrão dos cards, sem vidro nem brilho. */
     .highlight-box {
-      background: rgba(244, 196, 0, 0.05);
-      border: 1px solid rgba(216, 199, 161, 0.28);
+      background: linear-gradient(180deg, #0D2E42 0%, #0A2636 100%);
+      border: 1px solid rgba(216, 199, 161, 0.32);
       border-left: 3px solid var(--gold-accent);
-      padding: 20px 24px;
+      padding: 22px 26px;
       border-radius: 20px;
       margin: 24px 0;
+      box-shadow: 0 12px 30px rgba(2, 10, 16, 0.35);
     }
 
     .highlight-box p {
@@ -388,6 +391,115 @@
 
     @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
       .terms-index-toggle svg { transition: none; }
+    }
+
+    /* IMPRESSÃO / PDF (micro 5): documento limpo e fiel ao texto.
+       Sem cabeçalho, índice, rodapé nem elementos do site; fundo branco,
+       texto escuro, seções legíveis em A4. */
+    @media print {
+      @page { size: A4; margin: 18mm 16mm; }
+
+      html, body {
+        background: #FFFFFF !important;
+        color: #14232C !important;
+        overflow: visible !important;
+        max-width: none !important;
+        cursor: auto !important;
+      }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+      /* Fora tudo que é do site, não do documento. */
+      .capsule-header-wrapper,
+      .site-global-footer,
+      .drawer-overlay,
+      .tuner-modal-backdrop,
+      .custom-cursor-escuna,
+      .terms-sidebar { display: none !important; }
+
+      /* Hero vira o título do documento. */
+      .terms-hero {
+        background: none;
+        border-bottom: 2px solid #071F2B;
+        padding: 0 0 18px;
+        text-align: left;
+      }
+      .terms-hero-content { max-width: none; margin: 0; }
+      .terms-eyebrow {
+        justify-content: flex-start;
+        color: #6B5B33;
+        margin-bottom: 12px;
+      }
+      .terms-eyebrow::before, .terms-eyebrow::after { display: none; }
+      .terms-hero h1 {
+        color: #071F2B;
+        font-size: 22pt;
+        margin-bottom: 10px;
+      }
+      .terms-hero h1 span {
+        background: none;
+        color: #071F2B;
+        -webkit-text-fill-color: #071F2B;
+      }
+      .terms-hero p { color: #33454F; margin: 0; max-width: none; font-size: 10.5pt; }
+
+      .terms-main-container {
+        display: block;
+        max-width: none;
+        margin: 22px 0 0;
+        padding: 0;
+      }
+      .terms-content-area { display: block; }
+      .terms-card-section {
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0 0 20px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #D8C7A1;
+        scroll-margin-top: 0;
+      }
+      .terms-card-section:last-child { border-bottom: 0; margin-bottom: 0; }
+      .terms-card-section > * { max-width: none; }
+      .terms-card-section h2 {
+        color: #071F2B;
+        font-size: 13.5pt;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #D8C7A1;
+        break-after: avoid;
+      }
+      .terms-card-section h2 span { color: #8A6D00; font-size: 10pt; }
+      .terms-card-section p,
+      .terms-card-section li {
+        color: #14232C;
+        font-size: 10.5pt;
+        line-height: 1.65;
+        orphans: 3;
+        widows: 3;
+      }
+      .terms-card-section p { margin-bottom: 10px; }
+      .terms-card-section strong { color: #071F2B; }
+      .terms-card-section em { color: #14232C; }
+      .terms-card-section ul { margin: 4px 0 12px; }
+      .terms-card-section li {
+        padding: 5px 0 5px 20px;
+        border-bottom: 1px solid #EDE6D6;
+        break-inside: avoid;
+      }
+      .terms-card-section li::before { background: #B98A00; }
+      .highlight-box {
+        background: #FBF7EA;
+        border: 1px solid #D8C7A1;
+        border-left: 3px solid #B98A00;
+        border-radius: 8px;
+        box-shadow: none;
+        padding: 14px 18px;
+        margin: 14px 0;
+        break-inside: avoid;
+      }
+      .highlight-box p { color: #14232C; }
+      a { color: #14232C; text-decoration: none; }
     }
   </style>
 
