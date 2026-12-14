@@ -513,19 +513,19 @@
         var pessoasPedido = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function'
           ? window.BC_SALE_STATE.ticketCount(state) : 1;
         if (currentQty > 0) {
-          return '<article class="flow-addon-card has-extra" id="card-addon-' + safeCode + '">' +
+          return '<article class="flow-addon-card addon-per-person-card has-extra" id="card-addon-' + safeCode + '">' +
             renderAddonMediaHtml(item) +
             '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
             '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
             descricaoHtml +
-            '<p class="addon-inclusion-note">Adicional ativo para ' + pessoasPedido + (pessoasPedido === 1 ? ' pessoa' : ' pessoas') + ' do pedido — escolha sua pousada.</p>' +
+            '<p class="addon-inclusion-note">Ativo para ' + pessoasPedido + (pessoasPedido === 1 ? ' pessoa' : ' pessoas') + ' do pedido.</p>' +
             '<div class="addon-card-actions">' +
               '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>' +
               '<button type="button" class="btn btn-sm btn-remove-addon" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '">Remover</button>' +
             '</div>' +
           '</article>';
         }
-        return '<article class="flow-addon-card" id="card-addon-' + safeCode + '">' +
+        return '<article class="flow-addon-card addon-per-person-card" id="card-addon-' + safeCode + '">' +
           renderAddonMediaHtml(item) +
           '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
           '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
@@ -557,18 +557,18 @@
         var pessoasOnibus = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function'
           ? window.BC_SALE_STATE.ticketCount(state) : 1;
         if (currentQty > 0) {
-          return '<article class="flow-addon-card has-extra" id="card-addon-' + safeCode + '">' +
+          return '<article class="flow-addon-card addon-per-person-card has-extra" id="card-addon-' + safeCode + '">' +
             renderAddonMediaHtml(item) +
             '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
             '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
             descricaoHtml +
-            '<p class="addon-inclusion-note">Adicional ativo para ' + pessoasOnibus + (pessoasOnibus === 1 ? ' pessoa' : ' pessoas') + ' do pedido — no resumo, cada um escolhe o embarque: SP ou RJ.</p>' +
+            '<p class="addon-inclusion-note">Ativo para ' + pessoasOnibus + (pessoasOnibus === 1 ? ' pessoa' : ' pessoas') + ' do pedido. Embarque SP ou RJ no resumo.</p>' +
             '<div class="addon-card-actions">' +
               '<button type="button" class="btn btn-sm btn-remove-addon" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '">Remover</button>' +
             '</div>' +
           '</article>';
         }
-        return '<article class="flow-addon-card" id="card-addon-' + safeCode + '">' +
+        return '<article class="flow-addon-card addon-per-person-card" id="card-addon-' + safeCode + '">' +
           renderAddonMediaHtml(item) +
           '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
           '<div class="flow-addon-price">' + formatBRL(preco) + '<small class="addon-price-unit">/ pessoa</small></div>' +
