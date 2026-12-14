@@ -660,52 +660,47 @@
           e.preventDefault();
           var btn = document.getElementById('btn-ca-signup-submit');
           btn.disabled = true;
-          btn.textContent = 'Verificando...';
+          btn.textContent = 'Criando conta...';
           var name = document.getElementById('ca-signup-name').value.trim();
           var email = document.getElementById('ca-signup-email').value.trim();
           var phone = document.getElementById('ca-signup-phone').value.trim();
           var pass = document.getElementById('ca-signup-password').value;
-
-          // OS Identidade Compartilhada: primeiro tenta fazer login para ver se o e-mail já existe
           try {
-            var client = getClient();
-            if (!client) throw new Error('Cliente Supabase indisponível.');
-            var signInRes = await client.auth.signInWithPassword({ email: email, password: pass });
-            if (!signInRes.error) {
-              // Login funcionou: o e-mail já existe no Auth
-              showAuthAlert('Este e-mail já possui uma identidade autenticada. Redirecionando para criar seu perfil de comprador...', false);
-              setTimeout(function () { location.reload(); }, 800);
-              return;
-            }
-            // Se erro for 'Invalid login credentials', o e-mail existe mas senha está errada
-            if (signInRes.error && /invalid.*credentials|wrong.*password/i.test(signInRes.error.message)) {
-              showAuthAlert('Este e-mail já está cadastrado. Use a aba "Entrar" para acessar com sua senha.', true);
-              btn.disabled = false;
-              btn.textContent = 'Criar Conta e Acessar';
-              return;
-            }
-            // Se erro for 'User not found', o e-mail não existe -> prossegue com signUp
-          } catch (err) {
-            // Ignora erros de rede etc. e prossegue com signUp
-          }
-
-          // E-mail não existe no Auth: cria nova conta
-          btn.textContent = 'Criando conta...';
-          try {
+            var signUpData = null;
             if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.signUpUser === 'function') {
-              await global.BC_SALE_STATE.signUpUser(email, pass, name, phone);
+              signUpData = await global.BC_SALE_STATE.signUpUser(email, pass, name, phone);
             } else {
-              var res = await getClient().auth.signUp({
+              var client = getClient();
+              if (!client) throw new Error('Cliente Supabase indisponível.');
+              var res = await client.auth.signUp({
                 email: email,
                 password: pass,
                 options: { data: { full_name: name, phone: phone, role: 'buyer' } }
               });
               if (res.error) throw res.error;
+              signUpData = res.data;
             }
-            showAuthAlert('✓ Cadastro realizado! Carregando sua conta...', false);
-            setTimeout(function () { location.reload(); }, 450);
+            var createdUser = signUpData && signUpData.user;
+            if (createdUser && Array.isArray(createdUser.identities) && createdUser.identities.length === 0) {
+              showAuthAlert('Este e-mail já está cadastrado. Use a aba "Entrar" ou "Esqueci minha senha" para acessar.', true);
+              btn.disabled = false;
+              btn.textContent = 'Criar Conta e Acessar';
+              return;
+            }
+            if (signUpData && signUpData.session) {
+              showAuthAlert('✓ Cadastro realizado! Carregando sua conta...', false);
+              setTimeout(function () { location.reload(); }, 450);
+            } else {
+              showAuthAlert('✓ Conta criada! Confirme pelo e-mail que enviamos para ' + email + ' e depois entre na sua conta.', false);
+              btn.disabled = false;
+              btn.textContent = 'Criar Conta e Acessar';
+            }
           } catch (err) {
-            showAuthAlert('Erro ao cadastrar: ' + (err.message || 'Tente novamente.'), true);
+            var msg = (err && err.message) || 'Tente novamente.';
+            if (/already registered|already exists/i.test(msg)) {
+              msg = 'Este e-mail já está cadastrado. Use a aba "Entrar" ou "Esqueci minha senha" para acessar.';
+            }
+            showAuthAlert('Erro ao cadastrar: ' + msg, true);
             btn.disabled = false;
             btn.textContent = 'Criar Conta e Acessar';
           }

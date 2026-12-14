@@ -1164,50 +1164,37 @@
       e.preventDefault();
       var btn = document.getElementById('btn-submit-signup');
       btn.disabled = true;
-      btn.textContent = 'Verificando...';
+      btn.textContent = 'Criando conta...';
       var name = document.getElementById('signup-name').value.trim();
       var email = document.getElementById('signup-email').value.trim();
       var phone = document.getElementById('signup-phone').value.trim();
       var pass = document.getElementById('signup-password').value;
-
-      // OS Identidade Compartilhada: primeiro tenta fazer login para ver se o e-mail já existe
       try {
-        var client = getAuthClient();
-        if (!client) throw new Error('Cliente Supabase indisponível.');
-        var signInRes = await client.auth.signInWithPassword({ email: email, password: pass });
-        if (!signInRes.error) {
-          // Login funcionou: o e-mail já existe no Auth
-          // Não criamos outro usuário; guiamos para criar perfil de cliente
-          showAlert('Este e-mail já possui uma identidade autenticada. Redirecionando para criar seu perfil de comprador...', false);
-          setTimeout(function () {
-            modal.remove();
-            handleExistingAuthUserFlow(onSuccessCallback);
-          }, 800);
-          return;
-        }
-        // Se erro for 'Invalid login credentials', o e-mail existe mas senha está errada
-        if (signInRes.error && /invalid.*credentials|wrong.*password/i.test(signInRes.error.message)) {
-          showAlert('Este e-mail já está cadastrado. Use a aba "Já tenho conta" para entrar com sua senha.', true);
+        var signUpData = await signUpUser(email, pass, name, phone);
+        var createdUser = signUpData && signUpData.user;
+        if (createdUser && Array.isArray(createdUser.identities) && createdUser.identities.length === 0) {
+          showAlert('Este e-mail já está cadastrado. Use a aba "Já tenho conta" ou recupere sua senha para entrar.', true);
           btn.disabled = false;
           btn.textContent = 'Cadastrar e continuar compra';
           return;
         }
-        // Se erro for 'User not found', o e-mail não existe -> prossegue com signUp
+        if (signUpData && signUpData.session) {
+          showAlert('✓ Conta criada com sucesso! Você já está conectado.', false);
+          setTimeout(function () {
+            modal.remove();
+            if (typeof onSuccessCallback === 'function') onSuccessCallback();
+          }, 600);
+        } else {
+          showAlert('✓ Conta criada! Confirme pelo e-mail que enviamos para ' + email + ' e depois entre para continuar a compra.', false);
+          btn.disabled = false;
+          btn.textContent = 'Cadastrar e continuar compra';
+        }
       } catch (err) {
-        // Ignora erros de rede etc. e prossegue com signUp
-      }
-
-      // E-mail não existe no Auth: cria nova conta
-      btn.textContent = 'Criando conta...';
-      try {
-        await signUpUser(email, pass, name, phone);
-        showAlert('✓ Conta criada com sucesso! Você já está conectado.', false);
-        setTimeout(function () {
-          modal.remove();
-          if (typeof onSuccessCallback === 'function') onSuccessCallback();
-        }, 600);
-      } catch (err) {
-        showAlert('Erro ao cadastrar: ' + (err.message || 'Tente novamente.'), true);
+        var msg = (err && err.message) || 'Tente novamente.';
+        if (/already registered|already exists/i.test(msg)) {
+          msg = 'Este e-mail já está cadastrado. Use a aba "Já tenho conta" ou recupere sua senha para entrar.';
+        }
+        showAlert('Erro ao cadastrar: ' + msg, true);
         btn.disabled = false;
         btn.textContent = 'Cadastrar e continuar compra';
       }
