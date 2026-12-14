@@ -22,13 +22,13 @@
     <div class="container">
       <!-- Página dedicada da pousada (largura total) -->
       <section class="flow-inn-page-section">
-        <div id="inn-page-loading" class="flow-inn-page-loading">
-          <div class="flow-loader-spinner" style="margin:0 auto 1rem auto;width:40px;height:40px;border:3px solid rgba(255,255,255,0.1);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;"></div>
-          <p style="color:var(--muted);font-size:0.9rem;">Carregando detalhes da pousada...</p>
+        <div id="inn-page-loading" class="flow-inn-page-loading" role="status" aria-live="polite">
+          <div class="flow-loader-spinner" aria-hidden="true"></div>
+          <p>Carregando a pousada.</p>
         </div>
 
         <!-- Container dinâmico do detalhe da pousada -->
-        <div id="inn-page-container" style="display:none;"></div>
+        <div id="inn-page-container" class="is-hidden"></div>
       </section>
     </div>
   </main>

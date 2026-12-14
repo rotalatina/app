@@ -387,7 +387,7 @@
       console.warn('Falha ao carregar a pousada:', err);
       navigateTo(backToListUrl());
     } finally {
-      if (loadingEl) loadingEl.style.display = 'none';
+      if (loadingEl) loadingEl.classList.add('is-hidden');
     }
   }
 
@@ -1403,7 +1403,7 @@
           ' data-unit-id="' + escHtml(entry.unitId || '') + '"' +
           ' aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
           '<span class="flow-room-option-photo-wrap" data-room-index="' + entryIdx + '" title="Toque para ver as fotos do quarto">' +
-            '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(displayRoomName(entry)) + '" loading="lazy">' +
+            '<img class="flow-room-option-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(displayRoomName(entry)) + '" loading="lazy" decoding="async">' +
             '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
           '</span>' +
           '<span class="flow-room-option-main">' +
@@ -1434,11 +1434,10 @@
            com o caminho para desligar — o mesmo padrão da lista. */
         if (includedOnly && !privOptionsHtml) {
           roomsHtml = '<div class="flow-detail-section"><h3 class="flow-detail-section-title">Quartos da pousada</h3>' +
-            '<div class="flow-empty-box" style="margin:1rem auto;padding:2rem 1.5rem;width:100%;">' +
-              '<div class="flow-empty-icon">🏖️</div>' +
-              '<h3 class="flow-empty-title">Nenhum quarto incluso no pacote nesta pousada</h3>' +
-              '<p class="flow-empty-desc">Nenhum quarto está sem acréscimo para a sua compra no momento.</p>' +
-              '<div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">' +
+            '<div class="flow-empty-box">' +
+              '<h3 class="flow-empty-title">Nenhum quarto incluso nesta pousada</h3>' +
+              '<p class="flow-empty-desc">Veja todos os quartos para continuar.</p>' +
+              '<div class="flow-empty-actions">' +
                 '<button type="button" class="btn btn-outline flow-show-all-rooms-btn">Ver todos os quartos</button>' +
               '</div>' +
             '</div></div>';
@@ -1447,7 +1446,7 @@
             /* Filtro ligado e quartos escondidos: avisa que a grade está
                filtrada, com o caminho para ver tudo. */
             (includedOnly && hiddenByFilter > 0
-              ? '<div class="flow-included-only-note" style="display:flex;gap:0.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 1rem;">' +
+              ? '<div class="flow-included-only-note">' +
                 '<span>Mostrando só os quartos inclusos no pacote para a sua compra.</span>' +
                 '<button type="button" class="btn btn-outline flow-show-all-rooms-btn">Ver todos os quartos</button>' +
                 '</div>'
@@ -1482,7 +1481,7 @@
             : '';
           return '<div class="flow-detail-room" data-unit-id="' + escHtml(entry.unitId || '') + '">' +
             '<span class="flow-room-photo-zoom" data-room-index="' + entryIdx + '" title="Toque para ver as fotos do quarto">' +
-              '<img class="flow-detail-room-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(displayRoomName(entry)) + '" loading="lazy">' +
+              '<img class="flow-detail-room-photo" src="' + escHtml(roomPhoto) + '" alt="Foto do quarto ' + escHtml(displayRoomName(entry)) + '" loading="lazy" decoding="async">' +
               '<span class="flow-photo-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></span>' +
             '</span>' +
             '<div class="flow-detail-room-info">' +
@@ -1624,7 +1623,7 @@
         '<div class="flow-inn-hero">' +
           '<div class="flow-inn-hero-media">' +
             '<div class="flow-detail-gallery">' +
-              '<img class="flow-detail-main-photo" id="detail-main-photo" src="' + escHtml(photos[0]) + '" alt="' + escHtml(inn.name || 'Pousada') + '">' +
+              '<img class="flow-detail-main-photo" id="detail-main-photo" src="' + escHtml(photos[0]) + '" alt="Foto da pousada ' + escHtml(inn.name || '') + ' em Araçatiba, Ilha Grande" decoding="async">' +
               (inn.is_blue_seal ? '<div class="flow-blue-seal-badge"><span class="flow-blue-seal-dot" aria-hidden="true"></span>Selo Azul Curadoria</div>' : '') +
             '</div>' +
             (photos.length > 1 ? '<div class="flow-detail-thumbs">' + thumbsHtml + '</div>' : '') +
@@ -1648,7 +1647,7 @@
         '</div>' +
       '</div>';
 
-    containerEl.style.display = '';
+    containerEl.classList.remove('is-hidden');
     updateSummaryBar();
 
     var backBtn = document.getElementById('btn-detail-back');
