@@ -652,15 +652,17 @@
     var roomLabel = displayRoomName(entry);
     var modal = document.createElement('div');
     modal.id = 'room-lock-notice-modal';
-    modal.className = 'flow-modal-backdrop';
+    /* Micro 6 (14/12/2026): classes próprias do pop-up da trava para o
+       visual premium escopado não tocar o modal de autenticação. */
+    modal.className = 'flow-modal-backdrop room-lock-notice';
     modal.innerHTML =
-      '<div class="flow-modal-card" role="dialog" aria-modal="true" aria-labelledby="room-lock-notice-title" style="text-align:center;">' +
-        '<button type="button" class="flow-modal-close" id="btn-close-room-lock-notice" aria-label="Fechar">✕</button>' +
-        '<span class="eyebrow">QUARTO RESERVADO</span>' +
-        '<h2 id="room-lock-notice-title" class="flow-modal-title">Quarto reservado para você</h2>' +
-        '<p class="flow-modal-desc" style="margin-bottom:0.5rem;">' + escHtml(roomLabel) + ' está travado só para você.</p>' +
-        '<p class="flow-modal-desc" style="font-size:1rem;color:#FFF;">Você tem <strong id="room-lock-countdown-time" style="color:var(--gold);font-size:1.15rem;">15:00</strong> para concluir — depois o quarto volta a ficar disponível para venda.</p>' +
-        '<button type="button" class="btn btn-gold btn-block" id="btn-room-lock-notice-ok">Entendi</button>' +
+      '<div class="flow-modal-card room-lock-notice-card" role="dialog" aria-modal="true" aria-labelledby="room-lock-notice-title" aria-describedby="room-lock-notice-desc">' +
+        '<button type="button" class="flow-modal-close room-lock-notice-close" id="btn-close-room-lock-notice" aria-label="Fechar">✕</button>' +
+        '<span class="room-lock-notice-eyebrow">Quarto reservado para você</span>' +
+        '<h2 id="room-lock-notice-title" class="flow-modal-title room-lock-notice-title">' + escHtml(roomLabel) + '</h2>' +
+        '<p class="room-lock-countdown"><strong id="room-lock-countdown-time" role="timer" aria-label="Tempo restante">15:00</strong></p>' +
+        '<p class="flow-modal-desc room-lock-notice-desc" id="room-lock-notice-desc">Tempo para concluir a compra. Depois, o quarto volta à venda.</p>' +
+        '<button type="button" class="btn btn-gold btn-block room-lock-notice-ok" id="btn-room-lock-notice-ok">Entendi</button>' +
       '</div>';
     document.body.appendChild(modal);
     function close() {

@@ -4249,3 +4249,70 @@ body[data-page="pousada"] .flow-detail-select--collective .flow-detail-select-bt
   body[data-page="pousada"] .flow-detail-select--collective .flow-detail-select-btn { transition: none; }
   body[data-page="pousada"] .flow-detail-room:hover .flow-detail-room-photo { transform: none; }
 }
+
+/* Pousada micro 6 — pop-up da trava premium (14/12/2026): card petróleo,
+   fio areia, contagem Bricolage grande, aviso curto. Classes próprias do
+   pop-up, escopadas: modal de autenticação e vizinhos intactos. */
+body[data-page="pousada"] .room-lock-notice {
+  background: rgba(4,18,26,.84); backdrop-filter: none; padding: 1rem;
+}
+body[data-page="pousada"] .room-lock-notice-card {
+  max-width: 420px; padding: 2rem 1.75rem 1.75rem; text-align: center;
+  background: linear-gradient(160deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.55);
+}
+body[data-page="pousada"] .room-lock-notice-close {
+  top: 12px; right: 12px; width: 44px; height: 44px;
+  background: transparent; border: 1px solid rgba(216,199,161,.45);
+  color: #D8C7A1; font-size: .9rem;
+  transition: color .2s ease, border-color .2s ease;
+}
+body[data-page="pousada"] .room-lock-notice-close:hover {
+  background: transparent; border-color: #F4C400; color: #fff;
+}
+body[data-page="pousada"] .room-lock-notice-eyebrow {
+  display: inline-flex; align-items: center; gap: .55rem; margin-bottom: .9rem;
+  color: #D8C7A1; font-size: .72rem; font-weight: 700;
+  letter-spacing: .18em; text-transform: uppercase;
+}
+body[data-page="pousada"] .room-lock-notice-eyebrow::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400; flex: 0 0 auto;
+}
+body[data-page="pousada"] .room-lock-notice-title {
+  margin: 0; color: #fff;
+  font: 800 clamp(1.6rem, 6vw, 2rem)/1.15 "Bricolage Grotesque", sans-serif;
+}
+body[data-page="pousada"] .room-lock-countdown {
+  margin: 1.4rem 0 .5rem; padding-top: 1.4rem;
+  border-top: 1px solid rgba(216,199,161,.28);
+}
+body[data-page="pousada"] .room-lock-countdown strong {
+  color: #F4C400; letter-spacing: .02em; font-variant-numeric: tabular-nums;
+  font: 800 clamp(3rem, 14vw, 4rem)/1 "Bricolage Grotesque", sans-serif;
+}
+body[data-page="pousada"] .room-lock-notice-desc {
+  max-width: 30ch; margin: 0 auto 1.5rem;
+  color: #D8C7A1; font-size: .92rem; line-height: 1.5;
+}
+body[data-page="pousada"] .room-lock-notice-ok {
+  width: 100%; min-height: 52px; padding: .8rem 1rem; border-radius: 20px;
+  background: #F4C400; border-color: #F4C400; color: #0A2636;
+  font: 700 .95rem Outfit, sans-serif; box-shadow: none;
+  transition: background .2s ease;
+}
+body[data-page="pousada"] .room-lock-notice-ok:hover {
+  background: #FFD83D; transform: none; box-shadow: none;
+}
+body[data-page="pousada"] .room-lock-notice-close:focus-visible,
+body[data-page="pousada"] .room-lock-notice-ok:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 560px) {
+  body[data-page="pousada"] .room-lock-notice-card { padding: 1.75rem 1.25rem 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="pousada"] .room-lock-notice-close,
+  body[data-page="pousada"] .room-lock-notice-ok { transition: none; }
+}
