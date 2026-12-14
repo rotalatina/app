@@ -13,11 +13,6 @@
   var loadedInns = [];
   var lodgingReady = false;
   var pendingScrollAfterLoad = false;
-  var profilePulseTimer = null;
-  var profilePulseTimeout = null;
-  var profilePulseIndex = 0;
-  var cardPulseTimers = [];
-  var cardPulseIndex = 0;
 
   document.addEventListener('DOMContentLoaded', initHospedagem);
 
@@ -412,80 +407,6 @@
     return result;
   }
 
-  /* Pulso dos perfis: um por vez, sequencial, parado na escolha. */
-  function stopProfilePulse() {
-    if (profilePulseTimer) {
-      window.clearInterval(profilePulseTimer);
-      profilePulseTimer = null;
-    }
-    if (profilePulseTimeout) {
-      window.clearTimeout(profilePulseTimeout);
-      profilePulseTimeout = null;
-    }
-    document.querySelectorAll('.flow-profile-pill.is-pulsing').forEach(function (el) {
-      el.classList.remove('is-pulsing');
-    });
-  }
-
-  function startProfilePulse() {
-    stopProfilePulse();
-    if (prefersReducedMotion()) return;
-    var pills = document.querySelectorAll('.flow-profile-pill');
-    if (!pills.length) return;
-    profilePulseIndex = 0;
-    profilePulseTimer = window.setInterval(function () {
-      pills.forEach(function (p) { p.classList.remove('is-pulsing'); });
-      var pill = pills[profilePulseIndex % pills.length];
-      profilePulseIndex += 1;
-      if (!pill) return;
-      pill.classList.add('is-pulsing');
-      if (profilePulseTimeout) window.clearTimeout(profilePulseTimeout);
-      profilePulseTimeout = window.setTimeout(function () {
-        pill.classList.remove('is-pulsing');
-        profilePulseTimeout = null;
-      }, 700);
-    }, 3000);
-  }
-
-  /* Pulso dos mini cards: só depois da entrada lateral de 1.650 ms. */
-  function stopCardPulse() {
-    cardPulseTimers.forEach(function (t) { window.clearTimeout(t); });
-    cardPulseTimers = [];
-    ['mod-card-collective', 'mod-card-private'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.classList.remove('is-pulsing');
-    });
-  }
-
-  function startCardPulseAfterEntrance() {
-    stopCardPulse();
-    if (prefersReducedMotion()) return;
-    var ids = ['mod-card-private', 'mod-card-collective'];
-    // Entrada: 240 ms de defasagem + 1.650 ms = 1.890 ms. Folga de 60 ms.
-    cardPulseTimers.push(window.setTimeout(function () {
-      cardPulseIndex = 0;
-      cardPulseTimers.push(window.setInterval(function () {
-        ids.forEach(function (id) {
-          var el = document.getElementById(id);
-          if (el) el.classList.remove('is-pulsing');
-        });
-        var el = document.getElementById(ids[cardPulseIndex % ids.length]);
-        cardPulseIndex += 1;
-        if (!el) return;
-        el.classList.add('is-pulsing');
-        cardPulseTimers.push(window.setTimeout(function () { el.classList.remove('is-pulsing'); }, 780));
-      }, 3000));
-    }, 1950));
-  }
-
-  function clearLodgingPulseTimers() {
-    stopCardPulse();
-    stopProfilePulse();
-  }
-
-  window.addEventListener('pagehide', clearLodgingPulseTimers);
-  window.addEventListener('beforeunload', clearLodgingPulseTimers);
-
   /* Rola até a divisão entre modalidade e pousadas, com folga do cabeçalho fixo. */
   function scrollToInnsBoundary() {
     var section = document.querySelector('.flow-inns-section');
@@ -578,10 +499,6 @@
       }
       revealSuboptions(wrapProfiles, mode === 'coletivo');
 
-      // Seleção interrompe os pulsos de orientação.
-      stopCardPulse();
-      if (mode === 'coletivo') startProfilePulse(); else stopProfilePulse();
-
       renderInnsList();
       updateSummaryBar();
 
@@ -644,7 +561,6 @@
     profileButtons.forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        stopProfilePulse();
         profileButtons.forEach(function (b) { b.classList.remove('is-active'); });
         btn.classList.add('is-active');
         currentProfile = btn.getAttribute('data-profile') || 'feminino';
@@ -661,8 +577,6 @@
       });
     });
 
-    // Os pulsos dos cards começam após a animação de entrada, não antes.
-    startCardPulseAfterEntrance();
   }
 
   function setupNavigationButtons() {
