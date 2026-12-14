@@ -85,33 +85,29 @@
     }
 
     .hero-badge {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(244, 196, 0, 0.55);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: var(--gold-accent);
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 2.4px;
+      justify-content: center;
+      gap: 14px;
+      width: fit-content;
+      max-width: 96vw;
+      margin: 0 auto;
+      color: #D8C7A1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 3px;
       text-transform: uppercase;
-      padding: 8px 18px;
-      border-radius: 40px;
-      box-shadow: 0 0 24px rgba(244, 196, 0, 0.18);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
     }
 
-    .hero-badge::before {
-      content: "";
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--gold-accent);
-      box-shadow: 0 0 10px var(--gold-accent);
-      animation: heroDotPulse 1.6s infinite ease-in-out;
+    .hero-badge::before,
+    .hero-badge::after {
+      content: '';
+      width: 34px;
+      height: 1px;
+      flex: none;
+      background: rgba(216, 199, 161, 0.65);
     }
-
-    @keyframes heroDotPulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.4;transform:scale(0.7);} }
 
     .hero-title {
       font-size: clamp(1.7rem, 4.6vw, 3.3rem);
@@ -142,39 +138,40 @@
     .hero-metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
       max-width: 760px;
       margin: 0 auto;
+      background: rgba(7, 31, 43, 0.78);
+      border: 1px solid rgba(216, 199, 161, 0.35);
+      border-radius: 20px;
+      padding: 20px 8px;
     }
 
     .hero-metric {
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-top: 2px solid rgba(244, 196, 0, 0.7);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-radius: 18px;
-      padding: 16px 12px;
+      padding: 2px 12px;
       text-align: center;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
 
-    .hero-metric:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(244, 196, 0, 0.12); }
+    .hero-metric + .hero-metric {
+      border-left: 1px solid rgba(216, 199, 161, 0.28);
+    }
 
     .hero-metric .num {
-      font-size: clamp(1.4rem, 2.6vw, 2rem);
-      font-weight: 900;
+      display: block;
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+      font-weight: 800;
       color: var(--gold-accent);
       line-height: 1.1;
     }
 
     .hero-metric .lbl {
       display: block;
-      margin-top: 4px;
-      font-size: 0.74rem;
+      margin-top: 5px;
+      font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.4px;
-      color: rgba(255, 255, 255, 0.85);
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #D8C7A1;
     }
 
     /* === RESPIRAÇÃO DO HERO NO DESKTOP (MÍN. 992px) === */
@@ -194,10 +191,8 @@
       }
 
       /* Afasta o badge "HISTÓRIA & VIVÊNCIA" do título principal */
-      .hero-badge,
-      .badge-sub {
+      .hero-badge {
         margin-bottom: 22px !important;
-        display: inline-block !important;
       }
 
       /* Espaçamento equilibrado no título e subtítulo */
@@ -903,21 +898,18 @@
       }
 
       .gallery-masonry { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-      .hero-metrics { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-      .hero-metric { padding: 8px 4px; }
-      .hero-metric .num { font-size: 1.1rem; }
-      .hero-metric .lbl { font-size: 0.60rem; }
+      .hero-metrics { padding: 14px 2px; }
+      .hero-metric { padding: 2px 4px; }
+      .hero-metric .num { font-size: 1.15rem; }
+      .hero-metric .lbl { font-size: 0.56rem; letter-spacing: 0.8px; }
 
       .hero-badge {
-        font-size: clamp(0.55rem, 2.7vw, 0.68rem) !important;
-        letter-spacing: 0.8px !important;
-        padding: 6px 12px !important;
-        white-space: nowrap !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        max-width: 96vw !important;
-        box-sizing: border-box !important;
+        font-size: 0.62rem;
+        letter-spacing: 1.8px;
+        gap: 10px;
       }
+      .hero-badge::before,
+      .hero-badge::after { width: 20px; }
 
       /* CORREÇÃO EXCLUSIVA MOBILE: CARD DE CONVERSÃO NA GRADE */
       .gallery-cta-card {
@@ -978,14 +970,36 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
        SEÇÃO HERO — VÍDEO DE FUNDO (DANÇANDO NO BARCO)
        ============================================================ -->
   <section class="gallery-hero" aria-label="História e vivência na Ilha Grande">
-    <video class="hero-video-bg" autoplay muted loop playsinline preload="auto"
-           src="./img-videos/BC/videos/2026/domingo/dancando-no-barco.mp4"></video>
+    <!-- VÍDEO ORIGINAL: poster primeiro, preload none; sem poster o vídeo entra direto -->
+    <video class="hero-video-bg" id="galleryHeroVideo" autoplay muted loop playsinline preload="none"
+           poster="./img-videos/BC/videos/2026/domingo/galeria-hero-poster.jpg"
+           data-src="./img-videos/BC/videos/2026/domingo/dancando-no-barco.mp4"></video>
+    <script>
+      (function () {
+        var video = document.getElementById('galleryHeroVideo');
+        if (!video) return;
+        var started = false;
+        function startVideo() {
+          if (started) return;
+          started = true;
+          video.setAttribute('src', video.dataset.src);
+          video.load();
+          var play = video.play();
+          if (play && play.catch) play.catch(function () {});
+        }
+        var img = new Image();
+        img.onload = function () { requestAnimationFrame(startVideo); };
+        img.onerror = startVideo;
+        img.src = video.getAttribute('poster');
+        setTimeout(startVideo, 1500);
+      })();
+    </script>
     <div class="hero-overlay-grad"></div>
 
     <div class="hero-content">
-      <span class="hero-badge">HISTÓRIA &amp; VIVÊNCIA • ILHA GRANDE</span>
-        <h1 class="hero-title">Momentos Que Ficaram <span class="gold-text">Marcados na Pele</span></h1>
-      <p class="hero-subtitle">A energia contagiante do Caribe com o calor latino: reviva os passos, os passeios de barco e a comunhão das nossas edições.</p>
+      <p class="hero-badge">História &amp; vivência &bull; Ilha Grande</p>
+        <h1 class="hero-title">Momentos que ficaram <span class="gold-text">marcados na pele</span></h1>
+      <p class="hero-subtitle">Passos, passeios de barco e a comunhão das nossas edições em Ilha Grande.</p>
 
       <div class="hero-metrics">
         <div class="hero-metric"><span class="num">3</span><span class="lbl">Edições Concluídas</span></div>
