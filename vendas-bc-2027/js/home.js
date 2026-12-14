@@ -84,11 +84,10 @@ window.Home = (function () {
      --------------------------------------------------------- */
   var ABERTURA_MOBILE_QUERY = '(max-width: 768px)';
   var ABERTURA_MIDIA = {
-    /* Conserto 2 da lentidão (14/12/2026): versão leve de 1–2 MB.
-       Enquanto ela não estiver na pasta de mídia, o player cai
-       sozinho para o arquivo compacto atual, sem tela quebrada. */
-    video: 'mobile/video-abertura-mobile-leve.mp4',
-    videoFallback: 'mobile/video-abertura-mobile-compact.mp4',
+    /* Max testou a versão leve em 14/12/2026 e mandou voltar ao
+       vídeo original: qualidade manda. Poster primeiro e só no
+       mobile continuam valendo. */
+    video: 'mobile/video-abertura-mobile-compact.mp4',
     poster: 'mobile/poster-abertura-bachatas.jpg',
     cover: 'BC/fotos/2025/escuna/Bachatas do Caribe-742 (convert.io).jpg'
   };
@@ -117,7 +116,7 @@ window.Home = (function () {
 
   function b00AberturaVideo() {
     return '<section class="sec sec--abertura-video" id="abertura-video" aria-label="Abertura cinematográfica" data-abertura-video>' +
-      '<video class="abertura-video-media" id="aberturaVideo" playsinline webkit-playsinline preload="none" poster="' + esc(mid(ABERTURA_MIDIA.poster)) + '" data-src="' + esc(mid(ABERTURA_MIDIA.video)) + '" data-fallback-src="' + esc(mid(ABERTURA_MIDIA.videoFallback)) + '" aria-hidden="true" tabindex="-1"></video>' +
+      '<video class="abertura-video-media" id="aberturaVideo" playsinline webkit-playsinline preload="none" poster="' + esc(mid(ABERTURA_MIDIA.poster)) + '" data-src="' + esc(mid(ABERTURA_MIDIA.video)) + '" aria-hidden="true" tabindex="-1"></video>' +
       '<div class="abertura-capa" data-abertura-capa aria-hidden="true" hidden><img class="abertura-capa-img" data-src="' + esc(mid(ABERTURA_MIDIA.cover)) + '" alt="" decoding="async"></div>' +
       '<div class="abertura-video-fade" aria-hidden="true"></div>' +
       '<div class="abertura-video-controles" role="group" aria-label="Controles da abertura">' +
@@ -1497,7 +1496,6 @@ function shell(d) {
     var started = false;
     var ended = false;
     var fallbackTried = false;
-    var sourceFallbackTried = false;
     var posterReady = false;
     var posterLoading = false;
     var posterTimer = null;
@@ -1594,9 +1592,7 @@ function shell(d) {
 
     function preferredVideoSrc() {
       if (!video) return '';
-      return sourceFallbackTried
-        ? video.getAttribute('data-fallback-src')
-        : video.getAttribute('data-src');
+      return video.getAttribute('data-src');
     }
 
     /* Poster primeiro: o vídeo (preload="none", sem src) só começa a
@@ -1718,19 +1714,6 @@ function shell(d) {
         muteBtn.setAttribute('aria-label', muted ? 'Reativar som' : 'Silenciar');
         muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
         muteBtn.classList.toggle('is-muted', muted);
-      });
-
-      /* Versão leve ainda não colocada na pasta de mídia: cai para o
-         arquivo compacto atual e toca igual, sem quebrar a abertura. */
-      video.addEventListener('error', function () {
-        if (sourceFallbackTried || !video.getAttribute('data-fallback-src')) return;
-        sourceFallbackTried = true;
-        fallbackTried = false;
-        try {
-          video.setAttribute('src', video.getAttribute('data-fallback-src'));
-          video.load();
-        } catch (e) {}
-        if (isMobile() && !ended) startPlayback();
       });
 
       if (playBtn) playBtn.addEventListener('click', replay);

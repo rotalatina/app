@@ -1285,10 +1285,8 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
     <video class="hero-video-bg" id="heroVideoBg" autoplay muted loop playsinline preload="none"
       poster="./img-videos/BC/videos/2026/sabado/hero-poster-desktop.jpg"
       data-poster-mobile="./img-videos/BC/videos/2026/sexta/hero-poster-mobile.jpg"
-      data-src-mobile="./img-videos/BC/videos/2026/sexta/dancando-aracatiba-leve.mp4"
-      data-fallback-mobile="./img-videos/BC/videos/2026/sexta/dancando-aracatiba.mp4"
-      data-src-desktop="./img-videos/BC/videos/2026/sabado/dancando-bem-natural-leve.mp4"
-      data-fallback-desktop="./img-videos/BC/videos/2026/sabado/dancando-bem-natural.mp4"></video>
+      data-src-mobile="./img-videos/BC/videos/2026/sexta/dancando-aracatiba.mp4"
+      data-src-desktop="./img-videos/BC/videos/2026/sabado/dancando-bem-natural.mp4"></video>
     <script>
       (function () {
         var video = document.getElementById('heroVideoBg');
@@ -1296,22 +1294,12 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         var mobile = window.matchMedia('(max-width: 768px)').matches;
         var poster = mobile ? video.dataset.posterMobile : video.getAttribute('poster');
         if (mobile) video.setAttribute('poster', poster);
-        var leve = mobile ? video.dataset.srcMobile : video.dataset.srcDesktop;
-        var original = mobile ? video.dataset.fallbackMobile : video.dataset.fallbackDesktop;
+        var original = mobile ? video.dataset.srcMobile : video.dataset.srcDesktop;
         var started = false;
         function startVideo() {
           if (started) return;
           started = true;
-          video.addEventListener('error', function onError() {
-            video.removeEventListener('error', onError);
-            if (video.getAttribute('src') !== original) {
-              video.setAttribute('src', original);
-              video.load();
-              var p = video.play();
-              if (p && p.catch) p.catch(function () {});
-            }
-          }, true);
-          video.setAttribute('src', leve);
+          video.setAttribute('src', original);
           video.load();
           var play = video.play();
           if (play && play.catch) play.catch(function () {});
