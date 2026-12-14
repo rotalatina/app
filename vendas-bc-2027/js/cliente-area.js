@@ -3302,15 +3302,25 @@
     updateCoverUI(url);
   }
 
+  function closeHeroCoverMenu() {
+    var menu = document.getElementById('ca-hero-cover-menu');
+    var btn = document.getElementById('ca-hero-cover-btn');
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
   function updateCoverUI(url) {
-    var preview = document.getElementById('prof-cover-preview');
-    var img = document.getElementById('prof-cover-img');
     var add = document.getElementById('prof-cover-add');
     var remove = document.getElementById('prof-cover-remove');
-    if (preview) preview.hidden = !url;
-    if (img && url) img.src = url;
+    var btn = document.getElementById('ca-hero-cover-btn');
     if (add) add.textContent = url ? 'Trocar foto de capa' : 'Adicionar foto de capa';
     if (remove) remove.hidden = !url;
+    if (btn) {
+      var label = url ? 'Trocar ou remover a foto de capa' : 'Adicionar foto de capa';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.classList.toggle('has-cover', !!url);
+    }
   }
 
   async function refreshCoverFromStorage(prof) {
@@ -5545,7 +5555,25 @@
       };
     }
 
-    // Foto de capa: troca o video do hero; remover volta o video.
+    // Foto de capa mora no hero: icone discreto abre adicionar/
+    // trocar/remover; remover volta o video na hora.
+    var heroCoverBtn = document.getElementById('ca-hero-cover-btn');
+    var heroCoverMenu = document.getElementById('ca-hero-cover-menu');
+    var heroCoverControl = document.getElementById('ca-hero-cover-control');
+    if (heroCoverBtn && heroCoverMenu) {
+      heroCoverBtn.onclick = function (e) {
+        e.stopPropagation();
+        var open = heroCoverMenu.hidden;
+        heroCoverMenu.hidden = !open;
+        heroCoverBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      document.addEventListener('click', function (e) {
+        if (heroCoverControl && !heroCoverControl.contains(e.target)) closeHeroCoverMenu();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeHeroCoverMenu();
+      });
+    }
     var coverInput = document.getElementById('prof-cover-input');
     var coverRemoveBtn = document.getElementById('prof-cover-remove');
     var coverAddLabel = document.getElementById('prof-cover-add');
@@ -5562,6 +5590,7 @@
           showToast('A imagem deve ter no máximo 20 MB.', 'error');
           return;
         }
+        closeHeroCoverMenu();
         if (coverAddLabel) coverAddLabel.textContent = 'Salvando capa...';
         try {
           await saveCoverPhoto(file);
@@ -5577,6 +5606,7 @@
     if (coverRemoveBtn) {
       coverRemoveBtn.onclick = async function () {
         coverRemoveBtn.disabled = true;
+        closeHeroCoverMenu();
         try {
           await removeCoverPhoto();
           showToast('Foto de capa removida. O vídeo voltou.', 'success');

@@ -9213,3 +9213,157 @@ body.customer-area-body #tab-pane-vouchers .ca-voucher-claim--discreet .ca-vch-c
     width: 100%;
   }
 }
+
+/* ============================================================
+   Perfil — foto redonda e capa pelo hero (14/12/2026, Max)
+   Causa do oval: avatar de 128px dentro do clique de 96px,
+   achatado pelo max-width global de img. Agora todo avatar
+   tem caixa quadrada travada (aspect-ratio + flex none) e a
+   foto preenche com object-fit cover, sem distorcer.
+   A secao Foto de capa saiu da aba Perfil: a funcao mora num
+   icone discreto no hero (adicionar/trocar/remover); tirar
+   a capa volta o video na hora.
+   ============================================================ */
+body.customer-area-body .ca-user-avatar,
+body.customer-area-body .ca-sidebar-avatar,
+body.customer-area-body .ca-drawer-avatar,
+body.customer-area-body #tab-pane-participants .ca-part-avatar {
+  aspect-ratio: 1 / 1;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+}
+body.customer-area-body .ca-user-avatar-img,
+body.customer-area-body .ca-sidebar-avatar-img,
+body.customer-area-body .ca-drawer-avatar img,
+body.customer-area-body #tab-pane-participants .ca-part-avatar-img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-avatar-wrap,
+body.customer-area-body #tab-pane-profile .ca-profile-avatar-click {
+  width: 128px;
+  height: 128px;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 128px;
+  border-radius: 50%;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-avatar,
+body.customer-area-body #tab-pane-profile .ca-profile-avatar-placeholder {
+  width: 128px;
+  height: 128px;
+  max-width: none;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 128px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  box-sizing: border-box;
+}
+body.customer-area-body #tab-pane-profile .ca-profile-avatar[hidden] { display: none; }
+
+/* Icone da capa no hero: discreto, premium, alvo tocavel. */
+body.customer-area-body .ca-hero-cover-control {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 4;
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+body.customer-area-body .ca-hero-cover-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 220, 196, 0.45);
+  background: rgba(7, 31, 43, 0.72);
+  color: #F6F1E6;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+body.customer-area-body .ca-hero-cover-btn:hover,
+body.customer-area-body .ca-hero-cover-btn:focus-visible,
+body.customer-area-body .ca-hero-cover-btn[aria-expanded="true"] {
+  border-color: #F4C400;
+  color: #F4C400;
+  background: rgba(7, 31, 43, 0.92);
+  outline: none;
+}
+body.customer-area-body .ca-hero-cover-btn.has-cover {
+  border-color: rgba(244, 196, 0, 0.75);
+}
+body.customer-area-body .ca-hero-cover-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.65rem);
+  width: min(270px, calc(100vw - 2.2rem));
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(232, 220, 196, 0.2);
+  background: linear-gradient(160deg, #0A2636, #071F2B 65%);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+  color: #F6F1E6;
+}
+body.customer-area-body .ca-hero-cover-menu[hidden] { display: none; }
+body.customer-area-body .ca-hero-cover-menu-eyebrow {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #E8DCC4;
+  margin-bottom: 0.45rem;
+}
+body.customer-area-body .ca-hero-cover-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.65rem 0.1rem;
+  box-sizing: border-box;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.12);
+  color: #FFF;
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+body.customer-area-body .ca-hero-cover-menu-item:hover,
+body.customer-area-body .ca-hero-cover-menu-item:focus-visible {
+  color: #F4C400;
+  outline: none;
+}
+body.customer-area-body .ca-hero-cover-menu-remove { color: #CBD5E1; font-weight: 600; }
+body.customer-area-body .ca-hero-cover-menu-remove[hidden] { display: none; }
+body.customer-area-body .ca-hero-cover-menu-note {
+  margin: 0.75rem 0 0;
+  color: #94A3B8;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+@media (max-width: 768px) {
+  body.customer-area-body .ca-hero-cover-control {
+    right: 0.9rem;
+    bottom: 2.55rem;
+  }
+  body.customer-area-body .ca-hero-cover-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+}
