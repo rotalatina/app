@@ -3837,3 +3837,111 @@ body[data-page="pousada"] .flow-inn-map-link:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body[data-page="pousada"] .flow-detail-back { transition: none; }
 }
+
+/* Pousada micro 2 — galeria premium (14/12/2026): foto principal contida,
+   miniaturas fio areia/ativo amarelo, mosaico +N no padrão, lightbox
+   petróleo. Escopado na pousada; lógica da galeria intacta. */
+body[data-page="pousada"] .flow-detail-gallery {
+  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+  background: linear-gradient(160deg, #0A2636, #071F2B);
+  box-shadow: 0 18px 40px rgba(0,0,0,.35);
+}
+body[data-page="pousada"] .flow-detail-main-photo {
+  height: auto; aspect-ratio: 16 / 10; object-fit: cover; cursor: zoom-in;
+}
+body[data-page="pousada"] .flow-detail-thumbs {
+  gap: .6rem; padding: .7rem .1rem .25rem; scrollbar-width: thin;
+}
+body[data-page="pousada"] .flow-detail-thumb {
+  width: 76px; height: 56px; border: 1px solid rgba(216,199,161,.5);
+  border-radius: 14px; background: #0A2636; opacity: .72;
+  transition: opacity .2s ease, border-color .2s ease;
+}
+body[data-page="pousada"] .flow-detail-thumb:hover { opacity: 1; border-color: #D8C7A1; }
+body[data-page="pousada"] .flow-detail-thumb.is-active {
+  border-color: #F4C400; opacity: 1;
+  box-shadow: inset 0 0 0 1px #F4C400;
+}
+@media (min-width: 861px) {
+  body[data-page="pousada"] .flow-mosaic { gap: .65rem; }
+  body[data-page="pousada"] .flow-mosaic-top,
+  body[data-page="pousada"] .flow-mosaic-strip { gap: .65rem; }
+  body[data-page="pousada"] .flow-mosaic-tile {
+    border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+    background: #0A2636; box-shadow: 0 14px 32px rgba(0,0,0,.3);
+  }
+  body[data-page="pousada"] .flow-mosaic-tile img {
+    transition: transform .35s ease;
+  }
+  body[data-page="pousada"] .flow-mosaic-tile:hover {
+    border-color: #F4C400;
+  }
+  body[data-page="pousada"] .flow-mosaic-tile:hover img { transform: scale(1.04); }
+  body[data-page="pousada"] .flow-mosaic-more {
+    background: linear-gradient(180deg, rgba(7,31,43,.28), rgba(7,31,43,.78));
+    color: #fff; font: 800 1.05rem "Bricolage Grotesque", sans-serif;
+    letter-spacing: .02em;
+  }
+}
+body[data-page="pousada"] .flow-lightbox-backdrop {
+  background: rgba(4,18,27,.92);
+}
+body[data-page="pousada"] .flow-lightbox-card {
+  background: linear-gradient(160deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.5); border-radius: 20px;
+  padding: .9rem; box-shadow: 0 24px 60px rgba(0,0,0,.5);
+}
+body[data-page="pousada"] .flow-lightbox-img {
+  border: 1px solid rgba(216,199,161,.35); border-radius: 14px;
+  background: #04121B;
+}
+body[data-page="pousada"] .flow-lightbox-close,
+body[data-page="pousada"] .flow-lightbox-nav {
+  width: 44px; height: 44px; border-radius: 14px;
+  border: 1px solid rgba(216,199,161,.55);
+  background: rgba(7,31,43,.92); color: #fff;
+  transition: border-color .2s ease, color .2s ease;
+}
+body[data-page="pousada"] .flow-lightbox-close { top: -14px; right: -14px; }
+body[data-page="pousada"] .flow-lightbox-close:hover,
+body[data-page="pousada"] .flow-lightbox-nav:hover {
+  border-color: #F4C400; color: #F4C400;
+}
+body[data-page="pousada"] .flow-lightbox-caption { color: #D8C7A1; }
+body[data-page="pousada"] .flow-lightbox-caption strong {
+  color: #fff; font-family: "Bricolage Grotesque", sans-serif;
+}
+body[data-page="pousada"] .flow-lightbox-counter {
+  color: #F4C400; font: 800 .95rem "Bricolage Grotesque", sans-serif;
+}
+body[data-page="pousada"] .flow-lightbox-thumbs {
+  gap: .55rem; padding-top: .7rem; scrollbar-width: thin;
+}
+body[data-page="pousada"] .flow-lightbox-thumb {
+  width: 60px; height: 44px; border: 1px solid rgba(216,199,161,.5);
+  border-radius: 12px; background: #0A2636; opacity: .7;
+  transition: opacity .2s ease, border-color .2s ease;
+}
+body[data-page="pousada"] .flow-lightbox-thumb:hover { opacity: 1; }
+body[data-page="pousada"] .flow-lightbox-thumb.is-active {
+  border-color: #F4C400; opacity: 1; box-shadow: inset 0 0 0 1px #F4C400;
+}
+body[data-page="pousada"] .flow-detail-thumb:focus-visible,
+body[data-page="pousada"] .flow-mosaic-tile:focus-visible,
+body[data-page="pousada"] .flow-lightbox-close:focus-visible,
+body[data-page="pousada"] .flow-lightbox-nav:focus-visible,
+body[data-page="pousada"] .flow-lightbox-thumb:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  body[data-page="pousada"] .flow-lightbox { padding: .65rem; }
+  body[data-page="pousada"] .flow-lightbox-close { top: -10px; right: -6px; }
+  body[data-page="pousada"] .flow-lightbox-prev { left: 2px; }
+  body[data-page="pousada"] .flow-lightbox-next { right: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="pousada"] .flow-detail-thumb,
+  body[data-page="pousada"] .flow-mosaic-tile img,
+  body[data-page="pousada"] .flow-lightbox-thumb { transition: none; }
+  body[data-page="pousada"] .flow-mosaic-tile:hover img { transform: none; }
+}
