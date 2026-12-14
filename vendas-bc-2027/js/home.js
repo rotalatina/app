@@ -149,7 +149,10 @@ window.Home = (function () {
      --------------------------------------------------------- */
     function b01(d) {
     var h = d.hero;
-    var logoSrc = mid('logos/logo bachatas do caribe (1).png');
+    /* Logo leve local (WebP 22 KB contra PNG de 94 KB); se faltar
+       no servidor, onerror volta para o original em img-videos. */
+    var logoSrc = './img/logo-bachatas-hero.webp';
+    var logoFallback = mid('logos/logo bachatas do caribe (1).png');
     /* Desktop é foto de fundo, sem vídeo (Max, 14/12/2026): o <video>
        do hero baixava desktop/angra.mp4 (7,6 MB) em qualquer tela,
        mesmo com a abertura em vídeo sendo só do mobile. Fora do
@@ -164,7 +167,7 @@ window.Home = (function () {
       '<div class="hero-veil"></div></div>' +
       '<div class="container hero-inner">' +
       '<div class="hero-logo-stage hero-choreo-lead">' +
-        '<img src="' + esc(logoSrc) + '" alt="Bachatas do Caribe 2027" class="hero-logo-img" fetchpriority="high" decoding="sync">' +
+        '<img src="' + esc(logoSrc) + '" onerror="this.onerror=null;this.src=\'' + esc(logoFallback) + '\'" alt="Bachatas do Caribe 2027" class="hero-logo-img" width="360" height="360" fetchpriority="high" decoding="async">' +
       '</div>' +
       '<h1 class="hero-title hero-choreo-support">' +
       '<span class="hero-title-l1">BACHATAS DO CARIBE</span>' +
