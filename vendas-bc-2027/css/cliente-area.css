@@ -1761,7 +1761,7 @@ h1, h2, h3,
 .ca-msg-body {
   margin: 0;
   font-size: 0.88rem;
-  line-height: 1.65;
+  line-height: 1.55;
   color: #E2E8F0;
   overflow-wrap: anywhere;
 }
@@ -8462,7 +8462,8 @@ body.customer-area-body #tab-pane-messages .ca-msg-summary {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin: 0 0 0.9rem;
+  margin: 0 0 0.75rem;
+  max-width: 860px;
 }
 body.customer-area-body #tab-pane-messages .ca-msg-status {
   display: inline-flex;
@@ -8484,27 +8485,45 @@ body.customer-area-body #tab-pane-messages .ca-msg-status i {
 body.customer-area-body #tab-pane-messages .ca-msg-status.is-unread { color: #F4C400; }
 body.customer-area-body #tab-pane-messages .ca-msg-status.is-read { color: #94A3B8; }
 body.customer-area-body #tab-pane-messages .ca-msg-status.is-error { color: #FCA5A5; }
-body.customer-area-body #tab-pane-messages .ca-msg-refresh {
-  background: none;
-  border: 0;
-  border-bottom: 2px solid rgba(244, 196, 0, 0.55);
+/* Acoes discretas contornadas (14/12): o sublinhado herdava o
+   raio global de botao e virava arco embaixo do texto. */
+body.customer-area-body #tab-pane-messages .ca-msg-refresh,
+body.customer-area-body #tab-pane-messages .ca-msg-read-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(246, 241, 230, 0.03);
+  border: 1px solid rgba(232, 220, 196, 0.28);
+  border-radius: 12px;
   color: #F6F1E6;
   font: inherit;
   font-size: 0.92rem;
   font-weight: 600;
   min-height: 52px;
-  padding: 0 0.1rem;
+  padding: 0 1.15rem;
   cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+body.customer-area-body #tab-pane-messages .ca-msg-refresh:hover,
+body.customer-area-body #tab-pane-messages .ca-msg-read-btn:hover:not(:disabled) {
+  border-color: rgba(244, 196, 0, 0.65);
+  background: rgba(244, 196, 0, 0.06);
+}
+body.customer-area-body #tab-pane-messages .ca-msg-refresh:focus-visible,
+body.customer-area-body #tab-pane-messages .ca-msg-read-btn:focus-visible {
+  outline: 2px solid rgba(244, 196, 0, 0.75);
+  outline-offset: 2px;
 }
 body.customer-area-body #tab-pane-messages .ca-msg-card {
   background: linear-gradient(160deg, #0A2636, #071F2B 60%);
   border: 1px solid rgba(232, 220, 196, 0.14);
   border-radius: 20px;
-  padding: 0.4rem clamp(1.2rem, 3vw, 1.7rem);
+  padding: 0.15rem clamp(1.15rem, 3vw, 1.6rem);
+  max-width: 860px;
   box-shadow: none;
 }
 body.customer-area-body #tab-pane-messages .ca-msg-row {
-  padding: 1.5rem 0;
+  padding: 1.1rem 0;
   border-bottom: 1px solid rgba(232, 220, 196, 0.1);
 }
 body.customer-area-body #tab-pane-messages .ca-msg-list > .ca-msg-row:last-child {
@@ -8515,7 +8534,7 @@ body.customer-area-body #tab-pane-messages .ca-msg-row-head {
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.6rem;
 }
 body.customer-area-body #tab-pane-messages .ca-msg-date {
   color: #94A3B8;
@@ -8529,13 +8548,13 @@ body.customer-area-body #tab-pane-messages .ca-msg-sender {
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: #E8DCC4;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.35rem;
 }
 body.customer-area-body #tab-pane-messages .ca-msg-subject {
   font-size: 1.3rem;
   line-height: 1.15;
   letter-spacing: -0.01em;
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.4rem;
   color: #FFF;
   overflow-wrap: anywhere;
 }
@@ -8552,21 +8571,9 @@ body.customer-area-body #tab-pane-messages .ca-msg-row:not(.is-unread) .ca-msg-b
   color: #CBD5E1;
 }
 body.customer-area-body #tab-pane-messages .ca-msg-row-foot {
-  margin-top: 0.6rem;
+  margin-top: 0.85rem;
   display: flex;
   align-items: center;
-}
-body.customer-area-body #tab-pane-messages .ca-msg-read-btn {
-  background: none;
-  border: 0;
-  border-bottom: 2px solid rgba(244, 196, 0, 0.55);
-  color: #F6F1E6;
-  font: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
-  min-height: 52px;
-  padding: 0 0.1rem;
-  cursor: pointer;
 }
 body.customer-area-body #tab-pane-messages .ca-msg-read-btn:disabled {
   opacity: 0.55;
@@ -8575,7 +8582,7 @@ body.customer-area-body #tab-pane-messages .ca-msg-read-btn:disabled {
 body.customer-area-body #tab-pane-messages .ca-msg-read-note {
   color: #94A3B8;
   font-size: 0.85rem;
-  padding: 0.8rem 0 0.4rem;
+  padding: 0.35rem 0 0.15rem;
 }
 body.customer-area-body #tab-pane-messages .ca-msg-empty {
   background: linear-gradient(160deg, #0A2636, #071F2B 60%);
@@ -8640,7 +8647,7 @@ body.customer-area-body #tab-pane-messages .ca-msg-skeleton-row:last-child {
 }
 @media (max-width: 768px) {
   body.customer-area-body #tab-pane-messages .ca-msg-row {
-    padding: 1.35rem 0;
+    padding: 1rem 0;
   }
   body.customer-area-body #tab-pane-messages .ca-msg-subject {
     font-size: 1.22rem;

@@ -3546,7 +3546,6 @@
           (unread > 0
             ? unread + (unread === 1 ? ' mensagem não lida' : ' mensagens não lidas')
             : 'Tudo lido') +
-          ' · ' + items.length + (items.length === 1 ? ' mensagem' : ' mensagens') +
         '</span>' +
         '<button type="button" class="ca-msg-refresh" id="btn-ca-messages-refresh">Atualizar</button>' +
       '</div>' +
