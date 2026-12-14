@@ -132,52 +132,94 @@
       align-items: start;
     }
 
-    /* MENU LATERAL STICKY (CATEGORIAS) */
+    /* ÍNDICE EDITORIAL STICKY (micro 3): petróleo opaco, fio areia,
+       ativo com sublinhado amarelo, sem pílula nem vidro. */
+    html { scroll-behavior: smooth; }
+
     .terms-sidebar {
       position: sticky;
-      top: 96px;
-      background: rgba(10, 38, 54, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      top: 104px;
+      background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+      border: 1px solid rgba(216, 199, 161, 0.32);
       border-radius: 20px;
-      padding: 20px;
-      backdrop-filter: blur(12px);
+      padding: 22px 22px 12px;
+      box-shadow: 0 18px 44px rgba(2, 10, 16, 0.42);
+    }
+
+    .terms-index-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(216, 199, 161, 0.28);
     }
 
     .terms-sidebar h3 {
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      color: var(--gold-accent);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 2.6px;
+      color: #D8C7A1;
       text-transform: uppercase;
-      margin-bottom: 14px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
+
+    /* Botão de recolher: só existe no mobile. */
+    .terms-index-toggle { display: none; }
 
     .terms-nav-list {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 6px;
     }
+
+    .terms-nav-item { border-bottom: 1px solid rgba(216, 199, 161, 0.12); }
+    .terms-nav-item:last-child { border-bottom: 0; }
 
     .terms-nav-item a {
+      position: relative;
       display: block;
-      color: #94A3B8;
+      color: #C9D6DE;
       text-decoration: none;
-      font-size: 0.86rem;
+      font-size: 0.9rem;
       font-weight: 600;
-      padding: 8px 12px;
-      border-radius: 10px;
-      transition: all 0.2s ease;
+      line-height: 1.35;
+      padding: 11px 2px 10px;
+      transition: color 0.2s ease;
     }
 
-    .terms-nav-item a:hover,
+    .terms-nav-item a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      width: 100%;
+      height: 2px;
+      background: var(--gold-accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.25s ease;
+    }
+
+    .terms-nav-item a:hover { color: #FFFFFF; }
+    .terms-nav-item a:hover::after { transform: scaleX(0.45); }
+
     .terms-nav-item a.active {
-      background: rgba(244, 196, 0, 0.12);
-      color: var(--gold-accent);
-      font-weight: 700;
-      transform: translateX(4px);
+      color: #FFFFFF;
+      font-weight: 800;
+    }
+
+    .terms-nav-item a.active::after { transform: scaleX(1); }
+
+    .terms-nav-item a:focus-visible,
+    .terms-index-toggle:focus-visible {
+      outline: 2px solid var(--gold-accent);
+      outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .terms-nav-item a, .terms-nav-item a::after { transition: none; }
     }
 
     /* CONTEÚDO DOS TERMOS */
@@ -193,7 +235,7 @@
       border-radius: 22px;
       padding: 40px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-      scroll-margin-top: 100px;
+      scroll-margin-top: 108px;
     }
 
     .terms-card-section h2 {
@@ -261,7 +303,8 @@
       line-height: 1.7;
     }
 
-    /* RESPONSIVO MOBILE */
+    /* RESPONSIVO MOBILE: índice recolhível grudado abaixo do cabeçalho;
+       aberto, flutua sobre o conteúdo sem empurrar a leitura. */
     @media (max-width: 900px) {
       .terms-main-container {
         grid-template-columns: 1fr;
@@ -270,12 +313,62 @@
         margin: 30px auto;
       }
       .terms-sidebar {
-        position: relative;
-        top: 0;
+        position: sticky;
+        top: 86px;
+        z-index: 900;
+        padding: 4px 18px;
       }
+      .terms-index-head {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: 0;
+        min-height: 52px;
+        cursor: pointer;
+      }
+      .terms-index-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        background: transparent;
+        border: 1px solid rgba(216, 199, 161, 0.4);
+        border-radius: 14px;
+        color: #D8C7A1;
+      }
+      .terms-index-toggle svg {
+        width: 18px;
+        height: 18px;
+        transition: transform 0.25s ease;
+      }
+      .terms-sidebar.is-open .terms-index-toggle svg { transform: rotate(180deg); }
+      .terms-sidebar.is-open .terms-index-toggle { color: var(--gold-accent); }
+      .terms-nav-list {
+        display: none;
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        max-height: min(62dvh, 560px);
+        overflow-y: auto;
+        background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+        border: 1px solid rgba(216, 199, 161, 0.32);
+        border-radius: 20px;
+        padding: 8px 18px;
+        box-shadow: 0 24px 54px rgba(2, 10, 16, 0.55);
+      }
+      .terms-sidebar.is-open .terms-nav-list { display: flex; }
+      .terms-nav-item a { padding: 13px 2px 12px; }
+      /* Âncora abaixo do cabeçalho + barra do índice recolhido. */
       .terms-card-section {
         padding: 24px 18px;
+        scroll-margin-top: 156px;
       }
+    }
+
+    @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+      .terms-index-toggle svg { transition: none; }
     }
   </style>
 
@@ -313,8 +406,13 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
 
     <!-- MENU LATERAL -->
     <aside class="terms-sidebar">
-      <h3>Navegação Rápida</h3>
-      <ul class="terms-nav-list">
+      <div class="terms-index-head">
+        <h3>Navegação Rápida</h3>
+        <button type="button" class="terms-index-toggle" aria-expanded="false" aria-controls="terms-nav-list" aria-label="Abrir índice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+        </button>
+      </div>
+      <ul class="terms-nav-list" id="terms-nav-list">
         <li class="terms-nav-item"><a href="#identificacao">1. Identificação</a></li>
         <li class="terms-nav-item"><a href="#escopo">2. Escopo</a></li>
         <li class="terms-nav-item"><a href="#pagamentos">3. Pagamentos</a></li>
@@ -482,28 +580,72 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
   <!-- RODAPÉ GLOBAL E NAVBAR JÁ INJETADOS AUTOMATICAMENTE PELO nav-global.js -->
   <script src="nav-global.js?v=2390585"></script>
 
-  <!-- SCRIPT PARA MARCAR O MENU ATIVO NO SCROLL -->
+  <!-- ÍNDICE: destaque da seção ao rolar + recolher no mobile.
+       O script antigo tinha erro de sintaxe e nunca rodava. -->
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const sections = document.querySelectorAll('.terms-card-section');
-      const navLinks = document.querySelectorAll('.terms-nav-item a');
+      const sidebar = document.querySelector('.terms-sidebar');
+      const head = document.querySelector('.terms-index-head');
+      const toggle = document.querySelector('.terms-index-toggle');
+      const sections = Array.from(document.querySelectorAll('.terms-card-section'));
+      const navLinks = Array.from(document.querySelectorAll('.terms-nav-item a'));
+      const mobile = window.matchMedia('(max-width: 900px)');
 
-      window.addEventListener('scroll', () => {
-        let current = '';
-        sections.forEach(section => {
-          const sectionTop = section.offsetTop;
-          if (window.scrollY >= (sectionTop - 120)) {
-            current = section.getAttribute('id');
-          }
-        });
-
+      function setActive(id) {
         navLinks.forEach(link => {
-          link.classList.remove('active');
-          if (link.getAttribute('href'] === `#${current}`) {
-            link.classList.add('active');
-          }
+          const on = link.getAttribute('href') === '#' + id;
+          link.classList.toggle('active', on);
+          if (on) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
         });
-      }, { passive: true });
+      }
+
+      // Seção ativa: a última cujo topo já passou da linha de leitura
+      // (abaixo do cabeçalho; no mobile, abaixo também da barra do índice).
+      function updateActive() {
+        const line = mobile.matches ? 168 : 120;
+        let current = sections.length ? sections[0].id : '';
+        sections.forEach(section => {
+          if (section.getBoundingClientRect().top <= line) current = section.id;
+        });
+        // Fim da página: a última seção acende mesmo se for curta.
+        const doc = document.documentElement;
+        if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4 && sections.length) {
+          current = sections[sections.length - 1].id;
+        }
+        setActive(current);
+      }
+
+      let ticking = false;
+      function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => { ticking = false; updateActive(); });
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+      updateActive();
+
+      function setOpen(open) {
+        sidebar.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Fechar índice' : 'Abrir índice');
+      }
+      head.addEventListener('click', () => {
+        if (mobile.matches) setOpen(!sidebar.classList.contains('is-open'));
+      });
+      navLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          setActive(link.getAttribute('href').slice(1));
+          setOpen(false);
+        });
+      });
+      document.addEventListener('click', event => {
+        if (sidebar.classList.contains('is-open') && !sidebar.contains(event.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') setOpen(false);
+      });
     });
   </script>
   <script>
