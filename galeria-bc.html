@@ -215,11 +215,9 @@
       position: sticky;
       top: 78px;
       z-index: 9000;
-      background: rgba(7, 31, 43, 0.82);
-      backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      border-bottom: 1px solid rgba(244, 196, 0, 0.22);
-      padding: 14px 16px 16px 16px;
+      background: #071F2B;
+      border-bottom: 1px solid rgba(216, 199, 161, 0.28);
+      padding: 18px 16px 14px 16px;
     }
 
     .filter-inner {
@@ -227,7 +225,8 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      gap: 6px;
     }
 
     /* ================= BARRA CONVITE: VÍDEOS COMPLETOS NO YOUTUBE ================= */
@@ -338,44 +337,84 @@
       }
     }
 
-    /* Nível 1 — Edição */
+    /* Seletor editorial: edição e dia em texto, ativo com sublinhado amarelo */
     .year-pills, .cat-pills {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
       flex-wrap: wrap;
     }
 
+    .year-pills { gap: clamp(18px, 4vw, 44px); }
+    .cat-pills {
+      gap: clamp(14px, 3vw, 34px);
+      border-top: 1px solid rgba(216, 199, 161, 0.18);
+      padding-top: 4px;
+    }
+
     .year-btn, .sub-filter-btn {
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.05);
-      color: rgba(255, 255, 255, 0.85);
-      padding: 9px 20px;
-      border-radius: 40px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      transition: all 0.22s ease;
+      position: relative;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.62);
+      padding: 10px 2px 12px 2px;
+      min-height: 44px;
       white-space: nowrap;
+      transition: color 0.22s ease;
     }
 
-    .year-btn:hover, .sub-filter-btn:hover {
-      border-color: rgba(244, 196, 0, 0.6);
-      color: var(--gold-hover);
-      transform: translateY(-1px);
+    .year-btn {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      font-weight: 800;
+      letter-spacing: 0.2px;
     }
 
-    .year-btn.active,
-    .sub-filter-btn.active {
-      font-weight: 900;
+    .sub-filter-btn {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    .year-btn::after, .sub-filter-btn::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 4px;
+      height: 3px;
+      border-radius: 3px;
+      background: var(--gold-accent);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.28s ease;
+    }
+
+    .year-btn:hover, .sub-filter-btn:hover { color: #FFFFFF; }
+    .year-btn:hover::after, .sub-filter-btn:hover::after { transform: scaleX(0.45); }
+
+    .year-btn.active, .sub-filter-btn.active { color: #FFFFFF; }
+    .year-btn.active::after, .sub-filter-btn.active::after { transform: scaleX(1); }
+
+    .year-btn:focus-visible, .sub-filter-btn:focus-visible {
+      outline: 2px solid var(--gold-accent);
+      outline-offset: 3px;
     }
 
     .filter-count-note {
       text-align: center;
-      font-size: 0.74rem;
-      color: rgba(255, 255, 255, 0.6);
-      letter-spacing: 0.3px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: rgba(216, 199, 161, 0.72);
+      padding-top: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .year-btn, .sub-filter-btn,
+      .year-btn::after, .sub-filter-btn::after { transition: none; }
     }
 
     /* ================= GALERIA (ALVENARIA CSS GRID) ================= */
@@ -812,90 +851,17 @@
     .cta-btn svg { transition: transform 0.25s ease; }
     .cta-btn:hover svg { transform: translateX(4px); }
 
-    /* ================= ANIMAÇÃO DE SOLUÇO & PALETAS POR EDIÇÃO ================= */
-    @keyframes btnHiccup {
-      0% { transform: scale(1) translateY(0); }
-      30% { transform: scale(1.08) translateY(-4px); }
-      60% { transform: scale(0.96) translateY(1px); }
-      100% { transform: scale(1) translateY(0); }
-    }
-
-    .btn-hiccup {
-      animation: btnHiccup 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    /* === PALETAS DE CORES POR EDIÇÃO === */
-    /* 2026: Amarelo Ouro (#F4C400) */
-    .theme-2026 .year-btn[data-year="2026"],
-    .theme-2026 .sub-filter-btn.active {
-      background: #F4C400 !important;
-      color: #071F2B !important;
-      border-color: #F4C400 !important;
-      box-shadow: 0 0 16px rgba(244, 196, 0, 0.35) !important;
-      font-weight: 900;
-    }
-
-    /* 2025: Azul Royal (#2563EB) */
-    .theme-2025 .year-btn[data-year="2025"],
-    .theme-2025 .sub-filter-btn.active {
-      background: #2563EB !important;
-      color: #FFFFFF !important;
-      border-color: #3B82F6 !important;
-      box-shadow: 0 0 16px rgba(37, 99, 235, 0.45) !important;
-      font-weight: 900;
-    }
-
-    /* 2024: Cinza Bem Claro (#E2E8F0) */
-    .theme-2024 .year-btn[data-year="2024"],
-    .theme-2024 .sub-filter-btn.active {
-      background: #E2E8F0 !important;
-      color: #0F172A !important;
-      border-color: #FFFFFF !important;
-      box-shadow: 0 0 14px rgba(226, 232, 240, 0.3) !important;
-      font-weight: 900;
-    }
-
     /* ================= RESPONSIVO ================= */
     @media (min-width: 993px) {
       .gallery-masonry { grid-template-columns: repeat(4, 1fr); gap: 14px; }
     }
 
     @media (max-width: 768px) {
-      .filter-combo { top: 62px; padding: 10px 6px 12px 6px; }
-
-      /* Centralização da barra de Anos (2026, 2025, 2024) */
-      .year-filters-wrapper,
-      .year-filters,
-      .years-nav {
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-        flex-wrap: wrap !important;
-        width: 100% !important;
-        gap: 8px !important;
-        margin: 0 auto 12px auto !important;
-        text-align: center !important;
-      }
-
-      /* Centralização da barra de Dias (Sexta, Sábado, Domingo / Maio, Novembro) */
-      .sub-filters-wrapper,
-      .sub-filters,
-      .days-nav {
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-        flex-wrap: wrap !important;
-        width: 100% !important;
-        gap: 8px !important;
-        margin: 0 auto 16px auto !important;
-        text-align: center !important;
-      }
-
-      .year-btn,
-      .sub-filter-btn {
-        flex: 0 0 auto !important;
-        margin: 2px !important;
-      }
+      .filter-combo { top: 62px; padding: 12px 10px 10px 10px; }
+      .year-pills { gap: 20px; }
+      .cat-pills { gap: 18px; }
+      .year-btn { font-size: 0.98rem; }
+      .sub-filter-btn { font-size: 0.7rem; letter-spacing: 1.4px; }
 
       .gallery-masonry { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .hero-metrics { padding: 14px 2px; }
@@ -1010,7 +976,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
   </section>
 
   <!-- ============================================================
-       FILTROS EM 2 NÍVEIS (STICKY / MAGNÉTICO)
+       FILTROS EDITORIAIS EM 2 NÍVEIS (GRUDADOS NO TOPO)
        ============================================================ -->
   <div class="filter-combo">
     <div class="filter-inner">
@@ -1163,42 +1129,6 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         lightboxBadge: document.getElementById('lightboxBadge')
       };
 
-      function applyTheme() {
-        var combo = document.querySelector('.filter-combo');
-        ['theme-2026', 'theme-2025', 'theme-2024'].forEach(function (c) {
-          combo.classList.remove(c);
-        });
-        combo.classList.add('theme-' + state.year);
-      }
-
-      // === CICLO CONTÍNUO DE SOLUÇO DOS DIAS (A CADA 2 SEGUNDOS) ===
-      var hiccupIntervalId = null;
-      var currentHiccupIdx = 0;
-
-      function startContinuousHiccupLoop() {
-        if (hiccupIntervalId) clearInterval(hiccupIntervalId);
-
-        var executeStep = function () {
-          var subButtons = document.querySelectorAll('.sub-filter-btn');
-          if (!subButtons || subButtons.length === 0) return;
-
-          // Remove animação de todos antes de acionar o da vez
-          subButtons.forEach(function (btn) { btn.classList.remove('btn-hiccup'); });
-
-          var targetBtn = subButtons[currentHiccupIdx % subButtons.length];
-          if (targetBtn) {
-            targetBtn.classList.add('btn-hiccup');
-            setTimeout(function () { targetBtn.classList.remove('btn-hiccup'); }, 600);
-          }
-
-          currentHiccupIdx = (currentHiccupIdx + 1) % subButtons.length;
-        };
-
-        currentHiccupIdx = 0;
-        executeStep(); // Dispara o primeiro imediatamente
-        hiccupIntervalId = setInterval(executeStep, 2000); // Alterna a cada 2 segundos continuamente
-      }
-
       // ---------- Helpers ----------
       function urlEnc(path) {
         return path.split('/').map(function (seg) { return encodeURIComponent(seg); }).join('/');
@@ -1229,6 +1159,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           b.setAttribute('data-year', year);
           b.textContent = year === '2026' ? 'Edição 2026' : (year === '2025' ? 'Edição 2025' : 'Edição 2024');
           b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', year === state.year ? 'true' : 'false');
           b.addEventListener('click', function () { setYear(year); });
           el.yearPills.appendChild(b);
         });
@@ -1242,6 +1173,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
           b.className = 'sub-filter-btn' + (tab[0] === state.cat ? ' active' : '');
           b.textContent = tab[1];
           b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', tab[0] === state.cat ? 'true' : 'false');
           b.addEventListener('click', function () { setCat(tab[0]); });
           el.catPills.appendChild(b);
         });
@@ -1252,8 +1184,6 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         state.cat = YEAR_DEFAULT_CAT[year];
         renderYearPills();
         renderCatPills();
-        applyTheme();
-        startContinuousHiccupLoop();
         refreshView();
       }
 
@@ -1338,7 +1268,7 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
         state.loaded = Math.min(24, state.photos.length);
 
         el.galleryWrap.hidden = false;
-        el.filterNote.textContent = 'Filtrando: ' + YEAR_CAPTION[state.year] + ' • ' + catLabel(state.year, state.cat) + ' — ' + state.photos.length + ' momentos';
+        el.filterNote.textContent = state.photos.length + ' momentos';
 
         renderMasonry();
         // REMOVIDO: window.scrollTo({ top: 40, behavior: 'smooth' });
@@ -1423,8 +1353,6 @@ src="https://www.facebook.com/tr?id=1600968554869501&ev=PageView&noscript=1"
       renderYearPills();
       renderCatPills();
       state.cat = YEAR_DEFAULT_CAT[state.year];
-      applyTheme();
-      startContinuousHiccupLoop();
       refreshView();
     })();
   </script>
