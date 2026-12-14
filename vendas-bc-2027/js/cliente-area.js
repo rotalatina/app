@@ -3275,8 +3275,6 @@
       // Evita cache do navegador/CDN quando a foto é trocada mantendo o mesmo caminho.
       var signedUrl = signed.data.signedUrl + (signed.data.signedUrl.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
       state.avatarUrl = signedUrl;
-      var rm = document.getElementById('prof-avatar-remove');
-      if (rm) rm.hidden = false;
       renderHeaderUser();
     } catch (e) {}
   }
@@ -4960,10 +4958,8 @@
       greeting.textContent = 'Olá, ' + name + '!';
     }
 
-    // Avatar (lapis/remover no hero, so na aba Perfil)
-    var avatarRemoveBtn = document.getElementById('prof-avatar-remove');
+    // Avatar (so o lapis, no hero, so na aba Perfil)
     state.avatarUrl = prof.avatar_url || null;
-    if (avatarRemoveBtn) avatarRemoveBtn.hidden = !prof.avatar_url;
     renderHeaderUser(); // atualiza header e drawer
 
     // Foto de capa: com capa o hero troca o video pela foto.
@@ -5518,7 +5514,6 @@
 
     // Photo upload
     var avatarInput = document.getElementById('prof-avatar-input');
-    var avatarRemoveBtn = document.getElementById('prof-avatar-remove');
 
     if (avatarInput) {
       avatarInput.onchange = function (e) {
@@ -5528,34 +5523,6 @@
         if (!file) return;
         // Abre o editor circular; o arquivo só é processado após a confirmação.
         openAvatarCropEditor(file);
-      };
-    }
-
-    if (avatarRemoveBtn) {
-      avatarRemoveBtn.onclick = async function () {
-        avatarRemoveBtn.disabled = true;
-        try {
-          var client = getClient();
-          var res = await client.rpc('bdc2027_customer_update_basic_profile', {
-            p_full_name: (state.profile && state.profile.full_name) || null,
-            p_nickname: (state.profile && state.profile.nickname) || '',
-            p_phone: (state.profile && state.profile.phone) || '',
-            p_avatar_path: null,
-            p_avatar_url: null,
-            p_remove_avatar: true
-          });
-          if (res.error) throw res.error;
-          state.avatarRemoved = false;
-          state.avatarUrl = null;
-          state.profile = Object.assign({}, state.profile || {}, { avatar_path: null, avatar_url: null });
-          avatarRemoveBtn.hidden = true;
-          if (avatarInput) avatarInput.value = '';
-          renderHeaderUser();
-        } catch (err) {
-          showToast('Não foi possível remover a foto. Tente novamente.', 'error');
-        } finally {
-          avatarRemoveBtn.disabled = false;
-        }
       };
     }
 
@@ -5844,26 +5811,33 @@
       }
     }
 
-    // Centraliza suavemente a aba ativa na barra inferior mobile
-    // (v5: as pílulas estão escondidas no mobile, então prefere o
-    // item da barra inferior; o fallback é a primeira aba ativa.)
-    var activeMobileTab = document.querySelector('#ca-bottom-nav .ca-mobile-tab.is-active') || document.querySelector('.ca-mobile-tab.is-active');
-    if (activeMobileTab && typeof activeMobileTab.scrollIntoView === 'function') {
+    // Centraliza a aba ativa so DENTRO da barra dela (inferior
+    // fixa e pilulas do tablet). scrollIntoView aqui arrastava
+    // a pagina junto e a tela descia sozinha (Max, 14/12/2026).
+    [document.getElementById('ca-bottom-nav'),
+     document.querySelector('.ca-mobile-tabs-track')].forEach(function (scroller) {
+      if (!scroller) return;
+      var active = scroller.querySelector('.ca-mobile-tab.is-active');
+      if (!active) return;
+      var left = active.offsetLeft - (scroller.clientWidth - active.clientWidth) / 2;
       try {
-        activeMobileTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      } catch (e) {}
-    }
+        scroller.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      } catch (e) {
+        scroller.scrollLeft = Math.max(0, left);
+      }
+    });
 
     // Fecha drawer no mobile após selecionar item
     if (window.innerWidth < 1024) {
       closeDrawer();
     }
 
-    // Rola suavemente até o topo da área de conteúdo se necessário
-    var main = document.getElementById('ca-main-content');
-    if (main && window.innerWidth < 900) {
-      main.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    // Padrao no topo (Max, 14/12/2026): tocar em qualquer aba,
+    // em qualquer tela, a pagina fica no topo — nao desce
+    // sozinha para o conteudo. Assim a animacao dos lapis do
+    // Perfil aparece inteira. Depois do closeDrawer, para o
+    // foco restaurado no botao do drawer nao rolar a pagina.
+    window.scrollTo(0, 0);
   }
 
   // -----------------------------------------------------------
