@@ -194,7 +194,7 @@
     resumoLockExpired = true;
     var node = document.getElementById('resumo-countdown');
     if (node) {
-      node.style.cursor = 'pointer';
+      node.classList.add('is-expired');
       node.title = 'Toque para ver as opções do quarto';
     }
     showRoomLockExpiredModal();
@@ -2124,28 +2124,23 @@
       refreshParticipantRoomStatus();
       renderRoomShareCode(freshState());
 
-      container.innerHTML = 
-        '<div style="background:#071f2b;border:1.5px solid rgba(63,184,176,0.4);border-radius:20px;padding:1.75rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);">' +
-          '<div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;">' +
-            '<div style="width:40px;height:40px;border-radius:50%;background:rgba(63,184,176,0.2);display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--turq);">👤</div>' +
-            '<div>' +
-              '<span class="flow-mod-tag" style="background:rgba(63,184,176,0.2);color:var(--turq);">✓ Titular Autenticado</span>' +
-              '<h3 style="font-size:1.1rem;font-weight:800;color:#FFF;margin:0.2rem 0;">' + fullName + '</h3>' +
-            '</div>' +
+      container.innerHTML =
+        '<div class="ra-card">' +
+          '<p class="ra-eyebrow"><span class="ra-dot" aria-hidden="true"></span>Titular autenticado</p>' +
+          '<h3 class="ra-name">' + fullName + '</h3>' +
+          '<div class="ra-rows">' +
+            '<div class="ra-row"><span>E-mail</span><strong>' + email + '</strong></div>' +
+            '<div class="ra-row"><span>Telefone</span><strong>' + phone + '</strong></div>' +
           '</div>' +
-          '<div style="font-size:0.85rem;color:var(--muted);line-height:1.6;margin-bottom:1.25rem;">' +
-            '<div><strong>E-mail:</strong> ' + email + '</div>' +
-            '<div><strong>Telefone:</strong> ' + phone + '</div>' +
+          '<p class="ra-note">Ingressos e vouchers nesta conta.</p>' +
+          '<button type="button" class="ra-proceed" id="btn-proceed-payment">' +
+            'Prosseguir para pagamento' +
+          '</button>' +
+          '<div class="ra-actions">' +
+            '<button type="button" class="ra-switch" id="btn-switch-account">' +
+              'Trocar de conta' +
+            '</button>' +
           '</div>' +
-          '<p style="font-size:0.8rem;color:#94A3B8;margin-bottom:1.5rem;line-height:1.4;">' +
-            'Seus ingressos, credenciais e vouchers oficiais do evento serão emitidos para esta conta.' +
-          '</p>' +
-          '<button type="button" class="btn btn-gold btn-block" id="btn-proceed-payment" style="font-size:1rem;padding:0.9rem;">' +
-            'Prosseguir para Pagamento Seguro →' +
-          '</button>' +
-          '<button type="button" class="btn btn-outline btn-block btn-sm" id="btn-switch-account" style="margin-top:0.75rem;border-color:rgba(255,255,255,0.15);color:var(--muted);">' +
-            'Trocar de Conta / Sair' +
-          '</button>' +
         '</div>';
 
       var btnProceed = document.getElementById('btn-proceed-payment');
@@ -2204,19 +2199,15 @@
         renderOrderBreakdown(freshState());
         refreshParticipantRoomStatus();
       }
-      container.innerHTML = 
-        '<div style="background:#071f2b;border:1.5px solid rgba(244,196,0,0.4);border-radius:20px;padding:1.75rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);text-align:center;">' +
-          '<div style="width:48px;height:48px;border-radius:50%;background:rgba(244,196,0,0.15);display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:var(--gold);margin:0 auto 1rem auto;">🔐</div>' +
-          '<h3 style="font-size:1.15rem;font-weight:800;color:#FFF;margin:0 0 0.5rem 0;">Identifique-se para Concluir</h3>' +
-          '<p style="font-size:0.85rem;color:var(--muted);line-height:1.5;margin-bottom:1.5rem;">' +
-            'Para vincular sua titularidade, emitir os vouchers oficiais e prosseguir com segurança, faça login ou cadastre-se em instantes.' +
-          '</p>' +
-          '<button type="button" class="btn btn-gold btn-block" id="btn-open-auth-modal" style="font-size:0.95rem;padding:0.85rem;">' +
-            'Entrar ou Criar Minha Conta para Finalizar' +
+      container.innerHTML =
+        '<div class="ra-card">' +
+          '<p class="ra-eyebrow"><span class="ra-dot" aria-hidden="true"></span>Sua conta</p>' +
+          '<h3 class="ra-name">Entre para concluir</h3>' +
+          '<p class="ra-note ra-note--lead">Login ou cadastro rápido para emitir seus vouchers.</p>' +
+          '<button type="button" class="ra-proceed" id="btn-open-auth-modal">' +
+            'Entrar ou criar conta' +
           '</button>' +
-          '<p style="font-size:0.75rem;color:var(--muted);margin-top:0.75rem;">' +
-            'Seu carrinho de compras não será perdido.' +
-          '</p>' +
+          '<p class="ra-note ra-note--foot">Sua escolha fica guardada.</p>' +
         '</div>';
 
       var btnOpenAuth = document.getElementById('btn-open-auth-modal');
