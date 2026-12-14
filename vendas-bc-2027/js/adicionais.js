@@ -579,9 +579,9 @@
           '</div>' +
         '</article>';
       }
-      var cardClass = 'flow-addon-card' + (currentQty > 0 ? ' has-extra' : '');
+      var cardClass = 'flow-addon-card addon-item-card' + (currentQty > 0 ? ' has-extra' : '');
       var inclusionHtml = isIncludedInPkg
-        ? '<p class="addon-inclusion-note">Já incluso no pacote<br>Comprar extra?</p>'
+        ? '<p class="addon-inclusion-note">Já incluso no pacote · Comprar extra?</p>'
         : '';
       var priceHtml = compravel
         ? '<div class="flow-addon-price" title="' + escapeHtml(formatBRL(preco) + ' / pessoa') + '">' +
@@ -597,7 +597,7 @@
             '</div>' +
             '<button type="button" class="btn btn-gold btn-sm btn-add-addon" data-addon-id="' + safeId + '" data-addon-key="' + safeCode + '">Adicionar</button>' +
           '</div>'
-        : '<p class="addon-unavailable">Disponibilidade informada no checkout.</p>';
+        : '';
 
       return '<article class="' + cardClass + '" id="card-addon-' + safeCode + '">' +
         renderAddonMediaHtml(item) +

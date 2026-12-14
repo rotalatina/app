@@ -4663,3 +4663,118 @@ body[data-page="adicionais"] .addon-per-person-card .btn:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body[data-page="adicionais"] .addon-per-person-card { transition: none; }
 }
+
+/* --- Adicionais micro 4: outros itens premium (14/12/2026) ---
+   Mesmo card dos inclusos/Hospedagem/Ônibus, preço editorial,
+   seletor -/+ com alvo de toque de verdade, Comprar extra curto,
+   Sob consulta discreto. Lógica de quantidade intacta. */
+body[data-page="adicionais"] .addon-item-card {
+  background: linear-gradient(165deg, #0A2636 0%, #071F2B 100%);
+  border: 1px solid rgba(216,199,161,.35); border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35);
+  padding: 1.25rem; justify-content: flex-start;
+}
+body[data-page="adicionais"] .addon-item-card:hover {
+  border-color: rgba(244,196,0,.65); transform: none;
+}
+body[data-page="adicionais"] .addon-item-card.has-extra {
+  border-color: rgba(244,196,0,.9);
+  box-shadow: inset 0 0 0 1px rgba(244,196,0,.55), 0 18px 40px rgba(0,0,0,.35);
+}
+body[data-page="adicionais"] .addon-item-card .addon-card-media {
+  border: 1px solid rgba(216,199,161,.35); border-radius: 14px;
+  margin-bottom: 1rem;
+}
+body[data-page="adicionais"] .addon-item-card .addon-card-img,
+body[data-page="adicionais"] .addon-item-card .addon-card-placeholder { border-radius: 14px; }
+body[data-page="adicionais"] .addon-item-card .flow-addon-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.25rem; font-weight: 800; line-height: 1.2;
+  white-space: normal; overflow: visible; text-overflow: clip;
+}
+body[data-page="adicionais"] .addon-item-card .flow-addon-price {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.5rem; font-weight: 800; color: #FFF;
+  margin-top: .35rem; white-space: normal; overflow: visible;
+}
+body[data-page="adicionais"] .addon-item-card .addon-price-unit {
+  color: #D8C7A1; font-size: .68rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase; margin-left: .45rem;
+}
+body[data-page="adicionais"] .addon-item-card .addon-price-pending {
+  color: #D8C7A1; font-size: 1.05rem; letter-spacing: .04em;
+}
+body[data-page="adicionais"] .addon-item-card .addon-description {
+  color: rgba(216,199,161,.9); font-size: .88rem; line-height: 1.5;
+  margin: .45rem 0 0;
+}
+body[data-page="adicionais"] .addon-item-card .addon-inclusion-note {
+  display: flex; align-items: baseline; gap: .5rem;
+  color: #D8C7A1; font-size: .85rem; font-weight: 600; line-height: 1.45;
+  margin: .6rem 0 1rem; padding-top: .7rem;
+  border-top: 1px solid rgba(216,199,161,.25);
+  white-space: normal; overflow: visible; text-overflow: clip;
+}
+body[data-page="adicionais"] .addon-item-card .addon-inclusion-note::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400; flex: none; transform: translateY(-1px);
+}
+body[data-page="adicionais"] .addon-item-card .addon-card-actions {
+  margin-top: auto; padding-top: 1rem; align-items: stretch; gap: .6rem;
+}
+body[data-page="adicionais"] .addon-item-card .addon-qty {
+  border: 1px solid rgba(216,199,161,.55); border-radius: 20px;
+  background: transparent; overflow: hidden;
+}
+body[data-page="adicionais"] .addon-item-card .addon-qty-btn {
+  width: 48px; height: 52px; min-width: 48px;
+  color: #FFF; font-family: 'Outfit', sans-serif;
+  font-size: 1.25rem; font-weight: 700;
+}
+body[data-page="adicionais"] .addon-item-card .addon-qty-btn:hover:not(:disabled) {
+  background: rgba(244,196,0,.14); color: #F4C400;
+}
+body[data-page="adicionais"] .addon-item-card .addon-qty-btn:disabled { opacity: .3; }
+body[data-page="adicionais"] .addon-item-card .addon-qty-val {
+  min-width: 36px; align-self: center;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1rem; font-weight: 800; color: #FFF;
+}
+body[data-page="adicionais"] .addon-item-card .btn-add-addon {
+  min-height: 52px; border-radius: 20px;
+  background: #F4C400; border: 1px solid #F4C400; color: #071F2B;
+  font-family: 'Outfit', sans-serif; font-size: .95rem; font-weight: 800;
+  box-shadow: none; white-space: normal;
+}
+body[data-page="adicionais"] .addon-item-card .btn-add-addon:hover { background: #FFD23F; }
+body[data-page="adicionais"] .addon-item-card .btn:focus-visible,
+body[data-page="adicionais"] .addon-item-card .addon-qty-btn:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  /* Grade mobile proporcional: duas colunas com respiro, texto sem
+     corte e ações empilhadas — seletor e Adicionar em largura total. */
+  body[data-page="adicionais"] .flow-addons-grid { gap: .85rem; }
+  body[data-page="adicionais"] .addon-item-card { padding: .85rem; border-radius: 20px; }
+  body[data-page="adicionais"] .addon-item-card .addon-card-media { margin-bottom: .7rem; }
+  body[data-page="adicionais"] .addon-item-card .flow-addon-title { font-size: .98rem; }
+  body[data-page="adicionais"] .addon-item-card .flow-addon-price { font-size: 1.05rem; }
+  body[data-page="adicionais"] .addon-item-card .addon-price-unit { font-size: .56rem; letter-spacing: .1em; }
+  body[data-page="adicionais"] .addon-item-card .addon-price-pending { font-size: .9rem; }
+  body[data-page="adicionais"] .addon-item-card .addon-description { font-size: .74rem; }
+  body[data-page="adicionais"] .addon-item-card .addon-inclusion-note { font-size: .74rem; }
+  body[data-page="adicionais"] .addon-item-card .addon-card-actions {
+    flex-direction: column; gap: .55rem;
+  }
+  body[data-page="adicionais"] .addon-item-card .addon-qty { width: 100%; }
+  body[data-page="adicionais"] .addon-item-card .addon-qty-btn {
+    flex: 1 1 auto; width: auto; height: 52px; min-width: 48px;
+  }
+  body[data-page="adicionais"] .addon-item-card .btn-add-addon {
+    width: 100%; min-height: 52px; font-size: .85rem;
+    line-height: 1.2; padding: .5rem .4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="adicionais"] .addon-item-card { transition: none; }
+}
