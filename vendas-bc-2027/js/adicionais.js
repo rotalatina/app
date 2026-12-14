@@ -269,16 +269,12 @@
     var container = document.getElementById('addons-grid-container');
     if (!container) return;
     container.innerHTML = [1, 2, 3].map(function () {
-      return '<article class="flow-addon-card" aria-busy="true" style="opacity:0.7;">' +
-        '<div>' +
-          '<span class="flow-mod-tag">Carregando...</span>' +
-          '<div class="flow-addon-head" style="margin-top:0.65rem;">' +
-            '<div style="height:20px;width:65%;background:rgba(255,255,255,0.08);border-radius:6px;"></div>' +
-            '<div style="height:20px;width:24%;background:rgba(255,255,255,0.08);border-radius:6px;"></div>' +
-          '</div>' +
-          '<div style="height:38px;width:100%;margin-top:0.75rem;background:rgba(255,255,255,0.05);border-radius:8px;"></div>' +
-        '</div>' +
-        '<div style="margin-top:1rem;height:36px;width:100%;background:rgba(255,255,255,0.06);border-radius:8px;"></div>' +
+      return '<article class="flow-addon-card addon-skeleton-card" aria-busy="true" aria-label="Carregando adicionais">' +
+        '<div class="addon-skeleton-media"></div>' +
+        '<div class="addon-skeleton-line addon-skeleton-title"></div>' +
+        '<div class="addon-skeleton-line addon-skeleton-price"></div>' +
+        '<div class="addon-skeleton-line addon-skeleton-desc"></div>' +
+        '<div class="addon-skeleton-action"></div>' +
       '</article>';
     }).join('');
   }
@@ -287,10 +283,10 @@
     var container = document.getElementById('addons-grid-container');
     if (!container) return;
     container.innerHTML =
-      '<div class="flow-empty-state" style="grid-column:1 / -1;padding:2rem;border-radius:16px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);text-align:center;">' +
-        '<p style="color:#fca5a5;font-weight:700;margin:0 0 0.5rem 0;">Não foi possível carregar os serviços adicionais.</p>' +
-        '<p style="color:var(--muted,#94A3B8);font-size:0.88rem;margin:0 0 1rem 0;">' + escapeHtml(message || 'Verifique sua conexão e tente novamente.') + '</p>' +
-        '<button type="button" class="btn btn-gold btn-sm" id="btn-retry-addons">Tentar novamente</button>' +
+      '<div class="flow-empty-state addon-state-card addon-error-card" role="alert">' +
+        '<p class="addon-state-title">Não foi possível carregar os adicionais.</p>' +
+        '<p class="addon-state-desc">Verifique sua conexão e tente de novo.</p>' +
+        '<button type="button" class="btn btn-gold addon-state-btn" id="btn-retry-addons">Tentar novamente</button>' +
       '</div>';
 
     var retryBtn = document.getElementById('btn-retry-addons');
@@ -305,9 +301,9 @@
     var container = document.getElementById('addons-grid-container');
     if (!container) return;
     container.innerHTML =
-      '<div class="flow-empty-state" style="grid-column:1 / -1;padding:2rem;border-radius:16px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);text-align:center;">' +
-        '<p style="color:#FFF;font-weight:700;margin:0 0 0.35rem 0;">Nenhum serviço adicional avulso disponível no momento.</p>' +
-        '<p style="color:var(--muted,#94A3B8);font-size:0.88rem;margin:0;">Você pode prosseguir normalmente para revisar e concluir sua compra.</p>' +
+      '<div class="flow-empty-state addon-state-card">' +
+        '<p class="addon-state-title">Nenhum adicional disponível no momento.</p>' +
+        '<p class="addon-state-desc">Você pode avançar para o resumo.</p>' +
       '</div>';
   }
 
