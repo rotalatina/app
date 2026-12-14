@@ -5749,3 +5749,137 @@ body[data-page="resumo"] .checkout-hold-retry:focus-visible {
   body[data-page="resumo"] .checkout-hold-bar,
   body[data-page="resumo"] .checkout-hold-retry { transition: none; }
 }
+
+/* --- Resumo micro 9: selos de confiança + modais premium (14/12/2026) ---
+   Logos reais contidas em chips brancos na mesma linha (decisão de Max
+   de 11/12), texto curto em linhas editoriais; modal de redirecionamento
+   e modal de trava expirada petróleo opaco/fio areia/raio 20, fora o
+   vidro/blur e a borda turquesa. Nada registrado antes do pagamento,
+   trava +10 e sugestões intactos. Escopado no resumo: o modal de
+   autenticação compartilhado só herda o card quando aberto nesta página. */
+body[data-page="resumo"] .rt-card {
+  box-sizing: border-box; margin-top: 1.5rem; padding: 1.35rem 1.4rem;
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35); text-align: left;
+}
+body[data-page="resumo"] .rt-title {
+  margin: 0 0 .9rem; color: #FFF; line-height: 1.2;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.05rem; font-weight: 800;
+}
+body[data-page="resumo"] .rt-logos {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: .35rem;
+  margin-bottom: .85rem;
+}
+body[data-page="resumo"] .rt-logo {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #FFF; border: 1px solid rgba(255,255,255,.16);
+  border-radius: 6px; padding: 3px 5px; height: 30px;
+  flex: 0 1 auto; min-width: 0; box-sizing: border-box;
+}
+body[data-page="resumo"] .rt-logo img {
+  height: 20px; width: auto; max-width: 100%; display: block;
+}
+body[data-page="resumo"] .rt-ssl {
+  display: flex; align-items: center; gap: .45rem;
+  padding: .7rem 0; border-top: 1px solid rgba(216,199,161,.35);
+  border-bottom: 1px solid rgba(216,199,161,.35);
+  color: #E9DCC0; font-size: .8rem; font-weight: 700;
+}
+body[data-page="resumo"] .rt-lock { flex: none; }
+body[data-page="resumo"] .rt-line {
+  margin: .7rem 0 0; color: #D8C7A1; font-size: .82rem; line-height: 1.5;
+}
+body[data-page="resumo"] .rt-line--foot { font-size: .75rem; }
+body[data-page="resumo"] .rt-mail {
+  color: #FFF; text-decoration: none;
+  border-bottom: 1px solid rgba(216,199,161,.45);
+}
+body[data-page="resumo"] .rt-mail:hover { color: #F4C400; border-bottom-color: #F4C400; }
+body[data-page="resumo"] .flow-modal-backdrop {
+  background: rgba(4,12,20,.82); backdrop-filter: none;
+}
+body[data-page="resumo"] .flow-modal-card {
+  box-sizing: border-box; max-width: 460px; max-height: calc(100dvh - 2rem);
+  overflow-y: auto; padding: 1.75rem;
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.55); text-align: left;
+}
+body[data-page="resumo"] .flow-modal-close {
+  top: 12px; right: 12px; width: 44px; height: 44px;
+  background: none; color: #D8C7A1;
+  border: 1px solid rgba(216,199,161,.45); border-radius: 50%;
+}
+body[data-page="resumo"] .flow-modal-close:hover {
+  background: none; color: #F4C400; border-color: #F4C400;
+}
+body[data-page="resumo"] .rm-eyebrow {
+  display: flex; align-items: center; gap: .5rem; margin: 0 0 .55rem;
+  color: #D8C7A1; font-size: .74rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+body[data-page="resumo"] .rm-eyebrow::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #F4C400; flex: none;
+}
+body[data-page="resumo"] .flow-modal-title {
+  margin: 0 0 .6rem; color: #FFF; line-height: 1.2;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.45rem; font-weight: 800;
+}
+body[data-page="resumo"] .flow-modal-desc {
+  margin: 0 0 1.15rem; color: #D8C7A1; font-size: .9rem; line-height: 1.55;
+}
+body[data-page="resumo"] .rm-rows {
+  margin-bottom: 1.15rem; border-top: 1px solid rgba(216,199,161,.35);
+}
+body[data-page="resumo"] .rm-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1rem; padding: .7rem 0;
+  border-bottom: 1px solid rgba(216,199,161,.35);
+  color: #D8C7A1; font-size: .85rem;
+}
+body[data-page="resumo"] .rm-row span {
+  letter-spacing: .1em; text-transform: uppercase; font-weight: 700;
+  font-size: .72rem; flex: none;
+}
+body[data-page="resumo"] .rm-row strong {
+  color: #FFF; font-weight: 700; text-align: right; overflow-wrap: anywhere;
+}
+body[data-page="resumo"] .rm-row--total strong {
+  color: #F4C400; font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem; font-weight: 800;
+}
+body[data-page="resumo"] .rm-suggestions { margin-bottom: 1rem; }
+body[data-page="resumo"] .rm-suggestions-title {
+  margin: 0 0 .6rem; color: #D8C7A1; font-size: .8rem; font-weight: 700;
+}
+body[data-page="resumo"] .rm-btn {
+  display: block; width: 100%; min-height: 52px; margin-top: .6rem;
+  padding: .8rem 1.25rem; border-radius: 20px; cursor: pointer;
+  font-family: 'Outfit', sans-serif; font-size: .95rem; font-weight: 800;
+  box-shadow: none; transition: filter .2s ease, border-color .2s ease, color .2s ease;
+}
+body[data-page="resumo"] .rm-btn.btn-gold { background: #F4C400; color: #071F2B; border: 0; }
+body[data-page="resumo"] .rm-btn.btn-gold:hover { filter: brightness(1.06); transform: none; box-shadow: none; }
+body[data-page="resumo"] .rm-btn.btn-outline {
+  background: none; color: #FFF; border: 1px solid rgba(216,199,161,.55);
+}
+body[data-page="resumo"] .rm-btn.btn-outline:hover { border-color: #F4C400; color: #F4C400; transform: none; }
+body[data-page="resumo"] .rm-btn--suggest { text-align: left; margin-top: 0; margin-bottom: .6rem; }
+body[data-page="resumo"] .rt-mail:focus-visible,
+body[data-page="resumo"] .flow-modal-close:focus-visible,
+body[data-page="resumo"] .rm-btn:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+@media (max-width: 560px) {
+  body[data-page="resumo"] .rt-card { padding: 1.15rem 1.1rem; }
+  /* X não cola na frase: respiro no topo do card (print da pousada). */
+  body[data-page="resumo"] .flow-modal-card { padding: 4rem 1.25rem 1.4rem; }
+  body[data-page="resumo"] .rm-btn { min-height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="resumo"] .rm-btn { transition: none; }
+}

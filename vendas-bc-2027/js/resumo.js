@@ -226,10 +226,10 @@
     modal.id = 'resumo-room-lock-modal';
     modal.className = 'flow-modal-backdrop';
     modal.innerHTML =
-      '<div class="flow-modal-card" role="dialog" aria-modal="true" aria-labelledby="resumo-room-lock-title">' +
+      '<div class="flow-modal-card rm-card" role="dialog" aria-modal="true" aria-labelledby="resumo-room-lock-title">' +
         '<button type="button" class="flow-modal-close" id="btn-close-resumo-room-lock" aria-label="Fechar">✕</button>' +
         '<div id="resumo-room-lock-body">' +
-          '<span class="eyebrow">QUARTO RESERVADO</span>' +
+          '<p class="rm-eyebrow">Quarto reservado</p>' +
           '<h2 id="resumo-room-lock-title" class="flow-modal-title">Verificando o quarto…</h2>' +
           '<p class="flow-modal-desc">Conferindo a disponibilidade do quarto antes de mostrar as opções.</p>' +
         '</div>' +
@@ -340,14 +340,14 @@
       : (originalFree === true
         ? 'O quarto ' + roomLabel + ' ainda está livre — o prazo de 15 minutos acabou, mas ninguém levou ele. Trave de novo para continuar com ele, ou escolha outro quarto da mesma pousada.'
         : 'Não deu para conferir se o quarto ' + roomLabel + ' ainda está livre. Tente travar de novo — se outra pessoa já tiver pago, o servidor avisa na hora.');
-    var html = '<span class="eyebrow">QUARTO RESERVADO</span>' +
+    var html = '<p class="rm-eyebrow">Quarto reservado</p>' +
       '<h2 id="resumo-room-lock-title" class="flow-modal-title">' + escapeHtml(title) + '</h2>' +
       '<p class="flow-modal-desc">' + escapeHtml(desc) + '</p>';
     if (suggestions.length) {
-      html += '<div style="text-align:left;margin-bottom:1rem;">' +
-        '<div style="font-size:0.8rem;font-weight:700;color:var(--muted);margin-bottom:0.5rem;">Outros quartos da mesma pousada — mesmo preço e vagas:</div>' +
+      html += '<div class="rm-suggestions">' +
+        '<p class="rm-suggestions-title">Outros quartos da mesma pousada — mesmo preço e vagas</p>' +
         suggestions.map(function (s, idx) {
-          return '<button type="button" class="btn btn-outline btn-block" data-suggest-idx="' + idx + '" style="margin-bottom:0.5rem;text-align:left;">' +
+          return '<button type="button" class="btn btn-outline btn-block rm-btn rm-btn--suggest" data-suggest-idx="' + idx + '">' +
             escapeHtml(s.unitLabel || s.roomName) + ' · ' + s.capacity + ' vagas — ' + formatBRL(s.price) + '</button>';
         }).join('') +
       '</div>';
@@ -355,11 +355,11 @@
       html += '<p class="flow-modal-desc">Nenhum outro quarto com o mesmo preço e vagas está livre nesta pousada agora.</p>';
     }
     if (originalFree === true) {
-      html += '<button type="button" class="btn btn-gold btn-block" id="btn-relock-room" style="margin-bottom:0.5rem;">Travar este quarto novamente</button>';
+      html += '<button type="button" class="btn btn-gold btn-block rm-btn" id="btn-relock-room">Travar este quarto novamente</button>';
     } else if (originalFree === null) {
-      html += '<button type="button" class="btn btn-gold btn-block" id="btn-relock-room" style="margin-bottom:0.5rem;">Tentar travar este quarto novamente</button>';
+      html += '<button type="button" class="btn btn-gold btn-block rm-btn" id="btn-relock-room">Tentar travar este quarto novamente</button>';
     }
-    html += '<button type="button" class="btn btn-outline btn-block" id="btn-room-lock-continue-no-lodging">Continuar sem este quarto</button>';
+    html += '<button type="button" class="btn btn-outline btn-block rm-btn rm-btn--ghost" id="btn-room-lock-continue-no-lodging">Continuar sem este quarto</button>';
     body.innerHTML = html;
     body.querySelectorAll('[data-suggest-idx]').forEach(function (btn) {
       btn.addEventListener('click', function () {

@@ -128,22 +128,22 @@
           </div>
 
           <!-- Selos de Confiança e Garantia -->
-          <div style="background:rgba(4,9,21,0.5);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:1.25rem;margin-top:1.5rem;">
-            <h4 style="font-size:0.9rem;font-weight:700;color:#FFF;margin:0 0 0.75rem 0;">Compra 100% Segura & Garantida</h4>
-            <div style="display:flex;flex-wrap:nowrap;align-items:center;gap:0.35rem;margin-bottom:0.6rem;">
-              <span style="display:inline-flex;align-items:center;justify-content:center;background:#FFF;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:3px 5px;height:30px;flex:0 1 auto;min-width:0;box-sizing:border-box;"><img src="./img/payments/pix.svg" alt="Pix" style="height:20px;width:auto;display:block;"></span>
-              <span style="display:inline-flex;align-items:center;justify-content:center;background:#FFF;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:3px 5px;height:30px;flex:0 1 auto;min-width:0;box-sizing:border-box;"><img src="./img/payments/visa.svg" alt="Visa" style="height:20px;width:auto;display:block;"></span>
-              <span style="display:inline-flex;align-items:center;justify-content:center;background:#FFF;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:3px 5px;height:30px;flex:0 1 auto;min-width:0;box-sizing:border-box;"><img src="./img/payments/mastercard.svg" alt="Mastercard" style="height:20px;width:auto;display:block;"></span>
-              <span style="display:inline-flex;align-items:center;justify-content:center;background:#FFF;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:3px 5px;height:30px;flex:0 1 auto;min-width:0;box-sizing:border-box;"><img src="./img/payments/elo.svg" alt="Elo" style="height:20px;width:auto;display:block;"></span>
-              <span style="display:inline-flex;align-items:center;justify-content:center;background:#FFF;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:3px 5px;height:30px;flex:0 1 auto;min-width:0;box-sizing:border-box;"><img src="./img/payments/amex.svg" alt="American Express" style="height:20px;width:auto;display:block;"></span>
+          <div class="rt-card">
+            <h4 class="rt-title">Compra 100% Segura & Garantida</h4>
+            <div class="rt-logos">
+              <span class="rt-logo"><img src="./img/payments/pix.svg" alt="Pix" decoding="async"></span>
+              <span class="rt-logo"><img src="./img/payments/visa.svg" alt="Visa" decoding="async"></span>
+              <span class="rt-logo"><img src="./img/payments/mastercard.svg" alt="Mastercard" decoding="async"></span>
+              <span class="rt-logo"><img src="./img/payments/elo.svg" alt="Elo" decoding="async"></span>
+              <span class="rt-logo"><img src="./img/payments/amex.svg" alt="American Express" decoding="async"></span>
             </div>
-            <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.75rem;font-size:0.78rem;color:var(--muted);">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F4C400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <div class="rt-ssl">
+              <svg class="rt-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F4C400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               <span>Site seguro · Conexão criptografada (SSL)</span>
             </div>
-            <p style="margin:0 0 0.35rem;font-size:0.82rem;color:var(--muted);line-height:1.5;">Pagamento processado com segurança por InfinitePay.</p>
-            <p style="margin:0 0 0.35rem;font-size:0.75rem;color:var(--muted);line-height:1.55;">Vouchers com QR Code oficial e titularidade nominal · Cancelamento e reembolso conforme a política do evento · Transação criptografada de ponta a ponta.</p>
-            <p style="margin:0;font-size:0.72rem;color:var(--muted);line-height:1.55;opacity:0.85;">Rota Latina · CNPJ 45.073.560/0001-04 · Dados protegidos (LGPD) · Conexão segura (SSL) · <a href="mailto:contato@rotalatina.com.br" style="color:var(--gold);text-decoration:none;">contato@rotalatina.com.br</a></p>
+            <p class="rt-line">Pagamento processado com segurança por InfinitePay.</p>
+            <p class="rt-line">Vouchers com QR Code oficial e titularidade nominal · Cancelamento e reembolso conforme a política do evento · Transação criptografada de ponta a ponta.</p>
+            <p class="rt-line rt-line--foot">Rota Latina · CNPJ 45.073.560/0001-04 · Dados protegidos (LGPD) · <a class="rt-mail" href="mailto:contato@rotalatina.com.br">contato@rotalatina.com.br</a></p>
           </div>
         </div>
 
@@ -156,19 +156,20 @@
        pagamento antes de acontecer — ele só abre se a criação da cobrança
        falhar (para mostrar o erro) ou enquanto o link é gerado. -->
   <div id="payment-redirect-modal" class="flow-modal-backdrop" style="display:none;">
-    <div class="flow-modal-card" style="text-align:center;">
-      <h2 class="flow-modal-title">Pagamento seguro</h2>
-      <p class="flow-modal-desc" style="margin-bottom:1.5rem;">
+    <div class="flow-modal-card rm-card" role="dialog" aria-modal="true" aria-labelledby="payment-redirect-title">
+      <p class="rm-eyebrow">InfinitePay</p>
+      <h2 class="flow-modal-title" id="payment-redirect-title">Pagamento seguro</h2>
+      <p class="flow-modal-desc rm-desc">
         Estamos gerando o link de pagamento com a InfinitePay. Você será levado para pagar e, depois de pagar, verá sua compra em Minha Conta.
         <br><br>
         Nada é registrado antes da confirmação do pagamento.
       </p>
-      <div style="background:rgba(4,9,21,0.6);border-radius:10px;padding:1rem;margin-bottom:1.5rem;text-align:left;font-size:0.85rem;">
-        <div><strong>Titular:</strong> <span id="modal-buyer-name">—</span></div>
-        <div><strong>E-mail:</strong> <span id="modal-buyer-email">—</span></div>
-        <div><strong>Total do Pedido:</strong> <span id="modal-buyer-total" style="color:var(--gold);font-weight:800;">R$ 0</span></div>
+      <div class="rm-rows">
+        <div class="rm-row"><span>Titular</span><strong id="modal-buyer-name">—</strong></div>
+        <div class="rm-row"><span>E-mail</span><strong id="modal-buyer-email">—</strong></div>
+        <div class="rm-row rm-row--total"><span>Total do pedido</span><strong id="modal-buyer-total">R$ 0</strong></div>
       </div>
-      <button type="button" class="btn btn-gold btn-block" id="btn-close-pay-modal">Fechar</button>
+      <button type="button" class="btn btn-gold btn-block rm-btn" id="btn-close-pay-modal">Fechar</button>
     </div>
   </div>
   </div>
