@@ -952,7 +952,7 @@ window.Home = (function () {
       '</div>' +
       '<div class="sec-transition-blur sec-transition-blur--top" aria-hidden="true"></div>' +
       '<div class="container container--narrow faq-content-wrap">' +
-      cabecalho('ATO IV · PREPARATIVOS & RESERVA — TIRE SUAS DÚVIDAS', 'Tudo o que você precisa saber antes de viajar.', '') +
+      cabecalho('Preparativos e reserva', 'Tudo o que você precisa saber antes de viajar.', '') +
       '<div class="faq">' + itens + '</div>' +
       '<div class="faq-footer" style="text-align:center;margin-top:2rem;">' +
       '<p style="font-weight:600;margin-bottom:1rem;color:var(--c-text-muted,#cbd5e1);">Ainda ficou alguma dúvida? Fale diretamente com a organização.</p>' +
@@ -974,13 +974,13 @@ window.Home = (function () {
       '<div class="encerramento-backdrop" aria-hidden="true"></div>' +
       '<div class="container narrow encerramento-layout">' +
         '<div class="encerramento-top">' +
-          '<span class="eyebrow">MAIS DO QUE UMA VIAGEM</span>' +
+          '<span class="eyebrow encerramento-eyebrow">Mais do que uma viagem</span>' +
           '<h2 class="manifesto">O que você leva da ilha, fica com você por toda a vida.</h2>' +
           '<p class="manifesto-lead manifesto-lead--mobile-only">Você pode chegar pela bachata, pela vontade de conhecer a ilha ou simplesmente pelo desejo de viver algo novo. O importante é estar aberto ao que essa experiência pode proporcionar.</p>' +
         '</div>' +
         '<div class="encerramento-spacer" aria-hidden="true"></div>' +
         '<div class="encerramento-actions">' +
-          '<a class="btn btn-gold btn-animated" href="#formatos">Fazer minha reserva</a>' +
+          '<a class="btn btn-gold encerramento-cta" href="#formatos">Fazer minha reserva</a>' +
         '</div>' +
       '</div></section>';
   }
