@@ -1292,7 +1292,7 @@
 
     var sideAmenitiesHtml = amenities.length
       ? '<div class="flow-inn-side-amenities"><h3 class="flow-inn-side-amenities-title">O que a pousada oferece</h3>' +
-        '<div class="flow-amenities flow-inn-side-amenities-list">' + amenities.map(function (a) { return '<span class="flow-amenity-chip flow-inn-side-amenity-chip">✓ ' + escHtml(a) + '</span>'; }).join('') + '</div></div>'
+        '<div class="flow-inn-side-amenities-list">' + amenities.map(function (a) { return '<span class="flow-inn-side-amenity"><span class="flow-inn-side-amenity-dot" aria-hidden="true"></span>' + escHtml(a) + '</span>'; }).join('') + '</div></div>'
       : '';
 
     /* Contatos comerciais na lateral, logo abaixo de "O que a pousada
