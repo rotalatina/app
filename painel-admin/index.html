@@ -1195,100 +1195,90 @@
               <div id="lodging-sold-detail"></div>
             </div>
 
-            <!-- SUB-ÁREA 3: INTERFACE DE ALOCAÇÃO DE HÓSPEDES (ETAPA 6) -->
-            <div id="lodging-panel-allocation" class="lodging-panel" hidden>
+            <!-- SUB-ÁREA 3: ALOCAÇÃO DE HÓSPEDES -->
+            <div id="lodging-panel-allocation" class="lodging-panel allocation-panel" hidden>
+              <div class="customer-metrics allocation-metrics" aria-label="Resumo da alocação">
+                <div class="customer-metric"><span class="customer-metric-label">Pendentes</span><strong class="customer-metric-value" id="alloc-metric-pending">0</strong></div>
+                <div class="customer-metric"><span class="customer-metric-label">Alocados</span><strong class="customer-metric-value" id="alloc-metric-allocated">0</strong></div>
+                <div class="customer-metric"><span class="customer-metric-label">Selecionados</span><strong class="customer-metric-value" id="alloc-metric-selected">0</strong></div>
+                <div class="customer-metric"><span class="customer-metric-label">Aguardando pagamento</span><strong class="customer-metric-value" id="alloc-metric-unpaid">0</strong></div>
+              </div>
 
               <div class="allocation-container">
-                <!-- Coluna 1: Localizar e Selecionar Hóspede(s) -->
-                <div class="allocation-box">
-                  <h3>1. Localizar hóspede</h3>
-                  <div class="form-group" style="margin-bottom:0.5rem;">
-                    <input type="search" id="alloc-guest-search" class="form-input" placeholder="Buscar por nome ou e-mail...">
+                <section class="allocation-box allocation-guests-box" aria-labelledby="alloc-guests-title">
+                  <div class="allocation-box-head">
+                    <div><span class="allocation-eyebrow">1 · Hóspede</span><h3 id="alloc-guests-title">Pendentes</h3></div>
+                    <span class="allocation-count" id="alloc-guests-count">0</span>
                   </div>
-
-                  <div id="alloc-guests-list" style="display:flex;flex-direction:column;gap:0.6rem;max-height:360px;overflow-y:auto;">
-                    <!-- Lista de Hóspedes -->
+                  <div class="allocation-filters">
+                    <input type="search" id="alloc-guest-search" class="form-input" placeholder="Nome ou e-mail" aria-label="Buscar hóspede" autocomplete="off">
+                    <select id="alloc-preference-filter" class="form-input" aria-label="Preferência">
+                      <option value="">Preferência: todas</option>
+                      <option value="female">Feminino</option>
+                      <option value="male">Masculino</option>
+                      <option value="mixed">Misto</option>
+                      <option value="none">Sem preferência</option>
+                    </select>
+                    <select id="alloc-guest-mode-filter" class="form-input" aria-label="Modo comprado">
+                      <option value="">Modo: todos</option>
+                      <option value="shared">Coletivo</option>
+                      <option value="private">Privativo</option>
+                    </select>
                   </div>
+                  <div id="alloc-guests-list" class="alloc-guests-list"></div>
+                  <div id="alloc-guests-empty" class="gp-empty-state allocation-empty" hidden><h4>Ninguém pendente</h4></div>
+                </section>
 
-                  <div id="alloc-guests-empty" class="gp-empty-state" hidden style="padding:1.5rem 1rem;">
-                    <p class="gp-muted" style="margin:0;font-size:0.85rem;">Nenhum participante com vaga de hospedagem pendente de alocação no momento.</p>
+                <section class="allocation-box allocation-destination-box" aria-labelledby="alloc-destination-title">
+                  <div class="allocation-box-head">
+                    <div><span class="allocation-eyebrow">2 · Destino</span><h3 id="alloc-destination-title">Pousada e quarto</h3></div>
                   </div>
-                </div>
-
-                <!-- Coluna 2: Pousada, Unidade Física e Confirmação -->
-                <div class="allocation-box">
-                  <h3>2. Destino e quarto</h3>
+                  <div id="alloc-selection-summary" class="alloc-selection-summary" aria-live="polite"></div>
                   <div class="form-group">
                     <label class="form-label" for="alloc-inn-select">Pousada</label>
-                    <select id="alloc-inn-select" class="form-input">
-                      <option value="">-- Selecione a pousada --</option>
-                    </select>
+                    <select id="alloc-inn-select" class="form-input"><option value="">Selecione a pousada</option></select>
                   </div>
-
-                  <div class="form-group">
-                    <label class="form-label" for="alloc-mode-select">Modalidade</label>
-                    <select id="alloc-mode-select" class="form-input">
-                      <option value="coletivo">Coletivo</option>
-                      <option value="privativo">Privativo</option>
-                    </select>
+                  <div class="allocation-destination-grid">
+                    <div class="form-group">
+                      <label class="form-label" for="alloc-mode-select">Modalidade</label>
+                      <select id="alloc-mode-select" class="form-input">
+                        <option value="coletivo">Coletivo</option>
+                        <option value="privativo">Privativo</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="alloc-unit-select">Quarto</label>
+                      <select id="alloc-unit-select" class="form-input" disabled><option value="">Selecione a pousada</option></select>
+                    </div>
                   </div>
-
-                  <div class="form-group">
-                    <label class="form-label" for="alloc-unit-select">Quarto</label>
-                    <select id="alloc-unit-select" class="form-input" disabled>
-                      <option value="">Selecione primeiro uma pousada...</option>
-                    </select>
-
-                  </div>
-
-                  <div style="margin-top:0.75rem;">
-                    <button type="button" id="btn-confirm-allocation" class="btn btn--primary btn--block" style="font-weight:700;">
-                      Confirmar alocação
-                    </button>
-                  </div>
-                </div>
+                  <div id="alloc-unit-occupants" class="alloc-unit-occupants" aria-live="polite"></div>
+                  <button type="button" id="btn-confirm-allocation" class="btn btn--primary allocation-confirm" disabled>Confirmar alocação</button>
+                </section>
               </div>
 
-              <!-- Tabela de Alocações Ativas -->
-              <div class="allocation-box" style="margin-top:0.5rem;">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
-                  <h3 style="margin:0;">Alocações ativas</h3>
-
+              <section class="allocation-box allocation-active-box" aria-labelledby="alloc-active-title">
+                <div class="allocation-box-head">
+                  <div><span class="allocation-eyebrow">Quartos</span><h3 id="alloc-active-title">Alocações ativas</h3></div>
+                  <span class="allocation-count" id="alloc-active-count">0</span>
                 </div>
-
-                <div class="allocations-table-wrap">
-                  <table class="allocations-table">
-                    <thead>
-                      <tr>
-                        <th>Hóspede</th>
-                        <th>Modalidade</th>
-                        <th>Pousada</th>
-                        <th>Unidade Física</th>
-                        <th>Data / Hora</th>
-                        <th>Ações</th>
-                      </tr>
-                    </thead>
+                <div class="allocations-table-wrap allocation-table-wrap">
+                  <table class="allocations-table allocation-table">
+                    <thead><tr><th>Hóspede</th><th>Modo</th><th>Pousada</th><th>Quarto</th><th>Preferência</th><th>Alocado em</th><th>Ações</th></tr></thead>
                     <tbody id="allocations-tbody"></tbody>
                   </table>
-                  <div id="allocations-table-empty" class="gp-empty-state" style="padding:2.5rem 1rem;">
-
-                    <h4 style="margin:0.25rem 0;color:#F8FAFC;">Nenhuma alocação realizada até o momento</h4>
-                    <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
-                      Nenhuma alocação registrada.
-                    </p>
-                  </div>
+                  <div id="allocations-table-empty" class="gp-empty-state allocation-empty"><h4>Nenhuma alocação ativa</h4></div>
                 </div>
-              </div>
+              </section>
 
-              <!-- Ficha do quarto compartilhado (§6.6) para hóspedes ainda sem
-                   unidade alocada — mesmo conteúdo do detalhe da pousada. -->
-              <div id="room-share-detail-alloc" style="margin-top:0.5rem;"></div>
+              <div id="room-share-detail-alloc" class="allocation-share-slot"></div>
 
-              <!-- Histórico de Auditoria: Mudança de Quarto e Reorganização -->
-              <div class="allocation-box" style="margin-top:0.5rem;">
-                <h3 style="margin:0;"><span>📜</span> Histórico de Mudança de Quarto e Reorganização (Append-Only)</h3>
+              <section class="allocation-box allocation-history-box" aria-labelledby="alloc-history-title">
+                <div class="allocation-box-head">
+                  <div><span class="allocation-eyebrow">Movimentações</span><h3 id="alloc-history-title">Histórico</h3></div>
+                  <span class="allocation-count" id="alloc-history-count">0</span>
+                </div>
                 <div id="audit-history-list" class="audit-history-list"></div>
-              </div>
+              </section>
             </div>
           </div>
         </section>
