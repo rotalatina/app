@@ -1,123 +1,125 @@
-/* ============================================================
-   PAINEL ADMIN — Comunicações (10/12/2026, Decisões 57 e 66)
-   Aba nova: fila de e-mails do evento (resumo + provedor +
-   lista + ficha com prévia). Só visual: nenhum ID, lógica ou
-   RPC tocado fora desta aba.
-   - Caixas do resumo padronizadas como Formulário/Ingresso e
-     Hospedagens vendidas: auto-fit, 2 colunas no mobile.
-   - Coluna Destinatário fixa (sticky) no mobile, replicando o
-     padrão "ADMIN V2 — Listas com coluna fixa no mobile" de
-     admin-customers.css, com escopo #tab-communications.
-   Paleta: azul-petróleo, azul-marinho, amarelo (#F4C400),
-   areia/terrosos, branco/preto. Sem emojis genéricos.
-   ============================================================ */
+/* Painel admin — Comunicações: padrão único (15/12/2026).
+   Mesma linguagem de Clientes/Central: petróleo opaco, fio
+   areia, raio 20, status ponto + texto, coluna fixa opaca. */
 
-.customer-metrics--communications {
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+#tab-communications .adm-form-actions{display:flex;justify-content:flex-end;gap:.7rem;margin:0 0 1rem}
+#tab-communications .btn{min-height:48px;padding:.6rem 1rem;background:none;border:1px solid rgba(232,220,196,.16);border-radius:12px;color:#FFF;font:inherit;font-size:.92rem;font-weight:800;cursor:pointer;white-space:nowrap}
+#tab-communications .btn:hover{border-color:#F4C400;color:#F4C400}
+#tab-communications .btn:focus-visible{outline:2px solid #F4C400;outline-offset:2px}
+#tab-communications .btn--primary{background:#F4C400;border-color:#F4C400;color:#071F2B}
+#tab-communications .btn--primary:hover{color:#071F2B}
+#tab-communications .adm-customer-action{min-height:44px;padding:.5rem .9rem;border-radius:10px;font-size:.9rem;font-weight:700}
+#tab-communications [hidden]{display:none!important}
+.comm-eyebrow{display:block;margin-bottom:.3rem;color:#E8DCC4;font-size:.68rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.comm-status{display:inline-flex;align-items:center;gap:.45rem;color:#E7EEF3;font-size:.88rem;font-weight:700;white-space:nowrap}
+.comm-status i{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#A8B6C3}
+.comm-status.is-sent i{background:#34D399}
+.comm-status.is-failed i{background:#F87171}
+.comm-status.is-pending i{background:#F4C400}
+
+#tab-communications .comm-provider-card{margin:0 0 1rem;padding:1.1rem 1.25rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28)}
+#tab-communications .comm-provider-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+#tab-communications .comm-provider-head strong{color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.35rem;line-height:1.1}
+#tab-communications .comm-provider-meta{margin:.6rem 0 0;color:#A8B6C3;font-size:.9rem;overflow-wrap:anywhere}
+#tab-communications .comm-provider-warning{margin:.7rem 0 0;padding:.7rem .9rem;border:1px solid rgba(244,196,0,.4);border-left:3px solid #F4C400;border-radius:12px;background:#071F2B;color:#FDE68A;font-size:.9rem}
+#tab-communications .gp-muted{color:#A8B6C3;margin:0}
+
+#tab-communications .customer-metrics{display:grid;grid-template-columns:repeat(5,1fr);margin:0 0 1rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28);overflow:hidden}
+#tab-communications .customer-metric{padding:1rem 1.1rem;background:none!important;border:0;border-right:1px solid rgba(232,220,196,.1);border-radius:0!important;box-shadow:none!important}
+#tab-communications .customer-metric:last-child{border-right:0}
+#tab-communications .customer-metric-label{display:block;margin-bottom:.35rem;color:#E8DCC4;font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+#tab-communications .customer-metric-value{color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.65rem;line-height:1}
+
+#tab-communications .comm-filters{display:grid;grid-template-columns:minmax(0,1fr) 220px 280px;gap:.75rem;margin:0 0 1rem}
+#tab-communications .form-input{width:100%;min-height:52px;padding:.7rem .95rem;background:#040915;border:1px solid rgba(232,220,196,.16);border-radius:12px;color:#FFF;font:inherit}
+#tab-communications .form-input:focus{outline:2px solid #F4C400;outline-offset:1px;border-color:rgba(244,196,0,.65)}
+#tab-communications .adm-cselect{position:relative;min-width:0}
+#tab-communications .customer-feedback{margin:0 0 1rem;padding:.8rem 1rem;border:1px solid rgba(232,220,196,.16);border-left:3px solid #F4C400;border-radius:12px;background:#071F2B;color:#E7EEF3;font-size:.92rem}
+#tab-communications .customer-feedback--error{border-left-color:#F87171}
+#tab-communications .customer-feedback--ok{border-left-color:#34D399}
+
+#tab-communications .partners-table-wrap{overflow-x:auto;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28)}
+#tab-communications .comm-table{width:100%;min-width:1020px;border-collapse:separate;border-spacing:0;font-size:.94rem;line-height:1.35;color:#E7EEF3}
+#tab-communications .comm-table th{padding:.9rem 1rem .7rem;text-align:left;color:#E8DCC4;font-size:.68rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid rgba(232,220,196,.16);white-space:nowrap}
+#tab-communications .comm-table th:last-child{text-align:right}
+#tab-communications .comm-table td{padding:.75rem 1rem;vertical-align:middle;border-bottom:1px solid rgba(232,220,196,.09)}
+#tab-communications .comm-table tbody tr:last-child td{border-bottom:0}
+#tab-communications .comm-table tbody tr:hover td{background:rgba(255,255,255,.025)}
+#tab-communications .comm-table th:first-child,#tab-communications .comm-table td:first-child{position:sticky;left:0;width:220px;min-width:220px;max-width:220px;background:#0A2636!important;background-image:none!important;opacity:1;border-right:1px solid rgba(232,220,196,.16);box-shadow:12px 0 18px -14px rgba(0,0,0,.75)}
+#tab-communications .comm-table th:first-child{z-index:3}
+#tab-communications .comm-table td:first-child{z-index:2}
+#tab-communications .comm-table tbody tr:hover td:first-child{background:#0D2D40!important}
+#tab-communications .customer-name{color:#FFF;font-size:.95rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+#tab-communications .customer-row-meta{display:block;margin-top:.2rem;color:#A8B6C3;font-size:.78rem;overflow-wrap:anywhere}
+#tab-communications .comm-date{white-space:nowrap}
+#tab-communications .comm-table td:last-child{text-align:right;white-space:nowrap}
+#tab-communications .comm-row-actions{display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap}
+#tab-communications .customer-table-state{padding:2rem 1rem!important;text-align:center;color:#A8B6C3}
+
+#tab-communications .comm-detail-card{margin:1rem 0 0;padding:1.25rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28)}
+#tab-communications .comm-detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:0 0 1rem}
+#tab-communications .comm-detail-title-wrap{min-width:0}
+#tab-communications .comm-detail-title{margin:0;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:clamp(1.35rem,3vw,1.9rem);line-height:1.1;overflow-wrap:anywhere}
+#tab-communications .comm-detail-actions{display:flex;gap:.7rem;flex-wrap:wrap}
+#tab-communications .comm-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1.5rem;margin:0 0 .5rem}
+#tab-communications .comm-fact{padding:.75rem 0;border-bottom:1px solid rgba(232,220,196,.09);min-width:0}
+#tab-communications .comm-fact-label{display:block;margin-bottom:.3rem;color:#E8DCC4;font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+#tab-communications .comm-fact strong{color:#FFF;font-weight:700;overflow-wrap:anywhere}
+#tab-communications .comm-section-title{margin:1.2rem 0 .7rem;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.1rem}
+#tab-communications .comm-email-preview{margin:0;padding:1rem;background:#040915;border:1px solid rgba(232,220,196,.14);border-radius:14px;color:#E7EEF3;font-family:'Outfit',sans-serif;font-size:.92rem;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow-y:auto}
+#tab-communications .comm-history{display:flex;flex-direction:column}
+#tab-communications .comm-history-item{padding:.85rem 0;border-bottom:1px solid rgba(232,220,196,.1)}
+#tab-communications .comm-history-item:last-child{border-bottom:0;padding-bottom:0}
+#tab-communications .comm-history-head{display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap}
+#tab-communications .comm-history-head strong{color:#FFF;font-weight:800}
+#tab-communications .comm-history-error{margin:.45rem 0 0;color:#F0A3A3;font-size:.9rem;overflow-wrap:anywhere}
+#tab-communications .comm-empty{margin:0;padding:1rem .5rem;text-align:center;color:#A8B6C3}
+
+#comm-retry-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(2,10,16,.78);backdrop-filter:blur(4px)}
+#comm-retry-modal[hidden]{display:none!important}
+#comm-retry-modal .comm-modal-box{width:min(100%,460px);padding:1.35rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.18);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#comm-retry-modal h4{margin:0 0 .7rem;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.35rem}
+#comm-retry-modal p{margin:0 0 1.1rem;color:#C7D2DC;line-height:1.55;overflow-wrap:anywhere}
+#comm-retry-modal .comm-modal-actions{display:flex;gap:.7rem}
+#comm-retry-modal .btn{flex:1;min-height:48px;padding:.6rem 1rem;background:none;border:1px solid rgba(232,220,196,.16);border-radius:12px;color:#FFF;font:inherit;font-size:.92rem;font-weight:800;cursor:pointer}
+#comm-retry-modal .btn:hover{border-color:#F4C400;color:#F4C400}
+#comm-retry-modal .btn--primary{background:#F4C400;border-color:#F4C400;color:#071F2B}
+#comm-retry-modal .btn--primary:hover{color:#071F2B}
+
+@media(max-width:900px){
+  #tab-communications .comm-filters{grid-template-columns:1fr 1fr}
+  #tab-communications .comm-filters #comm-search{grid-column:1/-1}
+  #tab-communications .comm-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  #tab-communications .customer-metrics{grid-template-columns:repeat(3,1fr)}
+  #tab-communications .customer-metric{padding:.85rem .8rem}
+  #tab-communications .customer-metric:nth-child(3){border-right:0}
+  #tab-communications .customer-metric:nth-child(-n+3){border-bottom:1px solid rgba(232,220,196,.1)}
+  #tab-communications .customer-metric-label{font-size:.6rem;letter-spacing:.08em}
+  #tab-communications .customer-metric-value{font-size:1.4rem}
+  #tab-communications .comm-table th,#tab-communications .comm-table td{padding:.75rem .7rem}
+  #tab-communications .comm-table th:first-child,#tab-communications .comm-table td:first-child{width:152px;min-width:152px;max-width:152px}
+  #tab-communications .comm-detail-card{padding:1rem;border-radius:16px}
+  #tab-communications .comm-detail-actions{width:100%}
+  #tab-communications .comm-detail-actions .btn{flex:1}
+  #tab-communications .comm-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #comm-retry-modal .comm-modal-actions{flex-direction:column-reverse}
 }
 
-.comm-provider-card {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
-  border-radius: 12px;
-  padding: 1rem 1.1rem;
-  margin-bottom: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.comm-provider-card p {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.55;
-}
-
-.comm-provider-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.comm-provider-head strong {
-  font-size: 0.95rem;
-  color: var(--text-primary, #F8FAFC);
-}
-
-.comm-provider-warning {
-  padding: 0.65rem 0.9rem;
-  border-radius: 10px;
-  background: rgba(244, 196, 0, 0.14);
-  border: 1px solid rgba(244, 196, 0, 0.52);
-  color: #fde68a;
-  font-size: 0.84rem;
-}
-
-.comm-email-preview {
-  background: rgba(11, 19, 43, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  padding: 0.9rem 1rem;
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: #E2E8F0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  margin: 0 0 1rem 0;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-/* ============================================================
-   Mobile (<=720px): coluna Destinatário fixa (sticky) enquanto
-   as demais rolam para o lado — mesmo padrão de Contas,
-   Formulário, Ingresso e Hospedagens vendidas.
-   - A tabela ganha largura mínima para rolar para o lado e a
-     primeira coluna fica fixa (position: sticky).
-   - O nome quebra depois do 1o sobrenome: o JS divide o nome
-     em duas partes e no mobile a segunda parte desce para a
-     linha de baixo, para o nome não sumir atrás da rolagem.
-   - Fonte pequena no mobile: nome 0.82rem, meta 0.7rem.
-   - border-collapse: separate no mobile para o sticky não
-     vazar o fundo das células que rolam por baixo.
-   ============================================================ */
-@media (max-width: 720px) {
-  #tab-communications .partners-table {
-    min-width: 680px;
-    border-collapse: separate;
-    border-spacing: 0;
-  }
-  #tab-communications .partners-table th:first-child,
-  #tab-communications .partners-table td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    background: var(--bg-card, #111A2E);
-    box-shadow: 1px 0 0 var(--border-subtle, rgba(255, 255, 255, 0.08));
-  }
-  #tab-communications .partners-table th:first-child {
-    z-index: 3;
-  }
-  #tab-communications .partners-table td:first-child {
-    width: 132px;
-    min-width: 132px;
-    max-width: 132px;
-  }
-  #tab-communications .partners-table td:first-child .customer-name {
-    font-size: 0.82rem;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-  }
-  #tab-communications .partners-table td:first-child .customer-name-rest {
-    display: block;
-  }
-  #tab-communications .partners-table td:first-child .customer-row-meta {
-    font-size: 0.7rem;
-    overflow-wrap: anywhere;
-  }
-  #tab-communications .partners-table td:nth-child(6) {
-    white-space: nowrap;
-  }
-}
+/* Sanfona própria nos filtros (mesma dos modais e das outras abas) */
+#tab-communications .adm-cselect{position:relative;min-width:0}
+#tab-communications .adm-cselect-native{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);border:0;opacity:0;pointer-events:none}
+#tab-communications .adm-cselect-btn{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:52px;padding:.7rem .95rem;text-align:left;background:#040915;border:1px solid rgba(232,220,196,.16);border-radius:12px;color:#FFF;font:inherit;font-size:.96rem;cursor:pointer}
+#tab-communications .adm-cselect-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-communications .adm-cselect-chevron{flex:0 0 auto;color:#E8DCC4;transition:transform .18s ease}
+#tab-communications .adm-cselect.is-open .adm-cselect-btn{border-color:#F4C400;border-radius:12px 12px 0 0;box-shadow:0 0 0 3px rgba(244,196,0,.16)}
+#tab-communications .adm-cselect.is-open .adm-cselect-chevron{transform:rotate(180deg)}
+#tab-communications .adm-cselect-btn:focus-visible,#tab-communications .adm-cselect-option:focus-visible{outline:2px solid #F4C400;outline-offset:2px}
+#tab-communications .adm-cselect-panel{overflow:hidden auto;max-height:320px;padding:.35rem;background:#071F2B;border:1px solid rgba(232,220,196,.32);border-top:0;border-radius:0 0 12px 12px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+#tab-communications .adm-cselect-panel[hidden]{display:none}
+#tab-communications .adm-cselect-option{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:48px;padding:.65rem .75rem;text-align:left;background:#071F2B;border:0;border-left:3px solid transparent;border-radius:8px;color:#D7E1E8;font:inherit;font-size:.95rem;cursor:pointer}
+#tab-communications .adm-cselect-option:hover,#tab-communications .adm-cselect-option:focus-visible{background:#0A2636;color:#FFF}
+#tab-communications .adm-cselect-option.is-selected{background:rgba(244,196,0,.10);border-left-color:#F4C400;color:#F4C400;font-weight:800}
+#tab-communications .adm-cselect-check{visibility:hidden;color:#F4C400;font-weight:900}
+#tab-communications .adm-cselect-option.is-selected .adm-cselect-check{visibility:visible}

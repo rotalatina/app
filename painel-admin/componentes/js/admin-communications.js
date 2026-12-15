@@ -1,32 +1,6 @@
-/* ============================================================
-   PAINEL ADMIN — Comunicações (10/12/2026, Decisões 57 e 66)
-   ------------------------------------------------------------
-   A aba Comunicações mostra a fila de e-mails do evento — o que
-   foi enviado, o que falhou e o que está na fila — via as RPCs
-   de notificação (nenhuma tela chamava nenhuma delas até aqui):
-   - bdc2027_notification_overview (resumo por status + provedor)
-   - bdc2027_notification_provider_state (provedor configurado?)
-   - bdc2027_notification_list (lista + filtros)
-   - bdc2027_notification_detail (ficha + prévia do e-mail)
-   - bdc2027_notification_retry (Reprocessar um item falhado)
-   O template notification_failed continua inativo (Decisão 66):
-   o Max vê as falhas aqui, nesta aba. Nada é enviado por aqui —
-   o envio depende do provedor + consumidor (Decisões 53–55),
-   ainda desligados: o executor agendado está indisponível
-   (overview.scheduled_runner = 'indisponivel_pg_cron').
-   O Reprocessar só aparece no item falhado dentro do limite de
-   tentativas (o servidor recusa fora do limite). Não há botão
-   destrutivo nesta aba: nada de excluir em massa, nada de
-   cancelar — o cancelamento da compradora segue pendente de
-   decisão (decisão 4 do quarto compartilhado).
-   O aviso de URLs faltando lê app_bdc2027_settings pelo mesmo
-   cliente do admin (o provider_state não informa as URLs);
-   se a leitura falhar, o aviso some sem quebrar a aba.
-   Padrão mobile igual ao de Contas/Formulário/Ingresso e
-   Hospedagens vendidas: caixas auto-fit (2 colunas) + coluna
-   Destinatário fixa (sticky). O crédito interno de R$ 350 nunca
-   aparece aqui.
-   ============================================================ */
+/* Painel admin — Comunicações: fila de e-mails do evento.
+   RPCs de notificação preservadas; nada é enviado por aqui.
+   Reprocessar só no item falhado dentro do limite. */
 (function (global) {
   'use strict';
 
@@ -76,7 +50,7 @@
   function errorText(error, fallback) {
     if (!error) return fallback;
     var msg = error.message || error.details || error.hint || fallback;
-    if (error.code === '42501') return 'Acesso negado: esta operação exige permissão administrativa ativa.';
+    if (error.code === '42501') return 'Acesso negado.';
     if (error.code === 'P0002') return 'Registro não encontrado.';
     if (error.code === '22023') return msg;
     return msg;
@@ -84,7 +58,7 @@
 
   async function callRpc(name, params) {
     var client = getClient();
-    if (!client) throw new Error('Sessão administrativa indisponível. Entre novamente no painel.');
+    if (!client) throw new Error('Sessão indisponível. Entre novamente.');
     var res = await client.rpc(name, params || {});
     if (res && res.error) throw res.error;
     return res ? res.data : null;
@@ -121,16 +95,16 @@
     unit_blocked: 'Quarto bloqueado',
     inn_changed_to_participant: 'Troca de pousada',
     lodging_room_changed: 'Troca de quarto',
-    order_created: 'Pedido criado (só no site)',
-    order_pending_payment: 'Aguardando pagamento (só no site)',
-    admin_order_attention: 'Atenção do admin (só no painel)',
-    lodging_requested: 'Reserva criada (só no site)',
-    lodging_unit_pending: 'Unidade pendente (só no site)',
-    admin_lodging_unit_pending: 'Unidade pendente (só no painel)',
-    admin_owner_corrections: 'Cópia de correções (só no painel)',
-    notification_failed: 'Falha de notificação (só no painel)',
-    partner_establishment_trashed: 'Estabelecimento na lixeira (só no painel)',
-    partner_establishment_restored: 'Estabelecimento restaurado (só no painel)'
+    order_created: 'Pedido criado',
+    order_pending_payment: 'Aguardando pagamento',
+    admin_order_attention: 'Atenção do admin',
+    lodging_requested: 'Reserva criada',
+    lodging_unit_pending: 'Unidade pendente',
+    admin_lodging_unit_pending: 'Unidade pendente (admin)',
+    admin_owner_corrections: 'Cópia de correções (admin)',
+    notification_failed: 'Falha de notificação',
+    partner_establishment_trashed: 'Estabelecimento na lixeira',
+    partner_establishment_restored: 'Estabelecimento restaurado'
   };
 
   function eventTypeLabel(type) {
@@ -139,14 +113,14 @@
 
   function audienceLabel(audience) {
     if (audience === 'participant') return 'Participante';
-    if (audience === 'owner') return 'Dono (parceiro)';
+    if (audience === 'owner') return 'Parceiro';
     if (audience === 'admin') return 'Admin';
     return audience || '—';
   }
 
   function statusLabel(status) {
-    if (status === 'pending') return 'Pendente';
-    if (status === 'awaiting_provider') return 'Aguardando provedor';
+    if (status === 'pending') return 'Na fila';
+    if (status === 'awaiting_provider') return 'Aguardando envio';
     if (status === 'processing') return 'Enviando';
     if (status === 'sent') return 'Enviado';
     if (status === 'failed') return 'Falhou';
@@ -156,10 +130,19 @@
   }
 
   function statusBadge(item) {
-    var label = statusLabel(item && item.status);
-    if (item && item.status === 'sent') return '<span class="partner-status-badge partner-status-badge--active">' + escapeHtml(label) + '</span>';
-    if (item && (item.status === 'failed' || item.status === 'cancelled')) return '<span class="partner-status-badge partner-status-badge--blocked">' + escapeHtml(label) + '</span>';
-    return '<span class="partner-status-badge partner-status-badge--pending">' + escapeHtml(label) + '</span>';
+    var st = item && item.status;
+    var cls = st === 'sent' ? 'is-sent' : (st === 'failed' || st === 'cancelled') ? 'is-failed'
+      : (st === 'pending' || st === 'awaiting_provider' || st === 'processing') ? 'is-pending' : '';
+    return '<span class="comm-status ' + cls + '"><i aria-hidden="true"></i>' + escapeHtml(statusLabel(st)) + '</span>';
+  }
+
+  function outcomeLabel(outcome) {
+    if (outcome === 'sent' || outcome === 'delivered') return 'Enviado';
+    if (outcome === 'failed' || outcome === 'error') return 'Falhou';
+    if (outcome === 'skipped') return 'Ignorado';
+    if (outcome === 'cancelled') return 'Cancelado';
+    if (outcome === 'pending' || outcome === 'processing') return 'Na fila';
+    return outcome || '—';
   }
 
   function actorEmail() {
@@ -197,33 +180,22 @@
     if (!box) return;
     var p = state.provider || {};
     var configured = p.configured === true;
-    var html = '<div class="comm-provider-head">' +
-      '<strong>' + (configured ? 'Provedor de e-mail configurado' : 'Provedor de e-mail desligado') + '</strong>' +
-      '<span class="partner-status-badge ' + (configured ? 'partner-status-badge--active' : 'partner-status-badge--blocked') + '">' +
-      (configured ? 'Ativo' : 'Desligado') + '</span></div>';
-    if (configured) {
-      html += '<p class="gp-muted">Domínio remetente: <strong style="color:#F8FAFC;">' + escapeHtml(p.domain || '—') + '</strong>' +
-        (p.activated_at ? ' · ativado em ' + escapeHtml(formatDateTime(p.activated_at)) : '') + '.</p>';
-    } else {
-      html += '<p class="gp-muted">' + escapeHtml(p.reason || 'EMAIL_SENDING_DISABLED — nenhum domínio remetente está publicado e habilitado.') + '</p>' +
-        '<p class="gp-muted">Nada foi enviado até aqui: 0 tentativas de envio na vida do sistema. Os e-mails ficam na fila até o provedor ser ligado (Decisões 53 e 65).</p>';
-    }
-    // Decisão 60: sem as URLs o e-mail sai com o link vazio. O
-    // provider_state não informa as URLs — a leitura é direta em
-    // settings (mesmo cliente do admin); se falhar, o aviso some.
-    if (state.urlsChecked) {
-      var missing = [];
-      if (!state.urls || !state.urls.sales_base_url) missing.push('sales_base_url');
-      if (!state.urls || !state.urls.minha_conta_url) missing.push('minha_conta_url');
-      if (missing.length) {
-        html += '<p class="comm-provider-warning">Faltam as URLs do fluxo (' + escapeHtml(missing.join(' e ')) + ') — o convite do quarto compartilhado e o e-mail do voucher sairiam com o link vazio. As URLs só funcionam depois da publicação do fluxo na Hostinger.</p>';
-      }
+    var warnings = [];
+    if (state.urlsChecked && (!state.urls || !state.urls.sales_base_url || !state.urls.minha_conta_url)) {
+      warnings.push('Links do fluxo ainda não configurados.');
     }
     var runner = state.overview && state.overview.scheduled_runner;
-    if (runner === 'indisponivel_pg_cron') {
-      html += '<p class="comm-provider-warning">O executor agendado está indisponível — o envio automático ainda não roda; as comunicações ficam na fila até o consumidor ser ligado (Decisões 54 e 55).</p>';
-    }
-    box.innerHTML = html;
+    if (runner && runner !== 'ok' && runner !== 'ativo') warnings.push('Envio automático desligado.');
+    box.innerHTML =
+      '<div class="comm-provider-head">' +
+        '<div><span class="comm-eyebrow">Envio de e-mails</span>' +
+        '<strong>' + (configured ? 'Ligado' : 'Desligado') + '</strong></div>' +
+        '<span class="comm-status ' + (configured ? 'is-sent' : 'is-failed') + '"><i aria-hidden="true"></i>' +
+          (configured ? 'Ativo' : 'Desligado') + '</span>' +
+      '</div>' +
+      (configured && p.domain ? '<p class="comm-provider-meta">Remetente: ' + escapeHtml(p.domain) +
+        (p.activated_at ? ' · desde ' + escapeHtml(formatDateTime(p.activated_at)) : '') + '</p>' : '') +
+      warnings.map(function (w) { return '<p class="comm-provider-warning">' + escapeHtml(w) + '</p>'; }).join('');
   }
 
   function renderMetrics() {
@@ -271,24 +243,23 @@
     var tbody = $('comm-list-tbody');
     if (!tbody) return;
     if (!state.items.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="customer-table-state">Nenhuma comunicação encontrada com os filtros atuais.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="customer-table-state">Nenhum e-mail encontrado.</td></tr>';
       return;
     }
     tbody.innerHTML = state.items.map(function (item) {
       var attempts = (item.attempts == null ? 0 : item.attempts) + ' / ' + (item.max_attempts == null ? '—' : item.max_attempts);
-      var actions = '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn--secondary btn--sm" data-comm-detail="' + escapeHtml(item.id) + '">Ver</button>' +
-        (canRetry(item) ? '<button type="button" class="btn btn--primary btn--sm" data-comm-retry="' + escapeHtml(item.id) + '">Reprocessar</button>' : '') +
+      var actions = '<div class="comm-row-actions">' +
+        '<button type="button" class="btn btn--secondary adm-customer-action" data-comm-detail="' + escapeHtml(item.id) + '">Ver ficha</button>' +
+        (canRetry(item) ? '<button type="button" class="btn btn--primary adm-customer-action" data-comm-retry="' + escapeHtml(item.id) + '">Reprocessar</button>' : '') +
         '</div>';
       return '<tr>' +
         '<td><strong class="customer-name">' + splitNameForMobile(item.recipient_email) + '</strong>' +
           '<span class="customer-row-meta">' + escapeHtml(audienceLabel(item.audience)) + '</span></td>' +
-        '<td>' + escapeHtml(eventTypeLabel(item.event_type)) +
-          '<span class="customer-row-meta">' + escapeHtml(item.template_id || '') + '</span></td>' +
+        '<td>' + escapeHtml(eventTypeLabel(item.event_type)) + '</td>' +
         '<td>' + escapeHtml(item.subject || '—') + '</td>' +
         '<td>' + statusBadge(item) + '</td>' +
         '<td>' + escapeHtml(attempts) + '</td>' +
-        '<td style="white-space:nowrap;">' + escapeHtml(formatDateTime(item.created_at)) + '</td>' +
+        '<td class="comm-date">' + escapeHtml(formatDateTime(item.created_at)) + '</td>' +
         '<td>' + actions + '</td>' +
       '</tr>';
     }).join('');
@@ -335,7 +306,7 @@
     state.loading = true;
     renderListFeedback('', false);
     var tbody = $('comm-list-tbody');
-    if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="customer-table-state">Carregando comunicações…</td></tr>';
+    if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="customer-table-state">Carregando…</td></tr>';
     try {
       var params = getFilterParams();
       var overview = await callRpc('bdc2027_notification_overview', {});
@@ -362,7 +333,7 @@
       renderProvider();
       renderMetrics();
       renderList();
-      renderListFeedback(errorText(err, 'Não foi possível carregar as comunicações.'), true);
+      renderListFeedback(errorText(err, 'Não foi possível carregar.'), true);
     } finally {
       state.loading = false;
     }
@@ -371,7 +342,7 @@
   /* ------------------------- ficha ------------------------- */
 
   function summaryRow(label, value) {
-    return '<div><span class="customer-summary-label">' + escapeHtml(label) + '</span><strong>' + value + '</strong></div>';
+    return '<div class="comm-fact"><span class="comm-fact-label">' + escapeHtml(label) + '</span><strong>' + value + '</strong></div>';
   }
 
   function renderDetail(d) {
@@ -380,91 +351,107 @@
     state.selected = d;
     var history = Array.isArray(d.attempts_history) ? d.attempts_history : [];
     var historyHtml = history.length ? history.map(function (h) {
-      return '<div class="customer-msg-item"><strong>' + escapeHtml('Tentativa ' + (h.attempt_no == null ? '—' : h.attempt_no) + ' · ' + (h.outcome || '—')) + '</strong>' +
+      return '<div class="comm-history-item"><div class="comm-history-head">' +
+        '<strong>Tentativa ' + escapeHtml(h.attempt_no == null ? '—' : h.attempt_no) + '</strong>' +
+        '<span class="comm-status ' + ((h.outcome === 'sent' || h.outcome === 'delivered') ? 'is-sent' : (h.outcome === 'failed' || h.outcome === 'error') ? 'is-failed' : 'is-pending') + '"><i aria-hidden="true"></i>' + escapeHtml(outcomeLabel(h.outcome)) + '</span></div>' +
         '<span class="customer-row-meta">' + escapeHtml(formatDateTime(h.finished_at || h.started_at)) +
-        (h.actor_label ? ' · ' + escapeHtml(h.actor_label) : '') +
-        (h.provider_message_id ? ' · id do provedor: ' + escapeHtml(h.provider_message_id) : '') +
-        (h.error_message ? ' · ' + escapeHtml(h.error_message) : '') + '</span></div>';
-    }).join('') : '<p class="gp-muted">Nenhuma tentativa registrada para esta comunicação.</p>';
+        (h.actor_label ? ' · ' + escapeHtml(h.actor_label) : '') + '</span>' +
+        (h.error_message ? '<p class="comm-history-error">' + escapeHtml(h.error_message) + '</p>' : '') + '</div>';
+    }).join('') : '<p class="comm-empty">Nenhuma tentativa registrada.</p>';
     container.innerHTML =
-      '<div class="allocation-box" style="margin-top:1rem;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">' +
-          '<div><h3 style="margin:0;">Comunicação — ' + escapeHtml(d.recipient_email || '—') + '</h3>' +
-          '<p style="margin:0.35rem 0 0;color:#94A3B8;font-size:0.85rem;">' + escapeHtml(eventTypeLabel(d.event_type)) + ' · ' + escapeHtml(audienceLabel(d.audience)) + '</p></div>' +
-          '<button type="button" class="btn btn--secondary btn--sm" id="btn-comm-detail-close">Fechar ficha</button>' +
+      '<section class="comm-detail-card" aria-label="Ficha do e-mail">' +
+        '<div class="comm-detail-top">' +
+          '<div class="comm-detail-title-wrap"><span class="comm-eyebrow">' + escapeHtml(eventTypeLabel(d.event_type)) + ' · ' + escapeHtml(audienceLabel(d.audience)) + '</span>' +
+          '<h3 class="comm-detail-title">' + escapeHtml(d.recipient_email || '—') + '</h3></div>' +
+          '<div class="comm-detail-actions">' +
+            (canRetry(d) ? '<button type="button" class="btn btn--primary" id="btn-comm-detail-retry">Reprocessar</button>' : '') +
+            '<button type="button" class="btn btn--secondary" id="btn-comm-detail-close">Fechar</button>' +
+          '</div>' +
         '</div>' +
-        '<div class="customer-summary-grid" style="margin-top:0.75rem;">' +
+        '<div class="comm-facts">' +
           summaryRow('Assunto', escapeHtml(d.subject || '—')) +
-          summaryRow('Destinatário', escapeHtml(d.recipient_email || '—')) +
-          summaryRow('Tipo', escapeHtml(eventTypeLabel(d.event_type))) +
-          summaryRow('Template', escapeHtml(d.template_id || '—')) +
-          summaryRow('Status', statusBadge(d)) +
+          summaryRow('Situação', statusBadge(d)) +
           summaryRow('Tentativas', escapeHtml(String(d.attempts == null ? 0 : d.attempts) + ' / ' + (d.max_attempts == null ? '—' : d.max_attempts))) +
-          summaryRow('Último erro', escapeHtml(d.last_error || '—') + (d.error_code ? ' (' + escapeHtml(d.error_code) + ')' : '')) +
+          summaryRow('Criado em', escapeHtml(formatDateTime(d.created_at))) +
           summaryRow('Última tentativa', escapeHtml(formatDateTime(d.last_attempt_at))) +
           summaryRow('Enviado em', escapeHtml(formatDateTime(d.sent_at))) +
-          summaryRow('Criado em', escapeHtml(formatDateTime(d.created_at))) +
-          summaryRow('Id do provedor', escapeHtml(d.provider_message_id || '—')) +
+          (d.last_error ? summaryRow('Último erro', escapeHtml(d.last_error)) : '') +
         '</div>' +
-        (canRetry(d) ? '<div style="margin-top:0.75rem;"><button type="button" class="btn btn--primary btn--sm" id="btn-comm-detail-retry">Reprocessar</button></div>' : '') +
-        '<h4 class="partners-detail-subheading" style="margin-top:1rem;">Prévia do e-mail</h4>' +
-        '<pre class="comm-email-preview">' + escapeHtml(d.body || 'Sem corpo registrado.') + '</pre>' +
-        '<h4 class="partners-detail-subheading">Histórico de tentativas</h4>' +
-        '<div class="customer-msg-list">' + historyHtml + '</div>' +
-      '</div>';
+        '<h4 class="comm-section-title">Prévia do e-mail</h4>' +
+        '<pre class="comm-email-preview">' + escapeHtml(d.body || 'Sem texto registrado.') + '</pre>' +
+        '<h4 class="comm-section-title">Tentativas</h4>' +
+        '<div class="comm-history">' + historyHtml + '</div>' +
+      '</section>';
     var closeBtn = $('btn-comm-detail-close');
     if (closeBtn) closeBtn.addEventListener('click', function () {
       container.innerHTML = '';
       state.selected = null;
     });
     var retryBtn = $('btn-comm-detail-retry');
-    if (retryBtn) retryBtn.addEventListener('click', function () {
-      retryItem(d.id);
-    });
+    if (retryBtn) retryBtn.addEventListener('click', function () { retryItem(d.id); });
     try { container.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
   }
 
   async function openDetail(id) {
     if (!id) return;
     var container = $('comm-detail');
-    if (container) container.innerHTML = '<p class="gp-muted" style="margin:1rem 0;">Carregando ficha…</p>';
+    if (container) container.innerHTML = '<p class="comm-empty">Carregando ficha…</p>';
     renderDetailFeedback('', false);
     try {
       var d = await callRpc('bdc2027_notification_detail', { p_id: id });
-      if (!d) throw new Error('Comunicação não encontrada.');
+      if (!d) throw new Error('E-mail não encontrado.');
       renderDetail(d);
     } catch (err) {
       if (container) container.innerHTML = '';
-      renderDetailFeedback(errorText(err, 'Não foi possível carregar a ficha da comunicação.'), true);
+      renderDetailFeedback(errorText(err, 'Não foi possível carregar a ficha.'), true);
     }
   }
 
   /* ------------------------- reprocessar ------------------------- */
 
-  async function retryItem(id) {
+  var retryPendingId = null;
+
+  function closeRetryModal() {
+    var modal = $('comm-retry-modal');
+    if (modal) modal.hidden = true;
+    retryPendingId = null;
+  }
+
+  function retryItem(id) {
     if (!id || state.retryBusy) return;
     var item = null;
     state.items.forEach(function (it) { if (String(it.id) === String(id)) item = it; });
     if (state.selected && String(state.selected.id) === String(id)) item = state.selected;
     if (item && !canRetry(item)) {
-      renderListFeedback('Esta comunicação não pode ser reprocessada (já enviada ou limite de tentativas atingido).', true);
+      renderListFeedback('Este e-mail não pode ser reprocessado.', true);
       return;
     }
-    if (!global.confirm('Reprocessar esta comunicação? Ela volta para a fila como pendente.')) return;
+    retryPendingId = id;
+    var modal = $('comm-retry-modal');
+    var text = $('comm-retry-text');
+    if (text) text.textContent = item && item.recipient_email
+      ? 'O e-mail para ' + item.recipient_email + ' volta para a fila.'
+      : 'Ele volta para a fila.';
+    if (modal) modal.hidden = false;
+    var confirmBtn = $('btn-comm-retry-confirm');
+    if (confirmBtn) confirmBtn.focus();
+  }
+
+  async function confirmRetry() {
+    var id = retryPendingId;
+    closeRetryModal();
+    if (!id || state.retryBusy) return;
     state.retryBusy = true;
     renderListFeedback('', false);
     try {
-      var result = await callRpc('bdc2027_notification_retry', {
-        p_id: id,
-        p_actor: actorEmail()
-      });
-      renderListFeedback('Comunicação reprocessada — voltou para a fila como pendente (' + ((result && result.attempts) || 0) + ' tentativa(s) registrada(s)).', false);
+      await callRpc('bdc2027_notification_retry', { p_id: id, p_actor: actorEmail() });
+      renderListFeedback('Voltou para a fila.', false);
       var container = $('comm-detail');
       if (container) container.innerHTML = '';
       state.selected = null;
       await load();
     } catch (err) {
-      renderListFeedback(errorText(err, 'Não foi possível reprocessar a comunicação.'), true);
+      renderListFeedback(errorText(err, 'Não foi possível reprocessar.'), true);
     } finally {
       state.retryBusy = false;
     }
@@ -495,6 +482,19 @@
     // A troca de abas é genérica no app.js (só troca a classe active);
     // a aba carrega quando o Max clica nela — e também quando ela já
     // vem ativa do estado salvo da navegação (restauração do app.js).
+    var retryCancel = $('btn-comm-retry-cancel');
+    if (retryCancel) retryCancel.addEventListener('click', closeRetryModal);
+    var retryConfirm = $('btn-comm-retry-confirm');
+    if (retryConfirm) retryConfirm.addEventListener('click', confirmRetry);
+    var retryModal = $('comm-retry-modal');
+    if (retryModal) {
+      retryModal.addEventListener('click', function (event) {
+        if (event.target === retryModal) closeRetryModal();
+      });
+      retryModal.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeRetryModal();
+      });
+    }
     var navBtn = document.querySelector('.nav-tab[data-tab="tab-communications"]');
     if (navBtn) navBtn.addEventListener('click', load);
     setTimeout(function () { if (sectionIsActive()) load(); }, 0);
