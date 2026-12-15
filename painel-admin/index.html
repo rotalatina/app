@@ -1459,73 +1459,68 @@
   <!-- ============================================================
        MODAL DE EDIÇÃO COMPLETA DE PACOTE (ITENS + PREÇO)
        ============================================================ -->
-  <div id="modal-package-edit" class="modal-overlay">
-    <div class="modal-dialog" style="max-width: 680px;">
-      <div class="modal-header">
-        <h3 id="modal-pkg-header-title">Editar Detalhes do Pacote</h3>
-        <button id="btn-close-pkg-modal" class="modal-close">&times;</button>
+  <div id="modal-package-edit" class="modal-overlay adm-edit-modal">
+    <div class="modal-dialog adm-edit-dialog adm-edit-dialog--package" role="dialog" aria-modal="true" aria-labelledby="modal-pkg-header-title">
+      <div class="modal-header adm-edit-header">
+        <div>
+          <span class="adm-edit-eyebrow">Pacote</span>
+          <h3 id="modal-pkg-header-title">Editar pacote</h3>
+        </div>
+        <button type="button" id="btn-close-pkg-modal" class="modal-close adm-edit-close" aria-label="Fechar">&times;</button>
       </div>
-      <form id="form-package-edit">
-        <div class="modal-body">
-          <div class="form-grid">
-            <div class="form-group form-group--full">
-              <label class="form-label" for="modal-pkg-name">Nome do Pacote</label>
-              <input type="text" id="modal-pkg-name" class="form-input" required placeholder="Ex: Experience">
+      <form id="form-package-edit" class="adm-edit-form">
+        <div class="modal-body adm-edit-body">
+          <div class="adm-edit-grid adm-edit-grid--package">
+            <div class="form-group adm-field adm-field--name">
+              <label class="form-label" for="modal-pkg-name">Nome</label>
+              <input type="text" id="modal-pkg-name" class="form-input" required placeholder="Experience">
             </div>
-
-            <div class="form-group form-group--full">
-              <label class="form-label" for="modal-pkg-price">Preço Base de Venda (R$)</label>
-              <input type="number" id="modal-pkg-price" class="form-input" step="0.01" min="0" required placeholder="0.00">
-              <span class="form-hint" id="modal-pkg-price-hint">Preço final anunciado na vitrine comercial.</span>
+            <div class="form-group adm-field adm-field--price">
+              <label class="form-label" for="modal-pkg-price">Preço (R$)</label>
+              <input type="number" id="modal-pkg-price" class="form-input" step="0.01" min="0" required placeholder="0,00" inputmode="decimal">
             </div>
-
-            <div class="form-group form-group--full">
-              <label class="form-label" for="modal-pkg-image">Foto de Capa do Pacote</label>
-              <div style="padding: 0.85rem 1rem; border: 1.5px dashed #475569; border-radius: 8px; background: rgba(15, 23, 42, 0.6); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
-                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" style="margin: 0 auto 0.35rem; display: block; opacity: 0.6;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                <span>Selecione uma imagem para a capa do pacote</span>
-                <input type="file" id="modal-pkg-image-file" class="form-input" accept="image/*" style="margin-top: 0.75rem;">
-                <input type="hidden" id="modal-pkg-image" value="">
-                <img id="modal-pkg-image-preview" alt="Prévia da capa do pacote" style="display: none; width: 100%; max-height: 220px; object-fit: cover; margin-top: 0.75rem; border-radius: 8px;">
-                <button type="button" id="btn-remove-pkg-image" class="btn btn-outline btn-sm" style="display: none; margin-top: 0.75rem;">Remover foto</button>
+            <div class="form-group adm-field adm-field--photo">
+              <label class="form-label" for="modal-pkg-image-file">Foto de capa</label>
+              <div class="adm-photo-box">
+                <img id="modal-pkg-image-preview" class="adm-photo-preview" alt="Foto de capa do pacote">
+                <div class="adm-photo-actions">
+                  <input type="file" id="modal-pkg-image-file" class="form-input adm-file-input" accept="image/*">
+                  <input type="hidden" id="modal-pkg-image" value="">
+                  <button type="button" id="btn-remove-pkg-image" class="btn btn--secondary adm-photo-remove">Remover foto</button>
+                </div>
               </div>
-              <span class="form-hint">A imagem será enviada ao bucket público event-media ao salvar o pacote.</span>
             </div>
-
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer adm-edit-footer">
           <button type="button" id="btn-cancel-pkg-modal" class="btn btn--secondary">Cancelar</button>
-          <button type="submit" class="btn btn--primary">Salvar Alterações</button>
+          <button type="submit" class="btn btn--primary">Salvar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ============================================================
-       MODAL INTELIGENTE DE ITEM / SERVIÇO (FONTE CENTRAL)
-       ============================================================ -->
-  <div id="modal-service-edit" class="modal-overlay">
-    <div class="modal-dialog" style="max-width: 520px;">
-      <div class="modal-header">
-        <h3 id="modal-srv-title">Cadastrar Novo Benefício / Serviço</h3>
-        <button id="btn-close-srv-modal" class="modal-close">&times;</button>
+  <div id="modal-service-edit" class="modal-overlay adm-edit-modal">
+    <div class="modal-dialog adm-edit-dialog adm-edit-dialog--service" role="dialog" aria-modal="true" aria-labelledby="modal-srv-title">
+      <div class="modal-header adm-edit-header">
+        <div>
+          <span class="adm-edit-eyebrow">Item</span>
+          <h3 id="modal-srv-title">Novo item</h3>
+        </div>
+        <button type="button" id="btn-close-srv-modal" class="modal-close adm-edit-close" aria-label="Fechar">&times;</button>
       </div>
-      <form id="form-service-edit">
-        <div class="modal-body">
-          <div class="form-group">
-            <label class="form-label" for="modal-srv-name">Nome do Serviço ou Benefício</label>
-            <textarea id="modal-srv-name" class="form-textarea" rows="2" required placeholder="Ex: Passeio de escuna no domingo com caipirinha&#10;Pressione Enter para quebras de linha"></textarea>
-            <span class="form-hint">Suporta quebras de linha com Enter. Aparecerá formatado na tabela e nos pacotes.</span>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="modal-srv-desc">Descrição do Serviço (Opcional)</label>
-            <textarea id="modal-srv-desc" class="form-textarea" rows="2" placeholder="Detalhes opcionais sobre o serviço"></textarea>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-            <div class="form-group">
+      <form id="form-service-edit" class="adm-edit-form">
+        <div class="modal-body adm-edit-body">
+          <div class="adm-edit-grid adm-edit-grid--service">
+            <div class="form-group adm-field adm-field--name">
+              <label class="form-label" for="modal-srv-name">Nome</label>
+              <textarea id="modal-srv-name" class="form-textarea adm-name-input" rows="2" required placeholder="Nome do item"></textarea>
+            </div>
+            <div class="form-group adm-field adm-field--desc">
+              <label class="form-label" for="modal-srv-desc">Descrição</label>
+              <textarea id="modal-srv-desc" class="form-textarea adm-desc-input" rows="2" placeholder="Descrição"></textarea>
+            </div>
+            <div class="form-group adm-field adm-field--category">
               <label class="form-label" for="modal-srv-category">Categoria</label>
               <select id="modal-srv-category" class="form-select">
                 <option value="transporte">Transporte</option>
@@ -1538,63 +1533,52 @@
                 <option value="experiencia">Experiência</option>
               </select>
             </div>
-
-            <div class="form-group">
-              <label class="form-label" for="modal-srv-price">Preço Avulso (R$)</label>
-              <input type="number" id="modal-srv-price" class="form-input" min="0" step="0.01" placeholder="0.00">
-              <span class="form-hint">Preço avulso para venda direta ou adicionais no checkout.</span>
+            <div class="form-group adm-field adm-field--price">
+              <label class="form-label" for="modal-srv-price">Preço avulso (R$)</label>
+              <input type="number" id="modal-srv-price" class="form-input" min="0" step="0.01" placeholder="0,00" inputmode="decimal">
             </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="modal-srv-sale-mode">Modalidade de venda</label>
-            <select id="modal-srv-sale-mode" class="form-select">
-              <option value="avulso">Vendável (avulso)</option>
-              <option value="incluso">Não vendável (incluso no pacote)</option>
-            </select>
-            <span class="form-hint">Controla apenas a possibilidade de compra. Não altera a publicação no site.</span>
-          </div>
-
-          <div class="form-group" id="srv-packages-group">
-            <label class="form-label">Pacotes que contemplam este item</label>
-            <span class="form-hint" style="display: block; margin-bottom: 0.4rem;">Deixe vazio caso deseje um item independente (avulso para checkout futuro).</span>
-            <div id="modal-srv-packages-container" style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.25rem;">
-              <!-- Checkboxes geradas dinamicamente via app.js a partir dos pacotes cadastrados -->
+            <div class="form-group adm-field adm-field--sale">
+              <label class="form-label" for="modal-srv-sale-mode">Venda</label>
+              <select id="modal-srv-sale-mode" class="form-select">
+                <option value="avulso">Avulso</option>
+                <option value="incluso">Incluso no pacote</option>
+              </select>
             </div>
-          </div>
-
-          <div class="form-group" id="srv-image-group">
-            <label class="form-label" for="modal-srv-image-file">Foto do Serviço / Item (Opcional)</label>
-            <div id="modal-srv-image-dropzone" style="padding: 0.85rem 1rem; border: 1.5px dashed #475569; border-radius: 8px; background: rgba(15, 23, 42, 0.6); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
-              <span>Selecione uma imagem (JPG, PNG, WebP, GIF ou AVIF • máx. 5 MB)</span>
-              <input type="file" id="modal-srv-image-file" class="form-input" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" style="margin-top: 0.75rem;">
-              <input type="hidden" id="modal-srv-image" value="">
-              <img id="modal-srv-image-preview" alt="Prévia da foto do serviço" style="display: none; width: 100%; max-height: 200px; object-fit: cover; margin-top: 0.75rem; border-radius: 8px;">
-              <button type="button" id="btn-remove-srv-image" class="btn btn-outline btn-sm" style="display: none; margin-top: 0.75rem;">Remover foto</button>
-              <div id="modal-srv-image-status" class="form-hint" style="margin-top: 0.5rem;"></div>
+            <div class="form-group adm-field adm-field--packages" id="srv-packages-group">
+              <span class="form-label">Nos pacotes</span>
+              <div id="modal-srv-packages-container" class="adm-package-options"></div>
             </div>
-            <div id="modal-srv-image-package-notice" style="display: none; margin-top: 0.5rem; padding: 0.75rem 1rem; border-radius: 8px; background: rgba(244, 196, 0, 0.08); border: 1px solid rgba(244, 196, 0, 0.35); color: #fde68a; font-size: 0.82rem; line-height: 1.45;">
-              Item de inclusão exclusivo de pacote (<code>package_items</code>), sem registro próprio em <code>app_bdc2027_addons</code>. O upload de foto permanece desabilitado para preservar IDs, preços, ordem e composição dos pacotes.
+            <div class="form-group adm-field adm-field--photo" id="srv-image-group">
+              <label class="form-label" for="modal-srv-image-file">Foto</label>
+              <div id="modal-srv-image-dropzone" class="adm-photo-box adm-photo-box--service">
+                <img id="modal-srv-image-preview" class="adm-photo-preview" alt="Foto do item">
+                <div class="adm-photo-actions">
+                  <input type="file" id="modal-srv-image-file" class="form-input adm-file-input" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+                  <input type="hidden" id="modal-srv-image" value="">
+                  <button type="button" id="btn-remove-srv-image" class="btn btn--secondary adm-photo-remove">Remover foto</button>
+                  <div id="modal-srv-image-status" class="adm-photo-status" role="status"></div>
+                </div>
+              </div>
+              <div id="modal-srv-image-package-notice" class="adm-photo-notice" hidden></div>
             </div>
-            <span class="form-hint">A imagem será enviada ao bucket público event-media/addons/ ao salvar o item.</span>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Publicação no Catálogo</label>
-            <div style="margin-top: 0.25rem; display: flex; gap: 1.25rem; flex-wrap: wrap;">
-              <label style="display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; cursor: pointer;">
-                <input type="checkbox" id="modal-srv-active" checked> <strong>Item Ativo</strong>
-              </label>
-              <label style="display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; cursor: pointer;">
-                <input type="checkbox" id="modal-srv-site"> <strong>Site</strong>
-              </label>
+            <div class="form-group adm-field adm-field--publication">
+              <span class="form-label">Publicação</span>
+              <div class="adm-publication-options">
+                <label class="adm-check-option">
+                  <input type="checkbox" id="modal-srv-active" checked>
+                  <span>Ativo</span>
+                </label>
+                <label class="adm-check-option">
+                  <input type="checkbox" id="modal-srv-site">
+                  <span>No site</span>
+                </label>
+              </div>
             </div>
-            <span class="form-hint">O item só aparece na vitrine quando Item Ativo e Site estão ligados. Itens excluídos podem ser restaurados pelo botão ↩ e voltam inativos e ocultos; a publicação exige decisão explícita.</span>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer adm-edit-footer">
           <button type="button" id="btn-cancel-srv-modal" class="btn btn--secondary">Cancelar</button>
-          <button type="submit" id="btn-submit-srv-modal" class="btn btn--primary">Salvar e Confirmar</button>
+          <button type="submit" id="btn-submit-srv-modal" class="btn btn--primary">Salvar</button>
         </div>
       </form>
     </div>

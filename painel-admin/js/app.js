@@ -550,8 +550,8 @@ Editar
       if (!pkg) return;
 
       currentEditingPackageId = pkgId;
-      if (title) title.textContent = `Editar Pacote: ${pkg.name}`;
-      if (submitBtn) submitBtn.textContent = 'Salvar Alterações';
+      if (title) title.textContent = pkg.name || 'Editar pacote';
+      if (submitBtn) submitBtn.textContent = 'Salvar';
       document.getElementById('modal-pkg-name').value = pkg.name || '';
       document.getElementById('modal-pkg-price').value = pkg.base_price || 0;
       if (imgInput) imgInput.value = pkg.image_url || '';
@@ -588,7 +588,7 @@ Editar
         isChecked = selectedPkgCodes.includes(pkg.code) || selectedPkgCodes.includes(pkg.id);
       }
       var label = document.createElement('label');
-      label.style.cssText = 'display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer;';
+      label.className = 'adm-package-option';
       label.innerHTML = `
         <input type="checkbox" class="modal-srv-pkg-cb" value="${pkg.code}" ${isChecked ? 'checked' : ''}>
         <span>${pkg.name}</span>
@@ -603,7 +603,7 @@ Editar
 
     currentEditingServiceId = serviceId;
     var title = document.getElementById('modal-srv-title');
-    if (title) title.textContent = 'Editar Item';
+    if (title) title.textContent = 'Editar item';
 
     document.getElementById('modal-srv-name').value = srv.name || '';
     document.getElementById('modal-srv-desc').value = srv.description || '';
@@ -652,7 +652,7 @@ Editar
   function openNewServiceModal(preSelectedPkgCode) {
     currentEditingServiceId = null;
     var title = document.getElementById('modal-srv-title');
-    if (title) title.textContent = '+ Novo Benefício / Serviço';
+    if (title) title.textContent = 'Novo item';
 
     document.getElementById('modal-srv-name').value = '';
     document.getElementById('modal-srv-desc').value = '';
@@ -1229,7 +1229,7 @@ Editar
         } finally {
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = currentEditingPackageId ? 'Salvar Alterações' : 'Criar Pacote';
+            submitBtn.textContent = 'Salvar';
           }
         }
       });
@@ -1276,7 +1276,7 @@ Editar
         }
         servicePreviewObjectUrl = URL.createObjectURL(file);
         setServiceImagePreview(servicePreviewObjectUrl);
-        setServiceImageStatus('Prévia pronta. Salve o item para enviar a imagem.', false);
+        setServiceImageStatus('', false);
       });
     }
 
@@ -1298,7 +1298,7 @@ Editar
           preview.style.display = 'none';
         }
         updateRemoveServicePhotoVisibility();
-        setServiceImageStatus('Foto marcada para remoção. Salve para confirmar.', false);
+        setServiceImageStatus('', false);
         showToast('Foto removida. Salve o item para confirmar.', 'info');
       });
     }
