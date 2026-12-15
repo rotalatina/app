@@ -2901,3 +2901,83 @@ input:checked + .slider:before {
 @media (prefers-reduced-motion: reduce) {
   .adm-edit-modal .adm-cselect-chevron { transition: none; }
 }
+
+/* ============================================================
+   STATUS & CONTRATO PREMIUM (Max, 15/12/2026)
+   Mesmo padrao do drawer/moldura/pacotes: petroleo opaco,
+   fio areia, Bricolage + Outfit, linhas editoriais sem caixa
+   interna e sem explicacao na tela. Escopado em #tab-status:
+   nenhum ID ou dado muda; a aba e somente leitura.
+   ============================================================ */
+#tab-status {
+  --adm-petrol: #071F2B;
+  --adm-petrol-2: #0A2636;
+  --adm-gold: #F4C400;
+  --adm-sand: #E8DCC4;
+  --adm-line: rgba(232, 220, 196, 0.16);
+  --adm-muted: #A8B6C3;
+  font-family: 'Outfit', system-ui, sans-serif;
+  max-width: 980px;
+}
+#tab-status .section-banner {
+  background: none; border: none; border-radius: 0;
+  padding: 0; margin-bottom: 1.5rem;
+  display: block;
+}
+#tab-status .adm-status-eyebrow {
+  margin: 0 0 0.35rem; color: var(--adm-sand);
+  font-size: 0.68rem; font-weight: 800;
+  letter-spacing: 0.18em; text-transform: uppercase;
+}
+#tab-status .section-banner h2 {
+  margin: 0; color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-weight: 800; letter-spacing: -0.01em; line-height: 1.05;
+}
+#tab-status .status-card {
+  margin-bottom: 1.25rem; padding: 1.35rem 1.5rem 0.55rem;
+  background: linear-gradient(180deg, var(--adm-petrol-2), var(--adm-petrol));
+  border: 1px solid var(--adm-line); border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+#tab-status .status-card h3 {
+  margin: 0 0 0.35rem; color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.25rem; font-weight: 800; letter-spacing: -0.01em;
+}
+#tab-status .status-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2.5rem;
+}
+#tab-status .status-item {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1.25rem; min-width: 0; padding: 0.85rem 0;
+  background: none; border: none;
+  border-bottom: 1px solid var(--adm-line); border-radius: 0;
+}
+#tab-status .status-grid .status-item:nth-last-child(-n+2) { border-bottom: none; }
+#tab-status .status-item__label {
+  flex: 0 1 auto; margin: 0; color: var(--adm-sand);
+  font-size: 0.72rem; font-weight: 800;
+  letter-spacing: 0.12em; text-transform: uppercase;
+}
+#tab-status .status-item__val {
+  flex: 0 1 auto; min-width: 0; color: #FFF;
+  font-size: 0.95rem; font-weight: 700; text-align: right;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  #tab-status .section-banner { margin-bottom: 1.25rem; }
+  #tab-status .status-card { padding: 1.15rem 1rem 0.35rem; border-radius: 18px; }
+  #tab-status .status-grid { grid-template-columns: minmax(0, 1fr); }
+  #tab-status .status-item {
+    flex-direction: column; align-items: flex-start; gap: 0.2rem;
+    padding: 0.8rem 0;
+  }
+  #tab-status .status-grid .status-item:nth-last-child(2) {
+    border-bottom: 1px solid var(--adm-line);
+  }
+  #tab-status .status-grid .status-item:last-child { border-bottom: none; }
+  #tab-status .status-item__val { text-align: left; }
+}

@@ -298,49 +298,61 @@
         <section id="tab-status" class="tab-content">
           <div class="section-banner">
             <div>
-              <h2>Auditoria Técnica e Arquitetura de Dados</h2>
-              <p>Informações de integridade, parâmetros de segurança e status do backend.</p>
+              <p class="adm-status-eyebrow">Painel admin · Bachatas do Caribe 2027</p>
+              <h2>Status &amp; Contrato</h2>
             </div>
           </div>
 
           <div class="status-card">
-            <h3>Parâmetros de Integração</h3>
+            <h3>Integração</h3>
             <div class="status-grid">
               <div class="status-item">
                 <div class="status-item__label">Projeto Supabase</div>
                 <div class="status-item__val">bachatas-do-caribe-2027</div>
               </div>
               <div class="status-item">
-                <div class="status-item__label">Referência do Banco</div>
-                <div class="status-item__val">dsiyqphktrpjohzpixyx (PG 17.11)</div>
+                <div class="status-item__label">Referência do banco</div>
+                <div class="status-item__val">dsiyqphktrpjohzpixyx · PG 17.11</div>
               </div>
               <div class="status-item">
-                <div class="status-item__label">Arquitetura de Dados</div>
-                <div class="status-item__val text-cyan">Opção B (Canônica com Services)</div>
+                <div class="status-item__label">Arquitetura de dados</div>
+                <div class="status-item__val">Canônica com Services</div>
               </div>
               <div class="status-item">
-                <div class="status-item__label">Chave Utilizada</div>
-                <div class="status-item__val">Publishable / Anon (Zero service_role)</div>
+                <div class="status-item__label">Chave utilizada</div>
+                <div class="status-item__val">Publishable / Anon</div>
               </div>
               <div class="status-item">
-                <div class="status-item__label">Administrador Autorizado</div>
+                <div class="status-item__label">Administrador autorizado</div>
                 <div class="status-item__val">rotalatina86@gmail.com</div>
               </div>
               <div class="status-item">
-                <div class="status-item__label">Políticas RLS Ativas</div>
-                <div class="status-item__val text-gold">bdc2027_packages_write / services</div>
+                <div class="status-item__label">Políticas RLS ativas</div>
+                <div class="status-item__val">bdc2027_packages_write / services</div>
               </div>
             </div>
           </div>
 
           <div class="status-card">
-            <h3>Princípios de Fonte Única</h3>
-            <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6;">
-              1. <strong>Tabela Canônica (<code style="color: var(--cyan-primary);">app_bdc2027_services</code>):</strong> Centraliza o nome, categoria e ordem de cada serviço.<br>
-              2. <strong>Vínculo Direto:</strong> Ao marcar/desmarcar um serviço na Matriz de Comparação, o pacote correspondente atualiza suas inclusões de forma síncrona nos cards.<br>
-              3. <strong>Prefixo de Preço Flexível:</strong> Campo <code style="color: var(--gold-primary);">price_prefix</code> permite alternar entre preço fixo e "A partir de" livremente pelo painel.<br>
-              4. <strong>Proteção sem DDL:</strong> Durante a fase de homologação, o painel opera em modo preparado e resiliente, aguardando autorização expressa do proprietário para execução do script de migração no Supabase.
-            </p>
+            <h3>Fonte única</h3>
+            <div class="status-grid">
+              <div class="status-item">
+                <div class="status-item__label">Tabela canônica</div>
+                <div class="status-item__val">app_bdc2027_services</div>
+              </div>
+              <div class="status-item">
+                <div class="status-item__label">Vínculo pacote e serviço</div>
+                <div class="status-item__val">Síncrono</div>
+              </div>
+              <div class="status-item">
+                <div class="status-item__label">Prefixo de preço</div>
+                <div class="status-item__val">Fixo / A partir de</div>
+              </div>
+              <div class="status-item">
+                <div class="status-item__label">Migração no Supabase</div>
+                <div class="status-item__val">Aguardando autorização</div>
+              </div>
+            </div>
           </div>
         </section>
 

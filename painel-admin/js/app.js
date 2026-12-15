@@ -897,9 +897,12 @@ Editar
   }
 
   /* ------------------------------------------------------------
-     OS 84719 — Pagamentos e parcelas nas telas existentes
-     Integração somente com RPCs oficiais; permissões e auditoria
-     continuam sendo aplicadas no backend.
+     Pagamentos e parcelas — pertence à futura aba Financeiro
+     (Max, 15/12/2026): saiu da aba Status & Contrato e NÃO é
+     montado em tela nenhuma até o Financeiro ser criado.
+     Funções e RPCs oficiais preservadas para reaproveitar lá;
+     permissões e auditoria continuam no backend. Não chamar
+     initPaymentAdminPanel fora da aba Financeiro.
      ------------------------------------------------------------ */
   var PAYMENT_ADMIN_RPCS = {
     overview: 'bdc2027_admin_payment_overview',
@@ -1262,7 +1265,8 @@ Editar
   function init() {
     setupAdmCustomSelects();
     setupSubtabs();
-    initPaymentAdminPanel();
+    // Pagamentos/parcelas: sem montagem aqui — é da futura aba
+    // Financeiro (Max, 15/12/2026). Ver bloco acima.
 
     // 1. Navegação por abas principais
     document.querySelectorAll('.nav-tab').forEach(function (btn) {
@@ -1694,7 +1698,7 @@ Editar
       window.AdminAuth.init().then(() => {
         renderPackages();
         renderServicesCentral();
-        initPaymentAdminPanel();
+        // Pagamentos/parcelas não montam aqui: futura aba Financeiro.
       });
     }
   }
