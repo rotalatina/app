@@ -206,6 +206,9 @@
     if (!el || el.tagName === 'INPUT' && el.type === 'file') return false;
     var present = hit && hit.present;
     var value = present ? hit.value : null;
+    // Presets da gestão (CEP/bairro de Araçatiba) ficam quando o cadastro
+    // não gravou o campo — igual ao formulário do parceiro (15/12/2026).
+    if ((field.id === 'est-address-cep' || field.id === 'est-address-neighborhood') && (value == null || value === '')) return true;
 
     if (el.type === 'checkbox') {
       el.checked = value === true || value === 'true' || value === '1' || value === 1;
@@ -218,31 +221,9 @@
     }
 
     if (typeof el._syncCustomSelect === 'function') el._syncCustomSelect();
-    updateValueNote(el, el.dataset.valueState);
     return true;
   }
 
-  function updateValueNote(el, state) {
-    if (!el || el.type === 'hidden' || el.type === 'file' || el.tagName === 'SELECT' && !el.options.length) return;
-    var holder = el.parentElement;
-    if (!holder) return;
-    var note = holder.querySelector(':scope > .gp-field-value-note');
-    var shouldShow = state === 'missing' || state === 'empty';
-    if (!shouldShow) {
-      if (note) note.remove();
-      return;
-    }
-    if (!note) {
-      note = el.ownerDocument.createElement('span');
-      note.className = 'gp-field-value-note';
-      note.style.display = 'block';
-      note.style.fontSize = '0.75rem';
-      note.style.marginTop = '0.2rem';
-      note.style.color = 'var(--text-muted, #64748B)';
-      holder.appendChild(note);
-    }
-    note.textContent = state === 'missing' ? 'Sem valor cadastrado' : 'Campo vazio no cadastro';
-  }
 
   function applyToForm(form, data) {
     var root = normalizedRegistration(data);

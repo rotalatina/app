@@ -441,6 +441,7 @@
       // RPC administrativa completa; nada da resposta é silenciosamente descartado.
       try {
         var rpcRes = await client.rpc('bdc2027_owner_admin_detail', { p_registration_id: estId });
+        if (rpcRes.error) console.warn('RPC bdc2027_owner_admin_detail erro:', rpcRes.error);
         if (!rpcRes.error && rpcRes.data && rpcRes.data.registration) {
           var d = rpcRes.data;
           var r = d.registration;
@@ -460,17 +461,35 @@
         console.warn('RPC bdc2027_owner_admin_detail fallback:', eRpc);
       }
 
-      // Fallback só com dados reais; nunca usar registro de exemplo.
+      // Fallback completo, em consultas separadas (15/12/2026): o select
+      // aninhado anterior podia falhar inteiro e o formulário abria só
+      // com o resumo da lista, sem avisar — parecia cadastro sem dados.
       try {
         var selRes = await client
           .from('app_bdc2027_owner_registrations')
-          .select('*, app_bdc2027_owner_rooms(*, app_bdc2027_owner_room_beds(*))')
+          .select('*')
           .eq('id', estId)
           .single();
-        if (!selRes.error && selRes.data) {
+        if (!selRes.error && selRes.data && selRes.data.operational_details != null) {
           var s = selRes.data;
-          s.rooms = s.app_bdc2027_owner_rooms || s.rooms || [];
+          var roomsRes = await client
+            .from('app_bdc2027_owner_rooms')
+            .select('*')
+            .eq('registration_id', estId)
+            .order('sort_order', { ascending: true });
+          s.rooms = (!roomsRes.error && Array.isArray(roomsRes.data)) ? roomsRes.data : [];
+          if (s.rooms.length) {
+            var bedsRes = await client
+              .from('app_bdc2027_owner_room_beds')
+              .select('*')
+              .in('owner_room_id', s.rooms.map(function (rm) { return rm.id; }));
+            var beds = (!bedsRes.error && Array.isArray(bedsRes.data)) ? bedsRes.data : [];
+            s.rooms.forEach(function (rm) {
+              rm.beds = beds.filter(function (b) { return String(b.owner_room_id) === String(rm.id); });
+            });
+          }
           s.room_units = s.room_units || [];
+          s.original_operational_details = s.operational_details || {};
           return attachOwnerAccount(s);
         }
       } catch (eSel) {
@@ -478,8 +497,8 @@
       }
     }
 
-    var found = state.establishments.find(function (e) { return String(e.id) === String(estId); });
-    return attachOwnerAccount(found || null);
+    // Sem detalhe completo não abre: resumo da lista não é o cadastro.
+    return null;
   }
 
   async function saveAdminFullEstablishment(estId) {
@@ -494,7 +513,10 @@
 
   async function openEstablishmentModal(estId) {
     var est = await fetchFullEstablishment(estId);
-    if (!est) return;
+    if (!est) {
+      if (typeof global.showToast === 'function') global.showToast('Não foi possível carregar o cadastro completo. Recarregue e tente de novo.', 'error');
+      return;
+    }
     state.selectedEstablishment = est;
 
     // Garante que o modal antigo permaneça oculto
