@@ -549,7 +549,7 @@
                 <span class="gp-eyebrow">BASE DE CLIENTES DA VITRINE</span>
                 <h3 class="customer-heading">Contas de Clientes</h3>
               </div>
-              <button type="button" id="btn-customer-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+              <button type="button" id="btn-customer-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
             </div>
 
             <div class="customer-metrics" aria-label="Resumo das contas de clientes">
@@ -602,7 +602,7 @@
               </div>
               <div class="customer-head-actions">
                 <button type="button" id="btn-customer-form-export" class="btn btn--primary btn--sm customer-export-btn">EXPORTAR PLANILHA EXCEL</button>
-                <button type="button" id="btn-customer-form-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+                <button type="button" id="btn-customer-form-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
               </div>
             </div>
 
@@ -800,7 +800,7 @@
                 </div>
                 <div class="customer-head-actions">
                   <button type="button" id="btn-customer-ticket-export" class="btn btn--primary btn--sm customer-export-btn">EXPORTAR EXCEL</button>
-                  <button type="button" id="btn-customer-ticket-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+                  <button type="button" id="btn-customer-ticket-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
                 </div>
               </div>
 
@@ -1055,16 +1055,13 @@
             <!-- Sub-navegação interna: Pousadas & Inventário vs Alocação de Hóspedes -->
             <div class="lodging-subtabs" role="tablist" aria-label="Subabas da Central de Hospedagens">
               <button type="button" class="lodging-subtab-btn active" data-lodging-subtab="inns">
-                <span>🏨</span>
                 <span>Pousadas & Inventário</span>
               </button>
               <button type="button" class="lodging-subtab-btn" data-lodging-subtab="sold">
-                <span>🛏️</span>
                 <span>Hospedagens vendidas</span>
               </button>
               <button type="button" class="lodging-subtab-btn" data-lodging-subtab="allocation">
-                <span>👥</span>
-                <span>Interface de Alocação de Hóspedes</span>
+                <span>Alocação de Hóspedes</span>
               </button>
             </div>
 
@@ -1073,7 +1070,7 @@
               <div class="section-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
                 <div>
                   <h3 style="font-size:1.15rem;font-weight:700;color:#F8FAFC;margin:0;">Pousadas Cadastradas e Aprovadas</h3>
-                  <p style="color:#94A3B8;font-size:0.85rem;margin:0.25rem 0 0 0;">Leitura em tempo real dos registros no Supabase via cliente autenticado.</p>
+
                 </div>
               </div>
 
@@ -1082,7 +1079,7 @@
               </div>
 
               <div id="lodging-inns-empty" class="gp-empty-state" hidden style="padding: 3rem 1rem;">
-                <div class="gp-empty-icon" aria-hidden="true">🏨</div>
+
                 <h3>Nenhuma pousada encontrada</h3>
                 <p>Não há pousadas cadastradas no evento no momento.</p>
               </div>
@@ -1093,10 +1090,10 @@
               <div class="lodging-detail-topbar">
                 <div>
                   <button type="button" class="btn btn--secondary btn--sm" id="btn-back-to-inns-list" style="margin-bottom:0.5rem;">
-                    ← Voltar à Central de Pousadas
+                    ← Voltar
                   </button>
                   <h3 id="inn-detail-title" style="margin:0;font-size:1.35rem;font-weight:800;color:#F8FAFC;">Pousada</h3>
-                  <p class="gp-muted" style="margin:0.25rem 0 0;font-size:0.85rem;" id="inn-detail-location">📍 Araçatiba, Angra dos Reis</p>
+                  <p class="gp-muted" style="margin:0.25rem 0 0;font-size:0.85rem;" id="inn-detail-location">Araçatiba, Ilha Grande</p>
                 </div>
                 <div>
                   <span id="inn-detail-status" class="gp-status-pill gp-status--approved">Aprovada</span>
@@ -1106,31 +1103,31 @@
               <!-- Dados Operacionais e Políticas -->
               <div class="gp-form-grid-2" style="margin-bottom: 1.5rem;">
                 <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
-                  <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Identificação Fiscal</span>
+                  <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Cadastro</span>
                   <div style="margin-top: 0.4rem; font-size: 0.9rem; color: #F8FAFC; display:flex; flex-direction:column; gap:0.25rem;">
                     <div>CNPJ: <strong id="inn-detail-cnpj">50.059.666/0001-93</strong></div>
                     <div>CADASTUR: <strong id="inn-detail-cadastur">12434546432323</strong></div>
                   </div>
                 </div>
                 <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
-                  <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Regras do Evento</span>
+                  <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Horários e tarifa</span>
                   <div style="margin-top: 0.4rem; font-size: 0.9rem; color: #F8FAFC; display:flex; flex-direction:column; gap:0.25rem;">
                     <div>Horários: Check-in <strong id="inn-detail-checkin">11:00</strong> | Check-out <strong id="inn-detail-checkout">16:00</strong></div>
-                    <div>Tarifa Coletiva Oficial: <strong style="color:#10B981;" id="inn-detail-collective">R$ 350,00</strong> / pessoa</div>
+                    <div>Coletivo: <strong style="color:#10B981;" id="inn-detail-collective">R$ 350,00</strong> / pessoa</div>
                   </div>
                 </div>
               </div>
 
               <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 1.5rem;">
-                <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Tabela de Tarifas Privativas por Ocupação</span>
+                <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Tarifas privativas</span>
                 <div id="inn-detail-private-tiers" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.4rem;"></div>
               </div>
 
               <!-- Unidades Físicas Individuais (Sem Termos Pai/Filho) -->
               <div style="margin-bottom: 1.5rem;">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:0.5rem;margin-bottom:0.75rem;">
-                  <h4 style="margin:0;font-size:1.1rem;color:#38BDF8;font-weight:700;">Quartos e Unidades Físicas Individuais</h4>
-                  <span style="font-size:0.8rem;color:#94A3B8;">Identificação individual e isolada por unidade</span>
+                  <h4 style="margin:0;font-size:1.1rem;color:#38BDF8;font-weight:700;">Quartos</h4>
+
                 </div>
                 <div id="inn-detail-units-grid" class="lodging-units-grid"></div>
               </div>
@@ -1152,10 +1149,10 @@
               <div id="inn-detail-reservations">
                 <h4 style="margin:0 0 0.75rem 0;font-size:1.1rem;color:#F8FAFC;font-weight:700;">Reservas e Hóspedes Associados</h4>
                 <div class="gp-empty-state" style="padding: 2rem 1rem; background: rgba(11,19,43,0.5); border: 1px dashed rgba(255,255,255,0.1); border-radius: 8px;">
-                  <div class="gp-empty-icon" aria-hidden="true">📅</div>
+
                   <h4 style="margin:0.35rem 0;font-size:1rem;color:#F8FAFC;">Nenhuma reserva vinculada a esta pousada no momento</h4>
                   <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
-                    As reservas e hóspedes vinculados aparecerão aqui automaticamente conforme as alocações forem realizadas na interface de alocação.
+                    Nenhuma reserva nesta pousada.
                   </p>
                 </div>
               </div>
@@ -1172,10 +1169,10 @@
               <div class="section-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
                 <div>
                   <h3 style="font-size:1.15rem;font-weight:700;color:#F8FAFC;margin:0;">Hospedagens vendidas</h3>
-                  <p style="color:#94A3B8;font-size:0.85rem;margin:0.25rem 0 0 0;">Compras confirmadas com hospedagem — comprador, pousada, quarto, datas e status. Só aparece quem pagou.</p>
+
                 </div>
                 <div class="customer-head-actions">
-                  <button type="button" id="btn-lodging-sold-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+                  <button type="button" id="btn-lodging-sold-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
                 </div>
               </div>
 
@@ -1229,10 +1226,10 @@
                   <tbody id="lodging-sold-tbody"></tbody>
                 </table>
                 <div id="lodging-sold-empty" class="gp-empty-state" style="padding:2.5rem 1rem;">
-                  <div class="gp-empty-icon" aria-hidden="true">🛏️</div>
+
                   <h4 style="margin:0.25rem 0;color:#F8FAFC;">Nenhuma hospedagem vendida até o momento</h4>
                   <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
-                    As compras confirmadas com hospedagem aparecem aqui quando o gateway confirmar o primeiro pagamento.
+                    Nenhuma compra com hospedagem confirmada.
                   </p>
                 </div>
               </div>
@@ -1245,21 +1242,11 @@
 
             <!-- SUB-ÁREA 3: INTERFACE DE ALOCAÇÃO DE HÓSPEDES (ETAPA 6) -->
             <div id="lodging-panel-allocation" class="lodging-panel" hidden>
-              <!-- Banner de Governança sobre a RPC Congelada -->
-              <div style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9)); border: 1.5px solid rgba(56, 189, 248, 0.4); border-radius: 10px; padding: 1rem 1.25rem;">
-                <div style="display:flex;align-items:center;gap:0.5rem;">
-                  <span style="font-size:1.2rem;">🛡️</span>
-                  <strong style="color:#38BDF8;font-size:0.95rem;">Controle de Alocação e Integridade de Concorrência</strong>
-                </div>
-                <p style="margin:0.35rem 0 0 0;font-size:0.85rem;color:#94A3B8;line-height:1.4;">
-                  A interface opera diferenciando fluxos Coletivo e Privativo com validação de capacidade por quarto físico. Conforme determinação do proprietário, a RPC transacional com bloqueio atômico de linha (<code>bdc2027_admin_allocate_guest</code>) está classificada como alteração estrutural e permanece congelada aguardando autorização expressa. A persistência atual é registrada na camada operacional existente sem alteração de DDL.
-                </p>
-              </div>
 
               <div class="allocation-container">
                 <!-- Coluna 1: Localizar e Selecionar Hóspede(s) -->
                 <div class="allocation-box">
-                  <h3><span>🔍</span> 1. Localizar Hóspede / Compra</h3>
+                  <h3>1. Localizar hóspede</h3>
                   <div class="form-group" style="margin-bottom:0.5rem;">
                     <input type="search" id="alloc-guest-search" class="form-input" placeholder="Buscar por nome ou e-mail...">
                   </div>
@@ -1275,33 +1262,33 @@
 
                 <!-- Coluna 2: Pousada, Unidade Física e Confirmação -->
                 <div class="allocation-box">
-                  <h3><span>🏨</span> 2. Destino e Unidade Física</h3>
+                  <h3>2. Destino e quarto</h3>
                   <div class="form-group">
-                    <label class="form-label" for="alloc-inn-select">Pousada Escolhida *</label>
+                    <label class="form-label" for="alloc-inn-select">Pousada</label>
                     <select id="alloc-inn-select" class="form-input">
                       <option value="">-- Selecione a pousada --</option>
                     </select>
                   </div>
 
                   <div class="form-group">
-                    <label class="form-label" for="alloc-mode-select">Modalidade da Hospedagem *</label>
+                    <label class="form-label" for="alloc-mode-select">Modalidade</label>
                     <select id="alloc-mode-select" class="form-input">
-                      <option value="coletivo">Hospedagem Coletiva (Alocação por vaga individual)</option>
-                      <option value="privativo">Hospedagem Privativa (Ocupação exclusiva da unidade)</option>
+                      <option value="coletivo">Coletivo</option>
+                      <option value="privativo">Privativo</option>
                     </select>
                   </div>
 
                   <div class="form-group">
-                    <label class="form-label" for="alloc-unit-select">Quarto / Unidade Física Compatível *</label>
+                    <label class="form-label" for="alloc-unit-select">Quarto</label>
                     <select id="alloc-unit-select" class="form-input" disabled>
                       <option value="">Selecione primeiro uma pousada...</option>
                     </select>
-                    <span class="form-hint">Apenas unidades com capacidade disponível compatível são liberadas.</span>
+
                   </div>
 
                   <div style="margin-top:0.75rem;">
                     <button type="button" id="btn-confirm-allocation" class="btn btn--primary btn--block" style="font-weight:700;">
-                      ✓ Confirmar Alocação do(s) Hóspede(s)
+                      Confirmar alocação
                     </button>
                   </div>
                 </div>
@@ -1310,8 +1297,8 @@
               <!-- Tabela de Alocações Ativas -->
               <div class="allocation-box" style="margin-top:0.5rem;">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
-                  <h3 style="margin:0;"><span>📋</span> Alocações Ativas no Evento</h3>
-                  <span class="gp-status-pill gp-status--approved">Sincronização em Tempo Real</span>
+                  <h3 style="margin:0;">Alocações ativas</h3>
+
                 </div>
 
                 <div class="allocations-table-wrap">
@@ -1329,10 +1316,10 @@
                     <tbody id="allocations-tbody"></tbody>
                   </table>
                   <div id="allocations-table-empty" class="gp-empty-state" style="padding:2.5rem 1rem;">
-                    <div class="gp-empty-icon" aria-hidden="true">🛌</div>
+
                     <h4 style="margin:0.25rem 0;color:#F8FAFC;">Nenhuma alocação realizada até o momento</h4>
                     <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
-                      Selecione um hóspede e uma unidade física acima para registrar a primeira alocação.
+                      Nenhuma alocação registrada.
                     </p>
                   </div>
                 </div>
@@ -1369,7 +1356,7 @@
               <p class="customer-head-sub">A fila de e-mails do sistema: o que foi enviado, o que falhou e o que está na fila. Nada é enviado por aqui — o envio depende do provedor e do consumidor, ainda desligados.</p>
             </div>
             <div class="customer-head-actions">
-              <button type="button" id="btn-comm-refresh" class="btn btn--secondary btn--sm customer-refresh">↻ Atualizar</button>
+              <button type="button" id="btn-comm-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
             </div>
           </div>
 

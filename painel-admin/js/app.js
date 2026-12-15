@@ -113,7 +113,7 @@
      validações); ele só sai da tela. Quem aparece é botão +
      lista opaca no padrão da casa — nada de lista nativa do
      sistema vazando o fundo. */
-  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'modal-srv-sale-mode', 'partner-acc-status', 'partner-est-type', 'partner-est-status'];
+  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'modal-srv-sale-mode', 'partner-acc-status', 'partner-est-type', 'partner-est-status', 'lodging-sold-mode', 'lodging-sold-status', 'alloc-inn-select', 'alloc-mode-select', 'alloc-unit-select'];
 
   function admCustomSelectParts(select) {
     var wrap = select.closest ? select.closest('.adm-cselect') : null;
@@ -127,10 +127,41 @@
     };
   }
 
+  function rebuildAdmCustomSelectOptions(select) {
+    var parts = admCustomSelectParts(select);
+    if (!parts || !parts.panel) return;
+    var current = Array.prototype.map.call(select.options, function (o) { return o.value + '\u0001' + o.textContent + '\u0001' + (o.disabled?'1':'0'); }).join('\u0002');
+    if (parts.panel.dataset.optionsKey === current) return;
+    parts.panel.dataset.optionsKey = current;
+    parts.panel.innerHTML = '';
+    Array.prototype.forEach.call(select.options, function (option) {
+      var optionBtn = document.createElement('button');
+      optionBtn.type = 'button';
+      optionBtn.className = 'adm-cselect-option';
+      optionBtn.setAttribute('role', 'option');
+      optionBtn.setAttribute('data-value', option.value);
+      optionBtn.disabled = Boolean(option.disabled);
+      optionBtn.innerHTML = '<span></span><span class="adm-cselect-check" aria-hidden="true">✓</span>';
+      optionBtn.firstChild.textContent = option.textContent;
+      optionBtn.addEventListener('click', function () { chooseAdmCustomSelect(select, option.value); });
+      optionBtn.addEventListener('keydown', function (event) {
+        var pp = admCustomSelectParts(select); var index = pp.options.indexOf(optionBtn);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); var next = event.key === 'ArrowDown' ? pp.options[Math.min(index + 1, pp.options.length - 1)] : pp.options[Math.max(index - 1, 0)]; if (next) next.focus(); }
+        else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); var edge = event.key === 'Home' ? pp.options[0] : pp.options[pp.options.length - 1]; if (edge) edge.focus(); }
+        else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); chooseAdmCustomSelect(select, option.value); }
+        else if (event.key === 'Escape') { event.preventDefault(); closeAdmCustomSelect(select, true); }
+        else if (event.key === 'Tab') closeAdmCustomSelect(select, false);
+      });
+      parts.panel.appendChild(optionBtn);
+    });
+  }
+
   function syncAdmCustomSelect(select) {
     if (!select) return;
     var parts = admCustomSelectParts(select);
     if (!parts) return;
+    rebuildAdmCustomSelectOptions(select);
+    parts = admCustomSelectParts(select);
     var selected = select.options[select.selectedIndex] || select.options[0];
     if (parts.value) parts.value.textContent = selected ? selected.textContent : '';
     if (parts.button) parts.button.disabled = Boolean(select.disabled);
@@ -286,6 +317,15 @@
     ADM_CUSTOM_SELECT_IDS.forEach(function (id) {
       setupAdmCustomSelect(document.getElementById(id));
     });
+    if (document.documentElement.dataset.admCselectObserver !== '1' && window.MutationObserver) {
+      document.documentElement.dataset.admCselectObserver = '1';
+      new MutationObserver(function (mutations) {
+        mutations.forEach(function (m) {
+          var sel = m.target && m.target.closest ? m.target.closest('select.adm-cselect-native') : null;
+          if (sel) syncAdmCustomSelect(sel);
+        });
+      }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    }
     if (document.documentElement.dataset.admCselectOutside !== '1') {
       document.documentElement.dataset.admCselectOutside = '1';
       document.addEventListener('click', function (event) {
@@ -295,6 +335,12 @@
       });
     }
   }
+
+  window.BDC_ADM_CSELECT = {
+    setup: function (select) { if (select && select.id && ADM_CUSTOM_SELECT_IDS.indexOf(select.id)===-1) ADM_CUSTOM_SELECT_IDS.push(select.id); setupAdmCustomSelect(select); syncAdmCustomSelect(select); },
+    setupAll: function (rootEl) { (rootEl || document).querySelectorAll('select').forEach(function (sel) { window.BDC_ADM_CSELECT.setup(sel); }); },
+    sync: syncAdmCustomSelect
+  };
 
   function setPackageImagePreview(src) {
     var preview = document.getElementById('modal-pkg-image-preview');

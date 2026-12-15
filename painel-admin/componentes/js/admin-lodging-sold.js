@@ -51,6 +51,9 @@
       '<span class="customer-name-rest">' + escapeHtml(parts.slice(2).join(' ')) + '</span>';
   }
 
+  function enhanceSelects(scope) { if (window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.setupAll(scope || document); }
+  function statusText(raw) { var m={linked:'Vinculado',pending:'Aguardando',confirmed:'Confirmada',checked_in:'Check-in feito',cancelled:'Cancelada',canceled:'Cancelada',approved:'Aprovada',submitted:'Aguardando análise',in_review:'Em análise',awaiting_corrections:'Correções solicitadas',active:'Ativo',blocked:'Bloqueado',maintenance:'Manutenção',private:'Privativo',collective:'Coletivo',coletivo:'Coletivo',privativo:'Privativo'}; var k=String(raw||'').toLowerCase(); return m[k]||(raw?String(raw).replace(/_/g,' '):'—'); }
+  function actionText(raw) { var m={allocate:'Alocação',allocated:'Alocação',deallocate:'Desalocação',transfer:'Troca de quarto',move:'Troca de quarto',change_inn:'Troca de pousada',cancel:'Cancelamento',block:'Bloqueio',unblock:'Desbloqueio'}; var k=String(raw||'').toLowerCase(); return m[k]||statusText(raw); }
   function getClient() {
     if (!global.AdminAuth || typeof global.AdminAuth.getClient !== 'function') return null;
     try { return global.AdminAuth.getClient(); } catch (e) { return null; }
@@ -87,7 +90,7 @@
     var m = String(mode || '').toLowerCase();
     if (m === 'private' || m === 'privativo') return 'Privativo';
     if (m === 'shared' || m === 'coletivo') return 'Coletivo';
-    return mode || '—';
+    return statusText(mode);
   }
 
   function sharingLabel(mode) {
@@ -95,15 +98,15 @@
     if (m === 'female') return 'Feminino';
     if (m === 'male') return 'Masculino';
     if (m === 'mixed') return 'Misto';
-    return mode || '—';
+    return statusText(mode);
   }
 
   function statusBadge(item) {
     if (!item) return '—';
-    if (item.status === 'checked_in') return '<span class="partner-status-badge partner-status-badge--active">Check-in feito</span>';
-    if (item.status === 'confirmed') return '<span class="partner-status-badge partner-status-badge--active">Confirmada</span>';
-    if (item.status === 'hold') return '<span class="partner-status-badge partner-status-badge--pending">Aguardando quitação</span>';
-    return '<span class="partner-status-badge partner-status-badge--pending">' + escapeHtml(item.status || '—') + '</span>';
+    if (item.status === 'checked_in') return '<span class="gp-status-pill gp-status--approved">Check-in feito</span>';
+    if (item.status === 'confirmed') return '<span class="gp-status-pill gp-status--approved">Confirmada</span>';
+    if (item.status === 'hold') return '<span class="gp-status-pill gp-status--corrections">Aguardando quitação</span>';
+    return '<span class="gp-status-pill gp-status--corrections">' + escapeHtml(statusText(item.status)) + '</span>';
   }
 
   function setMetrics(metrics) {
@@ -277,7 +280,7 @@
 
     var historyHtml = history.length ? history.slice(0, 10).map(function (h) {
       var dt = h.created_at ? new Date(h.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-      return '<div class="audit-history-item"><div class="audit-history-meta"><span>' + dt + ' • Por: <strong>' + escapeHtml(h.actor_label || '—') + '</strong></span><span class="gp-status-pill gp-status--corrections">' + escapeHtml(h.action || '—') + '</span></div><div>De <span style="color:#94A3B8;">' + escapeHtml(h.from_status || '—') + '</span> → Para <strong style="color:#38BDF8;">' + escapeHtml(h.to_status || '—') + '</strong></div></div>';
+      return '<div class="audit-history-item"><div class="audit-history-meta"><span>' + dt + ' • Por: <strong>' + escapeHtml(h.actor_label || '—') + '</strong></span><span class="gp-status-pill gp-status--corrections">' + escapeHtml(actionText(h.action)) + '</span></div><div>De <span style="color:#94A3B8;">' + escapeHtml(statusText(h.from_status)) + '</span> → Para <strong style="color:#38BDF8;">' + escapeHtml(statusText(h.to_status)) + '</strong></div></div>';
     }).join('') : '<p class="gp-muted" style="margin:0.5rem 0;">Nenhum registro de movimentação desta reserva.</p>';
 
     container.innerHTML =
@@ -285,7 +288,7 @@
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">' +
           '<div><h3 style="margin:0;">Ficha da reserva — ' + escapeHtml(data.buyer_name || '—') + '</h3>' +
           '<p style="margin:0.35rem 0 0;color:#94A3B8;font-size:0.85rem;">Pedido ' + escapeHtml(data.order_code || '—') + ' • Pacote ' + escapeHtml(data.package_name || '—') + ' • Hospedagem ' + escapeHtml(data.lodging_source === 'adicional' ? 'comprada como adicional' : 'inclusa no pacote') + '</p>' +
-          (String(data.order_status || '') === 'cancelled' ? '<p style="margin:0.35rem 0 0;"><span class="partner-status-badge partner-status-badge--blocked">Compradora cancelada — quarto e código mantidos para os acompanhantes</span></p>' : '') + '</div>' +
+          (String(data.order_status || '') === 'cancelled' ? '<p style="margin:0.35rem 0 0;"><span class="gp-status-pill gp-status--rejected">Compradora cancelada — quarto e código mantidos para os acompanhantes</span></p>' : '') + '</div>' +
           '<button type="button" class="btn btn--secondary btn--sm" id="btn-lodging-sold-detail-close">Fechar ficha</button>' +
         '</div>' +
         '<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.75rem;font-size:0.88rem;">' +
@@ -388,7 +391,7 @@
     } catch (err) {
       select.innerHTML = '<option value="">Não foi possível carregar os quartos</option>';
     }
-    $('lodging-sold-action-confirm').addEventListener('click', async function () {
+    enhanceSelects(document); $('lodging-sold-action-confirm').addEventListener('click', async function () {
       var unitId = select.value;
       var reason = ($('lodging-sold-move-reason') || {}).value || '';
       if (!unitId) { showActionError('Escolha o quarto novo.'); return; }
@@ -417,7 +420,7 @@
     var box = actionBox('Cancelar compradora (manter código)', '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">A compradora <strong style="color:#F8FAFC;">' + escapeHtml(data.buyer_name || '—') + '</strong> não vai mais ao evento. O quarto continua reservado na mesma unidade e o código do quarto compartilhado continua vivo para os acompanhantes. Os pedidos deles não mudam. Não há reembolso por este caminho.</p>' +
       '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="lodging-sold-cancel-buyer-reason" type="text" placeholder="Ex.: compradora desistiu, amigos mantêm a viagem" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
     if (!box) return;
-    $('lodging-sold-action-confirm').addEventListener('click', async function () {
+    enhanceSelects(document); $('lodging-sold-action-confirm').addEventListener('click', async function () {
       var reason = ($('lodging-sold-cancel-buyer-reason') || {}).value || '';
       if (reason.trim().length < 5) { showActionError('Informe o motivo (mínimo 5 caracteres).'); return; }
       try {
@@ -446,7 +449,7 @@
       '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-top:0.5rem;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="lodging-sold-block-reason" type="text" placeholder="Ex.: manutenção no banheiro" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>' +
       '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-top:0.5rem;">Observação (opcional)<br><input id="lodging-sold-block-notes" type="text" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
     if (!box) return;
-    $('lodging-sold-action-confirm').addEventListener('click', async function () {
+    enhanceSelects(document); $('lodging-sold-action-confirm').addEventListener('click', async function () {
       var start = ($('lodging-sold-block-start') || {}).value || '';
       var end = ($('lodging-sold-block-end') || {}).value || '';
       var reason = ($('lodging-sold-block-reason') || {}).value || '';
@@ -661,9 +664,9 @@
 
     async function loadRooms(innId, preselectRoomId, preselectUnitId) {
       roomSel.disabled = true;
-      roomSel.innerHTML = '<option value="">Carregando quartos…</option>';
+      roomSel.innerHTML = '<option value="">Carregando quartos…</option>'; if(window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(roomSel);
       unitSel.disabled = true;
-      unitSel.innerHTML = '<option value="">Escolha o quarto primeiro</option>';
+      unitSel.innerHTML = '<option value="">Escolha o quarto primeiro</option>'; if(window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(unitSel);
       try {
         var client = getClient();
         var res = await client.from('app_bdc2027_rooms')
@@ -680,13 +683,13 @@
           await loadUnits(preselectRoomId, preselectUnitId);
         }
       } catch (err) {
-        roomSel.innerHTML = '<option value="">Não foi possível carregar os quartos</option>';
+        roomSel.innerHTML = '<option value="">Não foi possível carregar os quartos</option>'; if(window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(roomSel);
       }
     }
 
     async function loadUnits(roomId, preselectUnitId) {
       unitSel.disabled = true;
-      unitSel.innerHTML = '<option value="">Carregando unidades…</option>';
+      unitSel.innerHTML = '<option value="">Carregando unidades…</option>'; if(window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(unitSel);
       try {
         var client = getClient();
         var res = await client.from('app_bdc2027_room_units')
@@ -699,12 +702,12 @@
         options += units.length
           ? units.map(function (u) { return '<option value="' + escapeHtml(u.id) + '">' + escapeHtml(u.label || 'Unidade') + (u.commercial_capacity ? ' (' + Number(u.commercial_capacity) + ' vagas)' : '') + '</option>'; }).join('')
           : '<option value="">Nenhuma unidade ativa neste quarto</option>';
-        unitSel.innerHTML = options;
+        unitSel.innerHTML = options; if(window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(unitSel);
         if (preselectUnitId && units.some(function (u) { return String(u.id) === String(preselectUnitId); })) {
           unitSel.value = preselectUnitId;
         }
       } catch (err) {
-        unitSel.innerHTML = '<option value="">Não foi possível carregar as unidades</option>';
+        unitSel.innerHTML = '<option value="">Não foi possível carregar as unidades</option>'; if(window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(unitSel);
       }
     }
 
@@ -729,10 +732,10 @@
         await loadRooms(prefill.innId, prefill.roomId, prefill.unitId);
       }
     } catch (err) {
-      innSel.innerHTML = '<option value="">Não foi possível carregar as pousadas</option>';
+      innSel.innerHTML = '<option value="">Não foi possível carregar as pousadas</option>'; if(window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(innSel);
     }
 
-    $('lodging-sold-action-confirm').addEventListener('click', async function () {
+    enhanceSelects(document); $('lodging-sold-action-confirm').addEventListener('click', async function () {
       var innId = innSel.value;
       var roomId = roomSel.value;
       var unitId = unitSel.value || null;

@@ -53,6 +53,9 @@
     return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
+  function enhanceSelects(scope) { if (window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.setupAll(scope || document); }
+  function statusText(raw) { var m={linked:'Vinculado',pending:'Aguardando',confirmed:'Confirmada',checked_in:'Check-in feito',cancelled:'Cancelada',canceled:'Cancelada',approved:'Aprovada',submitted:'Aguardando análise',in_review:'Em análise',awaiting_corrections:'Correções solicitadas',active:'Ativo',blocked:'Bloqueado',maintenance:'Manutenção',private:'Privativo',collective:'Coletivo',coletivo:'Coletivo',privativo:'Privativo'}; var k=String(raw||'').toLowerCase(); return m[k]||(raw?String(raw).replace(/_/g,' '):'—'); }
+  function actionText(raw) { var m={allocate:'Alocação',allocated:'Alocação',deallocate:'Desalocação',transfer:'Troca de quarto',move:'Troca de quarto',change_inn:'Troca de pousada',cancel:'Cancelamento',block:'Bloqueio',unblock:'Desbloqueio'}; var k=String(raw||'').toLowerCase(); return m[k]||statusText(raw); }
   function getAdminClient() {
     return global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
   }
@@ -144,7 +147,7 @@
           '<td>' + escHtml(l.package_code || '—') + '</td>' +
           '<td>' + (l.ticket_count != null ? Number(l.ticket_count) : '—') + '</td>' +
           '<td>' + (l.discount_applied != null ? formatBRLAdmin(l.discount_applied) : '—') + '</td>' +
-          '<td><span class="gp-status-pill ' + linkStatus + '">' + escHtml(l.status || '—') + '</span></td>' +
+          '<td><span class="gp-status-pill ' + linkStatus + '">' + escHtml(statusText(l.status)) + '</span></td>' +
         '</tr>'
       );
     }).join('') : '<tr><td colspan="6" style="color:#94A3B8;font-size:0.85rem;">Nenhum vínculo confirmado ainda.</td></tr>';
@@ -265,7 +268,7 @@
       '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">Gera um código novo para este quarto. Quem já vinculou continua vinculado; quem ainda não vinculou vai precisar do código novo — reenvie o convite a cada acompanhante em "Aguardando" depois da regeneração.</p>' +
       '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="room-share-regen-reason" type="text" placeholder="Ex.: código vazou, código não chega ao acompanhante" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
     if (!box) return;
-    document.getElementById('room-share-action-confirm').addEventListener('click', async function () {
+    enhanceSelects(document); document.getElementById('room-share-action-confirm').addEventListener('click', async function () {
       var reason = (document.getElementById('room-share-regen-reason') || {}).value || '';
       if (reason.trim().length < 5) { rsActionError('Informe o motivo (mínimo 5 caracteres).'); return; }
       var client = getAdminClient();
@@ -312,7 +315,7 @@
     } catch (err) {
       select.innerHTML = '<option value="">Não foi possível buscar os participantes</option>';
     }
-    document.getElementById('room-share-action-confirm').addEventListener('click', async function () {
+    enhanceSelects(document); document.getElementById('room-share-action-confirm').addEventListener('click', async function () {
       var participantId = select.value;
       var reason = (document.getElementById('room-share-link-reason') || {}).value || '';
       if (!participantId) { rsActionError('Escolha um participante com o mesmo e-mail do acompanhante.'); return; }
@@ -684,7 +687,7 @@
         awaiting_corrections: { label: 'Correções Solicitadas', cls: 'gp-status--corrections' }
       };
       var rawSt = String(inn.status || 'submitted').toLowerCase();
-      var stInfo = statusLabels[rawSt] || { label: inn.status || 'Pendente', cls: 'gp-status--pending' };
+      var stInfo = statusLabels[rawSt] || { label: statusText(inn.status || 'pending'), cls: 'gp-status--pending' };
 
       var systemLabels = {
         hibrido: 'Híbrido',
@@ -854,7 +857,6 @@
             '<div class="lodging-unit-card">' +
               '<div class="lodging-unit-header">' +
                 '<span class="lodging-unit-title">' + u.name + '</span>' +
-                '<span class="lodging-unit-id">ID: ' + u.unitId + '</span>' +
               '</div>' +
               '<div class="lodging-unit-specs">' +
                 '<span>Capacidade: <strong>' + u.capacity + ' hósp.</strong></span>' +
@@ -894,7 +896,7 @@
       '<div class="gp-empty-state" style="padding: 2rem 1rem; background: rgba(11,19,43,0.5); border: 1px dashed rgba(255,255,255,0.1); border-radius: 8px;">' +
         '<div class="gp-empty-icon" aria-hidden="true">📅</div>' +
         '<h4 style="margin:0.35rem 0;font-size:1rem;color:#F8FAFC;">Nenhuma reserva vinculada a esta pousada no momento</h4>' +
-        '<p style="margin:0;color:#94A3B8;font-size:0.85rem;">As reservas e hóspedes vinculados aparecerão aqui automaticamente quando o gateway confirmar a primeira compra com hospedagem nesta pousada.</p>' +
+        '<p style="margin:0;color:#94A3B8;font-size:0.85rem;">Nenhuma reserva nesta pousada.</p>' +
       '</div>';
     if (!inn || !inn.inn_id) {
       container.innerHTML = emptyHtml;
@@ -1056,7 +1058,7 @@
             '<button type="button" class="btn btn--secondary btn--sm" id="inn-room-action-cancel">Cancelar</button>' +
           '</div>' +
         '</div>';
-      document.getElementById('inn-room-action-cancel').addEventListener('click', function () { box.innerHTML = ''; });
+      enhanceSelects(document); document.getElementById('inn-room-action-cancel').addEventListener('click', function () { box.innerHTML = ''; });
       document.getElementById('inn-room-action-confirm').addEventListener('click', async function () {
         var reason = (document.getElementById('inn-room-delete-reason') || {}).value || '';
         var errEl = document.getElementById('inn-room-action-error');
@@ -1107,10 +1109,10 @@
         '</div>' +
         '<p style="margin:0.5rem 0 0;color:#94A3B8;font-size:0.8rem;">Depois de abrir, as solicitações aparecem na aba Hospedagens vendidas (pedido → decisão). A execução depende da confirmação do cliente (Decisão 39 — fluxo pendente de desenho) e continua bloqueada no painel.</p>' +
       '</div>';
-    document.getElementById('inn-room-action-cancel').addEventListener('click', function () { box.innerHTML = ''; });
+    enhanceSelects(document); document.getElementById('inn-room-action-cancel').addEventListener('click', function () { box.innerHTML = ''; });
     var targetSelect = document.getElementById('inn-room-delete-target');
     if (targetSelect) {
-      targetSelect.addEventListener('change', async function () {
+      enhanceSelects(document); targetSelect.addEventListener('change', async function () {
         var targetRoomId = targetSelect.value;
         var errEl = document.getElementById('inn-room-action-error');
         var unitSelects = box.querySelectorAll('[data-res-unit]');
@@ -1204,7 +1206,7 @@
     if (!selectEl) return;
     selectEl.innerHTML = '<option value="">-- Selecione a pousada --</option>' +
       state.inns.map(function (inn) {
-        return '<option value="' + inn.id + '">' + (inn.display_name || inn.name) + ' (' + (inn.city || 'Angra dos Reis') + ')</option>';
+        return '<option value="' + inn.id + '">' + (inn.display_name || inn.name) + ' (' + (inn.city || 'Angra dos Reis') + ')</option>'; if(window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(selectEl);
       }).join('');
   }
 
@@ -1517,7 +1519,7 @@
           '<td><strong>' + a.guestName + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + a.guestEmail + '</span></td>' +
           '<td><span class="gp-status-pill ' + (isPrivateBookingMode(a.bookingMode) ? 'gp-status--review' : 'gp-status--approved') + '">' + (isPrivateBookingMode(a.bookingMode) ? 'Privativo' : 'Coletivo') + '</span></td>' +
           '<td>' + a.innName + '</td>' +
-          '<td><strong style="color:#38BDF8;">' + a.unitName + '</strong><br><span style="font-family:monospace;font-size:0.72rem;color:#94A3B8;">ID: ' + a.unitId + '</span></td>' +
+          '<td><strong>' + a.unitName + '</strong></td>' +
           '<td>' + dt + '</td>' +
           '<td>' +
             '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;">' +
@@ -1623,10 +1625,10 @@
         '<div class="audit-history-item">' +
           '<div class="audit-history-meta">' +
             '<span>' + dt + ' • Por: <strong>' + log.performedBy + '</strong></span>' +
-            '<span class="gp-status-pill gp-status--corrections">' + log.action + '</span>' +
+            '<span class="gp-status-pill gp-status--corrections">' + actionText(log.action) + '</span>' +
           '</div>' +
           '<div>' +
-            '<strong>' + log.guestName + '</strong>: De <span style="color:#94A3B8;">' + log.from + '</span> → Para <strong style="color:#38BDF8;">' + log.to + '</strong>' +
+            '<strong>' + log.guestName + '</strong>: De <span style="color:#94A3B8;">' + statusText(log.from) + '</span> → Para <strong style="color:#38BDF8;">' + statusText(log.to) + '</strong>' +
           '</div>' +
         '</div>'
       );
