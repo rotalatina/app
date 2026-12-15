@@ -697,33 +697,39 @@
       var rawSys = op.hospitality_system || 'hibrido';
       var sysLabel = systemLabels[rawSys] || rawSys;
 
+      var innName = inn.display_name || inn.name || 'Pousada';
+      var innLocation = (inn.address ? inn.address + ' — ' : '') + (inn.city || 'Angra dos Reis');
       return (
-        '<article class="lodging-inn-card" data-inn-id="' + inn.id + '">' +
+        '<article class="lodging-inn-card" data-inn-id="' + escapeHtml(inn.id) + '">' +
           '<div class="lodging-inn-cover">' +
-            '<img src="' + coverPhoto + '" alt="' + (inn.display_name || inn.name) + '" loading="lazy">' +
-            '<span class="lodging-inn-badge">Pousada / Hospedagem</span>' +
-            '<span class="lodging-inn-status gp-status-pill ' + stInfo.cls + '">' + stInfo.label + '</span>' +
+            '<img src="' + escapeHtml(coverPhoto) + '" alt="' + escapeHtml(innName) + '" loading="lazy">' +
           '</div>' +
           '<div class="lodging-inn-body">' +
-            '<h3 class="lodging-inn-title">' + (inn.display_name || inn.name || 'Pousada') + '</h3>' +
-            '<div class="lodging-inn-location">📍 ' + (inn.address ? inn.address + ' — ' : '') + (inn.city || 'Angra dos Reis') + '</div>' +
-            '<div class="lodging-inn-metrics">' +
-              '<div class="lodging-metric-item">' +
-                '<span>Modalidade</span>' +
-                '<strong>' + sysLabel + '</strong>' +
+            '<div class="lodging-inn-heading">' +
+              '<div class="lodging-inn-heading-main">' +
+                '<span class="lodging-inn-category">Pousada</span>' +
+                '<h3 class="lodging-inn-title">' + escapeHtml(innName) + '</h3>' +
               '</div>' +
-              '<div class="lodging-metric-item">' +
-                '<span>Unidades</span>' +
-                '<strong>' + totalUnits + ' ' + (totalUnits === 1 ? 'quarto' : 'quartos') + '</strong>' +
-              '</div>' +
-              '<div class="lodging-metric-item">' +
-                '<span>Capacidade</span>' +
-                '<strong style="color:#10B981;">' + totalCapacity + ' hósp.</strong>' +
-              '</div>' +
+              '<span class="lodging-inn-status gp-status-pill ' + stInfo.cls + '">' + escapeHtml(stInfo.label) + '</span>' +
             '</div>' +
+            '<p class="lodging-inn-location">' + escapeHtml(innLocation) + '</p>' +
+            '<dl class="lodging-inn-metrics">' +
+              '<div class="lodging-metric-item">' +
+                '<dt>Modalidade</dt>' +
+                '<dd>' + escapeHtml(sysLabel) + '</dd>' +
+              '</div>' +
+              '<div class="lodging-metric-item">' +
+                '<dt>' + (totalUnits === 1 ? 'Quarto' : 'Quartos') + '</dt>' +
+                '<dd>' + totalUnits + '</dd>' +
+              '</div>' +
+              '<div class="lodging-metric-item">' +
+                '<dt>Hóspedes</dt>' +
+                '<dd>' + totalCapacity + '</dd>' +
+              '</div>' +
+            '</dl>' +
             '<div class="lodging-inn-footer">' +
-              '<button type="button" class="btn btn--primary btn--sm btn--block" data-action="view-inn-details" data-id="' + inn.id + '">' +
-                'Ver Detalhes & Ocupação →' +
+              '<button type="button" class="btn btn--primary btn--block" data-action="view-inn-details" data-id="' + escapeHtml(inn.id) + '">' +
+                'Ver detalhes e ocupação' +
               '</button>' +
             '</div>' +
           '</div>' +
@@ -777,7 +783,7 @@
       statusEl.textContent = inn.status === 'approved' ? 'Aprovada' : 'Aguardando Análise';
       statusEl.className = 'gp-status-pill ' + (inn.status === 'approved' ? 'gp-status--approved' : 'gp-status--corrections');
     }
-    if (locEl) locEl.textContent = '📍 ' + (inn.address ? inn.address + ' — ' : '') + (inn.city || 'Angra dos Reis') + (inn.state ? ', ' + inn.state : '');
+    if (locEl) locEl.textContent = (inn.address ? inn.address + ' — ' : '') + (inn.city || 'Angra dos Reis') + (inn.state ? ', ' + inn.state : '');
     if (cnpjEl) cnpjEl.textContent = inn.cnpj || op.cnpj || '50.059.666/0001-93';
     if (cadasturEl) cadasturEl.textContent = inn.cadastur || op.cadastur || '12434546432323';
     if (checkinEl) checkinEl.textContent = op.checkin_time || '11:00';

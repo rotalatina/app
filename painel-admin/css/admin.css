@@ -3819,3 +3819,240 @@ input:checked + .slider:before {
   #tab-lodging .partners-filters .adm-cselect { flex-basis:calc(50% - .4rem); }
 }
 @media (prefers-reduced-motion: reduce) { #tab-lodging .adm-cselect-chevron { transition:none; } }
+
+/* ============================================================
+   CENTRAL — correcoes dos prints (Max, 15/12/2026)
+   Card de pousada sem selo sobre a foto e sub-abas do admin
+   em texto + sublinhado amarelo, sem caixa/sombra herdada.
+   Camada final: vence os CSS de componente carregados depois.
+   ============================================================ */
+#tab-packages .subtabs-bar,
+#tab-partners .partners-subtabs,
+#tab-customers .partners-subtabs,
+#tab-lodging .lodging-subtabs {
+  display: flex;
+  align-items: stretch;
+  gap: 1.75rem;
+  margin: 0 0 1.35rem;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(232,220,196,.16);
+  border-radius: 0;
+  box-shadow: none;
+}
+#tab-packages .subtabs-bar::-webkit-scrollbar,
+#tab-partners .partners-subtabs::-webkit-scrollbar,
+#tab-customers .partners-subtabs::-webkit-scrollbar,
+#tab-lodging .lodging-subtabs::-webkit-scrollbar { display: none; }
+#tab-packages .subtab-btn,
+#tab-partners .partners-subtab-btn,
+#tab-customers .partners-subtab-btn,
+#tab-lodging .lodging-subtab-btn {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 52px;
+  margin: 0 0 -1px;
+  padding: .7rem .05rem .85rem;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  color: #A8B6C3;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .18s ease, border-color .18s ease;
+}
+#tab-packages .subtab-btn::after { display: none; }
+#tab-packages .subtab-btn:hover,
+#tab-partners .partners-subtab-btn:hover,
+#tab-customers .partners-subtab-btn:hover,
+#tab-lodging .lodging-subtab-btn:hover {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  color: #FFF;
+}
+#tab-packages .subtab-btn.active,
+#tab-partners .partners-subtab-btn.active,
+#tab-customers .partners-subtab-btn.active,
+#tab-lodging .lodging-subtab-btn.active {
+  background: none;
+  border-color: transparent;
+  border-bottom-color: #F4C400;
+  box-shadow: none;
+  transform: none;
+  color: #FFF;
+}
+#tab-packages .subtab-btn:focus-visible,
+#tab-partners .partners-subtab-btn:focus-visible,
+#tab-customers .partners-subtab-btn:focus-visible,
+#tab-lodging .lodging-subtab-btn:focus-visible {
+  outline: 2px solid #F4C400;
+  outline-offset: 3px;
+}
+
+#tab-lodging .lodging-inns-grid {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.15rem;
+  align-items: stretch;
+}
+#tab-lodging .lodging-inn-card {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+#tab-lodging .lodging-inn-card:hover {
+  transform: none;
+  border-color: rgba(232,220,196,.3);
+  box-shadow: 0 18px 44px rgba(0,0,0,.28);
+}
+#tab-lodging .lodging-inn-cover {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 190px;
+  overflow: hidden;
+  background: #071F2B;
+}
+#tab-lodging .lodging-inn-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#tab-lodging .lodging-inn-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem 1.25rem 1.25rem;
+}
+#tab-lodging .lodging-inn-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+#tab-lodging .lodging-inn-heading-main { min-width: 0; }
+#tab-lodging .lodging-inn-category {
+  display: block;
+  margin-bottom: .3rem;
+  color: #E8DCC4;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+#tab-lodging .lodging-inn-title {
+  margin: 0;
+  color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+#tab-lodging .lodging-inn-status {
+  position: static;
+  flex: 0 0 auto;
+  margin-top: .15rem;
+}
+#tab-lodging .lodging-inn-location {
+  display: block;
+  margin: .65rem 0 0;
+  color: #A8B6C3;
+  font-size: .92rem;
+  line-height: 1.45;
+}
+#tab-lodging .lodging-inn-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1fr);
+  gap: 0;
+  margin: 1.15rem 0 1.2rem;
+  padding: 1rem 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid rgba(232,220,196,.14);
+  border-bottom: 1px solid rgba(232,220,196,.14);
+  border-radius: 0;
+}
+#tab-lodging .lodging-metric-item {
+  min-width: 0;
+  display: block;
+  padding: 0 .9rem;
+  text-align: left;
+}
+#tab-lodging .lodging-metric-item:first-child { padding-left: 0; }
+#tab-lodging .lodging-metric-item:last-child { padding-right: 0; }
+#tab-lodging .lodging-metric-item + .lodging-metric-item {
+  border-left: 1px solid rgba(232,220,196,.12);
+}
+#tab-lodging .lodging-metric-item dt {
+  margin: 0 0 .35rem;
+  color: #E8DCC4;
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#tab-lodging .lodging-metric-item dd {
+  margin: 0;
+  color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.18rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+#tab-lodging .lodging-inn-footer { margin-top: auto; }
+#tab-lodging .lodging-inn-footer .btn--block {
+  width: 100%;
+  min-height: 52px;
+  padding: .75rem 1rem;
+  border-radius: 12px;
+  font-size: .96rem;
+  font-weight: 800;
+  white-space: normal;
+}
+@media (max-width: 640px) {
+  #tab-packages .subtabs-bar,
+  #tab-partners .partners-subtabs,
+  #tab-customers .partners-subtabs,
+  #tab-lodging .lodging-subtabs { gap: 1.35rem; margin-bottom: 1.15rem; }
+  #tab-packages .subtab-btn,
+  #tab-partners .partners-subtab-btn,
+  #tab-customers .partners-subtab-btn,
+  #tab-lodging .lodging-subtab-btn {
+    min-height: 50px;
+    padding: .65rem .05rem .8rem;
+    font-size: .94rem;
+  }
+  #tab-lodging .lodging-inns-grid { grid-template-columns: 1fr; }
+  #tab-lodging .lodging-inn-cover { height: 176px; }
+  #tab-lodging .lodging-inn-body { padding: 1.1rem 1.1rem 1.15rem; }
+  #tab-lodging .lodging-inn-heading { gap: .75rem; }
+  #tab-lodging .lodging-inn-title { font-size: 1.35rem; }
+  #tab-lodging .lodging-metric-item { padding: 0 .7rem; }
+  #tab-lodging .lodging-metric-item dd { font-size: 1.08rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tab-packages .subtab-btn,
+  #tab-partners .partners-subtab-btn,
+  #tab-customers .partners-subtab-btn,
+  #tab-lodging .lodging-subtab-btn { transition: none; }
+}
