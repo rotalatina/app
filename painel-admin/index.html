@@ -15,20 +15,14 @@
   <link rel="apple-touch-icon" href="../img-videos/logos/3.png">
   <script>
   (function() {
-    // Favicon do painel: arquivo "3" em img-videos/logos (extensao confirmada no PC do Max).
-    // Tenta as extensoes possiveis e, se nenhuma existir, volta para o emblema.
-    var exts = ['png', 'jpg', 'jpeg', 'webp', 'ico'];
-    function aplicar(src) {
-      document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(l) { l.href = src; });
-    }
-    function tentar(i) {
-      if (i >= exts.length) { aplicar('../img-videos/logos/logo-rota-latina-emblema.png'); return; }
-      var img = new Image();
-      img.onload = function() { if (exts[i] !== 'png') aplicar('../img-videos/logos/3.' + exts[i]); };
-      img.onerror = function() { tentar(i + 1); };
-      img.src = '../img-videos/logos/3.' + exts[i];
-    }
-    tentar(0);
+    // Favicon do painel: 3.png em img-videos/logos. Se faltar, volta para o emblema.
+    var img = new Image();
+    img.onerror = function() {
+      document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(l) {
+        l.href = '../img-videos/logos/logo-rota-latina-emblema.png';
+      });
+    };
+    img.src = '../img-videos/logos/3.png';
   })();
   </script>
   
