@@ -1754,6 +1754,301 @@ input:checked + .slider:before {
 }
 
 /* ============================================================
+   DRAWER / SIDEBAR PREMIUM (Max, 15/12/2026)
+   Padrao da casa (gestao de parceiros): petroleo opaco,
+   fio areia, amarelo so no ativo, Bricolage + Outfit,
+   linhas editoriais numeradas, sem pilula, sem emoji.
+   Escopado na sidebar/drawer: nenhuma funcao, ID ou
+   navegacao muda; sino e conteudo fora do escopo.
+   ============================================================ */
+#admin-sidebar {
+  --drawer-areia: #E8DCC4;
+  --drawer-amarelo: #F4C400;
+  width: 288px;
+  padding: 1.75rem 1.25rem 1.5rem;
+  background: linear-gradient(180deg, #0A2636 0%, #071F2B 58%, #061B26 100%);
+  border-right: 1px solid rgba(232, 220, 196, 0.16);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 220, 196, 0.35) transparent;
+  font-family: 'Outfit', var(--font-family);
+}
+#admin-sidebar .brand-block {
+  padding: 0 0.35rem 1.6rem;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+  gap: 0.95rem;
+}
+#admin-sidebar .admin-brand-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  filter: none;
+}
+#admin-sidebar .brand-title {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  background: none;
+  -webkit-text-fill-color: #FFFFFF;
+  color: #FFFFFF;
+}
+#admin-sidebar .brand-subtitle {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--drawer-areia);
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+  margin-top: 0.3rem;
+}
+#admin-sidebar .sidebar-nav {
+  counter-reset: drawer-item;
+  gap: 0;
+  margin-top: 1.35rem;
+}
+#admin-sidebar .nav-tab {
+  counter-increment: drawer-item;
+  width: 100%;
+  min-height: 56px;
+  gap: 0.8rem;
+  padding: 0.85rem 0.7rem;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.09);
+  color: rgba(255, 255, 255, 0.72);
+  font-family: 'Outfit', var(--font-family);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  position: relative;
+  transition: color 0.18s ease, background-color 0.18s ease, padding-left 0.18s ease;
+}
+#admin-sidebar .nav-tab::before {
+  content: counter(drawer-item, decimal-leading-zero);
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(232, 220, 196, 0.55);
+  width: 1.45rem;
+  flex-shrink: 0;
+}
+#admin-sidebar .nav-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: rgba(232, 220, 196, 0.75);
+  transition: color 0.18s ease;
+}
+#admin-sidebar .nav-icon svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+#admin-sidebar .nav-tab > span:last-child { white-space: nowrap; }
+#admin-sidebar .nav-tab:hover {
+  color: #FFFFFF;
+  background-color: rgba(232, 220, 196, 0.05);
+  padding-left: 0.95rem;
+}
+#admin-sidebar .nav-tab:hover .nav-icon { color: var(--drawer-areia); }
+#admin-sidebar .nav-tab.active {
+  color: #FFFFFF;
+  background: linear-gradient(90deg, rgba(244, 196, 0, 0.13), rgba(244, 196, 0, 0.02) 78%);
+  border-left: none;
+  box-shadow: inset 3px 0 0 var(--drawer-amarelo);
+}
+#admin-sidebar .nav-tab.active::before { color: var(--drawer-amarelo); }
+#admin-sidebar .nav-tab.active .nav-icon { color: var(--drawer-amarelo); }
+#admin-sidebar .nav-tab:focus-visible,
+#admin-sidebar .nav-subtab:focus-visible,
+#admin-sidebar .nav-accordion-toggle:focus-visible,
+#admin-sidebar .btn-drawer-close:focus-visible,
+.btn-drawer-toggle:focus-visible {
+  outline: 2px solid #F4C400;
+  outline-offset: 2px;
+}
+#admin-sidebar .sidebar-footer {
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(232, 220, 196, 0.14);
+}
+#admin-sidebar .user-profile-badge {
+  padding: 0.35rem 0.35rem 1rem;
+  background: transparent;
+  border-radius: 0;
+  margin-bottom: 0;
+  gap: 0.75rem;
+}
+#admin-sidebar .user-avatar {
+  width: 40px;
+  height: 40px;
+  background: rgba(232, 220, 196, 0.12);
+  border: 1px solid rgba(232, 220, 196, 0.35);
+  color: var(--drawer-areia);
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 0.95rem;
+}
+#admin-sidebar .user-role {
+  color: var(--drawer-areia);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+#admin-sidebar .user-email-text {
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
+#admin-sidebar #btn-logout {
+  min-height: 52px;
+  background: transparent;
+  border: 1px solid rgba(232, 220, 196, 0.3);
+  border-radius: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: 'Outfit', var(--font-family);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+#admin-sidebar #btn-logout:hover {
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #FCA5A5;
+  background: rgba(239, 68, 68, 0.07);
+}
+/* Botao que abre o drawer (cabecalho, mobile) */
+.btn-drawer-toggle {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #0A2636;
+  border: 1px solid rgba(232, 220, 196, 0.28);
+  color: #FFFFFF;
+}
+.btn-drawer-toggle:hover {
+  background: #0A2636;
+  border-color: #F4C400;
+  color: #F4C400;
+}
+.drawer-backdrop {
+  background: rgba(3, 14, 20, 0.74);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+@media (max-width: 900px) {
+  #admin-sidebar {
+    width: min(320px, 88vw) !important;
+    max-width: 88vw !important;
+    height: 100dvh !important;
+    background: linear-gradient(180deg, #0A2636 0%, #071F2B 58%, #061B26 100%) !important;
+    border-right: 1px solid rgba(232, 220, 196, 0.22) !important;
+    box-shadow: 18px 0 44px rgba(0, 0, 0, 0.55);
+    padding: 0 1.25rem 1.5rem !important;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  #admin-sidebar .drawer-header-mobile {
+    padding: 1.5rem 0.35rem 1.1rem;
+    border-bottom: none;
+    align-items: flex-start;
+  }
+  #admin-sidebar .drawer-title {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #FFFFFF;
+  }
+  #admin-sidebar .drawer-eyebrow {
+    font-family: 'Outfit', var(--font-family);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--drawer-areia);
+  }
+  #admin-sidebar .btn-drawer-close {
+    width: 48px;
+    height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(232, 220, 196, 0.3);
+    border-radius: 14px;
+    color: #FFFFFF;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  #admin-sidebar .btn-drawer-close svg { width: 20px; height: 20px; display: block; }
+  #admin-sidebar .btn-drawer-close:hover {
+    color: #F4C400;
+    border-color: #F4C400;
+    background: transparent;
+  }
+  #admin-sidebar .brand-block { padding: 0.35rem 0.35rem 1.35rem !important; }
+  #admin-sidebar .sidebar-nav {
+    padding: 0.6rem 0 0 !important;
+    gap: 0 !important;
+    margin-top: 0.4rem;
+  }
+  #admin-sidebar .nav-tab {
+    padding: 0.9rem 0.7rem !important;
+    border-radius: 0 !important;
+    font-size: 0.98rem !important;
+    min-height: 58px;
+  }
+  #admin-sidebar .nav-accordion-toggle {
+    width: 48px;
+    height: 58px;
+    right: 0;
+    margin-right: 0;
+    border-radius: 12px;
+    color: rgba(232, 220, 196, 0.8);
+  }
+  #admin-sidebar .nav-accordion-toggle:hover {
+    color: #F4C400;
+    background: transparent;
+  }
+  #admin-sidebar .nav-chevron { font-size: 0.95rem; }
+  #admin-sidebar .nav-accordion-item.is-open .nav-accordion-subtabs {
+    gap: 0;
+    padding: 0.35rem 0 0.7rem 3.55rem;
+    border-bottom: 1px solid rgba(232, 220, 196, 0.09);
+  }
+  #admin-sidebar .nav-subtab {
+    position: relative;
+    min-height: 48px;
+    padding: 0.7rem 0.4rem 0.7rem 1.05rem;
+    border-radius: 0;
+    border-left: 1px solid rgba(232, 220, 196, 0.22);
+    color: rgba(255, 255, 255, 0.68);
+    font-family: 'Outfit', var(--font-family);
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+  #admin-sidebar .nav-subtab:hover {
+    color: #FFFFFF;
+    background: transparent;
+  }
+  #admin-sidebar .nav-subtab.active {
+    color: #F4C400;
+    background: transparent;
+    border-left: 2px solid #F4C400;
+    font-weight: 700;
+  }
+  #admin-sidebar .sidebar-footer { padding: 1.25rem 0.35rem 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #admin-sidebar,
+  #admin-sidebar .nav-tab,
+  #admin-sidebar .nav-icon,
+  #admin-sidebar .nav-chevron { transition: none !important; }
+}
+
+/* ============================================================
    REFORMA 12/12/2026 — Tela principal do admin (Gestao de
    Pacotes), linguagem aprovada na gestao de parceiros.
    Escopo fechado: #tab-packages + modais da tela. Nao vaza
