@@ -55,6 +55,195 @@
     return cut.length > 30 ? cut.slice(0, 29).trim() + '…' : cut;
   }
 
+
+  /* Sanfona própria dos selects dos modais de pacote/item.
+     O <select> original continua no DOM (mesmo ID, valor e
+     validações); ele só sai da tela. Quem aparece é botão +
+     lista opaca no padrão da casa — nada de lista nativa do
+     sistema vazando o fundo. */
+  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'modal-srv-sale-mode'];
+
+  function admCustomSelectParts(select) {
+    var wrap = select.closest ? select.closest('.adm-cselect') : null;
+    if (!wrap) return null;
+    return {
+      wrap: wrap,
+      button: wrap.querySelector('.adm-cselect-btn'),
+      value: wrap.querySelector('.adm-cselect-value'),
+      panel: wrap.querySelector('.adm-cselect-panel'),
+      options: Array.prototype.slice.call(wrap.querySelectorAll('.adm-cselect-option'))
+    };
+  }
+
+  function syncAdmCustomSelect(select) {
+    if (!select) return;
+    var parts = admCustomSelectParts(select);
+    if (!parts) return;
+    var selected = select.options[select.selectedIndex] || select.options[0];
+    if (parts.value) parts.value.textContent = selected ? selected.textContent : '';
+    if (parts.button) parts.button.disabled = Boolean(select.disabled);
+    parts.options.forEach(function (optionBtn) {
+      var isSelected = optionBtn.getAttribute('data-value') === select.value;
+      optionBtn.classList.toggle('is-selected', isSelected);
+      optionBtn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    });
+  }
+
+  function syncAdmCustomSelects() {
+    ADM_CUSTOM_SELECT_IDS.forEach(function (id) {
+      syncAdmCustomSelect(document.getElementById(id));
+    });
+  }
+
+  function closeAdmCustomSelect(select, focusButton) {
+    var parts = select && admCustomSelectParts(select);
+    if (!parts) return;
+    parts.wrap.classList.remove('is-open');
+    if (parts.button) parts.button.setAttribute('aria-expanded', 'false');
+    if (parts.panel) parts.panel.hidden = true;
+    if (focusButton && parts.button) parts.button.focus();
+  }
+
+  function closeAllAdmCustomSelects(except) {
+    ADM_CUSTOM_SELECT_IDS.forEach(function (id) {
+      var select = document.getElementById(id);
+      if (select && select !== except) closeAdmCustomSelect(select, false);
+    });
+  }
+
+  function openAdmCustomSelect(select, focusSelected) {
+    var parts = admCustomSelectParts(select);
+    if (!parts || select.disabled) return;
+    closeAllAdmCustomSelects(select);
+    syncAdmCustomSelect(select);
+    parts.wrap.classList.add('is-open');
+    if (parts.button) parts.button.setAttribute('aria-expanded', 'true');
+    if (parts.panel) parts.panel.hidden = false;
+    if (focusSelected) {
+      var target = parts.options.filter(function (o) { return o.classList.contains('is-selected'); })[0] || parts.options[0];
+      if (target) target.focus();
+    }
+  }
+
+  function chooseAdmCustomSelect(select, value) {
+    if (!select || select.disabled) return;
+    var changed = select.value !== value;
+    select.value = value;
+    syncAdmCustomSelect(select);
+    closeAdmCustomSelect(select, true);
+    if (changed) {
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function setupAdmCustomSelect(select) {
+    if (!select || select.dataset.admCselectReady === '1') return;
+    select.dataset.admCselectReady = '1';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'adm-cselect';
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    select.classList.add('adm-cselect-native');
+    select.setAttribute('aria-hidden', 'true');
+    select.tabIndex = -1;
+
+    var label = document.querySelector('label[for="' + select.id + '"]');
+    var labelText = label ? label.textContent.trim() : select.id;
+    var panelId = select.id + '-panel';
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'adm-cselect-btn';
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', panelId);
+    button.setAttribute('aria-label', labelText);
+    button.innerHTML = '<span class="adm-cselect-value"></span>' +
+      '<svg class="adm-cselect-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    wrap.appendChild(button);
+
+    var panel = document.createElement('div');
+    panel.className = 'adm-cselect-panel';
+    panel.id = panelId;
+    panel.setAttribute('role', 'listbox');
+    panel.setAttribute('aria-label', labelText);
+    panel.hidden = true;
+    Array.prototype.forEach.call(select.options, function (option) {
+      var optionBtn = document.createElement('button');
+      optionBtn.type = 'button';
+      optionBtn.className = 'adm-cselect-option';
+      optionBtn.setAttribute('role', 'option');
+      optionBtn.setAttribute('data-value', option.value);
+      optionBtn.innerHTML = '<span></span><span class="adm-cselect-check" aria-hidden="true">✓</span>';
+      optionBtn.firstChild.textContent = option.textContent;
+      optionBtn.addEventListener('click', function () {
+        chooseAdmCustomSelect(select, option.value);
+      });
+      optionBtn.addEventListener('keydown', function (event) {
+        var parts = admCustomSelectParts(select);
+        var index = parts.options.indexOf(optionBtn);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          var next = event.key === 'ArrowDown'
+            ? parts.options[Math.min(index + 1, parts.options.length - 1)]
+            : parts.options[Math.max(index - 1, 0)];
+          if (next) next.focus();
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          var edge = event.key === 'Home' ? parts.options[0] : parts.options[parts.options.length - 1];
+          if (edge) edge.focus();
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          chooseAdmCustomSelect(select, option.value);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closeAdmCustomSelect(select, true);
+        } else if (event.key === 'Tab') {
+          closeAdmCustomSelect(select, false);
+        }
+      });
+      panel.appendChild(optionBtn);
+    });
+    wrap.appendChild(panel);
+
+    button.addEventListener('click', function () {
+      if (wrap.classList.contains('is-open')) closeAdmCustomSelect(select, false);
+      else openAdmCustomSelect(select, false);
+    });
+    button.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        openAdmCustomSelect(select, true);
+      } else if (event.key === 'Escape') {
+        closeAdmCustomSelect(select, false);
+      }
+    });
+    select.addEventListener('change', function () { syncAdmCustomSelect(select); });
+    if (label) {
+      label.addEventListener('click', function (event) {
+        event.preventDefault();
+        button.focus();
+      });
+    }
+    syncAdmCustomSelect(select);
+  }
+
+  function setupAdmCustomSelects() {
+    ADM_CUSTOM_SELECT_IDS.forEach(function (id) {
+      setupAdmCustomSelect(document.getElementById(id));
+    });
+    if (document.documentElement.dataset.admCselectOutside !== '1') {
+      document.documentElement.dataset.admCselectOutside = '1';
+      document.addEventListener('click', function (event) {
+        if (!event.target.closest || !event.target.closest('.adm-cselect')) {
+          closeAllAdmCustomSelects(null);
+        }
+      });
+    }
+  }
+
   function setPackageImagePreview(src) {
     var preview = document.getElementById('modal-pkg-image-preview');
     if (!preview) return;
@@ -645,6 +834,8 @@ Editar
     setServiceImageStatus('', false);
     setServiceImagePreview(srv.image_url || '');
 
+    closeAllAdmCustomSelects(null);
+    syncAdmCustomSelects();
     var modal = document.getElementById('modal-service-edit');
     if (modal) modal.classList.add('modal--open');
   }
@@ -688,11 +879,14 @@ Editar
 
     renderServicePackageCheckboxes(preSelectedPkgCode ? [preSelectedPkgCode] : []);
 
+    closeAllAdmCustomSelects(null);
+    syncAdmCustomSelects();
     var modal = document.getElementById('modal-service-edit');
     if (modal) modal.classList.add('modal--open');
   }
 
   function closeServiceModal() {
+    closeAllAdmCustomSelects(null);
     var modal = document.getElementById('modal-service-edit');
     if (modal) modal.classList.remove('modal--open');
     if (servicePreviewObjectUrl) {
@@ -1066,6 +1260,7 @@ Editar
      Inicialização Global e Event Listeners
      ------------------------------------------------------------ */
   function init() {
+    setupAdmCustomSelects();
     setupSubtabs();
     initPaymentAdminPanel();
 

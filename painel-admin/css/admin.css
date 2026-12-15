@@ -2836,3 +2836,68 @@ input:checked + .slider:before {
 @media (prefers-reduced-motion: reduce) {
   .adm-edit-modal, .adm-edit-dialog { transition: none !important; }
 }
+
+/* Sanfona própria dos selects dos modais de pacote/item
+   (Max, 15/12/2026): lista opaca petróleo, fio areia e
+   selecionada em amarelo. O select nativo sai da tela e a
+   lista do sistema — que vazava o fundo — nunca aparece. */
+.adm-edit-modal .adm-cselect { position: relative; min-width: 0; }
+.adm-edit-modal .adm-cselect-native {
+  position: absolute; width: 1px; height: 1px; min-height: 0;
+  margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%);
+  border: 0; opacity: 0; pointer-events: none;
+}
+.adm-edit-modal .adm-cselect-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; width: 100%; min-height: 54px;
+  padding: 0.75rem 0.9rem; text-align: left;
+  background: #040915; border: 1px solid var(--adm-line);
+  border-radius: 12px; color: #FFF;
+  font: inherit; font-size: 0.96rem; cursor: pointer;
+}
+.adm-edit-modal .adm-cselect-value {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.adm-edit-modal .adm-cselect-chevron {
+  flex: 0 0 auto; color: var(--adm-sand);
+  transition: transform 0.18s ease;
+}
+.adm-edit-modal .adm-cselect.is-open .adm-cselect-btn {
+  border-color: var(--adm-gold); border-radius: 12px 12px 0 0;
+  box-shadow: 0 0 0 3px rgba(244, 196, 0, 0.16);
+}
+.adm-edit-modal .adm-cselect.is-open .adm-cselect-chevron { transform: rotate(180deg); }
+.adm-edit-modal .adm-cselect-btn:focus-visible,
+.adm-edit-modal .adm-cselect-option:focus-visible {
+  outline: 2px solid var(--adm-gold); outline-offset: 2px;
+}
+.adm-edit-modal .adm-cselect-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.adm-edit-modal .adm-cselect-panel {
+  overflow: hidden; padding: 0.35rem;
+  background: #071F2B;
+  border: 1px solid rgba(232, 220, 196, 0.32); border-top: 0;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+.adm-edit-modal .adm-cselect-panel[hidden] { display: none; }
+.adm-edit-modal .adm-cselect-option {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; width: 100%; min-height: 48px;
+  padding: 0.65rem 0.75rem; text-align: left;
+  background: #071F2B; border: 0; border-left: 3px solid transparent;
+  border-radius: 8px; color: #D7E1E8;
+  font: inherit; font-size: 0.95rem; cursor: pointer;
+}
+.adm-edit-modal .adm-cselect-option:hover,
+.adm-edit-modal .adm-cselect-option:focus-visible { background: #0A2636; color: #FFF; }
+.adm-edit-modal .adm-cselect-option.is-selected {
+  background: rgba(244, 196, 0, 0.10);
+  border-left-color: var(--adm-gold); color: var(--adm-gold);
+  font-weight: 800;
+}
+.adm-edit-modal .adm-cselect-check { visibility: hidden; color: var(--adm-gold); font-weight: 900; }
+.adm-edit-modal .adm-cselect-option.is-selected .adm-cselect-check { visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .adm-edit-modal .adm-cselect-chevron { transition: none; }
+}
