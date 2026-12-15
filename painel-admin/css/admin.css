@@ -3423,3 +3423,143 @@ input:checked + .slider:before {
 }
 #modal-partner-establishment .adm-btn-warn { color: #F4C400 !important; }
 #modal-partner-establishment .adm-btn-danger { color: #F0A3A3 !important; }
+
+/* ============================================================
+   PADRAO UNICO DE TABELA DO ADMIN (prints Max, 15/12/2026)
+   Itens, Contas e Estabelecimentos na mesma linguagem:
+   fundo petroleo opaco, cabecalho areia, linhas com fio fino,
+   respiro e tipografia iguais, acao em botao de contorno.
+   So visual: IDs, funcoes e dados intactos. Tabelas novas
+   entram neste bloco, nao criam estilo proprio.
+   ============================================================ */
+#tab-packages .matrix-container,
+#tab-partners .partners-table-wrap {
+  overflow-x: auto;
+  background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+  border: 1px solid rgba(232, 220, 196, 0.16);
+  border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+#tab-packages #services-central-table,
+#tab-partners .partners-table {
+  width: 100%; border-collapse: collapse;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-size: 0.94rem; line-height: 1.35; color: #E7EEF3;
+}
+#tab-packages #services-central-table th,
+#tab-partners .partners-table th {
+  padding: 0.9rem 1rem 0.7rem; text-align: left;
+  background: transparent;
+  color: #E8DCC4; font-size: 0.68rem; font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.16);
+}
+#tab-packages #services-central-table th.adm-th-right,
+#tab-partners .partners-table th:last-child { text-align: right; }
+#tab-packages #services-central-table td,
+#tab-partners .partners-table td {
+  padding: 0.75rem 1rem; vertical-align: middle;
+  color: #E7EEF3; font-size: 0.94rem;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.09);
+}
+#tab-packages #services-central-table tbody tr:last-child td,
+#tab-partners .partners-table tbody tr:last-child td { border-bottom: none; }
+#tab-packages #services-central-table tbody tr:hover td,
+#tab-partners .partners-table tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+/* Nome principal e linha secundaria iguais nas tres tabelas */
+#tab-packages .srv-name-clickable,
+#tab-partners .adm-partners-name {
+  color: #FFF; font-size: 0.95rem; font-weight: 800; line-height: 1.25;
+}
+#tab-partners .adm-partners-kind,
+#tab-partners .adm-partners-sub { font-size: 0.78rem; color: #A8B6C3; }
+#tab-packages .srv-category,
+#tab-partners .adm-partners-muted { color: #A8B6C3; font-weight: 400; }
+#tab-packages .srv-packages,
+#tab-partners .adm-partners-names { color: #E8DCC4; font-size: 0.9rem; }
+/* Status: ponto + texto, mesma caixa, sem pilula */
+#tab-packages .srv-toggle,
+#tab-partners .partner-status {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-size: 0.88rem; font-weight: 700; letter-spacing: 0;
+  text-transform: none; white-space: nowrap;
+}
+#tab-packages .srv-toggle { min-height: 40px; padding: 0; }
+#tab-packages .srv-toggle.is-on { color: #FFF; }
+#tab-packages .adm-dot,
+#tab-partners .partner-status i { width: 8px; height: 8px; flex: 0 0 8px; }
+/* Acao da linha: botao de contorno igual em toda tabela */
+#tab-packages .srv-col-actions,
+#tab-partners .adm-partners-action { text-align: right; white-space: nowrap; }
+#tab-packages .srv-action,
+#tab-partners .adm-row-action {
+  min-height: 44px; padding: 0.5rem 0.9rem;
+  background: none; border: 1px solid rgba(232, 220, 196, 0.16);
+  border-radius: 10px; color: #FFF;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  white-space: nowrap;
+}
+#tab-packages .srv-action + .srv-action { margin-left: 0.45rem; }
+#tab-packages .srv-action:hover,
+#tab-partners .adm-row-action:hover { border-color: #F4C400; color: #F4C400; }
+#tab-packages .srv-action--danger { color: #F87171; }
+#tab-packages .srv-action--danger:hover { border-color: #F87171; color: #FCA5A5; }
+#tab-packages .srv-action:focus-visible,
+#tab-partners .adm-row-action:focus-visible,
+#tab-packages .srv-toggle:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 2px;
+}
+/* Itens: coluna de acoes cabe os dois botoes do padrao */
+#tab-packages #services-central-table th:nth-child(1) { width: 20%; }
+#tab-packages #services-central-table th:nth-child(2) { width: 12%; }
+#tab-packages #services-central-table th:nth-child(3) { width: 12%; }
+#tab-packages #services-central-table th:nth-child(4) { width: 19%; }
+#tab-packages #services-central-table th:nth-child(5) { width: 17%; }
+#tab-packages #services-central-table th:nth-child(6) { width: 20%; }
+@media (max-width: 860px) {
+  #tab-packages #services-central-table th,
+  #tab-partners .partners-table th { padding: 0.8rem 0.7rem 0.65rem; }
+  #tab-packages #services-central-table td,
+  #tab-partners .partners-table td { padding: 0.75rem 0.7rem; }
+}
+@media (max-width: 640px) {
+  #tab-packages #services-central-table th:nth-child(1) { width: 134px; }
+  #tab-packages #services-central-table th:nth-child(3) { width: 86px; }
+  #tab-packages #services-central-table th:nth-child(4) { width: 112px; }
+  #tab-packages #services-central-table th:nth-child(5) { width: 118px; }
+  #tab-packages #services-central-table th:nth-child(6) { width: 150px; }
+  #tab-packages .srv-action,
+  #tab-partners .adm-row-action {
+    min-height: 42px; padding: 0.45rem 0.65rem; font-size: 0.84rem;
+  }
+  #tab-packages .srv-action + .srv-action { margin-left: 0.35rem; }
+}
+@media (max-width: 860px) {
+  /* Contas no mobile: estabelecimentos e acao respiram */
+  #subtab-partner-accounts .partners-table th:nth-child(1) { width: 33%; }
+  #subtab-partner-accounts .partners-table th:nth-child(5) { width: 21%; }
+  #subtab-partner-accounts .partners-table th:nth-child(6) { width: 20%; }
+  #subtab-partner-accounts .partners-table th:nth-child(7) { width: 26%; }
+  #tab-partners .adm-partners-names { overflow-wrap: anywhere; }
+}
+@media (max-width: 640px) {
+  /* Contas mobile: so a contagem; nomes dentro do Gerenciar */
+  #subtab-partner-accounts .adm-partners-names { display: none; }
+  #subtab-partner-accounts .partners-table th:nth-child(1) { width: 36%; }
+  #subtab-partner-accounts .partners-table th:nth-child(5) { width: 24%; }
+  #subtab-partner-accounts .partners-table th:nth-child(6) { width: 14%; }
+  #subtab-partner-accounts .partners-table th:nth-child(7) { width: 26%; }
+}
+@media (max-width: 640px) {
+  #subtab-partner-accounts .partners-table th:nth-child(1) { width: 32%; }
+  #subtab-partner-accounts .partners-table th:nth-child(5) { width: 22%; }
+  #subtab-partner-accounts .partners-table th:nth-child(7) { width: 32%; }
+  #tab-partners .adm-row-action { padding: 0.45rem 0.55rem; font-size: 0.82rem; }
+}
+#tab-packages .srv-col-actions .srv-action { min-height: 44px; }
+@media (max-width: 640px) {
+  #tab-packages .srv-col-actions .srv-action { min-height: 42px; }
+}
