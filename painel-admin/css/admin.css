@@ -4193,3 +4193,105 @@ input:checked + .slider:before {
     overflow-wrap: anywhere;
   }
 }
+
+/* CENTRAL — Hospedagens vendidas (Max, 15/12/2026)
+   Lista curta para decidir rapido; ficha e acoes no mesmo padrao. */
+#tab-lodging .sold-toolbar { display:flex; justify-content:flex-end; margin:-.35rem 0 .85rem; }
+#tab-lodging .sold-panel .customer-metrics { margin-bottom:.85rem; }
+#tab-lodging .sold-panel .customer-metric { padding:.9rem 1.1rem; }
+#tab-lodging .sold-filters { display:grid; grid-template-columns:minmax(240px,2fr) minmax(170px,1fr) minmax(190px,1fr); gap:.75rem; margin-bottom:.85rem; }
+#tab-lodging .sold-filters > input { width:100%; min-width:0; }
+#tab-lodging .sold-filters .adm-cselect { width:100%; min-width:0; }
+#tab-lodging .sold-table-wrap table.lodging-sold-table { min-width:980px; }
+#tab-lodging .sold-meta { display:block; margin-top:.2rem; color:#94A3B8; font-size:.78rem; line-height:1.35; overflow-wrap:anywhere; }
+#tab-lodging .sold-pending { display:flex; margin-top:.45rem; font-size:.8rem; }
+#tab-lodging .sold-row-actions { display:flex; flex-wrap:wrap; gap:.4rem; min-width:210px; }
+#tab-lodging .sold-nowrap { white-space:nowrap; font-weight:700; }
+#tab-lodging .sold-empty { padding:2.4rem 1rem; }
+#tab-lodging .sold-empty p { margin:.35rem 0 0; color:#94A3B8; }
+#tab-lodging .sold-detail-card { margin-top:1rem; padding:1.3rem; box-shadow:none; }
+#tab-lodging .sold-detail-head { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; padding-bottom:1rem; border-bottom:1px solid rgba(232,220,196,.16); }
+#tab-lodging .sold-eyebrow { display:block; color:#E8DCC4; font-size:.68rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+#tab-lodging .sold-detail-head h3 { margin:.25rem 0 0; font-size:1.55rem; line-height:1.05; overflow-wrap:anywhere; }
+#tab-lodging .sold-detail-meta { margin:.4rem 0 0; color:#A8B6C3; font-size:.9rem; overflow-wrap:anywhere; }
+#tab-lodging .sold-detail-alert { margin:.65rem 0 0; }
+#tab-lodging .sold-detail-facts { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); margin:0; border-bottom:1px solid rgba(232,220,196,.16); }
+#tab-lodging .sold-detail-facts > div { min-width:0; padding:.95rem .85rem .95rem 0; }
+#tab-lodging .sold-detail-facts > div + div { padding-left:.85rem; border-left:1px solid rgba(232,220,196,.1); }
+#tab-lodging .sold-detail-facts dt { color:#E8DCC4; font-size:.66rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+#tab-lodging .sold-detail-facts dd { margin:.35rem 0 0; color:#FFF; font-weight:750; overflow-wrap:anywhere; }
+#tab-lodging .sold-detail-actions, #tab-lodging .sold-action-buttons { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem; }
+#tab-lodging .sold-section-title { margin:1.3rem 0 .7rem; font-size:1.08rem; }
+#tab-lodging .sold-role { margin-left:.45rem; color:#F4C400; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+#tab-lodging .sold-code { color:#F4C400; font-family:'Bricolage Grotesque','Outfit',sans-serif; font-weight:800; letter-spacing:.05em; white-space:nowrap; }
+#tab-lodging .sold-muted, #tab-lodging .sold-muted-cell { color:#A8B6C3; }
+#tab-lodging .sold-muted { margin:.5rem 0; }
+#tab-lodging .sold-line-list { display:flex; flex-wrap:wrap; gap:0; border-top:1px solid rgba(232,220,196,.12); border-bottom:1px solid rgba(232,220,196,.12); }
+#tab-lodging .sold-line-item { padding:.75rem 1rem .75rem 0; color:#CBD5E1; }
+#tab-lodging .sold-line-item + .sold-line-item { padding-left:1rem; border-left:1px solid rgba(232,220,196,.1); }
+#tab-lodging .sold-line-item strong { color:#FFF; }
+#tab-lodging .sold-detail-card .audit-history-list { border-top:1px solid rgba(232,220,196,.12); }
+#tab-lodging .sold-detail-card .audit-history-item { padding:.8rem 0; border-bottom:1px solid rgba(232,220,196,.09); color:#CBD5E1; }
+#tab-lodging .sold-detail-card .audit-history-meta { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:.35rem; color:#A8B6C3; font-size:.86rem; }
+#tab-lodging .sold-detail-card .audit-history-item strong { color:#FFF; }
+#tab-lodging .sold-action-box { margin-top:.9rem; padding:1.1rem 1.15rem; border-color:rgba(244,196,0,.34); box-shadow:none; }
+#tab-lodging .sold-action-title { margin:0 0 .65rem; font-size:1.08rem; }
+#tab-lodging .sold-action-box > p { margin:0 0 .85rem; color:#A8B6C3; line-height:1.5; }
+#tab-lodging .sold-action-box > p strong { color:#FFF; }
+#tab-lodging .sold-field { display:block; margin-top:.85rem; color:#E8DCC4; font-size:.72rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+#tab-lodging .sold-field input, #tab-lodging .sold-field select { width:100%; margin-top:.45rem; text-transform:none; letter-spacing:0; }
+#tab-lodging .sold-field .adm-cselect { margin-top:.45rem; }
+#tab-lodging .sold-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:.85rem; }
+#tab-lodging .sold-action-error { min-height:1.2em; margin:.7rem 0 0; color:#F87171; font-size:.9rem; }
+#tab-lodging .sold-action-box .btn:disabled { opacity:.45; cursor:not-allowed; }
+#tab-lodging .sold-summary { border-top:1px solid rgba(232,220,196,.12); }
+#tab-lodging .sold-summary > div { display:grid; grid-template-columns:110px minmax(0,1fr); gap:1rem; padding:.65rem 0; border-bottom:1px solid rgba(232,220,196,.09); }
+#tab-lodging .sold-summary span { color:#E8DCC4; font-size:.68rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+#tab-lodging .sold-summary strong { color:#FFF; overflow-wrap:anywhere; }
+#tab-lodging .sold-loading { margin:1rem 0; }
+@media (max-width:900px) {
+  #tab-lodging .sold-detail-facts { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #tab-lodging .sold-detail-facts > div:nth-child(4) { padding-left:0; border-left:0; }
+  #tab-lodging .sold-detail-facts > div:nth-child(-n+3) { border-bottom:1px solid rgba(232,220,196,.1); }
+}
+@media (max-width:640px) {
+  #tab-lodging .sold-toolbar { margin-top:-.2rem; }
+  #tab-lodging .sold-toolbar .btn { width:100%; min-height:48px; }
+  #tab-lodging .sold-filters { grid-template-columns:1fr 1fr; }
+  #tab-lodging .sold-filters > input { grid-column:1 / -1; }
+  #tab-lodging .sold-detail-card { padding:1rem; border-radius:16px; }
+  #tab-lodging .sold-detail-head { gap:.75rem; }
+  #tab-lodging .sold-detail-head h3 { font-size:1.35rem; }
+  #tab-lodging .sold-detail-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #tab-lodging .sold-detail-facts > div { padding:.85rem .7rem .85rem 0; }
+  #tab-lodging .sold-detail-facts > div + div { padding-left:.7rem; }
+  #tab-lodging .sold-detail-facts > div:nth-child(odd) { padding-left:0; border-left:0; }
+  #tab-lodging .sold-detail-facts > div:nth-child(-n+4) { border-bottom:1px solid rgba(232,220,196,.1); }
+  #tab-lodging .sold-detail-actions .btn, #tab-lodging .sold-action-buttons .btn { flex:1 1 140px; min-height:48px; white-space:normal; }
+  #tab-lodging .sold-form-grid { grid-template-columns:1fr 1fr; }
+  #tab-lodging .sold-summary > div { grid-template-columns:88px minmax(0,1fr); gap:.75rem; }
+  #tab-lodging .sold-detail-card .audit-history-meta { align-items:flex-start; flex-direction:column; gap:.35rem; }
+}
+#tab-lodging .sold-table-wrap table.lodging-sold-table { min-width:1080px; table-layout:fixed; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(2) { width:190px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(3) { width:178px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(4) { width:104px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(5) { width:150px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(6) { width:168px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(7) { width:238px; }
+#tab-lodging .sold-dates { display:block; white-space:nowrap; font-weight:700; }
+#tab-lodging .sold-email { font-size:.74rem; overflow-wrap:break-word; word-break:break-word; }
+#tab-lodging .sold-detail-card .allocations-table { min-width:0; }
+#tab-lodging .sold-detail-card .allocations-table-wrap table.allocations-table th:first-child,
+#tab-lodging .sold-detail-card .allocations-table-wrap table.allocations-table td:first-child { width:auto; min-width:220px; max-width:none; }
+@media (max-width:640px) {
+  #tab-lodging .sold-detail-card .allocations-table-wrap table.allocations-table th:first-child,
+  #tab-lodging .sold-detail-card .allocations-table-wrap table.allocations-table td:first-child { min-width:150px; }
+}
+#tab-lodging .sold-table-wrap table.lodging-sold-table { min-width:1128px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(2) { width:172px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(3) { width:172px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(4) { width:92px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(5) { width:142px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(6) { width:162px; }
+#tab-lodging .sold-table-wrap .lodging-sold-table th:nth-child(7) { width:220px; }

@@ -134,16 +134,15 @@
 
     emptyEl.hidden = true;
     tbody.innerHTML = state.items.map(function (item) {
-      var dates = formatDate(item.check_in_date) + ' → ' + formatDate(item.check_out_date) +
-        '<br><span style="color:#94A3B8;font-size:0.75rem;">Check-in ' + escapeHtml(item.checkin_time || '—') +
-        ' • Check-out ' + escapeHtml(item.checkout_time || '—') + '</span>';
+      var dates = '<span class="sold-dates">' + formatDate(item.check_in_date) + ' → ' + formatDate(item.check_out_date) + '</span>' +
+        '<span class="sold-meta">' + escapeHtml(item.checkin_time || '—') + ' → ' + escapeHtml(item.checkout_time || '—') + '</span>';
       var innRoom = '<strong>' + escapeHtml(item.inn_name || 'Pousada') + '</strong>' +
-        '<br><span style="color:#94A3B8;font-size:0.75rem;">' + escapeHtml(item.room_name || '—') +
+        '<span class="sold-meta">' + escapeHtml(item.room_name || '—') +
         (item.unit_label ? ' • ' + escapeHtml(item.unit_label) : '') + '</span>';
       var pendingBadge = item.unit_assignment_pending
-        ? ' <span class="gp-status-pill gp-status--corrections" style="font-size:0.72rem;">Aguardando alocação</span>'
+        ? '<span class="gp-status-pill gp-status--corrections sold-pending">Aguardando alocação</span>'
         : '';
-      var actions = '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;">' +
+      var actions = '<div class="sold-row-actions">' +
         '<button type="button" class="btn btn--secondary btn--sm" data-action="sold-detail" data-reservation-id="' + escapeHtml(item.reservation_id) + '">Ver ficha</button>' +
         '<button type="button" class="btn btn--secondary btn--sm" data-action="sold-change-inn" data-reservation-id="' + escapeHtml(item.reservation_id) + '">Trocar de pousada</button>' +
         (item.unit_assignment_pending
@@ -153,11 +152,11 @@
       return (
         '<tr>' +
           '<td><strong class="customer-name">' + splitNameForMobile(item.buyer_name) + '</strong>' +
-            '<br><span class="customer-row-meta">' + escapeHtml(item.buyer_email || '—') + '</span></td>' +
+            '<span class="sold-meta sold-email">' + escapeHtml(item.buyer_email || '—') + '</span></td>' +
           '<td>' + innRoom + pendingBadge + '</td>' +
           '<td>' + dates + '</td>' +
           '<td>' + escapeHtml(modeLabel(item.booking_mode)) + '</td>' +
-          '<td style="white-space:nowrap;">' + escapeHtml(item.order_code || '—') + '</td>' +
+          '<td class="sold-nowrap">' + escapeHtml(item.order_code || '—') + '</td>' +
           '<td>' + statusBadge(item) + '</td>' +
           '<td>' + actions + '</td>' +
         '</tr>'
@@ -217,9 +216,8 @@
       var emptyEl = $('lodging-sold-empty');
       if (emptyEl) {
         emptyEl.hidden = false;
-        emptyEl.innerHTML = '<div class="gp-empty-icon" aria-hidden="true">🛏️</div>' +
-          '<h4 style="margin:0.25rem 0;color:#F8FAFC;">Não foi possível carregar as hospedagens vendidas</h4>' +
-          '<p style="margin:0;color:#94A3B8;font-size:0.85rem;">' + escapeHtml(errorText(err, 'Erro no servidor.')) + '</p>';
+        emptyEl.innerHTML = '<h4>Não foi possível carregar</h4>' +
+          '<p>' + escapeHtml(errorText(err, 'Erro no servidor.')) + '</p>';
       }
     } finally {
       state.loading = false;
@@ -248,7 +246,7 @@
     var linkedCompanions = (data.room_share && Array.isArray(data.room_share.companions))
       ? data.room_share.companions.filter(function (c) { return String(c.status || '') === 'linked'; }) : [];
     var showCancelBuyer = linkedCompanions.length > 0 && String(data.order_status || '') !== 'cancelled';
-    var actionsHtml = '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">' +
+    var actionsHtml = '<div class="sold-detail-actions">' +
       '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-move">Trocar de quarto</button>' +
       '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-change-inn">Trocar de pousada</button>' +
       (data.unit_id ? '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-block">Bloquear quarto</button>' : '') +
@@ -259,57 +257,56 @@
     var occupantsHtml = occupants.length ? occupants.map(function (oc) {
       return '<tr>' +
         '<td><strong>' + escapeHtml(oc.full_name || '—') + '</strong>' +
-          (oc.is_buyer ? ' <span class="gp-status-pill gp-status--approved" style="font-size:0.7rem;">Comprador</span>' : '') +
-          '<br><span style="color:#94A3B8;font-size:0.75rem;">' + escapeHtml(oc.email || '—') + (oc.phone ? ' • ' + escapeHtml(oc.phone) : '') + '</span></td>' +
-        '<td style="font-family:monospace;">' + escapeHtml(oc.short_code || '—') + '</td>' +
+          (oc.is_buyer ? ' <span class="sold-role">Comprador</span>' : '') +
+          '<span class="sold-meta">' + escapeHtml(oc.email || '—') + (oc.phone ? ' • ' + escapeHtml(oc.phone) : '') + '</span></td>' +
+        '<td class="sold-code">' + escapeHtml(oc.short_code || '—') + '</td>' +
       '</tr>';
-    }).join('') : '<tr><td colspan="2" style="color:#94A3B8;font-size:0.85rem;">Nenhum participante vinculado a este pedido.</td></tr>';
+    }).join('') : '<tr><td colspan="2" class="sold-muted-cell">Nenhum participante vinculado a este pedido.</td></tr>';
 
     var prefsHtml = prefs.length ? prefs.map(function (p) {
-      return '<span style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);color:#38BDF8;padding:4px 8px;border-radius:6px;font-size:0.8rem;font-weight:600;">' +
+      return '<span class="sold-line-item">' +
         'Preferência: <strong>' + escapeHtml(sharingLabel(p.desired_sharing_mode)) + '</strong>' +
         (p.partner_with ? ' • com ' + escapeHtml(p.partner_with) : '') +
       '</span>';
-    }).join(' ') : '<span style="color:#94A3B8;font-size:0.85rem;">Sem preferência registrada.</span>';
+    }).join(' ') : '<span class="sold-muted">Sem preferência registrada.</span>';
 
     var itemsHtml = items.length ? items.map(function (it) {
-      return '<span style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:4px 8px;border-radius:6px;font-size:0.8rem;">' +
+      return '<span class="sold-line-item">' +
         escapeHtml(it.package_name || it.addon_name || it.description || it.type) +
         (it.quantity > 1 ? ' × ' + Number(it.quantity) : '') + '</span>';
-    }).join(' ') : '<span style="color:#94A3B8;font-size:0.85rem;">Sem itens.</span>';
+    }).join(' ') : '<span class="sold-muted">Sem itens.</span>';
 
     var historyHtml = history.length ? history.slice(0, 10).map(function (h) {
       var dt = h.created_at ? new Date(h.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-      return '<div class="audit-history-item"><div class="audit-history-meta"><span>' + dt + ' • Por: <strong>' + escapeHtml(h.actor_label || '—') + '</strong></span><span class="gp-status-pill gp-status--corrections">' + escapeHtml(actionText(h.action)) + '</span></div><div>De <span style="color:#94A3B8;">' + escapeHtml(statusText(h.from_status)) + '</span> → Para <strong style="color:#38BDF8;">' + escapeHtml(statusText(h.to_status)) + '</strong></div></div>';
-    }).join('') : '<p class="gp-muted" style="margin:0.5rem 0;">Nenhum registro de movimentação desta reserva.</p>';
+      return '<div class="audit-history-item"><div class="audit-history-meta"><span>' + dt + ' • Por: <strong>' + escapeHtml(h.actor_label || '—') + '</strong></span><span class="gp-status-pill gp-status--corrections">' + escapeHtml(actionText(h.action)) + '</span></div><div>De <span>' + escapeHtml(statusText(h.from_status)) + '</span> → Para <strong>' + escapeHtml(statusText(h.to_status)) + '</strong></div></div>';
+    }).join('') : '<p class="sold-muted">Nenhum registro de movimentação.</p>';
 
     container.innerHTML =
-      '<div class="allocation-box" style="margin-top:1rem;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">' +
-          '<div><h3 style="margin:0;">Ficha da reserva — ' + escapeHtml(data.buyer_name || '—') + '</h3>' +
-          '<p style="margin:0.35rem 0 0;color:#94A3B8;font-size:0.85rem;">Pedido ' + escapeHtml(data.order_code || '—') + ' • Pacote ' + escapeHtml(data.package_name || '—') + ' • Hospedagem ' + escapeHtml(data.lodging_source === 'adicional' ? 'comprada como adicional' : 'inclusa no pacote') + '</p>' +
-          (String(data.order_status || '') === 'cancelled' ? '<p style="margin:0.35rem 0 0;"><span class="gp-status-pill gp-status--rejected">Compradora cancelada — quarto e código mantidos para os acompanhantes</span></p>' : '') + '</div>' +
+      '<div class="allocation-box sold-detail-card">' +
+        '<div class="sold-detail-head">' +
+          '<div><span class="sold-eyebrow">Ficha da reserva</span><h3>' + escapeHtml(data.buyer_name || '—') + '</h3>' +
+          '<p class="sold-detail-meta">Pedido ' + escapeHtml(data.order_code || '—') + ' • Pacote ' + escapeHtml(data.package_name || '—') + ' • Hospedagem ' + escapeHtml(data.lodging_source === 'adicional' ? 'comprada como adicional' : 'inclusa no pacote') + '</p>' +
+          (String(data.order_status || '') === 'cancelled' ? '<p class="sold-detail-alert"><span class="gp-status-pill gp-status--rejected">Compradora cancelada — quarto e código mantidos</span></p>' : '') + '</div>' +
           '<button type="button" class="btn btn--secondary btn--sm" id="btn-lodging-sold-detail-close">Fechar ficha</button>' +
         '</div>' +
-        '<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.75rem;font-size:0.88rem;">' +
-          '<span>Pousada: <strong style="color:#F8FAFC;">' + escapeHtml(data.inn_name || '—') + '</strong></span>' +
-          '<span>Quarto: <strong style="color:#F8FAFC;">' + escapeHtml(data.room_name || '—') + (data.unit_label ? ' • ' + escapeHtml(data.unit_label) : '') + '</strong></span>' +
-          '<span>Modo: <strong style="color:#F8FAFC;">' + escapeHtml(modeLabel(data.booking_mode)) + '</strong></span>' +
-          '<span>Datas: <strong style="color:#F8FAFC;">' + formatDate(data.check_in_date) + ' → ' + formatDate(data.check_out_date) + '</strong></span>' +
-          '<span>Horários: <strong style="color:#F8FAFC;">' + escapeHtml(data.checkin_time || '—') + ' / ' + escapeHtml(data.checkout_time || '—') + '</strong></span>' +
-          '<span>Vagas: <strong style="color:#F8FAFC;">' + Number(data.seats || 1) + '</strong></span>' +
-          '<span>Nomes visíveis para a pousada: <strong style="color:#F8FAFC;">desde a venda</strong></span>' +
-        '</div>' +
+        '<dl class="sold-detail-facts">' +
+          '<div><dt>Pousada</dt><dd>' + escapeHtml(data.inn_name || '—') + '</dd></div>' +
+          '<div><dt>Quarto</dt><dd>' + escapeHtml(data.room_name || '—') + (data.unit_label ? ' • ' + escapeHtml(data.unit_label) : '') + '</dd></div>' +
+          '<div><dt>Modo</dt><dd>' + escapeHtml(modeLabel(data.booking_mode)) + '</dd></div>' +
+          '<div><dt>Datas</dt><dd>' + formatDate(data.check_in_date) + ' → ' + formatDate(data.check_out_date) + '</dd></div>' +
+          '<div><dt>Horários</dt><dd>' + escapeHtml(data.checkin_time || '—') + ' / ' + escapeHtml(data.checkout_time || '—') + '</dd></div>' +
+          '<div><dt>Vagas</dt><dd>' + Number(data.seats || 1) + '</dd></div>' +
+        '</dl>' +
         actionsHtml +
-        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Ocupantes (nome e e-mail)</h4>' +
+        '<h4 class="sold-section-title">Ocupantes</h4>' +
         '<div class="allocations-table-wrap"><table class="allocations-table"><thead><tr><th>Ocupante</th><th>Código curto</th></tr></thead><tbody>' + occupantsHtml + '</tbody></table></div>' +
-        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Preferência de compartilhamento</h4>' +
-        '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + prefsHtml + '</div>' +
-        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Itens do pedido</h4>' +
-        '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + itemsHtml + '</div>' +
-        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Quarto compartilhado</h4>' +
-        '<div id="lodging-sold-room-share"><p class="gp-muted" style="margin:0.5rem 0;">Carregando ocupantes do quarto…</p></div>' +
-        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Histórico da reserva</h4>' +
+        '<h4 class="sold-section-title">Preferência de compartilhamento</h4>' +
+        '<div class="sold-line-list">' + prefsHtml + '</div>' +
+        '<h4 class="sold-section-title">Itens do pedido</h4>' +
+        '<div class="sold-line-list">' + itemsHtml + '</div>' +
+        '<h4 class="sold-section-title">Quarto compartilhado</h4>' +
+        '<div id="lodging-sold-room-share"><p class="sold-muted">Carregando…</p></div>' +
+        '<h4 class="sold-section-title">Histórico da reserva</h4>' +
         '<div class="audit-history-list">' + historyHtml + '</div>' +
       '</div>';
 
@@ -330,7 +327,7 @@
       global.AdminLodging.loadRoomShareDetail(data.order_id, 'lodging-sold-room-share');
     } else {
       var rsEl = $('lodging-sold-room-share');
-      if (rsEl) rsEl.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;">Quarto compartilhado indisponível nesta tela.</p>';
+      if (rsEl) rsEl.innerHTML = '<p class="sold-muted">Quarto compartilhado indisponível.</p>';
     }
     try { container.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
   }
@@ -339,11 +336,11 @@
     var box = $('lodging-sold-action');
     if (!box) return null;
     box.innerHTML =
-      '<div class="allocation-box" style="margin-top:0.75rem;border-color:rgba(56,189,248,0.35);">' +
-        '<h4 style="margin:0 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">' + escapeHtml(title) + '</h4>' +
+      '<div class="allocation-box sold-action-box">' +
+        '<h4 class="sold-action-title">' + escapeHtml(title) + '</h4>' +
         bodyHtml +
-        '<p class="gp-muted" id="lodging-sold-action-error" style="margin:0.5rem 0 0;color:#F87171;font-size:0.85rem;"></p>' +
-        '<div style="display:flex;gap:0.5rem;margin-top:0.75rem;">' +
+        '<p class="sold-action-error" id="lodging-sold-action-error" role="alert"></p>' +
+        '<div class="sold-action-buttons">' +
           '<button type="button" class="btn btn--primary btn--sm" id="lodging-sold-action-confirm">Confirmar</button>' +
           '<button type="button" class="btn btn--secondary btn--sm" id="lodging-sold-action-cancel">Cancelar</button>' +
         '</div>' +
@@ -372,9 +369,9 @@
   async function openMoveModal() {
     var data = state.detail;
     if (!data) return;
-    var box = actionBox('Trocar de quarto', '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">A reserva inteira muda para o quarto novo — todo mundo junto — e o código do quarto compartilhado, se houver, passa junto. Só vale no mesmo tipo de quarto (' + escapeHtml(data.room_name || '—') + ').</p>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-bottom:0.5rem;">Quarto novo<br><select id="lodging-sold-move-unit" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"><option value="">Carregando quartos…</option></select></label>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="lodging-sold-move-reason" type="text" placeholder="Ex.: quarto com vazamento, troca pedida pelo cliente" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
+    var box = actionBox('Trocar de quarto', '<p>Reserva inteira e código mudam juntos. Mesmo tipo de quarto (' + escapeHtml(data.room_name || '—') + ').</p>' +
+      '<label class="sold-field">Quarto novo<select id="lodging-sold-move-unit"><option value="">Carregando quartos…</option></select></label>' +
+      '<label class="sold-field">Motivo<input id="lodging-sold-move-reason" type="text" placeholder="Ex.: quarto com vazamento, troca pedida pelo cliente"></label>');
     if (!box) return;
     var select = $('lodging-sold-move-unit');
     try {
@@ -417,8 +414,8 @@
   async function openCancelBuyerModal() {
     var data = state.detail;
     if (!data) return;
-    var box = actionBox('Cancelar compradora (manter código)', '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">A compradora <strong style="color:#F8FAFC;">' + escapeHtml(data.buyer_name || '—') + '</strong> não vai mais ao evento. O quarto continua reservado na mesma unidade e o código do quarto compartilhado continua vivo para os acompanhantes. Os pedidos deles não mudam. Não há reembolso por este caminho.</p>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="lodging-sold-cancel-buyer-reason" type="text" placeholder="Ex.: compradora desistiu, amigos mantêm a viagem" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
+    var box = actionBox('Cancelar compradora (manter código)', '<p>A compradora <strong>' + escapeHtml(data.buyer_name || '—') + '</strong> sai da viagem. Quarto e código ficam para os acompanhantes. Sem reembolso por aqui.</p>' +
+      '<label class="sold-field">Motivo<input id="lodging-sold-cancel-buyer-reason" type="text" placeholder="Ex.: compradora desistiu, amigos mantêm a viagem"></label>');
     if (!box) return;
     enhanceSelects(document); $('lodging-sold-action-confirm').addEventListener('click', async function () {
       var reason = ($('lodging-sold-cancel-buyer-reason') || {}).value || '';
@@ -441,13 +438,13 @@
   function openBlockModal() {
     var data = state.detail;
     if (!data) return;
-    var box = actionBox('Bloquear quarto', '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">Bloqueia a unidade ' + escapeHtml(data.unit_label || data.room_name || '—') + ' no período. Se já houver reserva confirmada no quarto, o bloqueio é recusado.</p>' +
-      '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
-      '<label style="font-size:0.85rem;color:#CBD5E1;">De<br><input id="lodging-sold-block-start" type="date" value="2027-05-14" style="margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>' +
-      '<label style="font-size:0.85rem;color:#CBD5E1;">Até<br><input id="lodging-sold-block-end" type="date" value="2027-05-16" style="margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>' +
+    var box = actionBox('Bloquear quarto', '<p>Unidade ' + escapeHtml(data.unit_label || data.room_name || '—') + ' no período escolhido. Com reserva confirmada, o bloqueio é recusado.</p>' +
+      '<div class="sold-form-grid">' +
+      '<label class="sold-field">De<input id="lodging-sold-block-start" type="date" value="2027-05-14"></label>' +
+      '<label class="sold-field">Até<input id="lodging-sold-block-end" type="date" value="2027-05-16"></label>' +
       '</div>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-top:0.5rem;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="lodging-sold-block-reason" type="text" placeholder="Ex.: manutenção no banheiro" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-top:0.5rem;">Observação (opcional)<br><input id="lodging-sold-block-notes" type="text" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
+      '<label class="sold-field">Motivo<input id="lodging-sold-block-reason" type="text" placeholder="Ex.: manutenção no banheiro"></label>' +
+      '<label class="sold-field">Observação (opcional)<input id="lodging-sold-block-notes" type="text"></label>');
     if (!box) return;
     enhanceSelects(document); $('lodging-sold-action-confirm').addEventListener('click', async function () {
       var start = ($('lodging-sold-block-start') || {}).value || '';
@@ -497,8 +494,8 @@
   }
 
   function settlementLabel(method) {
-    if (method === 'pix') return 'Pix (fora do sistema)';
-    if (method === 'manual') return 'Manual (fora do sistema)';
+    if (method === 'pix') return 'Pix';
+    if (method === 'manual') return 'Manual';
     return 'Sem diferença';
   }
 
@@ -506,13 +503,13 @@
     var delta = Number(ex.price_difference || 0);
     var deltaText = delta === 0 ? 'Sem diferença' :
       (delta > 0 ? '+' + formatBRL(delta) + ' (o cliente paga a mais)' : formatBRL(delta) + ' (a devolver ao cliente)');
-    return '<div style="font-size:0.88rem;color:#CBD5E1;line-height:1.6;">' +
-      '<div>De: <strong style="color:#F8FAFC;">' + escapeHtml(fromInnName || '—') + ' • ' + escapeHtml(fromRoomName || '—') + (fromUnitLabel ? ' • ' + escapeHtml(fromUnitLabel) : '') + '</strong></div>' +
-      '<div>Para: <strong style="color:#F8FAFC;">' + escapeHtml(ex.to_inn_name || '—') + ' • ' + escapeHtml(ex.to_room_name || '—') + (ex.to_unit_label ? ' • ' + escapeHtml(ex.to_unit_label) : ' • unidade a definir pela Central') + '</strong></div>' +
-      '<div>Preço da hospedagem: <strong style="color:#F8FAFC;">' + formatBRL(ex.old_sale_total) + ' → ' + formatBRL(ex.new_sale_total) + '</strong></div>' +
-      '<div>Diferença: <strong style="color:#F8FAFC;">' + escapeHtml(deltaText) + '</strong></div>' +
-      '<div>Liquidação: <strong style="color:#F8FAFC;">' + escapeHtml(settlementLabel(ex.settlement_method)) + '</strong>' + (ex.settlement_note ? ' — ' + escapeHtml(ex.settlement_note) : '') + '</div>' +
-      (ex.reason ? '<div>Motivo: ' + escapeHtml(ex.reason) + '</div>' : '') +
+    return '<div class="sold-summary">' +
+      '<div><span>De</span><strong> <strong>' + escapeHtml(fromInnName || '—') + ' • ' + escapeHtml(fromRoomName || '—') + (fromUnitLabel ? ' • ' + escapeHtml(fromUnitLabel) : '') + '</strong></div>' +
+      '<div><span>Para</span><strong>' + escapeHtml(ex.to_inn_name || '—') + ' • ' + escapeHtml(ex.to_room_name || '—') + (ex.to_unit_label ? ' • ' + escapeHtml(ex.to_unit_label) : ' • unidade a definir') + '</strong></div>' +
+      '<div><span>Preço</span><strong>' + formatBRL(ex.old_sale_total) + ' → ' + formatBRL(ex.new_sale_total) + '</strong></div>' +
+      '<div><span>Diferença</span><strong>' + escapeHtml(deltaText) + '</strong></div>' +
+      '<div><span>Liquidação</span><strong>' + escapeHtml(settlementLabel(ex.settlement_method)) + '</strong>' + (ex.settlement_note ? ' — ' + escapeHtml(ex.settlement_note) : '') + '</div>' +
+      (ex.reason ? '<div><span>Motivo</span><strong>' + escapeHtml(ex.reason) + '</strong></div>' : '') +
     '</div>';
   }
 
@@ -529,7 +526,7 @@
     var data = state.detail;
     if (!data) return;
     var box = $('lodging-sold-action');
-    if (box) box.innerHTML = '<div class="allocation-box" style="margin-top:0.75rem;"><p class="gp-muted" style="margin:0;">Carregando troca de pousada…</p></div>';
+    if (box) box.innerHTML = '<div class="allocation-box sold-action-box"><p class="sold-muted">Carregando…</p></div>';
     try {
       var status = await callRpc('bdc2027_admin_inn_change_status', { p_reservation_id: data.reservation_id });
       var open = status && status.open_exchange;
@@ -537,29 +534,29 @@
       var lastExec = status && status.last_executed;
       if (open) {
         var stateLabel = innChangeStateLabel(open.state);
-        var body = '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">Troca de pousada — ' + escapeHtml(stateLabel) + '.</p>' +
+        var body = '<p>Troca de pousada — ' + escapeHtml(stateLabel) + '.</p>' +
           innChangeSummaryHtml(open, data.inn_name, data.room_name, data.unit_label);
         if (open.state === 'pending') {
-          body += '<p style="margin:0.75rem 0 0;color:#94A3B8;font-size:0.85rem;">Aprove ou rejeite a solicitação. Depois de aprovada, a troca só vale quando o cliente confirmar (Decisão 39).</p>';
+          body += '<p>Aprove ou rejeite. A troca só vale com a confirmação do cliente.</p>';
           box = actionBox('Trocar de pousada', body);
           bindInnChangeStateButtons(open, 'pending');
         } else if (open.state === 'approved') {
           // Decisão 39: a execução está travada até o fluxo de
           // confirmação do cliente ser desenhado. O botão fica
           // desativado de propósito — não é bug.
-          body += '<p style="margin:0.75rem 0 0;color:#FBBF24;font-size:0.85rem;font-weight:600;">Aguardando a confirmação do cliente (Decisão 39 — fluxo ainda não desenhado). A troca só vale depois que ele confirmar; por isso a execução está travada e não há botão de executar.</p>';
+          body += '<p>Aguardando a confirmação do cliente. Execução travada até ele confirmar.</p>';
           box = actionBox('Trocar de pousada', body);
           var confirmBtn = $('lodging-sold-action-confirm');
           if (confirmBtn) {
             confirmBtn.disabled = true;
-            confirmBtn.textContent = 'Executar (travado — falta a confirmação do cliente)';
-            confirmBtn.title = 'Decisão 39: o fluxo de confirmação do cliente ainda não foi desenhado.';
+            confirmBtn.textContent = 'Executar (aguardando cliente)';
+            confirmBtn.title = 'A troca só vale depois que o cliente confirmar.';
           }
           bindInnChangeStateButtons(open, 'approved');
         }
       } else if (lastTerm) {
         var termState = lastTerm.state || (lastTerm.action === 'inn_change_rejected' ? 'rejected' : 'cancelled');
-        var termBody = '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">A última solicitação de troca foi ' + (termState === 'rejected' ? 'rejeitada' : 'cancelada') + '. Para tentar de novo, abra uma nova solicitação.</p>';
+        var termBody = '<p>Última solicitação: ' + (termState === 'rejected' ? 'rejeitada' : 'cancelada') + '.</p>';
         box = actionBox('Trocar de pousada', termBody);
         var cancelBtn = $('lodging-sold-action-cancel');
         if (cancelBtn) cancelBtn.textContent = 'Nova solicitação';
@@ -569,13 +566,13 @@
         // precisar voltar, abre uma NOVA solicitação de volta (o
         // histórico guarda a origem). Decisão 45: as telas já abertas
         // não atualizam sozinhas — é preciso recarregar.
-        var execBody = '<p style="margin:0 0 0.5rem;color:#34D399;font-size:0.85rem;font-weight:600;">Troca executada. O cliente já vê a pousada nova na Minha Conta (na próxima abertura) e o aviso por e-mail foi enfileirado.</p>' +
-          '<div style="font-size:0.88rem;color:#CBD5E1;line-height:1.6;">' +
-          '<div>Para: <strong style="color:#F8FAFC;">' + escapeHtml(lastExec.to_inn_name || '—') + ' • ' + escapeHtml(lastExec.to_room_name || '—') + (lastExec.to_unit_label ? ' • ' + escapeHtml(lastExec.to_unit_label) : ' • unidade a definir pela Central') + '</strong></div>' +
-          '<div>Preço da hospedagem: <strong style="color:#F8FAFC;">' + formatBRL(lastExec.old_sale_total) + ' → ' + formatBRL(lastExec.new_sale_total) + '</strong></div>' +
-          '<div>Diferença: <strong style="color:#F8FAFC;">' + escapeHtml(Number(lastExec.price_difference || 0) === 0 ? 'Sem diferença' : formatBRL(lastExec.price_difference)) + '</strong> — ' + escapeHtml(settlementLabel(lastExec.settlement_method)) + (lastExec.settlement_note ? ' — ' + escapeHtml(lastExec.settlement_note) : '') + '</div>' +
+        var execBody = '<p>Troca executada. Cliente avisado por e-mail.</p>' +
+          '<div class="sold-summary">' +
+          '<div><span>Para</span><strong>' + escapeHtml(lastExec.to_inn_name || '—') + ' • ' + escapeHtml(lastExec.to_room_name || '—') + (lastExec.to_unit_label ? ' • ' + escapeHtml(lastExec.to_unit_label) : ' • unidade a definir') + '</strong></div>' +
+          '<div><span>Preço</span><strong>' + formatBRL(lastExec.old_sale_total) + ' → ' + formatBRL(lastExec.new_sale_total) + '</strong></div>' +
+          '<div><span>Diferença</span><strong>' + escapeHtml(Number(lastExec.price_difference || 0) === 0 ? 'Sem diferença' : formatBRL(lastExec.price_difference)) + '</strong> — ' + escapeHtml(settlementLabel(lastExec.settlement_method)) + (lastExec.settlement_note ? ' — ' + escapeHtml(lastExec.settlement_note) : '') + '</div>' +
           '</div>' +
-          '<p style="margin:0.75rem 0 0;color:#94A3B8;font-size:0.85rem;">Os dados mudaram: as telas já abertas (Minha Conta do cliente, painel da pousada e site) passam a mostrar a pousada nova na próxima abertura — recarregue a página se estiver com alguma delas aberta.</p>';
+          '<p>Telas já abertas mostram a pousada nova ao recarregar.</p>';
         box = actionBox('Trocar de pousada — resumo', execBody);
         var confirmBtn2 = $('lodging-sold-action-confirm');
         if (confirmBtn2) {
@@ -650,13 +647,13 @@
     if (!data) return;
     prefill = prefill || {};
     var isPrivate = String(data.booking_mode || '').toLowerCase() === 'private';
-    var box = actionBox('Trocar de pousada', '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">A reserva inteira muda para a pousada nova — todo mundo junto — e o código do quarto compartilhado, se houver, passa junto. A troca só vale depois que o cliente confirmar (Decisão 39 — o fluxo de confirmação ainda não foi desenhado, então a execução fica travada até lá). Atual: <strong style="color:#F8FAFC;">' + escapeHtml(data.inn_name || '—') + ' • ' + escapeHtml(data.room_name || '—') + (data.unit_label ? ' • ' + escapeHtml(data.unit_label) : '') + '</strong>.</p>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-bottom:0.5rem;">Pousada nova<br><select id="lodging-sold-change-inn" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"><option value="">Carregando pousadas…</option></select></label>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-bottom:0.5rem;">Quarto novo<br><select id="lodging-sold-change-room" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);" disabled><option value="">Escolha a pousada primeiro</option></select></label>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-bottom:0.5rem;">Unidade' + (isPrivate ? ' (obrigatória no privativo)' : ' (opcional no coletivo — sem unidade, a Central aloca depois)') + '<br><select id="lodging-sold-change-unit" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);" disabled><option value="">Escolha o quarto primeiro</option></select></label>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-bottom:0.5rem;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="lodging-sold-change-reason" type="text" placeholder="Ex.: pousada fechou para reforma, cliente pediu a troca" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-bottom:0.5rem;">Se o quarto novo custar diferente, como a diferença será liquidada fora do sistema?<br><select id="lodging-sold-change-settlement" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"><option value="pix">Pix (fora do sistema)</option><option value="manual">Manual (fora do sistema)</option><option value="none">Sem diferença — só a troca</option></select></label>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Detalhe da liquidação (obrigatório se houver diferença)<br><input id="lodging-sold-change-settlement-note" type="text" placeholder="Ex.: o cliente paga a diferença via Pix; devolvido via Pix" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
+    var box = actionBox('Trocar de pousada', '<p>Reserva inteira e código mudam juntos, só com a confirmação do cliente. Atual: <strong>' + escapeHtml(data.inn_name || '—') + ' • ' + escapeHtml(data.room_name || '—') + (data.unit_label ? ' • ' + escapeHtml(data.unit_label) : '') + '</strong>.</p>' +
+      '<label class="sold-field">Pousada nova<select id="lodging-sold-change-inn"><option value="">Carregando pousadas…</option></select></label>' +
+      '<label class="sold-field">Quarto novo<select id="lodging-sold-change-room" disabled><option value="">Escolha a pousada primeiro</option></select></label>' +
+      '<label class="sold-field">Unidade' + (isPrivate ? '' : ' (opcional)') + '<select id="lodging-sold-change-unit" disabled><option value="">Escolha o quarto primeiro</option></select></label>' +
+      '<label class="sold-field">Motivo<input id="lodging-sold-change-reason" type="text" placeholder="Ex.: pousada fechou para reforma, cliente pediu a troca"></label>' +
+      '<label class="sold-field">Diferença de preço<select id="lodging-sold-change-settlement"><option value="pix">Pix</option><option value="manual">Manual</option><option value="none">Sem diferença — só a troca</option></select></label>' +
+      '<label class="sold-field">Detalhe da diferença<input id="lodging-sold-change-settlement-note" type="text" placeholder="Ex.: o cliente paga a diferença via Pix; devolvido via Pix"></label>');
     if (!box) return;
     var innSel = $('lodging-sold-change-inn');
     var roomSel = $('lodging-sold-change-room');
@@ -773,14 +770,14 @@
     var container = $('lodging-sold-detail');
     if (!container) return;
     state.selected = reservationId;
-    container.innerHTML = '<p class="gp-muted" style="margin:1rem 0;">Carregando ficha da reserva…</p>';
+    container.innerHTML = '<p class="sold-muted sold-loading">Carregando ficha…</p>';
     try {
       var data = await callRpc('bdc2027_admin_lodging_sold_detail', { p_reservation_id: reservationId });
       if (!data) throw new Error('Reserva não encontrada.');
       renderDetail(data);
     } catch (err) {
       console.warn('Ficha da reserva indisponível:', err);
-      container.innerHTML = '<p class="gp-muted" style="margin:1rem 0;color:#F87171;">Não foi possível carregar a ficha (' + escapeHtml(errorText(err, 'erro no servidor')) + ').</p>';
+      container.innerHTML = '<p class="sold-action-error">Não foi possível carregar a ficha (' + escapeHtml(errorText(err, 'erro no servidor')) + ').</p>';
     }
   }
 

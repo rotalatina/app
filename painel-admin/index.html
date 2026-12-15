@@ -562,7 +562,7 @@
                 <strong class="customer-metric-value" id="customer-metric-deleted">0</strong>
               </div>
               <div class="customer-metric">
-                <span class="customer-metric-label">Total no filtro</span>
+                <span class="customer-metric-label">Total</span>
                 <strong class="customer-metric-value" id="customer-metric-total">0</strong>
               </div>
             </div>
@@ -806,7 +806,7 @@
 
               <div class="customer-metrics customer-metrics--ticket" aria-label="Resumo dos ingressos">
                 <div class="customer-metric">
-                  <span class="customer-metric-label">Total no filtro</span>
+                  <span class="customer-metric-label">Total</span>
                   <strong class="customer-metric-value" id="customer-ticket-metric-total">0</strong>
                 </div>
                 <div class="customer-metric">
@@ -826,7 +826,7 @@
               <div class="partners-filters customer-filters">
                 <input type="search" id="customer-ticket-search" class="form-input" placeholder="Buscar por nome, e-mail, código curto ou pedido..." autocomplete="off">
                 <select id="customer-ticket-status" class="form-input" style="max-width:240px;">
-                  <option value="">Todos os estados</option>
+                  <option value="">Status: todos</option>
                   <option value="ready">Pronto</option>
                   <option value="not_ready">Aguardando pagamento</option>
                   <option value="cancelled">Cancelado</option>
@@ -1130,20 +1130,14 @@
                  isso é o correto: a lista só enche quando o gateway
                  confirmar a primeira compra. O crédito interno de R$ 350
                  nunca aparece aqui. -->
-            <div id="lodging-panel-sold" class="lodging-panel" hidden>
-              <div class="section-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
-                <div>
-                  <h3 style="font-size:1.15rem;font-weight:700;color:#F8FAFC;margin:0;">Hospedagens vendidas</h3>
-
-                </div>
-                <div class="customer-head-actions">
-                  <button type="button" id="btn-lodging-sold-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
-                </div>
+            <div id="lodging-panel-sold" class="lodging-panel sold-panel" hidden>
+              <div class="sold-toolbar">
+                <button type="button" id="btn-lodging-sold-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
               </div>
 
               <div class="customer-metrics customer-metrics--lodging" aria-label="Resumo das hospedagens vendidas">
                 <div class="customer-metric">
-                  <span class="customer-metric-label">Total no filtro</span>
+                  <span class="customer-metric-label">Total</span>
                   <strong class="customer-metric-value" id="lodging-sold-metric-total">0</strong>
                 </div>
                 <div class="customer-metric">
@@ -1151,31 +1145,31 @@
                   <strong class="customer-metric-value" id="lodging-sold-metric-confirmed">0</strong>
                 </div>
                 <div class="customer-metric">
-                  <span class="customer-metric-label">Check-in feito</span>
+                  <span class="customer-metric-label">Check-in</span>
                   <strong class="customer-metric-value" id="lodging-sold-metric-checked-in">0</strong>
                 </div>
                 <div class="customer-metric">
-                  <span class="customer-metric-label">Aguardando alocação</span>
+                  <span class="customer-metric-label">Aguardando</span>
                   <strong class="customer-metric-value" id="lodging-sold-metric-pending">0</strong>
                 </div>
               </div>
 
-              <div class="partners-filters customer-filters">
-                <input type="search" id="lodging-sold-search" class="form-input" placeholder="Buscar por nome, e-mail, pedido ou pousada..." autocomplete="off">
-                <select id="lodging-sold-mode" class="form-input" style="max-width:220px;">
-                  <option value="">Todos os modos</option>
+              <div class="partners-filters customer-filters sold-filters">
+                <input type="search" id="lodging-sold-search" class="form-input" placeholder="Nome, e-mail, pedido ou pousada" aria-label="Buscar hospedagem vendida" autocomplete="off">
+                <select id="lodging-sold-mode" class="form-input" aria-label="Modo">
+                  <option value="">Modo: todos</option>
                   <option value="privativo">Privativo</option>
                   <option value="coletivo">Coletivo</option>
                 </select>
-                <select id="lodging-sold-status" class="form-input" style="max-width:220px;">
-                  <option value="">Todos os estados</option>
+                <select id="lodging-sold-status" class="form-input" aria-label="Status">
+                  <option value="">Status: todos</option>
                   <option value="confirmed">Confirmada</option>
                   <option value="checked_in">Check-in feito</option>
                   <option value="pending">Aguardando alocação</option>
                 </select>
               </div>
 
-              <div class="allocations-table-wrap">
+              <div class="allocations-table-wrap sold-table-wrap">
                 <table class="lodging-sold-table">
                   <thead>
                     <tr>
@@ -1190,12 +1184,8 @@
                   </thead>
                   <tbody id="lodging-sold-tbody"></tbody>
                 </table>
-                <div id="lodging-sold-empty" class="gp-empty-state" style="padding:2.5rem 1rem;">
-
-                  <h4 style="margin:0.25rem 0;color:#F8FAFC;">Nenhuma hospedagem vendida até o momento</h4>
-                  <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
-                    Nenhuma compra com hospedagem confirmada.
-                  </p>
+                <div id="lodging-sold-empty" class="gp-empty-state sold-empty">
+                  <h4>Nenhuma hospedagem vendida</h4>
                 </div>
               </div>
 
@@ -1355,7 +1345,7 @@
           <div class="partners-filters customer-filters">
             <input type="search" id="comm-search" class="form-input" placeholder="Buscar por e-mail do destinatário..." autocomplete="off">
             <select id="comm-status" class="form-input" style="max-width:240px;">
-              <option value="">Todos os estados</option>
+              <option value="">Status: todos</option>
               <option value="pending">Pendente</option>
               <option value="awaiting_provider">Aguardando provedor</option>
               <option value="processing">Enviando</option>
