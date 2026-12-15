@@ -494,29 +494,41 @@
               <!-- 1. Formulário Compartilhado Único no Topo (OS Nº 26) -->
               <div id="admin-detail-shared-form-mount"></div>
 
-              <!-- 2. Controles Administrativos Imediatamente Abaixo do Formulário -->
+              <!-- 2. Parte do admin, abaixo do formulário igual ao da gestão -->
               <div class="admin-audit-decision-box adm-decision-box">
-                <h4 class="adm-decision-title">Decisão</h4>
-                <div class="form-group">
-                  <label class="form-label" for="pe-decision-reason-view">Parecer</label>
-                  <input type="text" id="pe-decision-reason-view" class="form-input gp-input" placeholder="Motivo da aprovação, correções ou recusa">
+                <div class="adm-decision-head">
+                  <h4 class="adm-decision-title">Decisão</h4>
+                  <span id="pe-detail-status-view" class="adm-decision-status" role="status"></span>
                 </div>
-                <div class="form-group">
-                  <label class="form-label" for="pe-corrections-msg-view">Mensagem de correções</label>
-                  <input type="text" id="pe-corrections-msg-view" class="form-input gp-input" placeholder="Ex.: anexar fotos nítidas da fachada">
+                <div class="adm-decision-fields">
+                  <div class="form-group">
+                    <label class="form-label" for="pe-decision-reason-view">Parecer</label>
+                    <input type="text" id="pe-decision-reason-view" class="form-input" placeholder="Motivo da aprovação, correções ou recusa">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="pe-corrections-msg-view">Mensagem de correções</label>
+                    <input type="text" id="pe-corrections-msg-view" class="form-input" placeholder="Ex.: anexar fotos nítidas da fachada">
+                  </div>
+                  <!-- Função do responsável é campo do admin: sai do
+                       formulário (igual ao da gestão) e mora aqui. -->
+                  <div id="adm-responsible-role-slot" class="form-group"></div>
                 </div>
-
-                <!-- 3. Botões Administrativos -->
-                <div class="partners-detail-actions adm-decision-actions">
-                  <button type="button" class="btn btn--primary adm-btn-save" data-pe-action="approved">Aprovar e publicar</button>
-                  <button type="button" id="btn-admin-save-est-detail" class="btn btn--secondary">Salvar edição</button>
-                  <button type="button" id="btn-admin-send-curation-msg" class="btn btn--secondary" title="Enviar mensagem ao proprietário">Enviar mensagem</button>
+                <div id="pe-detail-history-view" class="adm-decision-history" hidden></div>
+                <div class="partners-detail-actions adm-decision-secondary">
                   <button type="button" class="btn btn--secondary adm-btn-warn" data-pe-action="awaiting_corrections">Solicitar correções</button>
+                  <button type="button" id="btn-admin-send-curation-msg" class="btn btn--secondary" title="Enviar mensagem ao proprietário">Enviar mensagem</button>
                   <button type="button" class="btn btn--secondary adm-btn-danger" data-pe-action="rejected">Rejeitar</button>
                   <button type="button" class="btn btn--secondary" data-pe-action="suspended">Suspender</button>
                   <button type="button" class="btn btn--secondary" data-pe-action="reactivate">Reativar</button>
                   <button type="button" class="btn btn--secondary adm-btn-danger" data-pe-action="archived">Arquivar</button>
                 </div>
+              </div>
+
+              <!-- 3. Barra do admin: salvar e aprovar sempre à mão -->
+              <div class="partners-detail-actions adm-decision-actions adm-action-bar">
+                <span id="pe-detail-bar-status" class="adm-action-bar-status" aria-hidden="true"></span>
+                <button type="button" id="btn-admin-save-est-detail" class="btn btn--secondary">Salvar edição</button>
+                <button type="button" class="btn btn--primary adm-btn-save" data-pe-action="approved">Aprovar e publicar</button>
               </div>
             </div>
           </div>

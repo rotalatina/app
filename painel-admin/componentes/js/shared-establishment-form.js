@@ -1506,7 +1506,7 @@
           var cadastur = ((form.querySelector('#est-cadastur') || {}).value || '').trim();
           var cadasturSt = ((form.querySelector('#est-cadastur-status') || {}).value || '');
           var responsibleName = ((form.querySelector('#est-owner-name') || {}).value || original.responsible_name || '').trim();
-          var responsibleRole = ((form.querySelector('#est-responsible-role') || {}).value || '').trim();
+          var responsibleRole = (((form.querySelector('#est-responsible-role') || document.getElementById('est-responsible-role')) || {}).value || '').trim();
           var bizPhone = ((form.querySelector('#est-biz-phone') || {}).value || '').trim();
           var bizEmail = ((form.querySelector('#est-biz-email') || {}).value || '').trim();
           var instagram = ((form.querySelector('#est-social-instagram') || {}).value || '').trim();

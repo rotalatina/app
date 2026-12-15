@@ -188,32 +188,7 @@
   gap: 0.85rem;
 }
 
-/* ============================================================
-   Harmonização do Formulário Compartilhado no Painel Admin
-   ============================================================ */
-.partners-detail-card {
-  max-width: 1040px !important;
-  width: 100% !important;
-}
-
-#admin-detail-shared-form-mount {
-  width: 100%;
-}
-
-#admin-detail-shared-form-mount .gp-card {
-  background: var(--bg-card, #111A2E) !important;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08)) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
-}
-
-#admin-detail-shared-form-mount .gp-input {
-  background-color: var(--bg-input, #0A0F1D) !important;
-  color: var(--text-primary, #F8FAFC) !important;
-  border: 1px solid var(--border-medium, rgba(255, 255, 255, 0.14)) !important;
-  border-radius: 8px !important;
-}
-
-#admin-detail-shared-form-mount .gp-input:focus {
-  border-color: #38BDF8 !important;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22) !important;
-}
+/* Formulário no admin: mesmo visual aprovado da gestão
+   (cadastro-estabelecimento.css, escopo do mount).
+   Sem override de cor/borda aqui. */
+#admin-detail-shared-form-mount { width: 100%; }

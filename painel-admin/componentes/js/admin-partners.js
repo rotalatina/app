@@ -511,6 +511,99 @@
     return { ok: false, error: 'Formulário compartilhado indisponível; nenhuma gravação foi feita.' };
   }
 
+
+  // Parte do admin abaixo do formulário: status, histórico curto
+  // humano e campo Função do responsável fora do formulário
+  // (formulário fica igual ao aprovado na gestão).
+  var ADM_EST_STATUS = {
+    approved: ['Aprovado', '#2ECC71'], submitted: ['Aguardando análise', '#F4C400'],
+    in_review: ['Em análise', '#F4C400'], awaiting_corrections: ['Correções solicitadas', '#F4C400'],
+    rejected: ['Rejeitado', '#E5534B'], suspended: ['Suspenso', '#E5534B'],
+    archived: ['Arquivado', '#E5534B'], pending: ['Pendente', '#F4C400']
+  };
+  function admDecisionStatusHtml(est, archived) {
+    var raw = archived ? 'archived' : String(est.status || 'pending').toLowerCase();
+    var info = ADM_EST_STATUS[raw] || [est.status || 'Pendente', '#F4C400'];
+    var when = est.updated_at || est.created_at;
+    var date = when ? new Date(when).toLocaleDateString('pt-BR') : '';
+    return '<i aria-hidden="true" style="background:' + info[1] + '"></i>' +
+      escapeHtml(info[0]) + (date ? ' · ' + date : '');
+  }
+  function admHumanHistory(est) {
+    var op = est.operational_details || {};
+    if (typeof op === 'string') { try { op = JSON.parse(op); } catch (e) { op = {}; } }
+    var raw = []
+      .concat(Array.isArray(est.history) ? est.history : [])
+      .concat(op.curation && Array.isArray(op.curation.history) ? op.curation.history : []);
+    var labels = {
+      approved: 'Aprovado', approve: 'Aprovado', rejected: 'Rejeitado', reject: 'Rejeitado',
+      awaiting_corrections: 'Correções solicitadas', request_corrections: 'Correções solicitadas',
+      suspended: 'Suspenso', suspend: 'Suspenso', reactivate: 'Reativado', archived: 'Arquivado',
+      archive: 'Arquivado', submission: 'Enviado para análise', submitted: 'Enviado para análise',
+      resubmission: 'Reenviado para análise', registration_updated: 'Cadastro atualizado',
+      send_message: 'Mensagem enviada'
+    };
+    var seen = {}, out = [];
+    raw.forEach(function (h) {
+      if (!h || typeof h !== 'object') return;
+      var key = String(h.action || h.event_type || h.status || '').toLowerCase();
+      var label = labels[key];
+      if (!label) return;
+      var note = String(h.reason || h.message || h.corrections_message || h.note || '').trim();
+      if (/OS\s*\d+|auditoria automatizada|restaurado para|homologa/i.test(note)) note = '';
+      note = note.replace(/^\[[^\]]+\]\s*/g, '').slice(0, 140);
+      var when = h.created_at || h.submitted_at || h.date || h.at || '';
+      var dedupe = label + '|' + when + '|' + note;
+      if (seen[dedupe]) return;
+      seen[dedupe] = true;
+      out.push({ label: label, note: note, when: when });
+    });
+    out.sort(function (a, b) { return String(b.when).localeCompare(String(a.when)); });
+    return out.slice(0, 3);
+  }
+  function renderAdmDecision(est, mountEl, archived) {
+    var statusEl = document.getElementById('pe-detail-status-view');
+    var barEl = document.getElementById('pe-detail-bar-status');
+    var html = admDecisionStatusHtml(est, archived);
+    if (statusEl) statusEl.innerHTML = html;
+    if (barEl) barEl.innerHTML = html;
+    // Função do responsável: do formulário para a parte do admin.
+    var slot = document.getElementById('adm-responsible-role-slot');
+    var role = mountEl ? mountEl.querySelector('#est-responsible-role') : null;
+    if (slot && role) {
+      var field = role.closest('.gp-field') || role;
+      field.classList.remove('gp-field');
+      field.classList.add('adm-role-field');
+      slot.innerHTML = '';
+      slot.appendChild(field);
+      var label = field.querySelector('label');
+      if (label) { label.classList.remove('gp-label'); label.classList.add('form-label'); }
+      role.classList.remove('gp-input');
+      role.classList.add('form-input');
+    }
+    var histEl = document.getElementById('pe-detail-history-view');
+    if (histEl) {
+      var items = admHumanHistory(est);
+      histEl.hidden = !items.length;
+      histEl.innerHTML = items.length
+        ? '<h5>Histórico</h5><ul>' + items.map(function (h) {
+            var d = h.when ? new Date(h.when).toLocaleDateString('pt-BR') : '';
+            return '<li><strong>' + escapeHtml(h.label) + '</strong>' +
+              (d ? ' <span>' + d + '</span>' : '') +
+              (h.note ? '<p>' + escapeHtml(h.note) + '</p>' : '') + '</li>';
+          }).join('') + '</ul>'
+        : '';
+    }
+    // Suspender/Reativar conforme o estado, sem botão inútil.
+    var raw = String(est.status || '').toLowerCase();
+    document.querySelectorAll('#partner-establishments-detail-view [data-pe-action="suspended"]').forEach(function (b) {
+      b.hidden = raw === 'suspended' || archived;
+    });
+    document.querySelectorAll('#partner-establishments-detail-view [data-pe-action="reactivate"]').forEach(function (b) {
+      b.hidden = !(raw === 'suspended' || raw === 'rejected');
+    });
+  }
+
   async function openEstablishmentModal(estId) {
     var est = await fetchFullEstablishment(estId);
     if (!est) {
@@ -544,6 +637,8 @@
       // Oculta a barra de ações padrão do parceiro para que apenas a barra administrativa abaixo controle as ações
       var partnerActions = mountEl.querySelector('.gp-form-actions');
       if (partnerActions) partnerActions.style.display = 'none';
+      renderAdmDecision(est, mountEl, !!(est.status === 'archived' || est.is_soft_deleted ||
+        (est.operational_details && est.operational_details.soft_delete)));
     }
 
     // 2. Preenche os campos de decisão administrativa

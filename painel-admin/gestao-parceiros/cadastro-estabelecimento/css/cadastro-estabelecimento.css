@@ -3530,11 +3530,13 @@ label.gp-label {
    sem pílulas (status/modalidade = ponto + texto com cor),
    sem frases longas, sem emojis, respiro generoso entre
    título e seções, alvos ≥52px, mobile primeiro.
-   Tudo escopado em body#partner-cadastro-root: base.css e os
+   Escopo: página da gestão e mount do admin (mesmo formulário,
+   mesmo visual aprovado; no admin só mudam os botões de baixo).
+   base.css e os
    componentes compartilhados não mudam. O contador do menu
    (nav.js, com estilo inline) perde a moldura só aqui.
    ============================================================ */
-body#partner-cadastro-root {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) {
   --rl-yellow: #F4C400;
   --rl-teal: #2EB8A6;
   --rl-petrol: #0E5A63;
@@ -3556,14 +3558,14 @@ body#partner-cadastro-root {
     var(--rl-navy);
 }
 
-body#partner-cadastro-root h1,
-body#partner-cadastro-root h2,
-body#partner-cadastro-root h3,
-body#partner-cadastro-root h4,
-body#partner-cadastro-root .gp-room-heading,
-body#partner-cadastro-root .gp-unit-heading-text,
-body#partner-cadastro-root .gp-summary-card-value,
-body#partner-cadastro-root .gp-summary-collective-val {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) h1,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) h2,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) h3,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) h4,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-heading,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-heading-text,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card-value,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-collective-val {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -3571,30 +3573,30 @@ body#partner-cadastro-root .gp-summary-collective-val {
 }
 
 /* hidden do JS sempre vence o display das seções */
-body#partner-cadastro-root #section-pousada-rooms[hidden],
-body#partner-cadastro-root #section-restaurante-ops[hidden],
-body#partner-cadastro-root #section-flexboat-ops[hidden],
-body#partner-cadastro-root #section-outros-ops[hidden],
-body#partner-cadastro-root #gp-summary-panel[hidden],
-body#partner-cadastro-root #gp-change-reason-wrap[hidden],
-body#partner-cadastro-root #est-form-status[hidden],
-body#partner-cadastro-root .gp-summary-collective-col[hidden],
-body#partner-cadastro-root .gp-summary-private-col[hidden] {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #section-pousada-rooms[hidden],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #section-restaurante-ops[hidden],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #section-flexboat-ops[hidden],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #section-outros-ops[hidden],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #gp-summary-panel[hidden],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #gp-change-reason-wrap[hidden],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #est-form-status[hidden],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-collective-col[hidden],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-private-col[hidden] {
   display: none !important;
 }
 
 /* ---------- Cabeçalho compartilhado (nav.js), sem pílula ---------- */
-body#partner-cadastro-root .gp-header {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-header {
   background: #0A1C2A;
   border-bottom: 1px solid var(--rl-line);
 }
-body#partner-cadastro-root .gp-brand-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-brand-title {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-weight: 800;
   color: var(--rl-ink);
 }
-body#partner-cadastro-root .gp-brand-sub { color: var(--rl-muted); }
-body#partner-cadastro-root .gp-nav-link {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-brand-sub { color: var(--rl-muted); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-nav-link {
   display: inline-flex;
   align-items: center;
   min-height: 52px;
@@ -3604,13 +3606,13 @@ body#partner-cadastro-root .gp-nav-link {
   font-weight: 600;
   color: var(--rl-muted);
 }
-body#partner-cadastro-root .gp-nav-link:hover,
-body#partner-cadastro-root .gp-nav-link.is-active {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-nav-link:hover,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-nav-link.is-active {
   color: var(--rl-ink);
   background: transparent;
   text-decoration: none;
 }
-body#partner-cadastro-root .gp-nav-badge {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-nav-badge {
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
@@ -3620,7 +3622,7 @@ body#partner-cadastro-root .gp-nav-badge {
   font-weight: 800 !important;
   color: var(--rl-yellow) !important;
 }
-body#partner-cadastro-root .gp-menu-toggle {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-menu-toggle {
   min-width: 52px;
   min-height: 52px;
   border-radius: 12px;
@@ -3629,17 +3631,17 @@ body#partner-cadastro-root .gp-menu-toggle {
 }
 
 /* ---------- Título da página ---------- */
-body#partner-cadastro-root .gp-est-main {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-main {
   max-width: 980px;
   margin: 0 auto;
   padding: 2.75rem 1.25rem 5rem;
 }
-body#partner-cadastro-root .gp-est-topbar {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-topbar {
   align-items: flex-end;
   gap: 1.25rem;
   margin-bottom: 2.25rem;
 }
-body#partner-cadastro-root .gp-eyebrow {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-eyebrow {
   display: block;
   font-family: 'Outfit', sans-serif;
   font-size: 0.72rem;
@@ -3649,14 +3651,14 @@ body#partner-cadastro-root .gp-eyebrow {
   color: var(--rl-sand);
   margin-bottom: 0.65rem;
 }
-body#partner-cadastro-root #page-heading {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #page-heading {
   font-size: clamp(1.9rem, 6vw, 2.7rem);
   line-height: 1.08;
   max-width: 680px;
 }
 
 /* ---------- Formulário: hierarquia editorial ---------- */
-body#partner-cadastro-root .gp-est-card {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-card {
   background: var(--rl-surface);
   border: 1px solid var(--rl-line);
   border-radius: 20px;
@@ -3664,8 +3666,8 @@ body#partner-cadastro-root .gp-est-card {
   padding: 1.5rem 1.25rem 2rem;
   margin-bottom: 0;
 }
-body#partner-cadastro-root .gp-est-card h2,
-body#partner-cadastro-root #rooms-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-card h2,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #rooms-title {
   font-size: clamp(1.3rem, 4.5vw, 1.6rem);
   line-height: 1.2;
   margin: 2.9rem 0 1.35rem;
@@ -3676,44 +3678,44 @@ body#partner-cadastro-root #rooms-title {
   gap: 0.5rem;
   flex-wrap: wrap;
 }
-body#partner-cadastro-root .gp-est-card > h2:first-of-type {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-card > h2:first-of-type {
   margin-top: 0.4rem;
   padding-top: 0;
   border-top: none;
 }
-body#partner-cadastro-root .gp-est-card h3 {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-card h3 {
   font-size: 1.15rem;
   margin: 1.9rem 0 0.9rem;
 }
-body#partner-cadastro-root .gp-est-card h4 {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-card h4 {
   font-size: 1.05rem;
   margin-bottom: 0.7rem;
 }
-body#partner-cadastro-root .gp-muted,
-body#partner-cadastro-root .gp-section-lead {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-muted,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-section-lead {
   color: var(--rl-muted);
   font-size: 0.98rem;
   line-height: 1.55;
   margin-bottom: 1.1rem;
 }
-body#partner-cadastro-root .gp-hint {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-hint {
   display: block;
   color: var(--rl-muted);
   font-size: 0.88rem;
   margin-top: 0.5rem;
 }
-body#partner-cadastro-root .gp-field { margin-bottom: 1.15rem; }
-body#partner-cadastro-root .gp-form-grid-2,
-body#partner-cadastro-root .gp-contact-grid-top,
-body#partner-cadastro-root .gp-contact-grid-bottom,
-body#partner-cadastro-root .gp-address-grid,
-body#partner-cadastro-root .gp-address-row-cep,
-body#partner-cadastro-root .gp-address-row-street,
-body#partner-cadastro-root .gp-address-row-city {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-field { margin-bottom: 1.15rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-form-grid-2,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-contact-grid-top,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-contact-grid-bottom,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-address-grid,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-address-row-cep,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-address-row-street,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-address-row-city {
   gap: 0 1.25rem;
 }
-body#partner-cadastro-root #field-cadastur { margin-top: 0.35rem; }
-body#partner-cadastro-root .gp-label {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #field-cadastur { margin-top: 0.35rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-label {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -3725,16 +3727,16 @@ body#partner-cadastro-root .gp-label {
   margin-bottom: 0.55rem;
   min-height: 0;
 }
-body#partner-cadastro-root .gp-label-optional {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-label-optional {
   color: var(--rl-muted);
   font-weight: 500;
 }
 
 /* ---------- Campos ≥52px ---------- */
-body#partner-cadastro-root .gp-input,
-body#partner-cadastro-root select.gp-input,
-body#partner-cadastro-root input[type="time"].gp-input,
-body#partner-cadastro-root .gp-restaurant-shift-card input[type="time"] {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-input,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) select.gp-input,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) input[type="time"].gp-input,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-restaurant-shift-card input[type="time"] {
   width: 100%;
   min-height: 52px;
   padding: 0.85rem 1rem;
@@ -3747,30 +3749,30 @@ body#partner-cadastro-root .gp-restaurant-shift-card input[type="time"] {
   line-height: 1.4;
   color-scheme: dark;
 }
-body#partner-cadastro-root textarea.gp-input {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) textarea.gp-input {
   min-height: 104px;
   resize: vertical;
 }
-body#partner-cadastro-root .gp-input::placeholder { color: rgba(157, 180, 192, 0.65); }
-body#partner-cadastro-root .gp-input:focus,
-body#partner-cadastro-root .gp-input:focus-visible {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-input::placeholder { color: rgba(157, 180, 192, 0.65); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-input:focus,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-input:focus-visible {
   outline: none;
   border-color: var(--rl-teal);
   box-shadow: 0 0 0 3px rgba(46, 184, 166, 0.22);
 }
-body#partner-cadastro-root .gp-input[readonly] {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-input[readonly] {
   color: var(--rl-muted);
   background: rgba(232, 220, 196, 0.04);
 }
-body#partner-cadastro-root input[type="file"].gp-input {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) input[type="file"].gp-input {
   padding: 0.65rem 0.85rem;
   cursor: pointer;
 }
-body#partner-cadastro-root .gp-input.gp-is-invalid {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-input.gp-is-invalid {
   border-color: var(--rl-danger);
   box-shadow: 0 0 0 3px rgba(252, 165, 165, 0.18);
 }
-body#partner-cadastro-root .gp-checkbox-label {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-checkbox-label {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -3780,20 +3782,20 @@ body#partner-cadastro-root .gp-checkbox-label {
   color: var(--rl-muted);
   cursor: pointer;
 }
-body#partner-cadastro-root .gp-checkbox-label input[type="checkbox"],
-body#partner-cadastro-root .gp-amenity-checkbox input[type="checkbox"] {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-checkbox-label input[type="checkbox"],
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-amenity-checkbox input[type="checkbox"] {
   width: 22px;
   height: 22px;
   flex: 0 0 auto;
   accent-color: var(--rl-yellow);
   cursor: pointer;
 }
-body#partner-cadastro-root .gp-price-input-wrap {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-price-input-wrap {
   display: flex;
   align-items: stretch;
   gap: 0;
 }
-body#partner-cadastro-root .gp-price-prefix {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-price-prefix {
   display: inline-flex;
   align-items: center;
   min-height: 52px;
@@ -3805,12 +3807,12 @@ body#partner-cadastro-root .gp-price-prefix {
   color: var(--rl-sand);
   font-weight: 700;
 }
-body#partner-cadastro-root .gp-price-input-wrap .gp-input {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-price-input-wrap .gp-input {
   border-radius: 0 12px 12px 0;
 }
 
 /* seletor customizado gerado pelo JS */
-body#partner-cadastro-root .gp-custom-select-trigger {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-custom-select-trigger {
   min-height: 52px;
   border-radius: 12px;
   border: 1px solid var(--rl-line);
@@ -3820,14 +3822,14 @@ body#partner-cadastro-root .gp-custom-select-trigger {
   font-size: 1rem;
   padding: 0.85rem 1rem;
 }
-body#partner-cadastro-root .gp-custom-select-menu {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-custom-select-menu {
   border: 1px solid var(--rl-line);
   border-radius: 14px;
   background: #0D2436;
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
   padding: 0.4rem;
 }
-body#partner-cadastro-root .gp-custom-select-option {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-custom-select-option {
   min-height: 52px;
   display: flex;
   align-items: center;
@@ -3837,15 +3839,15 @@ body#partner-cadastro-root .gp-custom-select-option {
   color: var(--rl-ink);
   font-family: 'Outfit', sans-serif;
 }
-body#partner-cadastro-root .gp-custom-select-option:hover,
-body#partner-cadastro-root .gp-custom-select-option.is-selected {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-custom-select-option:hover,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-custom-select-option.is-selected {
   background: rgba(46, 184, 166, 0.16);
   color: var(--rl-ink);
 }
-body#partner-cadastro-root .gp-custom-select-option-check { color: var(--rl-yellow); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-custom-select-option-check { color: var(--rl-yellow); }
 
 /* tooltip: alvo tocável, caixa curta */
-body#partner-cadastro-root .gp-tooltip-trigger {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-tooltip-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3858,14 +3860,14 @@ body#partner-cadastro-root .gp-tooltip-trigger {
   font-style: normal !important;
   cursor: pointer;
 }
-body#partner-cadastro-root .gp-tooltip-trigger:hover,
-body#partner-cadastro-root .gp-tooltip-trigger:focus-visible {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-tooltip-trigger:hover,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-tooltip-trigger:focus-visible {
   color: var(--rl-yellow) !important;
   outline: 2px solid rgba(244, 196, 0, 0.55);
   outline-offset: 1px;
 }
-body#partner-cadastro-root .gp-tooltip-trigger::after { content: none !important; }
-body#partner-cadastro-root .gp-tooltip-floating-box {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-tooltip-trigger::after { content: none !important; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-tooltip-floating-box {
   background: #0D2436;
   border: 1px solid var(--rl-line);
   border-radius: 12px;
@@ -3878,7 +3880,7 @@ body#partner-cadastro-root .gp-tooltip-floating-box {
 }
 
 /* ---------- Botões ≥52px ---------- */
-body#partner-cadastro-root .gp-btn {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn {
   min-height: 52px;
   padding: 0.8rem 1.5rem;
   border-radius: 12px;
@@ -3893,49 +3895,49 @@ body#partner-cadastro-root .gp-btn {
   transition: transform 0.18s ease, background-color 0.18s ease,
     border-color 0.18s ease, color 0.18s ease;
 }
-body#partner-cadastro-root .gp-btn-primary,
-body#partner-cadastro-root .gp-btn-add-room-pulse {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-primary,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-add-room-pulse {
   background: var(--rl-yellow) !important;
   border: 1px solid var(--rl-yellow) !important;
   color: #10131A !important;
   box-shadow: none !important;
   animation: none !important;
 }
-body#partner-cadastro-root .gp-btn-primary:hover:not(:disabled),
-body#partner-cadastro-root .gp-btn-add-room-pulse:hover:not(:disabled) {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-primary:hover:not(:disabled),
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-add-room-pulse:hover:not(:disabled) {
   background: #FFD21F !important;
   border-color: #FFD21F !important;
   transform: translateY(-1px);
 }
-body#partner-cadastro-root .gp-btn-ghost {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-ghost {
   background: transparent !important;
   border: 1px solid var(--rl-line) !important;
   color: var(--rl-ink) !important;
   box-shadow: none !important;
 }
-body#partner-cadastro-root .gp-btn-ghost:hover:not(:disabled) {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-ghost:hover:not(:disabled) {
   border-color: var(--rl-sand-dim) !important;
   background: rgba(232, 220, 196, 0.06) !important;
   text-decoration: none;
 }
-body#partner-cadastro-root .gp-btn-danger {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-danger {
   background: transparent !important;
   border: 1px solid rgba(252, 165, 165, 0.55) !important;
   color: var(--rl-danger) !important;
   box-shadow: none !important;
 }
-body#partner-cadastro-root .gp-btn:disabled {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn:disabled {
   opacity: 0.55;
   cursor: wait;
   transform: none;
 }
-body#partner-cadastro-root .gp-btn:focus-visible,
-body#partner-cadastro-root a:focus-visible,
-body#partner-cadastro-root .gp-system-accordion-item:focus-visible {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn:focus-visible,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) a:focus-visible,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-accordion-item:focus-visible {
   outline: 2px solid var(--rl-yellow);
   outline-offset: 2px;
 }
-body#partner-cadastro-root .gp-form-actions {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-form-actions {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -3943,10 +3945,10 @@ body#partner-cadastro-root .gp-form-actions {
   padding-top: 2rem;
   border-top: 1px solid var(--rl-line);
 }
-body#partner-cadastro-root .gp-form-actions .gp-btn { width: 100%; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-form-actions .gp-btn { width: 100%; }
 
 /* ---------- Sanfonas de ajuda ---------- */
-body#partner-cadastro-root .gp-accordion-box {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-accordion-box {
   background: transparent;
   border: none;
   border-top: 1px solid var(--rl-line);
@@ -3955,7 +3957,7 @@ body#partner-cadastro-root .gp-accordion-box {
   padding: 0;
   margin: 0.9rem 0 1.35rem;
 }
-body#partner-cadastro-root .gp-accordion-trigger {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-accordion-trigger {
   width: 100%;
   min-height: 52px;
   display: flex;
@@ -3972,23 +3974,23 @@ body#partner-cadastro-root .gp-accordion-trigger {
   text-align: left;
   cursor: pointer;
 }
-body#partner-cadastro-root .gp-accordion-icon { color: var(--rl-yellow); }
-body#partner-cadastro-root .gp-accordion-content {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-accordion-icon { color: var(--rl-yellow); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-accordion-content {
   padding: 0 0.1rem 1.1rem;
   color: var(--rl-muted);
   font-size: 0.95rem;
   line-height: 1.6;
 }
-body#partner-cadastro-root .gp-accordion-content p { margin-bottom: 0.55rem; }
-body#partner-cadastro-root .gp-accordion-content p:last-child { margin-bottom: 0; }
-body#partner-cadastro-root .gp-schedule-accordion { margin-bottom: 1.35rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-accordion-content p { margin-bottom: 0.55rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-accordion-content p:last-child { margin-bottom: 0; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-accordion { margin-bottom: 1.35rem; }
 
 /* ---------- Modalidade de reservas: ponto + texto ---------- */
-body#partner-cadastro-root .gp-system-accordion {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-accordion {
   display: grid;
   gap: 1rem;
 }
-body#partner-cadastro-root .gp-system-accordion-item {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-accordion-item {
   background: var(--rl-surface);
   border: 1px solid var(--rl-line);
   border-radius: 16px;
@@ -3996,29 +3998,29 @@ body#partner-cadastro-root .gp-system-accordion-item {
   cursor: pointer;
   box-shadow: none;
 }
-body#partner-cadastro-root .gp-system-accordion-item:hover {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-accordion-item:hover {
   border-color: var(--rl-sand-dim);
   background: rgba(232, 220, 196, 0.045);
 }
-body#partner-cadastro-root .gp-system-accordion-item.is-selected {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-accordion-item.is-selected {
   border-color: var(--rl-yellow);
   background: rgba(244, 196, 0, 0.05);
   box-shadow: inset 3px 0 0 var(--rl-yellow);
 }
-body#partner-cadastro-root .gp-system-accordion-title-wrap {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-accordion-title-wrap {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.4rem 1rem;
 }
-body#partner-cadastro-root .gp-system-card-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-card-title {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-size: 1.18rem;
   font-weight: 800;
   letter-spacing: 0.01em;
   color: var(--rl-ink);
 }
-body#partner-cadastro-root .gp-system-mode {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-mode {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -4031,7 +4033,7 @@ body#partner-cadastro-root .gp-system-mode {
   color: var(--rl-teal);
   white-space: nowrap;
 }
-body#partner-cadastro-root .gp-system-mode::before {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-mode::before {
   content: '';
   width: 8px;
   height: 8px;
@@ -4039,48 +4041,48 @@ body#partner-cadastro-root .gp-system-mode::before {
   background: currentColor;
   flex: 0 0 auto;
 }
-body#partner-cadastro-root .gp-system-short-desc {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-short-desc {
   color: var(--rl-muted);
   font-size: 0.97rem;
   line-height: 1.55;
   margin: 0.55rem 0 1.1rem;
 }
-body#partner-cadastro-root .gp-system-actions-row {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-actions-row {
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
 }
-body#partner-cadastro-root .gp-btn-choose-system {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-choose-system {
   background: transparent;
   border: 1px solid var(--rl-line);
   color: var(--rl-ink);
 }
-body#partner-cadastro-root .gp-btn-choose-system.is-active {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-choose-system.is-active {
   background: var(--rl-yellow);
   border-color: var(--rl-yellow);
   color: #10131A;
 }
-body#partner-cadastro-root .gp-system-accordion-body { margin-top: 1.1rem; }
-body#partner-cadastro-root .gp-system-detail-content {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-accordion-body { margin-top: 1.1rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-detail-content {
   border-top: 1px solid var(--rl-line);
   padding-top: 1rem;
   color: var(--rl-muted);
   font-size: 0.95rem;
   line-height: 1.6;
 }
-body#partner-cadastro-root .gp-system-detail-content p { margin-bottom: 0.5rem; }
-body#partner-cadastro-root .gp-system-detail-content strong { color: var(--rl-ink); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-detail-content p { margin-bottom: 0.5rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-detail-content strong { color: var(--rl-ink); }
 
 /* ---------- Horários e status em texto ---------- */
-body#partner-cadastro-root .gp-event-schedule-box,
-body#partner-cadastro-root .gp-schedule-day {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-event-schedule-box,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-day {
   background: var(--rl-surface);
   border: 1px solid var(--rl-line);
   border-radius: 16px;
   padding: 1.35rem 1.25rem;
   margin: 0 0 1.15rem;
 }
-body#partner-cadastro-root .gp-schedule-status {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-status {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -4093,7 +4095,7 @@ body#partner-cadastro-root .gp-schedule-status {
   font-weight: 700;
   line-height: 1.5;
 }
-body#partner-cadastro-root .gp-schedule-status::before {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-status::before {
   content: '';
   width: 8px;
   height: 8px;
@@ -4101,49 +4103,49 @@ body#partner-cadastro-root .gp-schedule-status::before {
   background: currentColor;
   flex: 0 0 auto;
 }
-body#partner-cadastro-root .gp-schedule-status--recommended { color: var(--rl-ok); }
-body#partner-cadastro-root .gp-schedule-status--custom { color: var(--rl-sand); }
-body#partner-cadastro-root .gp-schedule-day-header {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-status--recommended { color: var(--rl-ok); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-status--custom { color: var(--rl-sand); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-day-header {
   border-bottom: 1px solid var(--rl-line);
   padding-bottom: 0.35rem;
   margin-bottom: 1rem;
 }
-body#partner-cadastro-root .gp-schedule-day-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-day-title {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--rl-ink);
 }
-body#partner-cadastro-root .gp-restaurant-shifts-grid { gap: 1rem; }
-body#partner-cadastro-root .gp-restaurant-shift-card {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-restaurant-shifts-grid { gap: 1rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-restaurant-shift-card {
   background: transparent;
   border: none;
   border-top: 1px solid var(--rl-line);
   border-radius: 0;
   padding: 1rem 0 0;
 }
-body#partner-cadastro-root .gp-restaurant-shift-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-restaurant-shift-title {
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--rl-sand-dim);
 }
-body#partner-cadastro-root .gp-restaurant-shift-sep { color: var(--rl-muted); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-restaurant-shift-sep { color: var(--rl-muted); }
 
 /* ---------- Preços ---------- */
-body#partner-cadastro-root .gp-pricing-box {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-box {
   border-bottom: 1px solid var(--rl-line);
   padding-bottom: 1.6rem;
   margin-bottom: 1.6rem;
 }
-body#partner-cadastro-root .gp-pricing-mandatory-question {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-mandatory-question {
   color: var(--rl-ink);
   font-size: 1rem;
   margin: 0.4rem 0 0.6rem;
 }
-body#partner-cadastro-root .gp-collective-field { max-width: 360px; }
-body#partner-cadastro-root .gp-collective-suggestion-box {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-collective-field { max-width: 360px; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-collective-suggestion-box {
   margin-top: 0.85rem;
   padding: 0.9rem 0 0;
   border-top: 1px solid var(--rl-line);
@@ -4151,17 +4153,17 @@ body#partner-cadastro-root .gp-collective-suggestion-box {
   font-size: 0.92rem;
   line-height: 1.55;
 }
-body#partner-cadastro-root .gp-collective-suggestion-box strong {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-collective-suggestion-box strong {
   display: block;
   color: var(--rl-yellow);
   font-size: 0.98rem;
 }
-body#partner-cadastro-root .gp-pricing-grid-inputs {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-grid-inputs {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem 1.1rem;
   margin-top: 1.15rem;
 }
-body#partner-cadastro-root .gp-pricing-item label {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-item label {
   display: block;
   font-size: 0.9rem;
   font-weight: 700;
@@ -4170,18 +4172,18 @@ body#partner-cadastro-root .gp-pricing-item label {
 }
 
 /* ---------- Quartos, camas, unidades ---------- */
-body#partner-cadastro-root .gp-rooms-header-block { margin-bottom: 1.35rem; }
-body#partner-cadastro-root .gp-rooms-head {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-header-block { margin-bottom: 1.35rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-head {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 1rem;
 }
-body#partner-cadastro-root .gp-rooms-head #rooms-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-head #rooms-title {
   margin-bottom: 0;
   flex: 1;
 }
-body#partner-cadastro-root .gp-rooms-count {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-count {
   background: transparent;
   border: none;
   border-radius: 0;
@@ -4189,20 +4191,20 @@ body#partner-cadastro-root .gp-rooms-count {
   color: var(--rl-yellow);
   font-weight: 800;
 }
-body#partner-cadastro-root .gp-rooms-list { display: grid; gap: 1.35rem; }
-body#partner-cadastro-root .gp-room-parent-card,
-body#partner-cadastro-root .gp-unit-card {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-list { display: grid; gap: 1.35rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-parent-card,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-card {
   background: var(--rl-surface);
   border: 1px solid var(--rl-line);
   border-radius: 16px;
   padding: 1.35rem 1.25rem;
   box-shadow: none;
 }
-body#partner-cadastro-root .gp-room-item.gp-room-invalid .gp-room-parent-card {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-item.gp-room-invalid .gp-room-parent-card {
   border-color: rgba(252, 165, 165, 0.65);
 }
-body#partner-cadastro-root .gp-room-item-head,
-body#partner-cadastro-root .gp-unit-card-head {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-item-head,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4212,14 +4214,14 @@ body#partner-cadastro-root .gp-unit-card-head {
   padding-bottom: 0.9rem;
   margin-bottom: 1.25rem;
 }
-body#partner-cadastro-root .gp-room-heading,
-body#partner-cadastro-root .gp-unit-heading-text {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-heading,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-heading-text {
   font-size: 1.22rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-body#partner-cadastro-root .gp-btn-remove-room { color: var(--rl-danger) !important; }
-body#partner-cadastro-root .gp-unit-status-text {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-remove-room { color: var(--rl-danger) !important; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-status-text {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -4231,7 +4233,7 @@ body#partner-cadastro-root .gp-unit-status-text {
   font-weight: 700;
   white-space: nowrap;
 }
-body#partner-cadastro-root .gp-unit-status-text::before {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-status-text::before {
   content: '';
   width: 8px;
   height: 8px;
@@ -4239,15 +4241,15 @@ body#partner-cadastro-root .gp-unit-status-text::before {
   background: currentColor;
   flex: 0 0 auto;
 }
-body#partner-cadastro-root .gp-unit-status-text--available { color: var(--rl-ok); }
-body#partner-cadastro-root .gp-unit-status-text--reserved { color: var(--rl-yellow); }
-body#partner-cadastro-root .gp-unit-card-actions {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-status-text--available { color: var(--rl-ok); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-status-text--reserved { color: var(--rl-yellow); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-card-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
 }
-body#partner-cadastro-root .gp-btn-delete-unit {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn-delete-unit {
   min-height: 52px;
   padding: 0.6rem 0.9rem;
   border-radius: 12px;
@@ -4259,21 +4261,21 @@ body#partner-cadastro-root .gp-btn-delete-unit {
   font-weight: 700;
   cursor: pointer;
 }
-body#partner-cadastro-root .gp-child-card-desc {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-child-card-desc {
   color: var(--rl-muted);
   font-size: 0.92rem;
   margin-bottom: 0.6rem;
 }
-body#partner-cadastro-root .gp-beds-builder-head { margin-bottom: 0.8rem; }
-body#partner-cadastro-root .gp-beds-list { display: grid; gap: 0.75rem; }
-body#partner-cadastro-root .gp-bed-row {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-beds-builder-head { margin-bottom: 0.8rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-beds-list { display: grid; gap: 0.75rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-row {
   display: flex;
   align-items: stretch;
   gap: 0.7rem;
 }
-body#partner-cadastro-root .gp-bed-row .gp-bed-type-select,
-body#partner-cadastro-root .gp-bed-row .gp-custom-select-wrapper { flex: 1; min-width: 0; }
-body#partner-cadastro-root .gp-bed-remove-btn {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-row .gp-bed-type-select,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-row .gp-custom-select-wrapper { flex: 1; min-width: 0; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-remove-btn {
   min-width: 52px;
   min-height: 52px;
   border-radius: 12px;
@@ -4284,13 +4286,13 @@ body#partner-cadastro-root .gp-bed-remove-btn {
   cursor: pointer;
   flex: 0 0 auto;
 }
-body#partner-cadastro-root .gp-amenities-grid {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-amenities-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 0.25rem 1.25rem;
   margin-bottom: 0.9rem;
 }
-body#partner-cadastro-root .gp-amenity-checkbox {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-amenity-checkbox {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -4300,50 +4302,50 @@ body#partner-cadastro-root .gp-amenity-checkbox {
   font-size: 0.95rem;
   cursor: pointer;
 }
-body#partner-cadastro-root .gp-room-photos-box,
-body#partner-cadastro-root .gp-room-units-section {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-photos-box,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-units-section {
   border-top: 1px solid var(--rl-line);
   padding-top: 1.25rem;
   margin-top: 1.25rem;
 }
-body#partner-cadastro-root .gp-room-photos-head label {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-photos-head label {
   display: block;
   font-weight: 700;
   color: var(--rl-sand);
   margin-bottom: 0.7rem;
 }
-body#partner-cadastro-root .gp-room-units-question-label {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-units-question-label {
   display: flex;
   width: 100%;
   white-space: normal;
   overflow-wrap: break-word;
 }
-body#partner-cadastro-root .gp-units-selector-row {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-units-selector-row {
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
 }
-body#partner-cadastro-root .gp-units-total-val { color: var(--rl-yellow); }
-body#partner-cadastro-root .gp-rooms-bottom-actions {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-units-total-val { color: var(--rl-yellow); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-bottom-actions {
   margin-top: 1.5rem;
   text-align: center;
 }
-body#partner-cadastro-root .gp-rooms-bottom-actions .gp-btn { width: 100%; }
-body#partner-cadastro-root .gp-room-children-container,
-body#partner-cadastro-root .gp-physical-units-list { display: grid; gap: 1.1rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-bottom-actions .gp-btn { width: 100%; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-children-container,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-physical-units-list { display: grid; gap: 1.1rem; }
 
 /* ---------- Fotos ---------- */
-body#partner-cadastro-root .gp-photos-preview,
-body#partner-cadastro-root .gp-room-photos-grid,
-body#partner-cadastro-root .gp-unit-photos-grid {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photos-preview,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-photos-grid,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-photos-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 0.85rem;
   margin-top: 1rem;
 }
-body#partner-cadastro-root .gp-photo-thumb,
-body#partner-cadastro-root .gp-room-photo-thumb,
-body#partner-cadastro-root .gp-unit-photo-thumb {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-thumb,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-photo-thumb,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-photo-thumb {
   position: relative;
   width: 124px;
   height: 124px;
@@ -4354,19 +4356,19 @@ body#partner-cadastro-root .gp-unit-photo-thumb {
   color: var(--rl-muted);
   font-size: 0.85rem;
 }
-body#partner-cadastro-root .gp-photo-thumb img,
-body#partner-cadastro-root .gp-room-photo-thumb img,
-body#partner-cadastro-root .gp-unit-photo-thumb img {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-thumb img,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-photo-thumb img,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-photo-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
-body#partner-cadastro-root .gp-photo-thumb.is-cover {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-thumb.is-cover {
   border-color: var(--rl-yellow);
   box-shadow: inset 0 -3px 0 var(--rl-yellow);
 }
-body#partner-cadastro-root .gp-photo-thumb.is-cover::after {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-thumb.is-cover::after {
   content: 'Capa';
   position: absolute;
   left: 0.6rem;
@@ -4376,10 +4378,10 @@ body#partner-cadastro-root .gp-photo-thumb.is-cover::after {
   font-weight: 800;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
-body#partner-cadastro-root .gp-photo-remove,
-body#partner-cadastro-root .gp-room-photo-remove,
-body#partner-cadastro-root .gp-unit-photo-remove,
-body#partner-cadastro-root .gp-photo-drag-handle {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-remove,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-photo-remove,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-photo-remove,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-drag-handle {
   position: absolute;
   top: 0;
   min-width: 52px;
@@ -4395,14 +4397,14 @@ body#partner-cadastro-root .gp-photo-drag-handle {
   justify-content: center;
   z-index: 4;
 }
-body#partner-cadastro-root .gp-photo-remove,
-body#partner-cadastro-root .gp-room-photo-remove,
-body#partner-cadastro-root .gp-unit-photo-remove {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-remove,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-photo-remove,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-photo-remove {
   right: 0;
   color: var(--rl-danger);
 }
-body#partner-cadastro-root .gp-photo-drag-handle { left: 0; cursor: grab; }
-body#partner-cadastro-root .gp-photo-set-cover {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-drag-handle { left: 0; cursor: grab; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-set-cover {
   position: absolute;
   left: 0;
   right: 0;
@@ -4417,10 +4419,10 @@ body#partner-cadastro-root .gp-photo-set-cover {
   cursor: pointer;
   z-index: 4;
 }
-body#partner-cadastro-root .gp-photos-category-hint { color: var(--rl-sand); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photos-category-hint { color: var(--rl-sand); }
 
 /* ---------- Resumo: números e taxas em texto ---------- */
-body#partner-cadastro-root .gp-summary-panel {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-panel {
   margin-top: 2.9rem;
   padding: 1.6rem 1.25rem;
   background: rgba(14, 90, 99, 0.16);
@@ -4428,7 +4430,7 @@ body#partner-cadastro-root .gp-summary-panel {
   border-radius: 18px;
   box-shadow: none;
 }
-body#partner-cadastro-root .gp-summary-header {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -4438,11 +4440,11 @@ body#partner-cadastro-root .gp-summary-header {
   padding-bottom: 1.1rem;
   margin-bottom: 1.35rem;
 }
-body#partner-cadastro-root .gp-summary-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-title {
   font-size: 1.45rem;
   margin: 0;
 }
-body#partner-cadastro-root .gp-summary-live {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-live {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -4455,7 +4457,7 @@ body#partner-cadastro-root .gp-summary-live {
   font-weight: 700;
   white-space: nowrap;
 }
-body#partner-cadastro-root .gp-summary-live::before {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-live::before {
   content: '';
   width: 8px;
   height: 8px;
@@ -4463,19 +4465,19 @@ body#partner-cadastro-root .gp-summary-live::before {
   background: currentColor;
   flex: 0 0 auto;
 }
-body#partner-cadastro-root .gp-summary-grid {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.35rem 1.25rem;
 }
-body#partner-cadastro-root .gp-summary-card {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card {
   background: transparent;
   border: none;
   border-radius: 0;
   padding: 0;
   box-shadow: none;
 }
-body#partner-cadastro-root .gp-summary-card-label {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card-label {
   display: block;
   font-size: 0.76rem;
   font-weight: 700;
@@ -4484,30 +4486,30 @@ body#partner-cadastro-root .gp-summary-card-label {
   color: var(--rl-sand-dim);
   margin-bottom: 0.4rem;
 }
-body#partner-cadastro-root .gp-summary-card-value {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card-value {
   font-size: 1.5rem;
   line-height: 1.15;
 }
-body#partner-cadastro-root .gp-summary-pricing-row {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-pricing-row {
   display: grid;
   gap: 1.6rem;
   border-top: 1px solid var(--rl-line);
   margin-top: 1.6rem;
   padding-top: 1.5rem;
 }
-body#partner-cadastro-root .gp-summary-subheading {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-subheading {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--rl-sand);
   margin-bottom: 0.7rem;
 }
-body#partner-cadastro-root .gp-summary-collective-val {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-collective-val {
   font-size: 1.7rem;
   color: var(--rl-yellow);
 }
-body#partner-cadastro-root .gp-summary-collective-val.is-empty { color: var(--rl-muted); }
-body#partner-cadastro-root .gp-summary-priv-table { display: grid; }
-body#partner-cadastro-root .gp-summary-priv-rate {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-collective-val.is-empty { color: var(--rl-muted); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-priv-table { display: grid; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-priv-rate {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -4518,17 +4520,17 @@ body#partner-cadastro-root .gp-summary-priv-rate {
   border-radius: 0;
   padding: 0.65rem 0;
 }
-body#partner-cadastro-root .gp-summary-priv-rate:last-child { border-bottom: none; }
-body#partner-cadastro-root .gp-rate-label { color: var(--rl-muted); font-size: 0.95rem; }
-body#partner-cadastro-root .gp-rate-price {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-priv-rate:last-child { border-bottom: none; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rate-label { color: var(--rl-muted); font-size: 0.95rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rate-price {
   color: var(--rl-ink);
   font-size: 1rem;
   white-space: nowrap;
 }
 
 /* ---------- Avisos, erros e sucesso ---------- */
-body#partner-cadastro-root .gp-alert,
-body#partner-cadastro-root .gp-form-status {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-alert,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-form-status {
   border-radius: 14px;
   border: 1px solid var(--rl-line);
   background: rgba(232, 220, 196, 0.05);
@@ -4538,32 +4540,32 @@ body#partner-cadastro-root .gp-form-status {
   padding: 1.1rem 1.2rem;
   margin-top: 1.6rem;
 }
-body#partner-cadastro-root .gp-alert-danger {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-alert-danger {
   border-color: rgba(252, 165, 165, 0.55);
   background: rgba(252, 165, 165, 0.07);
   color: #FECACA;
 }
-body#partner-cadastro-root .gp-alert-warning {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-alert-warning {
   border-color: rgba(244, 196, 0, 0.5);
   background: rgba(244, 196, 0, 0.06);
   color: #FDE68A;
 }
-body#partner-cadastro-root .gp-alert-info,
-body#partner-cadastro-root .gp-alert-success {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-alert-info,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-alert-success {
   border-color: rgba(46, 184, 166, 0.5);
   background: rgba(46, 184, 166, 0.07);
   color: #A7F3D0;
 }
-body#partner-cadastro-root .gp-field-error-msg,
-body#partner-cadastro-root .gp-capacity-alert {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-field-error-msg,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-capacity-alert {
   color: var(--rl-danger);
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.5;
   margin-top: 0.55rem;
 }
-body#partner-cadastro-root .gp-capacity-alert { color: var(--rl-sand); }
-body#partner-cadastro-root .gp-room-error-banner {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-capacity-alert { color: var(--rl-sand); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-error-banner {
   border: 1px solid rgba(252, 165, 165, 0.55);
   border-radius: 12px;
   background: rgba(252, 165, 165, 0.08);
@@ -4574,18 +4576,18 @@ body#partner-cadastro-root .gp-room-error-banner {
   padding: 0.95rem 1.1rem;
   margin-bottom: 1.1rem;
 }
-body#partner-cadastro-root .gp-error-summary-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-error-summary-title {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-size: 1.12rem;
   font-weight: 800;
   margin-bottom: 0.8rem;
 }
-body#partner-cadastro-root .gp-error-summary-list {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-error-summary-list {
   list-style: none;
   display: grid;
   gap: 0.4rem;
 }
-body#partner-cadastro-root .gp-error-summary-btn {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-error-summary-btn {
   width: 100%;
   min-height: 52px;
   text-align: left;
@@ -4599,15 +4601,15 @@ body#partner-cadastro-root .gp-error-summary-btn {
   font-weight: 600;
   cursor: pointer;
 }
-body#partner-cadastro-root .gp-change-reason { margin-top: 1.8rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-change-reason { margin-top: 1.8rem; }
 
 /* ---------- Modal gerado pelo JS ---------- */
-body#partner-cadastro-root .gp-modal-overlay {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-overlay {
   background: rgba(4, 12, 20, 0.78);
   backdrop-filter: blur(6px);
   padding: 1.25rem;
 }
-body#partner-cadastro-root .gp-modal-card {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-card {
   background: #0D2436;
   border: 1px solid var(--rl-line);
   border-radius: 18px;
@@ -4615,23 +4617,23 @@ body#partner-cadastro-root .gp-modal-card {
   padding: 1.6rem 1.4rem;
   max-width: 460px;
 }
-body#partner-cadastro-root .gp-modal-card-warning {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-card-warning {
   border-left: 3px solid var(--rl-yellow);
 }
-body#partner-cadastro-root .gp-modal-header {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
 }
-body#partner-cadastro-root .gp-modal-title {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-title {
   font-size: 1.35rem;
   line-height: 1.2;
   margin: 0;
 }
-body#partner-cadastro-root .gp-modal-title--warning { color: var(--rl-yellow); }
-body#partner-cadastro-root .gp-modal-close {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-title--warning { color: var(--rl-yellow); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-close {
   min-width: 52px;
   min-height: 52px;
   margin: -0.6rem -0.6rem 0 0;
@@ -4643,63 +4645,63 @@ body#partner-cadastro-root .gp-modal-close {
   cursor: pointer;
   flex: 0 0 auto;
 }
-body#partner-cadastro-root .gp-modal-text {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-text {
   color: var(--rl-muted);
   font-size: 0.98rem;
   line-height: 1.6;
 }
-body#partner-cadastro-root .gp-modal-actions {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-actions {
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
   margin-top: 1.6rem;
 }
-body#partner-cadastro-root .gp-modal-actions .gp-btn { width: 100%; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-actions .gp-btn { width: 100%; }
 
 /* ---------- Telas maiores ---------- */
 @media (min-width: 680px) {
-  body#partner-cadastro-root .gp-est-card { padding: 2.4rem 2.4rem 2.6rem; }
-  body#partner-cadastro-root .gp-system-actions-row,
-  body#partner-cadastro-root .gp-units-selector-row { flex-direction: row; }
-  body#partner-cadastro-root .gp-units-selector-row .gp-room-units-select,
-  body#partner-cadastro-root .gp-units-selector-row .gp-custom-select-wrapper { flex: 0 1 220px; }
-  body#partner-cadastro-root .gp-rooms-head {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-card { padding: 2.4rem 2.4rem 2.6rem; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-actions-row,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-units-selector-row { flex-direction: row; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-units-selector-row .gp-room-units-select,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-units-selector-row .gp-custom-select-wrapper { flex: 0 1 220px; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-head {
     flex-direction: row;
     align-items: flex-end;
   }
-  body#partner-cadastro-root .gp-rooms-bottom-actions .gp-btn { width: auto; }
-  body#partner-cadastro-root .gp-amenities-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  body#partner-cadastro-root .gp-pricing-grid-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  body#partner-cadastro-root .gp-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  body#partner-cadastro-root .gp-summary-pricing-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
-  body#partner-cadastro-root .gp-form-actions,
-  body#partner-cadastro-root .gp-modal-actions { flex-direction: row; }
-  body#partner-cadastro-root .gp-form-actions .gp-btn,
-  body#partner-cadastro-root .gp-modal-actions .gp-btn { width: auto; flex: 1; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-rooms-bottom-actions .gp-btn { width: auto; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-amenities-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-grid-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-pricing-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-form-actions,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-actions { flex-direction: row; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-form-actions .gp-btn,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-modal-actions .gp-btn { width: auto; flex: 1; }
 }
 
 @media (max-width: 480px) {
-  body#partner-cadastro-root .gp-est-main { padding: 2rem 1rem 4rem; }
-  body#partner-cadastro-root .gp-est-topbar .gp-btn { width: 100%; }
-  body#partner-cadastro-root .gp-schedule-grid-2 { gap: 0.8rem !important; }
-  body#partner-cadastro-root .gp-schedule-grid-2 .gp-label {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-main { padding: 2rem 1rem 4rem; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-est-topbar .gp-btn { width: 100%; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-grid-2 { gap: 0.8rem !important; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-grid-2 .gp-label {
     font-size: 0.85rem !important;
     white-space: normal !important;
     height: auto !important;
   }
-  body#partner-cadastro-root .gp-schedule-grid-2 .gp-input {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-schedule-grid-2 .gp-input {
     font-size: 1rem !important;
     padding: 0.85rem 0.7rem !important;
   }
-  body#partner-cadastro-root .gp-photo-thumb,
-  body#partner-cadastro-root .gp-room-photo-thumb,
-  body#partner-cadastro-root .gp-unit-photo-thumb { width: 112px; height: 112px; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-photo-thumb,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-photo-thumb,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-unit-photo-thumb { width: 112px; height: 112px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body#partner-cadastro-root .gp-btn,
-  body#partner-cadastro-root .gp-system-accordion-item { transition: none; }
-  body#partner-cadastro-root .gp-btn:hover { transform: none; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-accordion-item { transition: none; }
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-btn:hover { transform: none; }
 }
 
 /* ============================================================
@@ -4711,20 +4713,20 @@ body#partner-cadastro-root .gp-modal-actions .gp-btn { width: 100%; }
    fluxo, input sem recuo herdado. Vale para os 7 campos de
    tarifa (coletiva + privativa 1–6), uma fonte só.
    ============================================================ */
-body#partner-cadastro-root .gp-price-input-wrap {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-price-input-wrap {
   position: relative;
   display: flex;
   align-items: stretch;
   width: 100%;
   min-width: 0;
 }
-body#partner-cadastro-root .gp-price-prefix {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-price-prefix {
   position: static;
   left: auto;
   flex: 0 0 auto;
   pointer-events: none;
 }
-body#partner-cadastro-root .gp-price-input-wrap .gp-input {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-price-input-wrap .gp-input {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
@@ -4739,58 +4741,58 @@ body#partner-cadastro-root .gp-price-input-wrap .gp-input {
    o bloco do quarto: nome, capacidade, banheiro, camas,
    comodidades e unidades.
    ============================================================ */
-body#partner-cadastro-root .gp-form-grid-bath-beds {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-form-grid-bath-beds {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
 }
-body#partner-cadastro-root .gp-room-parent-card .gp-field,
-body#partner-cadastro-root .gp-field-bath,
-body#partner-cadastro-root .gp-field-beds {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-parent-card .gp-field,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-field-bath,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-field-beds {
   min-width: 0;
 }
-body#partner-cadastro-root .gp-beds-builder {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-beds-builder {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
 }
-body#partner-cadastro-root .gp-beds-list,
-body#partner-cadastro-root .gp-bed-row {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-beds-list,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-row {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
-body#partner-cadastro-root .gp-bed-row .gp-bed-type-select,
-body#partner-cadastro-root .gp-bed-row .gp-custom-select-wrapper {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-row .gp-bed-type-select,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-row .gp-custom-select-wrapper {
   flex: 1 1 0;
   width: auto;
   min-width: 0;
   max-width: 100%;
 }
-body#partner-cadastro-root .gp-bed-row .gp-custom-select-trigger {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-row .gp-custom-select-trigger {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
-body#partner-cadastro-root .gp-bed-row .gp-custom-select-trigger-text {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-row .gp-custom-select-trigger-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-body#partner-cadastro-root .gp-bed-qty-input { display: none !important; }
-body#partner-cadastro-root .gp-bed-remove-btn { flex: 0 0 auto; }
-body#partner-cadastro-root .gp-amenities-grid {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-qty-input { display: none !important; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-remove-btn { flex: 0 0 auto; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-amenities-grid {
   grid-template-columns: minmax(0, 1fr);
 }
-body#partner-cadastro-root .gp-amenity-checkbox {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-amenity-checkbox {
   min-width: 0;
   overflow-wrap: break-word;
 }
-body#partner-cadastro-root .gp-units-selector-row,
-body#partner-cadastro-root .gp-room-parent-card .gp-custom-select-wrapper {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-units-selector-row,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-room-parent-card .gp-custom-select-wrapper {
   min-width: 0;
   max-width: 100%;
 }
 @media (min-width: 769px) {
-  body#partner-cadastro-root .gp-amenities-grid {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-amenities-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -4801,15 +4803,15 @@ body#partner-cadastro-root .gp-room-parent-card .gp-custom-select-wrapper {
    coletiva/privativa. Setinha amarela pulsa o mínimo enquanto o
    acordeão está fechado, para chamar o clique; aberto, para.
    ============================================================ */
-body#partner-cadastro-root .gp-help-list {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-help-list {
   margin: 0 0 0.7rem;
   padding-left: 1.15rem;
   display: grid;
   gap: 0.4rem;
 }
-body#partner-cadastro-root .gp-help-list li::marker { color: var(--rl-yellow); }
-body#partner-cadastro-root .gp-accordion-content strong { color: var(--rl-sand); }
-body#partner-cadastro-root .gp-pricing-item label {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-help-list li::marker { color: var(--rl-yellow); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-accordion-content strong { color: var(--rl-sand); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-item label {
   line-height: 1.3;
   overflow-wrap: break-word;
 }
@@ -4819,32 +4821,32 @@ body#partner-cadastro-root .gp-pricing-item label {
   0%, 100% { opacity: 0.88; }
   50% { opacity: 1; }
 }
-body#partner-cadastro-root #accordion-pricing-collective-sub:not(.is-open) .gp-accordion-icon,
-body#partner-cadastro-root #accordion-pricing-private-sub:not(.is-open) .gp-accordion-icon {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-pricing-collective-sub:not(.is-open) .gp-accordion-icon,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-pricing-private-sub:not(.is-open) .gp-accordion-icon {
   display: inline-block;
   animation: gp-accordion-arrow-pulse 3.2s ease-in-out infinite;
 }
-body#partner-cadastro-root #accordion-pricing-collective-sub.is-open .gp-accordion-icon,
-body#partner-cadastro-root #accordion-pricing-private-sub.is-open .gp-accordion-icon {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-pricing-collective-sub.is-open .gp-accordion-icon,
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-pricing-private-sub.is-open .gp-accordion-icon {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  body#partner-cadastro-root #accordion-pricing-collective-sub .gp-accordion-icon,
-  body#partner-cadastro-root #accordion-pricing-private-sub .gp-accordion-icon {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-pricing-collective-sub .gp-accordion-icon,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-pricing-private-sub .gp-accordion-icon {
     animation: none;
   }
 }
 
 /* 13/12/2026 — setinha do acordeão de horários pulsa igual às de tarifa */
-body#partner-cadastro-root #accordion-schedule:not(.is-open) .gp-accordion-icon {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-schedule:not(.is-open) .gp-accordion-icon {
   display: inline-block;
   animation: gp-accordion-arrow-pulse 3.2s ease-in-out infinite;
 }
-body#partner-cadastro-root #accordion-schedule.is-open .gp-accordion-icon {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-schedule.is-open .gp-accordion-icon {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  body#partner-cadastro-root #accordion-schedule .gp-accordion-icon {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) #accordion-schedule .gp-accordion-icon {
     animation: none;
   }
 }
@@ -4852,15 +4854,15 @@ body#partner-cadastro-root #accordion-schedule.is-open .gp-accordion-icon {
 /* 13/12/2026 — explicações dos modos de reserva (Híbrido em destaque).
    Botão "Como funciona" pulsa o mínimo enquanto fechado, igual às setinhas
    dos acordeões de tarifa/horários; aberto, para. */
-body#partner-cadastro-root .gp-system-detail-content strong { color: var(--rl-sand); }
-body#partner-cadastro-root .gp-system-toggle-details[aria-expanded="false"] {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-detail-content strong { color: var(--rl-sand); }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-toggle-details[aria-expanded="false"] {
   animation: gp-accordion-arrow-pulse 3.2s ease-in-out infinite;
 }
-body#partner-cadastro-root .gp-system-toggle-details[aria-expanded="true"] {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-toggle-details[aria-expanded="true"] {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  body#partner-cadastro-root .gp-system-toggle-details {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-system-toggle-details {
     animation: none;
   }
 }
@@ -4877,7 +4879,7 @@ body#partner-cadastro-root .gp-system-toggle-details[aria-expanded="true"] {
   50% { color: var(--rl-teal); }
   75% { color: var(--rl-ink); }
 }
-body#partner-cadastro-root .gp-private-slogan {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-private-slogan {
   margin: 0.35rem 0 0.9rem;
   font-size: 0.82rem;
   line-height: 1.45;
@@ -4885,26 +4887,26 @@ body#partner-cadastro-root .gp-private-slogan {
   animation: gp-slogan-color-cycle 9s ease-in-out infinite;
 }
 /* palavra inteira não quebra no meio; letra surge com respiro */
-body#partner-cadastro-root .gp-slogan-word {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-slogan-word {
   display: inline-block;
   white-space: nowrap;
 }
-body#partner-cadastro-root .gp-slogan-letter {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-slogan-letter {
   display: inline-block;
   opacity: 0;
   transform: translateY(0.3em);
   transition: opacity 0.5s ease, transform 0.5s ease;
 }
-body#partner-cadastro-root .gp-slogan-letter.is-on {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-slogan-letter.is-on {
   opacity: 1;
   transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  body#partner-cadastro-root .gp-private-slogan {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-private-slogan {
     animation: none;
     color: var(--rl-sand);
   }
-  body#partner-cadastro-root .gp-slogan-letter {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-slogan-letter {
     opacity: 1;
     transform: none;
     transition: none;
@@ -4916,56 +4918,56 @@ body#partner-cadastro-root .gp-slogan-letter.is-on {
    prints): título, pergunta, slogan e acordeão com ar entre cada
    frase; grade do resumo com fio areia discreto entre as células,
    mobile e desktop, como nas métricas editoriais. */
-body#partner-cadastro-root .gp-pricing-box > h4 {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-box > h4 {
   margin: 0 0 1.15rem;
   line-height: 1.3;
 }
-body#partner-cadastro-root .gp-pricing-mandatory-question {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-mandatory-question {
   margin: 0 0 1.05rem;
   line-height: 1.5;
 }
-body#partner-cadastro-root .gp-private-slogan {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-private-slogan {
   margin: 0 0 1.3rem;
 }
-body#partner-cadastro-root .gp-pricing-box .gp-accordion-sub {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-box .gp-accordion-sub {
   margin: 0;
 }
 
 /* Resumo: fio fino entre as informações (2 colunas no mobile) */
-body#partner-cadastro-root .gp-summary-grid {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-grid {
   gap: 0;
 }
-body#partner-cadastro-root .gp-summary-card {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card {
   padding: 0.2rem 1.15rem 1.1rem 0;
 }
-body#partner-cadastro-root .gp-summary-card:nth-child(even) {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card:nth-child(even) {
   border-left: 1px solid var(--rl-line);
   padding-left: 1.15rem;
   padding-right: 0;
 }
-body#partner-cadastro-root .gp-summary-card:nth-child(n+3) {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card:nth-child(n+3) {
   border-top: 1px solid var(--rl-line);
   padding-top: 1.1rem;
   padding-bottom: 0.2rem;
 }
 /* Desktop: 4 colunas, só divisórias verticais */
 @media (min-width: 680px) {
-  body#partner-cadastro-root .gp-summary-card,
-  body#partner-cadastro-root .gp-summary-card:nth-child(n+3) {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card,
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card:nth-child(n+3) {
     border-top: none;
     padding: 0.2rem 1.25rem;
   }
-  body#partner-cadastro-root .gp-summary-card:first-child {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card:first-child {
     padding-left: 0;
   }
-  body#partner-cadastro-root .gp-summary-card:nth-child(n+2) {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card:nth-child(n+2) {
     border-left: 1px solid var(--rl-line);
   }
-  body#partner-cadastro-root .gp-summary-card:nth-child(even) {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card:nth-child(even) {
     padding-left: 1.25rem;
     padding-right: 1.25rem;
   }
-  body#partner-cadastro-root .gp-summary-card:last-child {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-summary-card:last-child {
     padding-right: 0;
   }
 }
@@ -4975,25 +4977,25 @@ body#partner-cadastro-root .gp-summary-card:nth-child(n+3) {
    Título, pergunta, slogan e acordeão com ar generoso de verdade,
    no espírito editorial; desktop acompanha de leve. Vale para a
    privativa e para o bloco irmão da coletiva (h4 compartilhado). */
-body#partner-cadastro-root .gp-pricing-box > h4 {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-box > h4 {
   margin: 0 0 1.4rem;
 }
-body#partner-cadastro-root .gp-pricing-mandatory-question {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-mandatory-question {
   margin: 0 0 1.3rem;
 }
-body#partner-cadastro-root .gp-private-slogan {
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-private-slogan {
   margin: 0 0 1.55rem;
 }
 @media (max-width: 679px) {
-  body#partner-cadastro-root .gp-pricing-box > h4 {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-box > h4 {
     margin: 0 0 1.9rem;
     line-height: 1.35;
   }
-  body#partner-cadastro-root .gp-pricing-mandatory-question {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-pricing-mandatory-question {
     margin: 0 0 1.7rem;
     line-height: 1.55;
   }
-  body#partner-cadastro-root .gp-private-slogan {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-private-slogan {
     margin: 0 0 2rem;
     line-height: 1.55;
   }
