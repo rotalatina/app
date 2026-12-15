@@ -35,6 +35,26 @@
     return Number(val).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
+  /* Nome curto só da lista (apresentação): o nome completo continua
+     intacto no cadastro/modal e é ele que vai para o site. */
+  function shortServiceName(name) {
+    var full = String(name || '').replace(/\s+/g, ' ').trim();
+    var norm = full.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    var known = [
+      [/^onibus\b/, 'Ônibus'],
+      [/^flexboat\b/, 'Flexboat'],
+      [/^hospedagem\b/, 'Hospedagem'],
+      [/^(passeio de )?escuna\b/, 'Escuna'],
+      [/^water bike\b/, 'Water Bike'],
+      [/^aulas?\b/, 'Aulas'],
+      [/^(bailes?|festas?)\b/, 'Bailes'],
+      [/^cafe da manha\b/, 'Café da manhã']
+    ];
+    for (var i = 0; i < known.length; i++) if (known[i][0].test(norm)) return known[i][1];
+    var cut = full.replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+[—–-]\s+|:/)[0].trim();
+    return cut.length > 30 ? cut.slice(0, 29).trim() + '…' : cut;
+  }
+
   function setPackageImagePreview(src) {
     var preview = document.getElementById('modal-pkg-image-preview');
     if (!preview) return;
@@ -185,6 +205,11 @@
         ? `<span class="pkg-meta-line"><span class="adm-dot adm-dot--green"></span>Ativo na vitrine</span>`
         : `<span class="pkg-meta-line"><span class="adm-dot adm-dot--muted"></span>Inativo</span>`;
 
+      var includedCount = (window.AdminStore.services || []).filter(function (srv) {
+        return !isServiceExcluded(srv) && window.AdminStore.isServiceIncludedInPackage(pkg.code, srv.name);
+      }).length;
+      var includedHtml = `<span class="pkg-meta-line"><span class="adm-dot adm-dot--gold"></span>${includedCount} ${includedCount === 1 ? 'item incluso' : 'itens inclusos'}</span>`;
+
       var imgHtml = pkg.image_url ? `
         <div class="package-card__thumb">
           <img src="${pkg.image_url}" alt="${pkg.name}" onerror="this.parentElement.style.display='none'">
@@ -205,7 +230,7 @@
             <span class="package-card__price">${formatBRL(pkg.base_price)}</span>
             <span class="package-card__price-sub">/ por pessoa</span>
           </div>
-          <div class="pkg-meta">${statusHtml}${lodgingHtml}</div>
+          <div class="pkg-meta">${statusHtml}${lodgingHtml}${includedHtml}</div>
         </div>
 
         <div class="package-card__footer" onclick="event.stopPropagation();">
@@ -415,19 +440,20 @@ Editar
         return '';
       }).filter(Boolean).join(' · ');
 
-      var formattedName = (srv.name || '').replace(/\n/g, '<br>');
+      var formattedName = shortServiceName(srv.name);
+      var fullNameAttr = String(srv.name || '').replace(/"/g, '&quot;');
       var thumbHtml = srv.image_url
-        ? `<img src="${srv.image_url}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.15);flex-shrink:0;" onerror="this.style.display='none'">`
-        : '';
+        ? `<img class="srv-thumb" src="${srv.image_url}" alt="" onerror="this.style.display='none'">`
+        : '<span class="srv-thumb srv-thumb--empty" aria-hidden="true"></span>';
 
       tr.innerHTML = `
         <td class="services-sticky-name">
-          <div style="display: flex; align-items: flex-start; gap: 0.5rem;">
-            <span class="drag-handle" title="Arrastar e soltar para reordenar">⠿</span>
+          <div class="srv-item-cell">
+            <span class="drag-handle" title="Arrastar e soltar para reordenar" aria-hidden="true">⠿</span>
             ${thumbHtml}
-            <div style="flex: 1; min-width: 0;">
-              <div class="srv-name-clickable" data-id="${srv.id}" title="Toque ou clique para editar" style="font-weight: 600; color: #FFF; line-height: 1.35; cursor: pointer;">${formattedName}</div>
-              ${srv.description ? `<div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">${srv.description.replace(/\n/g, '<br>')}</div>` : ''}
+            <div class="srv-item-main">
+              <div class="srv-name-clickable" data-id="${srv.id}" title="${fullNameAttr} — toque ou clique para editar">${formattedName}</div>
+              ${srv.description ? `<div class="srv-desc">${srv.description.replace(/\n/g, '<br>')}</div>` : ''}
             </div>
           </div>
         </td>

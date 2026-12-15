@@ -2470,3 +2470,89 @@ input:checked + .slider:before {
   #view-login #btn-login-submit,
   #view-login .login-demo-btn { transition: none !important; }
 }
+
+/* ============================================================
+   GESTAO DE PACOTES INTELIGENTE (Max, 15/12/2026)
+   Card de fora e resumo do que esta dentro: desktop com os
+   pacotes numa linha so, itens com grip no topo esquerdo,
+   foto no lugar do grip antigo e nome curto na lista.
+   Escopo fechado em #tab-packages; dados/IDs intactos.
+   ============================================================ */
+#tab-packages .adm-eyebrow { margin-bottom: 0.55rem; }
+#tab-packages .subtabs-bar { margin-bottom: 1.4rem; }
+#tab-packages .section-banner { margin-bottom: 1.25rem; }
+#tab-packages .section-banner h2 { font-size: clamp(1.65rem, 3vw, 2.15rem); }
+
+/* Pacotes: resumo compacto, todos na mesma linha no desktop */
+#tab-packages .packages-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem; align-items: stretch;
+}
+#tab-packages .package-card { padding: 1rem; border-radius: 16px; min-width: 0; }
+#tab-packages .package-card__header { margin-bottom: 0.7rem; }
+#tab-packages .package-card__thumb { height: 76px; margin-bottom: 0.8rem; border-radius: 10px; }
+#tab-packages .package-card__title {
+  font-size: 1.28rem; margin-bottom: 0.3rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#tab-packages .package-card__price { font-size: 1.5rem; }
+#tab-packages .pkg-meta {
+  flex-direction: row; flex-wrap: wrap; gap: 0.35rem 0.9rem;
+  margin-top: 0.8rem; padding-top: 0.75rem;
+}
+#tab-packages .pkg-meta-line { font-size: 0.78rem; }
+#tab-packages .package-card__footer { margin-top: auto; padding-top: 0.8rem; }
+#tab-packages .btn-group-reorder .btn { min-width: 44px; min-height: 44px; }
+#tab-packages .package-card__footer .btn--primary { min-height: 44px; padding: 0 1rem; }
+
+/* Itens: linha enxuta, grip no topo esquerdo, foto a esquerda */
+#tab-packages .matrix-table { min-width: 700px; }
+#tab-packages .matrix-table th { padding: 0.7rem; }
+#tab-packages .matrix-table td { padding: 0.55rem 0.7rem; }
+#tab-packages .srv-item-cell {
+  position: relative; display: flex; align-items: center; gap: 0.65rem;
+  min-height: 44px; padding-left: 0.35rem;
+}
+#tab-packages .srv-item-cell .drag-handle {
+  position: absolute; top: -0.3rem; left: -0.35rem;
+  margin: 0; font-size: 0.72rem; line-height: 1; opacity: 0.55;
+}
+#tab-packages .matrix-row:hover .srv-item-cell .drag-handle { opacity: 1; }
+#tab-packages .srv-thumb {
+  width: 40px; height: 40px; object-fit: cover; flex-shrink: 0;
+  border-radius: 9px; border: 1px solid var(--adm-line); background: var(--adm-navy);
+}
+#tab-packages .srv-thumb--empty { display: block; }
+#tab-packages .srv-item-main { flex: 1; min-width: 0; }
+#tab-packages .srv-name-clickable {
+  font-weight: 700; color: #FFF; line-height: 1.2; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#tab-packages .srv-name-clickable:hover { color: var(--adm-gold); }
+#tab-packages .srv-desc {
+  font-size: 0.76rem; color: var(--adm-muted); margin-top: 0.15rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+#tab-packages .srv-toggle { min-height: 44px; }
+#tab-packages .srv-action { min-height: 44px; }
+
+@media (max-width: 1180px) {
+  #tab-packages .packages-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  #tab-packages .packages-grid { grid-template-columns: 1fr; gap: 0.85rem; }
+  #tab-packages .package-card__thumb { height: 92px; }
+  /* Mobile itens: coluna Item curta e fixa, resto rola ao lado */
+  #tab-packages .matrix-table { min-width: 620px; }
+  #tab-packages #services-central-table .services-sticky-name {
+    min-width: 166px; max-width: 166px; width: 166px;
+    padding: 0.45rem 0.5rem 0.45rem 0.65rem;
+  }
+  #tab-packages .srv-thumb { width: 36px; height: 36px; }
+  #tab-packages .srv-desc { display: none; }
+  #tab-packages .srv-item-cell { gap: 0.5rem; }
+  #tab-packages .srv-name-clickable { font-size: 0.88rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tab-packages .package-card { transition: none; }
+}
