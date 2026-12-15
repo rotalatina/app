@@ -427,9 +427,7 @@ Editar
 
       var publicationHtml = '';
       if (showOnSite && !isActive) {
-        publicationHtml = `<div style="margin-top:6px;font-size:0.72rem;color:#fca5a5;font-weight:600;">Site marcado, mas o item NÃO está publicado (Item Ativo desligado).</div>`;
-      } else if (published) {
-        publicationHtml = `<div style="margin-top:6px;font-size:0.72rem;color:#22c55e;">Publicado no site</div>`;
+        publicationHtml = `<div class="srv-publication-warning">No site, mas inativo — não publicado.</div>`;
       }
 
       var pkgBadges = pkgs.map(function (pkg) {
@@ -449,19 +447,20 @@ Editar
       tr.innerHTML = `
         <td class="services-sticky-name">
           <div class="srv-item-cell">
-            <span class="drag-handle" title="Arrastar e soltar para reordenar" aria-hidden="true">⠿</span>
-            ${thumbHtml}
+            <span class="srv-thumb-wrap">
+              <span class="drag-handle" title="Arrastar e soltar para reordenar" aria-hidden="true">⠿</span>
+              ${thumbHtml}
+            </span>
             <div class="srv-item-main">
               <div class="srv-name-clickable" data-id="${srv.id}" title="${fullNameAttr} — toque ou clique para editar">${formattedName}</div>
-              ${srv.description ? `<div class="srv-desc">${srv.description.replace(/\n/g, '<br>')}</div>` : ''}
             </div>
           </div>
         </td>
-        <td><span class="srv-category">${srv.category}</span></td>
-        <td>${priceHtml}</td>
-        <td style="text-align: center;">${statusHtml}<div style="margin-top:4px;">${siteHtml}</div>${publicationHtml}</td>
-        <td><span class="srv-packages">${isPackageItemOnly ? 'Não vendável' : (pkgBadges || 'Avulso')}</span></td>
-        <td style="text-align: right; white-space: nowrap;">
+        <td class="srv-col-category"><span class="srv-category">${srv.category}</span></td>
+        <td class="srv-col-price">${priceHtml}</td>
+        <td class="srv-col-status"><div class="srv-status-row">${statusHtml}${siteHtml}</div>${publicationHtml}</td>
+        <td class="srv-col-packages"><span class="srv-packages">${isPackageItemOnly ? 'Não vendável' : (pkgBadges || 'Avulso')}</span></td>
+        <td class="srv-col-actions">
           <button type="button" class="srv-action srv-action--danger btn-del-srv-central" data-id="${srv.id}" data-name="${srv.name}" title="Desativar e ocultar do site">Desativar</button>
           <button type="button" class="srv-action btn-edit-srv-central" data-id="${srv.id}" title="Editar item">Editar</button>
         </td>
