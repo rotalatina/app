@@ -1535,7 +1535,13 @@
     }
   }
 
+  var finalButtonBound = false;
   function bindFinalButton() {
+    /* Idempotente: a soft-nav re-inicializa o pagamento a cada entrada
+       no resumo (o DOM é trocado); sem esta trava, cada entrada
+       somaria um listener e o clique dispararia N cobranças. */
+    if (finalButtonBound) return;
+    finalButtonBound = true;
     doc.addEventListener('click', function (e) {
       var target = e.target && e.target.closest ? e.target.closest('#btn-proceed-payment') : null;
       if (!target) return;
@@ -1573,6 +1579,9 @@
   }
 
   global.BC_CHECKOUT_PAYMENT = {
+    /* Re-init para a soft-nav: o painel é remontado no DOM novo a
+       cada entrada no resumo; bindFinalButton é idempotente. */
+    init: init,
     isEnabled: function () { return ENABLED; },
     buildOrderPayload: buildOrderPayload,
     cartFingerprint: cartFingerprint,

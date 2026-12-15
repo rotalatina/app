@@ -131,8 +131,69 @@
     return loadedScriptsMap[src];
   }
 
-  async function runStageInitializer(pageType, urlObj) {
-    await ensureStageScriptLoaded(pageType);
+  /* Scripts da etapa resumo (correção 14/12/2026 — transição
+     InfinitePay não aparecia no caminho real): a soft-nav só
+     carregava resumo.js (sem versão) e NUNCA checkout-payment.js,
+     então chegando pelo fluxo o painel de pagamento não existia e
+     o Prosseguir não tinha o interceptador. Pior: se a aba já tinha
+     uma versão antiga do checkout-payment carregada (antes de um
+     Pull), ela continuava viva após o swap e redirecionava direto,
+     sem a tela de transição. Regras agora:
+     - os srcs vêm do HTML buscado (com ?v=), nunca sem versão;
+     - checkout-payment ausente: carrega e inicializa no DOM novo;
+     - já carregado na mesma versão: re-inicializa (painel remonta);
+     - versão diferente da já viva na aba: NÃO dá para descarregar
+       listener antigo — força carregamento completo da página. */
+  function fetchedScriptSrc(doc, fileName) {
+    if (!doc) return null;
+    var scripts = doc.querySelectorAll('script[src]');
+    for (var i = 0; i < scripts.length; i++) {
+      var src = scripts[i].getAttribute('src') || '';
+      if (src.indexOf(fileName) > -1) return src;
+    }
+    return null;
+  }
+  function liveScriptSrc(fileName) {
+    var scripts = document.querySelectorAll('script[src]');
+    for (var i = 0; i < scripts.length; i++) {
+      var src = scripts[i].getAttribute('src') || '';
+      if (src.indexOf(fileName) > -1) return src;
+    }
+    return null;
+  }
+  function loadScriptOnce(src) {
+    if (loadedScriptsMap[src]) return loadedScriptsMap[src];
+    loadedScriptsMap[src] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () { resolve(); };
+      s.onerror = function (err) { reject(err); };
+      document.body.appendChild(s);
+    });
+    return loadedScriptsMap[src];
+  }
+  /* true = pode seguir na soft-nav; false = precisa reload completo. */
+  async function ensureResumoScripts(doc) {
+    var resumoSrc = fetchedScriptSrc(doc, 'resumo.js');
+    var paySrc = fetchedScriptSrc(doc, 'checkout-payment.js');
+    var liveResumo = liveScriptSrc('resumo.js');
+    var livePay = liveScriptSrc('checkout-payment.js');
+    if (resumoSrc && liveResumo && liveResumo !== resumoSrc) return false;
+    if (paySrc && livePay && livePay !== paySrc) return false;
+    if (resumoSrc && !liveResumo) await loadScriptOnce(resumoSrc);
+    return true;
+  }
+  async function ensureCheckoutPayment(doc) {
+    var paySrc = fetchedScriptSrc(doc, 'checkout-payment.js');
+    if (!global.BC_CHECKOUT_PAYMENT && paySrc) {
+      await loadScriptOnce(paySrc);
+    } else if (global.BC_CHECKOUT_PAYMENT && typeof global.BC_CHECKOUT_PAYMENT.init === 'function') {
+      global.BC_CHECKOUT_PAYMENT.init();
+    }
+  }
+
+  async function runStageInitializer(pageType, urlObj, doc) {
+    if (pageType !== 'resumo') await ensureStageScriptLoaded(pageType);
 
     if (pageType === 'home') {
       var appEl = document.getElementById('app');
@@ -166,8 +227,9 @@
       await global.BC_INIT_HOSPEDAGEM();
     } else if (pageType === 'adicionais' && typeof global.BC_INIT_ADICIONAIS === 'function') {
       await global.BC_INIT_ADICIONAIS();
-    } else if (pageType === 'resumo' && typeof global.BC_INIT_RESUMO === 'function') {
-      await global.BC_INIT_RESUMO();
+    } else if (pageType === 'resumo') {
+      if (typeof global.BC_INIT_RESUMO === 'function') await global.BC_INIT_RESUMO();
+      await ensureCheckoutPayment(doc);
     }
   }
 
@@ -216,7 +278,7 @@
       var authModal = document.getElementById('sale-auth-modal');
       if (authModal) authModal.remove();
 
-      var resp = await fetch(info.fetchUrl, { credentials: 'same-origin' });
+      var resp = await fetch(info.fetchUrl, { credentials: 'same-origin', cache: 'no-store' });
       if (!resp.ok) {
         isNavigating = false;
         global.location.href = targetUrl;
@@ -225,6 +287,16 @@
 
       var htmlText = await resp.text();
       var doc = new DOMParser().parseFromString(htmlText, 'text/html');
+      if (info.pageType === 'resumo') {
+        var scriptsOk = await ensureResumoScripts(doc);
+        if (!scriptsOk) {
+          /* Versão nova publicada (Pull) com módulo antigo vivo na
+             aba: recarrega de verdade para o código novo valer. */
+          isNavigating = false;
+          global.location.href = targetUrl;
+          return null;
+        }
+      }
       var stageHtml = extractStageContent(doc, info.pageType);
       var stageRoot = ensureStageRoot();
 
@@ -238,7 +310,7 @@
       document.body.dataset.page = info.pageType;
       stageRoot.innerHTML = stageHtml;
 
-      await runStageInitializer(info.pageType, info.urlObj);
+      await runStageInitializer(info.pageType, info.urlObj, doc);
 
       var t1 = performance.now();
       var wasPlayingAfter = !!(audio && !audio.paused);
