@@ -2981,3 +2981,445 @@ input:checked + .slider:before {
   #tab-status .status-grid .status-item:last-child { border-bottom: none; }
   #tab-status .status-item__val { text-align: left; }
 }
+
+/* ============================================================
+   GESTAO DE PARCEIROS INTELIGENTE (Max, 15/12/2026)
+   Padrao da casa: petroleo opaco, fio areia, Bricolage +
+   Outfit, status ponto + texto sem pilula, sem explicacao
+   na tela. Escopado em #tab-partners (+ modal da conta):
+   IDs, RPCs e aprovar/publicar intactos.
+   ============================================================ */
+#tab-partners, #modal-partner-account {
+  --adm-petrol: #071F2B; --adm-petrol-2: #0A2636;
+  --adm-gold: #F4C400; --adm-sand: #E8DCC4;
+  --adm-line: rgba(232, 220, 196, 0.16);
+  --adm-muted: #A8B6C3;
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+#tab-partners .adm-sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+#tab-partners .adm-partners-head { margin-bottom: 0.4rem; }
+#tab-partners .adm-partners-eyebrow {
+  margin: 0 0 0.35rem; color: var(--adm-sand);
+  font-size: 0.68rem; font-weight: 800;
+  letter-spacing: 0.18em; text-transform: uppercase;
+}
+#tab-partners .adm-partners-head h2 {
+  margin: 0; color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-weight: 800; letter-spacing: -0.01em; line-height: 1.05;
+}
+/* Subabas: texto + sublinhado amarelo, sem caixa */
+#tab-partners .partners-subtabs {
+  gap: 1.75rem; margin: 1.1rem 0 1.25rem; padding: 0;
+  border-bottom: 1px solid var(--adm-line);
+}
+#tab-partners .partners-subtab-btn {
+  min-height: 48px; padding: 0.4rem 0.05rem;
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  border-radius: 0; color: var(--adm-muted);
+  font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+}
+#tab-partners .partners-subtab-btn:hover { color: #FFF; }
+#tab-partners .partners-subtab-btn.active {
+  background: none; color: #FFF; border-bottom-color: var(--adm-gold);
+}
+#tab-partners .partners-subtab-btn:focus-visible {
+  outline: 2px solid var(--adm-gold); outline-offset: 3px;
+}
+/* Filtros */
+#tab-partners .partners-filters {
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  gap: 0.75rem; margin-bottom: 1rem;
+}
+#tab-partners .partners-filters .form-input { max-width: none; }
+#tab-partners .adm-partners-search {
+  flex: 1 1 300px; min-height: 54px; padding: 0.75rem 0.95rem;
+  background: #040915; border: 1px solid var(--adm-line);
+  border-radius: 12px; color: #FFF; font: inherit; font-size: 0.96rem;
+}
+#tab-partners .adm-partners-search::placeholder { color: #71808D; }
+#tab-partners .adm-partners-search:focus {
+  outline: none; border-color: var(--adm-gold);
+  box-shadow: 0 0 0 3px rgba(244, 196, 0, 0.16);
+}
+#tab-partners .partners-filters .adm-cselect { flex: 0 1 240px; min-width: 200px; }
+/* Sanfona propria tambem nos filtros (mesma dos modais) */
+#tab-partners .adm-cselect { position: relative; min-width: 0; }
+#tab-partners .adm-cselect-native {
+  position: absolute; width: 1px; height: 1px; min-height: 0;
+  margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%);
+  border: 0; opacity: 0; pointer-events: none;
+}
+#tab-partners .adm-cselect-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; width: 100%; min-height: 54px;
+  padding: 0.75rem 0.9rem; text-align: left;
+  background: #040915; border: 1px solid var(--adm-line);
+  border-radius: 12px; color: #FFF;
+  font: inherit; font-size: 0.96rem; cursor: pointer;
+}
+#tab-partners .adm-cselect-value {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#tab-partners .adm-cselect-chevron { flex: 0 0 auto; color: var(--adm-sand); transition: transform 0.18s ease; }
+#tab-partners .adm-cselect.is-open .adm-cselect-btn {
+  border-color: var(--adm-gold); border-radius: 12px 12px 0 0;
+  box-shadow: 0 0 0 3px rgba(244, 196, 0, 0.16);
+}
+#tab-partners .adm-cselect.is-open .adm-cselect-chevron { transform: rotate(180deg); }
+#tab-partners .adm-cselect-btn:focus-visible,
+#tab-partners .adm-cselect-option:focus-visible {
+  outline: 2px solid var(--adm-gold); outline-offset: 2px;
+}
+#tab-partners .adm-cselect-panel {
+  overflow: hidden; padding: 0.35rem;
+  background: #071F2B;
+  border: 1px solid rgba(232, 220, 196, 0.32); border-top: 0;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+#tab-partners .adm-cselect-panel[hidden] { display: none; }
+#tab-partners .adm-cselect-option {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; width: 100%; min-height: 48px;
+  padding: 0.65rem 0.75rem; text-align: left;
+  background: #071F2B; border: 0; border-left: 3px solid transparent;
+  border-radius: 8px; color: #D7E1E8;
+  font: inherit; font-size: 0.95rem; cursor: pointer;
+}
+#tab-partners .adm-cselect-option:hover,
+#tab-partners .adm-cselect-option:focus-visible { background: #0A2636; color: #FFF; }
+#tab-partners .adm-cselect-option.is-selected {
+  background: rgba(244, 196, 0, 0.10);
+  border-left-color: var(--adm-gold); color: var(--adm-gold); font-weight: 800;
+}
+#tab-partners .adm-cselect-check { visibility: hidden; color: var(--adm-gold); font-weight: 900; }
+#tab-partners .adm-cselect-option.is-selected .adm-cselect-check { visibility: visible; }
+/* Tabelas */
+#tab-partners .partners-table-wrap {
+  overflow-x: auto;
+  background: linear-gradient(180deg, var(--adm-petrol-2), var(--adm-petrol));
+  border: 1px solid var(--adm-line); border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+#tab-partners .partners-table {
+  width: 100%; border-collapse: collapse;
+  table-layout: fixed; font-size: 0.94rem;
+}
+#subtab-partner-accounts .partners-table th:nth-child(1) { width: 20%; }
+#subtab-partner-accounts .partners-table th:nth-child(2) { width: 24%; }
+#subtab-partner-accounts .partners-table th:nth-child(3) { width: 14%; }
+#subtab-partner-accounts .partners-table th:nth-child(4) { width: 10%; }
+#subtab-partner-accounts .partners-table th:nth-child(5) { width: 13%; }
+#subtab-partner-accounts .partners-table th:nth-child(6) { width: 12%; }
+#subtab-partner-accounts .partners-table th:nth-child(7) { width: 7%; }
+#subtab-partner-establishments .partners-table th:nth-child(1) { width: 27%; }
+#subtab-partner-establishments .partners-table th:nth-child(2) { width: 14%; }
+#subtab-partner-establishments .partners-table th:nth-child(3) { width: 24%; }
+#subtab-partner-establishments .partners-table th:nth-child(4) { width: 11%; }
+#subtab-partner-establishments .partners-table th:nth-child(5) { width: 16%; }
+#subtab-partner-establishments .partners-table th:nth-child(6) { width: 8%; }
+#tab-partners .partners-table th {
+  padding: 0.9rem 1rem 0.7rem; text-align: left;
+  color: var(--adm-sand); font-size: 0.68rem; font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  border-bottom: 1px solid var(--adm-line);
+}
+#tab-partners .partners-table td {
+  padding: 0.85rem 1rem; vertical-align: middle;
+  color: #E7EEF3; border-bottom: 1px solid rgba(232, 220, 196, 0.09);
+  overflow-wrap: anywhere;
+}
+#tab-partners .partners-table tbody tr:last-child td { border-bottom: none; }
+#tab-partners .partners-table tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+#tab-partners .adm-partners-name { color: #FFF; font-weight: 800; line-height: 1.25; }
+#tab-partners .adm-partners-kind,
+#tab-partners .adm-partners-staff,
+#tab-partners .adm-partners-revoked { margin-top: 0.15rem; font-size: 0.78rem; color: var(--adm-muted); }
+#tab-partners .adm-partners-revoked { color: #F0A3A3; }
+#tab-partners .adm-partners-muted { color: var(--adm-muted); }
+#tab-partners .adm-partners-count {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.05rem; color: #FFF;
+}
+#tab-partners .adm-partners-names { color: var(--adm-muted); font-size: 0.84rem; }
+#tab-partners .adm-table-empty {
+  padding: 2rem 1rem !important; text-align: center; color: var(--adm-muted);
+}
+#tab-partners .adm-partners-action { text-align: right; }
+#tab-partners .adm-row-action {
+  min-height: 44px; padding: 0.5rem 0.9rem;
+  background: none; border: 1px solid var(--adm-line); border-radius: 10px;
+  color: #FFF; font: inherit; font-weight: 700; cursor: pointer;
+}
+#tab-partners .adm-row-action:hover { border-color: var(--adm-gold); color: var(--adm-gold); }
+#tab-partners .adm-row-action:focus-visible { outline: 2px solid var(--adm-gold); outline-offset: 2px; }
+/* Status: ponto + texto, sem pilula */
+#tab-partners .partner-status, #modal-partner-account .partner-status {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-size: 0.82rem; font-weight: 800;
+  letter-spacing: 0.04em; text-transform: uppercase; color: #D7E1E8;
+}
+#tab-partners .partner-status i, #modal-partner-account .partner-status i {
+  flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--adm-muted);
+}
+#tab-partners .partner-status--active, #tab-partners .partner-status--approved,
+#modal-partner-account .partner-status--active { color: #7CE3B1; }
+#tab-partners .partner-status--active i, #tab-partners .partner-status--approved i,
+#modal-partner-account .partner-status--active i { background: #2ECC71; }
+#tab-partners .partner-status--pending, #tab-partners .partner-status--submitted,
+#tab-partners .partner-status--in_review, #tab-partners .partner-status--awaiting_corrections,
+#modal-partner-account .partner-status--pending { color: #F4C400; }
+#tab-partners .partner-status--pending i, #tab-partners .partner-status--submitted i,
+#tab-partners .partner-status--in_review i, #tab-partners .partner-status--awaiting_corrections i,
+#modal-partner-account .partner-status--pending i { background: #F4C400; }
+#tab-partners .partner-status--blocked, #tab-partners .partner-status--rejected,
+#tab-partners .partner-status--suspended, #tab-partners .partner-status--archived,
+#modal-partner-account .partner-status--blocked { color: #F0A3A3; }
+#tab-partners .partner-status--blocked i, #tab-partners .partner-status--rejected i,
+#tab-partners .partner-status--suspended i, #tab-partners .partner-status--archived i,
+#modal-partner-account .partner-status--blocked i { background: #E5534B; }
+/* Detalhes */
+#tab-partners .partners-detail-view {
+  margin-top: 0.5rem; padding: 1.35rem 1.5rem 1.5rem;
+  background: linear-gradient(180deg, var(--adm-petrol-2), var(--adm-petrol));
+  border: 1px solid var(--adm-line); border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+#tab-partners .partners-detail-topbar {
+  align-items: flex-start; margin-bottom: 1.25rem; padding-bottom: 1rem;
+  border-bottom: 1px solid var(--adm-line);
+}
+#tab-partners .btn-back-to-partners {
+  min-height: 48px; padding: 0.55rem 1rem;
+  background: none; border: 1px solid var(--adm-line); border-radius: 12px;
+  color: #FFF; font: inherit; font-weight: 700; cursor: pointer;
+}
+#tab-partners .btn-back-to-partners:hover { border-color: var(--adm-gold); color: var(--adm-gold); }
+#tab-partners .partners-detail-title-wrap {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem;
+  min-width: 0; text-align: right;
+}
+#tab-partners .partners-detail-badge {
+  padding: 0; background: none; border: 0; border-radius: 0;
+  color: var(--adm-sand); font-size: 0.68rem; font-weight: 800;
+  letter-spacing: 0.16em; text-transform: uppercase;
+}
+#tab-partners .partners-detail-heading {
+  margin: 0; color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800;
+  letter-spacing: -0.01em; line-height: 1.1; overflow-wrap: anywhere;
+}
+#tab-partners .partners-detail-card { max-width: 980px; }
+#tab-partners .adm-summary { margin-bottom: 1.25rem; }
+#tab-partners .adm-summary-row, #modal-partner-account .adm-summary-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1.25rem; padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.09);
+}
+#tab-partners .adm-summary-row span:first-child,
+#modal-partner-account .adm-summary-row span:first-child {
+  color: var(--adm-sand); font-size: 0.7rem; font-weight: 800;
+  letter-spacing: 0.13em; text-transform: uppercase;
+}
+#tab-partners .adm-summary-row strong,
+#modal-partner-account .adm-summary-row strong {
+  color: #FFF; text-align: right; overflow-wrap: anywhere;
+}
+#tab-partners .partners-detail-subheading,
+#modal-partner-account .adm-modal-subheading {
+  margin: 1.25rem 0 0.9rem; color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem; font-weight: 800;
+}
+#tab-partners .form-label, #modal-partner-account .form-label {
+  color: var(--adm-sand); font-size: 0.72rem; font-weight: 800;
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+#tab-partners .partners-detail-form .form-input,
+#tab-partners .adm-decision-box .form-input,
+#modal-partner-account .form-input {
+  min-height: 54px; padding: 0.75rem 0.95rem;
+  background: #040915; border: 1px solid var(--adm-line);
+  border-radius: 12px; color: #FFF; font: inherit; font-size: 0.96rem;
+}
+#tab-partners .partners-detail-form .form-input:focus,
+#tab-partners .adm-decision-box .form-input:focus,
+#modal-partner-account .form-input:focus {
+  outline: none; border-color: var(--adm-gold);
+  box-shadow: 0 0 0 3px rgba(244, 196, 0, 0.16);
+}
+#tab-partners .partners-detail-actions {
+  display: flex; flex-wrap: wrap; gap: 0.65rem;
+  margin-top: 1.4rem; padding-top: 1.15rem;
+  border-top: 1px solid var(--adm-line);
+}
+#tab-partners .partners-detail-actions .btn,
+#modal-partner-account .adm-modal-footer .btn {
+  min-height: 52px; padding: 0.65rem 1.15rem; border-radius: 12px;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+#tab-partners .adm-btn-save, #modal-partner-account .adm-btn-save {
+  background: var(--adm-gold); border: 1px solid var(--adm-gold); color: #071F2B;
+}
+#tab-partners .adm-btn-save:hover, #modal-partner-account .adm-btn-save:hover {
+  background: #FFD23F; border-color: #FFD23F;
+}
+#tab-partners .partners-detail-actions .btn--secondary,
+#modal-partner-account .adm-modal-footer .btn--secondary {
+  background: none; border: 1px solid var(--adm-line); color: #FFF;
+}
+#tab-partners .partners-detail-actions .btn--secondary:hover,
+#modal-partner-account .adm-modal-footer .btn--secondary:hover {
+  border-color: var(--adm-sand);
+}
+#tab-partners .adm-btn-warn { color: #F4C400 !important; }
+#tab-partners .adm-btn-danger, #modal-partner-account .adm-btn-danger { color: #F0A3A3 !important; }
+#tab-partners .partners-detail-actions .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+#tab-partners .partners-detail-actions .btn:focus-visible,
+#tab-partners .btn-back-to-partners:focus-visible {
+  outline: 2px solid var(--adm-gold); outline-offset: 2px;
+}
+/* Caixa de decisao */
+#tab-partners .adm-decision-box {
+  margin-top: 1.5rem; padding: 1.25rem 1.35rem 1.35rem;
+  background: rgba(4, 9, 21, 0.55);
+  border: 1px solid var(--adm-line); border-radius: 16px;
+}
+#tab-partners .adm-decision-title {
+  margin: 0 0 1rem; color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.2rem; font-weight: 800;
+}
+#tab-partners .adm-decision-box .form-group { margin-bottom: 0.9rem; }
+#tab-partners .adm-decision-actions { margin-top: 1.1rem; }
+#modal-partner-account .adm-modal-footer {
+  display: flex; flex-wrap: wrap; gap: 0.65rem;
+}
+@media (max-width: 860px) {
+  #tab-partners .partners-filters .adm-cselect { flex: 1 1 150px; min-width: 0; }
+  #tab-partners .adm-partners-search { flex-basis: 100%; }
+  /* Contas: nome, situacao, estabelecimentos, acao */
+  #subtab-partner-accounts .partners-table th:nth-child(2),
+  #subtab-partner-accounts .partners-table td:nth-child(2),
+  #subtab-partner-accounts .partners-table th:nth-child(3),
+  #subtab-partner-accounts .partners-table td:nth-child(3),
+  #subtab-partner-accounts .partners-table th:nth-child(4),
+  #subtab-partner-accounts .partners-table td:nth-child(4) { display: none; }
+  #subtab-partner-accounts .partners-table th:nth-child(1) { width: 34%; }
+  #subtab-partner-accounts .partners-table th:nth-child(5) { width: 24%; }
+  #subtab-partner-accounts .partners-table th:nth-child(6) { width: 22%; }
+  #subtab-partner-accounts .partners-table th:nth-child(7) { width: 20%; }
+  /* Estabelecimentos: nome, responsavel, situacao, acao */
+  #subtab-partner-establishments .partners-table th:nth-child(2),
+  #subtab-partner-establishments .partners-table td:nth-child(2),
+  #subtab-partner-establishments .partners-table th:nth-child(4),
+  #subtab-partner-establishments .partners-table td:nth-child(4) { display: none; }
+  #subtab-partner-establishments .partners-table th:nth-child(1) { width: 34%; }
+  #subtab-partner-establishments .partners-table th:nth-child(3) { width: 26%; }
+  #subtab-partner-establishments .partners-table th:nth-child(5) { width: 22%; }
+  #subtab-partner-establishments .partners-table th:nth-child(6) { width: 18%; }
+  #tab-partners .partners-table th, #tab-partners .partners-table td { padding: 0.8rem 0.7rem; }
+  #tab-partners .partner-status { font-size: 0.74rem; }
+  #tab-partners .adm-row-action { padding: 0.5rem 0.65rem; }
+  #tab-partners .partners-detail-view { padding: 1.1rem 1rem 1.25rem; border-radius: 18px; }
+  #tab-partners .partners-detail-title-wrap { align-items: flex-start; text-align: left; }
+  #tab-partners .partners-detail-actions .btn { flex: 1 1 140px; }
+  #tab-partners .adm-decision-box { padding: 1.05rem 1rem 1.15rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tab-partners .adm-cselect-chevron { transition: none; }
+}
+/* Ajustes da prova visual da Gestao de Parceiros: acao sem
+   quebrar, sanfona sobreposta ao conteudo e detalhe sem
+   animacao que escurece a tela. */
+#tab-partners .partners-filters .adm-cselect-panel {
+  position: absolute; top: calc(100% + 0.35rem); left: 0; right: 0; z-index: 30;
+  border-top: 1px solid rgba(232, 220, 196, 0.32); border-radius: 12px;
+}
+#tab-partners .partners-filters .adm-cselect.is-open .adm-cselect-btn { border-radius: 12px; }
+#tab-partners .partners-table td { overflow-wrap: normal; }
+#tab-partners .adm-partners-name, #tab-partners .adm-partners-muted { overflow-wrap: anywhere; }
+#tab-partners .adm-row-action { white-space: nowrap; }
+#subtab-partner-accounts .partners-table th:nth-child(2) { width: 21%; }
+#subtab-partner-accounts .partners-table th:nth-child(5) { width: 12%; }
+#subtab-partner-accounts .partners-table th:nth-child(6) { width: 11%; }
+#subtab-partner-accounts .partners-table th:nth-child(7) { width: 12%; }
+#subtab-partner-establishments .partners-table th:nth-child(1) { width: 25%; }
+#subtab-partner-establishments .partners-table th:nth-child(3) { width: 22%; }
+#subtab-partner-establishments .partners-table th:nth-child(5) { width: 15%; }
+#subtab-partner-establishments .partners-table th:nth-child(6) { width: 11%; }
+#tab-partners .adm-partners-sub { display: none; }
+#tab-partners .partners-detail-view { animation: none; }
+@media (max-width: 860px) {
+  #tab-partners .partners-table th {
+    padding: 0.8rem 0.6rem 0.65rem;
+    font-size: 0.62rem; letter-spacing: 0.08em;
+  }
+  #tab-partners .partners-table td { padding: 0.8rem 0.6rem; }
+  #tab-partners .adm-partners-sub {
+    display: block; margin-top: 0.15rem;
+    color: var(--adm-muted); font-size: 0.8rem; overflow-wrap: anywhere;
+  }
+  #subtab-partner-accounts .partners-table th:nth-child(1) { width: 38%; }
+  #subtab-partner-accounts .partners-table th:nth-child(5) { width: 26%; }
+  #subtab-partner-accounts .partners-table th:nth-child(6) { width: 14%; }
+  #subtab-partner-accounts .partners-table th:nth-child(7) { width: 22%; }
+  #subtab-partner-establishments .partners-table th:nth-child(3),
+  #subtab-partner-establishments .partners-table td:nth-child(3) { display: none; }
+  #subtab-partner-establishments .partners-table th:nth-child(1) { width: 42%; }
+  #subtab-partner-establishments .partners-table th:nth-child(5) { width: 34%; }
+  #subtab-partner-establishments .partners-table th:nth-child(6) { width: 24%; }
+}
+
+#tab-partners .adm-btn-save, #modal-partner-account .adm-btn-save { background-image: none; box-shadow: none; }
+#modal-partner-establishment {
+  --adm-petrol: #071F2B; --adm-gold: #F4C400; --adm-sand: #E8DCC4;
+  --adm-line: rgba(232, 220, 196, 0.16);
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+#modal-partner-establishment .adm-decision-box {
+  margin-top: 1.5rem; padding: 1.25rem 1.35rem 1.35rem;
+  background: rgba(4, 9, 21, 0.55);
+  border: 1px solid var(--adm-line); border-radius: 16px;
+}
+#modal-partner-establishment .adm-decision-title {
+  margin: 0 0 1rem; color: #FFF;
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.2rem; font-weight: 800;
+}
+#modal-partner-establishment .adm-decision-box .form-group { margin-bottom: 0.9rem; }
+#modal-partner-establishment .adm-decision-box .form-label {
+  color: var(--adm-sand); font-size: 0.72rem; font-weight: 800;
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+#modal-partner-establishment .adm-decision-box .form-input {
+  min-height: 54px; padding: 0.75rem 0.95rem;
+  background: #040915; border: 1px solid var(--adm-line);
+  border-radius: 12px; color: #FFF; font: inherit;
+}
+#modal-partner-establishment .adm-decision-actions {
+  display: flex; flex-wrap: wrap; gap: 0.65rem;
+  margin-top: 1.1rem; padding-top: 1.15rem;
+  border-top: 1px solid var(--adm-line);
+}
+#modal-partner-establishment .adm-decision-actions .btn {
+  min-height: 52px; padding: 0.65rem 1.15rem; border-radius: 12px;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+#modal-partner-establishment .adm-btn-save {
+  background: var(--adm-gold); background-image: none; box-shadow: none;
+  border: 1px solid var(--adm-gold); color: #071F2B;
+}
+#modal-partner-establishment .adm-decision-actions .btn--secondary {
+  background: none; border: 1px solid var(--adm-line); color: #FFF;
+}
+#modal-partner-establishment .adm-btn-warn { color: #F4C400 !important; }
+#modal-partner-establishment .adm-btn-danger { color: #F0A3A3 !important; }

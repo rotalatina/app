@@ -61,7 +61,7 @@
      validações); ele só sai da tela. Quem aparece é botão +
      lista opaca no padrão da casa — nada de lista nativa do
      sistema vazando o fundo. */
-  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'modal-srv-sale-mode'];
+  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'modal-srv-sale-mode', 'partner-acc-status', 'partner-est-type', 'partner-est-status'];
 
   function admCustomSelectParts(select) {
     var wrap = select.closest ? select.closest('.adm-cselect') : null;
@@ -150,7 +150,7 @@
     select.tabIndex = -1;
 
     var label = document.querySelector('label[for="' + select.id + '"]');
-    var labelText = label ? label.textContent.trim() : select.id;
+    var labelText = label ? label.textContent.trim() : (select.getAttribute('aria-label') || select.id);
     var panelId = select.id + '-panel';
 
     var button = document.createElement('button');

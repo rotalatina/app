@@ -44,12 +44,12 @@
   function formatAccountStatusBadge(status) {
     var st = String(status || 'active').toLowerCase();
     if (st === 'blocked' || st === 'suspended') {
-      return { label: 'Bloqueada', cls: 'partner-status-badge--blocked' };
+      return { label: 'Bloqueada', cls: 'partner-status--blocked' };
     }
     if (st === 'pending_verification') {
-      return { label: 'Aguardando verificação', cls: 'partner-status-badge--pending' };
+      return { label: 'Aguardando verificação', cls: 'partner-status--pending' };
     }
-    return { label: 'Ativa', cls: 'partner-status-badge--active' };
+    return { label: 'Ativa', cls: 'partner-status--active' };
   }
 
   function formatAccountEstablishmentsCell(acc) {
@@ -66,17 +66,17 @@
       names = [acc.establishments_summary.trim()];
     }
 
-    var parts = ['<strong>' + count + '</strong>'];
+    var parts = ['<strong class="adm-partners-count">' + count + '</strong>'];
     if (names.length > 0) {
-      parts.push('<span style="color:var(--text-secondary);font-size:0.8rem;"> (' + escapeHtml(names.join(', ')) + ')</span>');
+      parts.push('<span class="adm-partners-names" title="' + escapeHtml(names.join(', ')) + '"> ' + escapeHtml(names.join(' · ')) + '</span>');
     }
 
     var staffActiveCount = Number(acc.staff_links_count || 0);
     var staffRevokedCount = Number(acc.staff_revoked_count || 0);
     if (staffActiveCount > 0) {
-      parts.push('<div style="font-size:0.76rem;color:#38BDF8;margin-top:2px;">+' + staffActiveCount + (staffActiveCount === 1 ? ' vínculo de equipe' : ' vínculos de equipe') + '</div>');
+      parts.push('<div class="adm-partners-staff">+' + staffActiveCount + (staffActiveCount === 1 ? ' vínculo de equipe' : ' vínculos de equipe') + '</div>');
     } else if (staffRevokedCount > 0 && count === 0) {
-      parts.push('<div style="font-size:0.76rem;color:#FCA5A5;margin-top:2px;">Autorização revogada (' + staffRevokedCount + ')</div>');
+      parts.push('<div class="adm-partners-revoked">Autorização revogada (' + staffRevokedCount + ')</div>');
     }
 
     return parts.join('');
@@ -141,7 +141,7 @@
     if (!tbody) return;
 
     if (state.accountsLoading) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);">Carregando contas de parceiros...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="adm-table-empty">Carregando contas…</td></tr>';
       return;
     }
 
@@ -153,24 +153,24 @@
       var emptyAccMsg = state.accountsError
         ? 'Não foi possível carregar as contas de parceiros: ' + escapeHtml(state.accountsError)
         : 'Nenhuma conta de parceiro encontrada.';
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);">' + emptyAccMsg + '</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="adm-table-empty">' + emptyAccMsg + '</td></tr>';
       return;
     }
 
     tbody.innerHTML = rows.map(function (acc) {
       var statusBadge = formatAccountStatusBadge(acc.account_status);
       var kindLabel = acc.partner_kind_label
-        ? '<div style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">' + escapeHtml(acc.partner_kind_label) + '</div>'
+        ? '<div class="adm-partners-kind">' + escapeHtml(acc.partner_kind_label) + '</div>'
         : '';
       return (
         '<tr>' +
-          '<td><div>' + escapeHtml(acc.full_name || '—') + '</div>' + kindLabel + '</td>' +
-          '<td>' + escapeHtml(acc.email || '—') + '</td>' +
-          '<td>' + escapeHtml(acc.phone || '—') + '</td>' +
-          '<td>' + (acc.created_at ? new Date(acc.created_at).toLocaleDateString('pt-BR') : '—') + '</td>' +
-          '<td><span class="partner-status-badge ' + statusBadge.cls + '">' + statusBadge.label + '</span></td>' +
+          '<td class="adm-partners-main"><div class="adm-partners-name">' + escapeHtml(acc.full_name || '—') + '</div>' + kindLabel + '<div class="adm-partners-sub">' + escapeHtml(acc.email || '') + '</div></td>' +
+          '<td class="adm-partners-muted">' + escapeHtml(acc.email || '—') + '</td>' +
+          '<td class="adm-partners-muted">' + escapeHtml(acc.phone || '—') + '</td>' +
+          '<td class="adm-partners-muted">' + (acc.created_at ? new Date(acc.created_at).toLocaleDateString('pt-BR') : '—') + '</td>' +
+          '<td><span class="partner-status ' + statusBadge.cls + '"><i aria-hidden="true"></i>' + statusBadge.label + '</span></td>' +
           '<td>' + formatAccountEstablishmentsCell(acc) + '</td>' +
-          '<td><button type="button" class="btn btn--secondary btn--sm" data-open-account="' + escapeHtml(acc.user_id) + '">Gerenciar Conta</button></td>' +
+          '<td class="adm-partners-action"><button type="button" class="btn btn--secondary btn--sm adm-row-action" data-open-account="' + escapeHtml(acc.user_id) + '">Gerenciar</button></td>' +
         '</tr>'
       );
     }).join('');
@@ -186,7 +186,7 @@
     var rows = filterEstablishments(state.establishments, q, tp, st);
 
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);">Nenhum estabelecimento cadastrado.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="adm-table-empty">Nenhum estabelecimento encontrado.</td></tr>';
       return;
     }
 
@@ -201,6 +201,7 @@
       pending: 'Pendente'
     };
 
+    var EST_TYPE_LABELS = { pousada: 'Pousada', restaurante: 'Restaurante', flexboat: 'Flexboat', outros: 'Outros' };
     tbody.innerHTML = rows.map(function (est) {
       var createdAt = est.created_at ? new Date(est.created_at).toLocaleDateString('pt-BR') : '—';
       var rawSt = String(est.status || 'pending').toLowerCase();
@@ -209,15 +210,15 @@
       var badgeCls = isArchivedOrTrash ? 'archived' : rawSt;
       return (
         '<tr>' +
-          '<td>' + (est.display_name || est.name || '—') + '</td>' +
-          '<td>' + (est.establishment_type || '—') + '</td>' +
-          '<td>' + (est.responsible_name || '—') + '</td>' +
-          '<td>' + createdAt + '</td>' +
-          '<td><span class="partner-status-badge partner-status-badge--' + badgeCls + '">' + labelSt + '</span></td>' +
-          '<td>' +
+          '<td class="adm-partners-main"><div class="adm-partners-name">' + escapeHtml(est.display_name || est.name || '—') + '</div><div class="adm-partners-sub">' + escapeHtml(est.responsible_name || '') + '</div></td>' +
+          '<td class="adm-partners-muted">' + escapeHtml(EST_TYPE_LABELS[est.establishment_type] || est.establishment_type || '—') + '</td>' +
+          '<td class="adm-partners-muted">' + escapeHtml(est.responsible_name || '—') + '</td>' +
+          '<td class="adm-partners-muted">' + createdAt + '</td>' +
+          '<td><span class="partner-status partner-status--' + badgeCls + '"><i aria-hidden="true"></i>' + labelSt + '</span></td>' +
+          '<td class="adm-partners-action">' +
             (isArchivedOrTrash
-              ? '<button type="button" class="btn btn--secondary btn--sm" data-open-est="' + est.id + '" title="Consultar cadastro arquivado">Visualizar</button>'
-              : '<button type="button" class="btn btn--secondary btn--sm" data-open-est="' + est.id + '">Auditar / Editar</button>'
+              ? '<button type="button" class="btn btn--secondary btn--sm adm-row-action" data-open-est="' + escapeHtml(est.id) + '" title="Consultar cadastro arquivado">Visualizar</button>'
+              : '<button type="button" class="btn btn--secondary btn--sm adm-row-action" data-open-est="' + escapeHtml(est.id) + '">Auditar</button>'
             ) +
           '</td>' +
         '</tr>'
@@ -301,17 +302,16 @@
     var statusBadge = formatAccountStatusBadge(acc.account_status);
     var staffLinksHtml = '';
     if (Array.isArray(acc.staff_summary) && acc.staff_summary.length > 0) {
-      staffLinksHtml = '<p><strong>Vínculos de equipe:</strong> ' + acc.staff_summary.map(function (s) {
+      staffLinksHtml = '<div class="adm-summary-row"><span>Equipe</span><strong>' + acc.staff_summary.map(function (s) {
         var rTxt = Array.isArray(s.roles) && s.roles.length ? s.roles.join(', ') : 'equipe';
         return escapeHtml((s.display_name || 'Estabelecimento') + ' (' + rTxt + (s.is_active ? '' : ' — revogado') + ')');
-      }).join('; ') + '</p>';
+      }).join('; ') + '</strong></div>';
     }
     var summaryHtml =
-      '<div style="background:var(--bg-input, #0F172A);padding:0.85rem;border-radius:6px;border:1px solid var(--border-subtle);">' +
-        '<p><strong>ID do Usuário:</strong> ' + escapeHtml(acc.user_id) + '</p>' +
-        (acc.partner_kind_label ? '<p><strong>Perfil no Portal:</strong> ' + escapeHtml(acc.partner_kind_label) + '</p>' : '') +
-        '<p><strong>Situação Atual:</strong> <span class="partner-status-badge ' + statusBadge.cls + '">' + statusBadge.label + '</span></p>' +
-        '<p><strong>Estabelecimentos próprios:</strong> ' + linkedCount + '</p>' +
+      '<div class="adm-summary">' +
+        (acc.partner_kind_label ? '<div class="adm-summary-row"><span>Perfil</span><strong>' + escapeHtml(acc.partner_kind_label) + '</strong></div>' : '') +
+        '<div class="adm-summary-row"><span>Situação</span><strong><span class="partner-status ' + statusBadge.cls + '"><i aria-hidden="true"></i>' + statusBadge.label + '</span></strong></div>' +
+        '<div class="adm-summary-row"><span>Estabelecimentos</span><strong>' + linkedCount + '</strong></div>' +
         staffLinksHtml +
       '</div>';
 
@@ -319,13 +319,13 @@
     var summaryView = document.getElementById('pa-details-summary-view');
     if (summaryView) summaryView.innerHTML = summaryHtml;
 
-    var toggleTxt = acc.account_status === 'blocked' ? 'Reativar Conta' : 'Suspender Conta';
+    var toggleTxt = acc.account_status === 'blocked' ? 'Reativar' : 'Suspender';
     if (btnToggle) btnToggle.textContent = toggleTxt;
     var btnToggleView = document.getElementById('btn-pa-toggle-block-view');
     if (btnToggleView) btnToggleView.textContent = toggleTxt;
 
     var titleView = document.getElementById('pa-detail-view-title');
-    if (titleView) titleView.textContent = 'Gestão da Conta: ' + (acc.full_name || acc.email || 'Parceiro');
+    if (titleView) titleView.textContent = acc.full_name || acc.email || 'Parceiro';
 
     // Abre na tela dedicada em vez do modal
     showPartnerView('account-detail');
@@ -544,7 +544,7 @@
 
     var titleView = document.getElementById('pe-detail-view-title');
     if (titleView) {
-      titleView.textContent = (isArchivedOrTrash ? 'Visualização (Arquivado / Lixeira): ' : 'Auditoria: ') + (est.display_name || est.name || 'Estabelecimento');
+      titleView.textContent = est.display_name || est.name || 'Estabelecimento';
     }
 
     var catBadge = document.getElementById('pe-detail-category-badge');
@@ -554,7 +554,7 @@
       flexboat: 'Transporte Marítimo',
       outros: 'Outros Serviços'
     };
-    if (catBadge) catBadge.textContent = catLabels[est.establishment_type] || est.establishment_type || 'Estabelecimento';
+    if (catBadge) catBadge.textContent = (catLabels[est.establishment_type] || est.establishment_type || 'Estabelecimento') + (isArchivedOrTrash ? ' · Arquivado' : '');
 
     // 4. Exibe a tela dedicada no topo
     showPartnerView('est-detail');

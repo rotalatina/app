@@ -360,10 +360,10 @@
 
         <!-- TAB: GESTÃO DE PARCEIROS -->
         <section id="tab-partners" class="tab-content">
-          <div class="section-header">
+          <div class="section-header adm-partners-head">
             <div>
+              <p class="adm-partners-eyebrow">Parceiros · Bachatas do Caribe 2027</p>
               <h2>Gestão de Parceiros</h2>
-              <p class="section-subtitle">Gerencie contas de proprietários e audite estabelecimentos cadastrados.</p>
             </div>
           </div>
 
@@ -374,8 +374,8 @@
 
           <div id="subtab-partner-accounts" class="partners-subtab-panel">
             <div class="partners-filters">
-              <input type="search" id="partner-acc-search" class="form-input" placeholder="Buscar por nome ou e-mail...">
-              <select id="partner-acc-status" class="form-input">
+              <input type="search" id="partner-acc-search" class="form-input adm-partners-search" placeholder="Buscar nome ou e-mail" aria-label="Buscar conta de parceiro" autocomplete="off">
+              <select id="partner-acc-status" class="form-input" aria-label="Situação da conta">
                 <option value="">Todas as situações</option>
                 <option value="active">Ativa</option>
                 <option value="blocked">Bloqueada</option>
@@ -386,13 +386,13 @@
               <table class="partners-table">
                 <thead>
                   <tr>
-                    <th>Nome Completo</th>
+                    <th>Nome</th>
                     <th>E-mail</th>
                     <th>Telefone</th>
-                    <th>Criação</th>
+                    <th>Desde</th>
                     <th>Situação</th>
                     <th>Estabelecimentos</th>
-                    <th>Ações</th>
+                    <th><span class="adm-sr-only">Ações</span></th>
                   </tr>
                 </thead>
                 <tbody id="partner-accounts-tbody"></tbody>
@@ -402,15 +402,15 @@
 
           <div id="subtab-partner-establishments" class="partners-subtab-panel" hidden>
             <div class="partners-filters">
-              <input type="search" id="partner-est-search" class="form-input" placeholder="Buscar por nome ou proprietário...">
-              <select id="partner-est-type" class="form-input">
+              <input type="search" id="partner-est-search" class="form-input adm-partners-search" placeholder="Buscar estabelecimento ou responsável" aria-label="Buscar estabelecimento" autocomplete="off">
+              <select id="partner-est-type" class="form-input" aria-label="Categoria do estabelecimento">
                 <option value="">Todas as categorias</option>
                 <option value="pousada">Pousada</option>
                 <option value="restaurante">Restaurante</option>
                 <option value="flexboat">Flexboat</option>
                 <option value="outros">Outros</option>
               </select>
-              <select id="partner-est-status" class="form-input">
+              <select id="partner-est-status" class="form-input" aria-label="Situação do estabelecimento">
                 <option value="">Todos os status</option>
                 <option value="pending">Pendente</option>
                 <option value="submitted">Aguardando análise</option>
@@ -428,9 +428,9 @@
                     <th>Estabelecimento</th>
                     <th>Categoria</th>
                     <th>Responsável</th>
-                    <th>Data de Cadastro</th>
+                    <th>Desde</th>
                     <th>Situação</th>
-                    <th>Ações</th>
+                    <th><span class="adm-sr-only">Ações</span></th>
                   </tr>
                 </thead>
                 <tbody id="partner-establishments-tbody"></tbody>
@@ -442,20 +442,20 @@
           <div id="partner-accounts-detail-view" class="partners-detail-view" hidden>
             <div class="partners-detail-topbar">
               <button type="button" class="btn btn--secondary btn-back-to-partners" data-back-to="accounts">
-                ← Voltar à Listagem de Contas
+                ← Contas
               </button>
               <div class="partners-detail-title-wrap">
-                <span class="partners-detail-badge">Conta de Parceiro</span>
-                <h3 id="pa-detail-view-title" class="partners-detail-heading">Gestão da Conta</h3>
+                <span class="partners-detail-badge">Conta de parceiro</span>
+                <h3 id="pa-detail-view-title" class="partners-detail-heading">Conta</h3>
               </div>
             </div>
             <div class="partners-detail-card">
               <div id="pa-details-summary-view" class="partners-detail-summary-box"></div>
               <form id="form-pa-edit-view" class="partners-detail-form">
-                <h4 class="partners-detail-subheading">Editar Dados Cadastrais do Titular</h4>
+                <h4 class="partners-detail-subheading">Dados do titular</h4>
                 <div class="form-grid-2">
                   <div class="form-group">
-                    <label class="form-label" for="pa-edit-name-view">Nome Completo do Titular *</label>
+                    <label class="form-label" for="pa-edit-name-view">Nome completo *</label>
                     <input type="text" id="pa-edit-name-view" class="form-input" required>
                   </div>
                   <div class="form-group">
@@ -464,18 +464,17 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="pa-edit-email-view">E-mail de Acesso *</label>
+                  <label class="form-label" for="pa-edit-email-view">E-mail de acesso *</label>
                   <input type="email" id="pa-edit-email-view" class="form-input" required>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="pa-block-reason-view">Motivo da Ação de Status / Bloqueio</label>
-                  <input type="text" id="pa-block-reason-view" class="form-input" placeholder="Informe o motivo da suspensão ou reativação...">
+                  <label class="form-label" for="pa-block-reason-view">Motivo do bloqueio</label>
+                  <input type="text" id="pa-block-reason-view" class="form-input" placeholder="Motivo da suspensão ou reativação">
                 </div>
                 <div class="partners-detail-actions">
-                  <button type="button" class="btn btn--secondary btn-back-to-partners" data-back-to="accounts">← Cancelar e Voltar</button>
-                  <button type="submit" id="btn-pa-save-account-view" class="btn btn--primary">Salvar Dados Cadastrais</button>
-                  <button type="button" id="btn-pa-toggle-block-view" class="btn btn--secondary">Suspender / Reativar Conta</button>
-                  <button type="button" id="btn-pa-archive-view" class="btn btn--secondary" style="color:var(--danger,#ef4444);">Arquivar Conta</button>
+                  <button type="submit" id="btn-pa-save-account-view" class="btn btn--primary adm-btn-save">Salvar</button>
+                  <button type="button" id="btn-pa-toggle-block-view" class="btn btn--secondary">Suspender</button>
+                  <button type="button" id="btn-pa-archive-view" class="btn btn--secondary adm-btn-danger">Arquivar</button>
                 </div>
               </form>
             </div>
@@ -485,11 +484,11 @@
           <div id="partner-establishments-detail-view" class="partners-detail-view" hidden>
             <div class="partners-detail-topbar">
               <button type="button" class="btn btn--secondary btn-back-to-partners" data-back-to="establishments">
-                ← Voltar à Listagem de Estabelecimentos
+                ← Estabelecimentos
               </button>
               <div class="partners-detail-title-wrap">
                 <span class="partners-detail-badge" id="pe-detail-category-badge">Estabelecimento</span>
-                <h3 id="pe-detail-view-title" class="partners-detail-heading">Auditoria de Estabelecimento</h3>
+                <h3 id="pe-detail-view-title" class="partners-detail-heading">Estabelecimento</h3>
               </div>
             </div>
             <div class="partners-detail-card">
@@ -497,28 +496,27 @@
               <div id="admin-detail-shared-form-mount"></div>
 
               <!-- 2. Controles Administrativos Imediatamente Abaixo do Formulário -->
-              <div class="admin-audit-decision-box" style="margin-top: 1.5rem; padding: 1.25rem; background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: 8px;">
-                <h4 style="font-size: 1.05rem; font-weight: 700; color: #38BDF8; margin-top: 0; margin-bottom: 0.85rem;">Parecer e Decisão da Curadoria</h4>
-                <div class="form-group" style="margin-bottom: 0.85rem;">
-                  <label class="form-label" for="pe-decision-reason-view" style="font-weight: 600; color: #F8FAFC;">Parecer da Decisão</label>
-                  <input type="text" id="pe-decision-reason-view" class="form-input gp-input" placeholder="Descreva o motivo da aprovação, correções ou recusa...">
+              <div class="admin-audit-decision-box adm-decision-box">
+                <h4 class="adm-decision-title">Decisão</h4>
+                <div class="form-group">
+                  <label class="form-label" for="pe-decision-reason-view">Parecer</label>
+                  <input type="text" id="pe-decision-reason-view" class="form-input gp-input" placeholder="Motivo da aprovação, correções ou recusa">
                 </div>
-                <div class="form-group" style="margin-bottom: 1.25rem;">
-                  <label class="form-label" for="pe-corrections-msg-view" style="font-weight: 600; color: #F8FAFC;">Mensagem de Correções</label>
-                  <input type="text" id="pe-corrections-msg-view" class="form-input gp-input" placeholder="Ex.: Favor anexar fotos nítidas da fachada...">
+                <div class="form-group">
+                  <label class="form-label" for="pe-corrections-msg-view">Mensagem de correções</label>
+                  <input type="text" id="pe-corrections-msg-view" class="form-input gp-input" placeholder="Ex.: anexar fotos nítidas da fachada">
                 </div>
 
                 <!-- 3. Botões Administrativos -->
-                <div class="partners-detail-actions" style="display: flex; flex-wrap: wrap; gap: 0.65rem; justify-content: flex-start; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.1);">
-                  <button type="button" class="btn btn--secondary btn-back-to-partners" data-back-to="establishments">← Voltar à Listagem</button>
-                  <button type="button" id="btn-admin-save-est-detail" class="btn btn--secondary" style="font-weight: 600;">Salvar Edição Administrativa</button>
-                  <button type="button" id="btn-admin-send-curation-msg" class="btn btn--primary" style="background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%); font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;" title="Enviar mensagem oficial ao proprietário">✉️ Enviar</button>
-                  <button type="button" class="btn btn--secondary" data-pe-action="approved" style="background: rgba(16, 185, 129, 0.2); color: #34D399; border-color: rgba(16, 185, 129, 0.4);">Aprovar</button>
-                  <button type="button" class="btn btn--secondary" data-pe-action="awaiting_corrections" style="background: rgba(245, 158, 11, 0.2); color: #FBBF24; border-color: rgba(245, 158, 11, 0.4);">Solicitar Correções</button>
-                  <button type="button" class="btn btn--secondary" data-pe-action="rejected" style="background: rgba(239, 68, 68, 0.2); color: #F87171; border-color: rgba(239, 68, 68, 0.4);">Rejeitar</button>
+                <div class="partners-detail-actions adm-decision-actions">
+                  <button type="button" class="btn btn--primary adm-btn-save" data-pe-action="approved">Aprovar e publicar</button>
+                  <button type="button" id="btn-admin-save-est-detail" class="btn btn--secondary">Salvar edição</button>
+                  <button type="button" id="btn-admin-send-curation-msg" class="btn btn--secondary" title="Enviar mensagem ao proprietário">Enviar mensagem</button>
+                  <button type="button" class="btn btn--secondary adm-btn-warn" data-pe-action="awaiting_corrections">Solicitar correções</button>
+                  <button type="button" class="btn btn--secondary adm-btn-danger" data-pe-action="rejected">Rejeitar</button>
                   <button type="button" class="btn btn--secondary" data-pe-action="suspended">Suspender</button>
                   <button type="button" class="btn btn--secondary" data-pe-action="reactivate">Reativar</button>
-                  <button type="button" class="btn btn--secondary" data-pe-action="archived" style="color:var(--danger,#ef4444);">Arquivar</button>
+                  <button type="button" class="btn btn--secondary adm-btn-danger" data-pe-action="archived">Arquivar</button>
                 </div>
               </div>
             </div>
@@ -981,7 +979,7 @@
                     </div>
                   </div>
                   <div class="form-group">
-                    <label class="form-label" for="customer-edit-email">E-mail de Acesso *</label>
+                    <label class="form-label" for="customer-edit-email">E-mail de acesso *</label>
                     <input type="email" id="customer-edit-email" class="form-input" required autocomplete="off">
                   </div>
                   <div class="form-group">
@@ -1600,15 +1598,15 @@
   <div id="modal-partner-account" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pa-title">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 id="modal-pa-title">Gestão da Conta de Parceiro</h3>
+        <h3 id="modal-pa-title">Conta de parceiro</h3>
         <button type="button" class="btn btn--secondary btn--sm" data-close-modal="modal-partner-account">✕</button>
       </div>
       <form id="form-pa-edit">
         <div class="modal-body">
           <div id="pa-details-summary"></div>
-          <h4 style="font-size:0.95rem;margin:1rem 0 0.5rem;color:var(--text-primary);">Editar Dados do Titular</h4>
+          <h4 class="adm-modal-subheading">Dados do titular</h4>
           <div class="form-group">
-            <label class="form-label" for="pa-edit-name">Nome Completo do Titular</label>
+            <label class="form-label" for="pa-edit-name">Nome completo</label>
             <input type="text" id="pa-edit-name" class="form-input" required>
           </div>
           <div class="form-group">
@@ -1616,19 +1614,19 @@
             <input type="text" id="pa-edit-phone" class="form-input" required>
           </div>
           <div class="form-group">
-            <label class="form-label" for="pa-edit-email">E-mail de Acesso</label>
+            <label class="form-label" for="pa-edit-email">E-mail de acesso</label>
             <input type="email" id="pa-edit-email" class="form-input" required>
           </div>
           <div class="form-group" style="margin-top: 1rem;">
-            <label class="form-label" for="pa-block-reason">Motivo da Ação de Status / Bloqueio</label>
-            <input type="text" id="pa-block-reason" class="form-input" placeholder="Informe o motivo da suspensão ou reativação...">
+            <label class="form-label" for="pa-block-reason">Motivo do bloqueio</label>
+            <input type="text" id="pa-block-reason" class="form-input" placeholder="Motivo da suspensão ou reativação">
           </div>
         </div>
-        <div class="modal-footer" style="flex-wrap: wrap; gap: 0.5rem;">
+        <div class="modal-footer adm-modal-footer">
           <button type="button" class="btn btn--secondary" data-close-modal="modal-partner-account">Fechar</button>
-          <button type="submit" id="btn-pa-save-account" class="btn btn--primary">Salvar Dados Cadastrais</button>
-          <button type="button" id="btn-pa-toggle-block" class="btn btn--secondary">Suspender / Reativar Conta</button>
-          <button type="button" id="btn-pa-archive" class="btn btn--secondary" style="color:var(--danger,#ef4444);">Arquivar Conta</button>
+          <button type="submit" id="btn-pa-save-account" class="btn btn--primary adm-btn-save">Salvar</button>
+          <button type="button" id="btn-pa-toggle-block" class="btn btn--secondary">Suspender</button>
+          <button type="button" id="btn-pa-archive" class="btn btn--secondary adm-btn-danger">Arquivar</button>
         </div>
       </form>
     </div>
@@ -1638,7 +1636,7 @@
   <div id="modal-partner-establishment" class="modal-backdrop hidden" style="display:none !important;" role="dialog" aria-modal="true" aria-labelledby="modal-pe-title">
     <div class="modal-dialog" style="max-width: 980px; width: 95%;">
       <div class="modal-header">
-        <h3 id="modal-pe-title">Auditoria e Edição de Estabelecimento</h3>
+        <h3 id="modal-pe-title">Estabelecimento</h3>
         <button type="button" class="btn btn--secondary btn--sm" data-close-modal="modal-partner-establishment">✕</button>
       </div>
       <div class="modal-body" style="max-height: 82vh; overflow-y: auto; padding: 1.25rem;">
@@ -1646,21 +1644,21 @@
         <div id="modal-pe-shared-form-mount"></div>
 
         <!-- Barra Administrativa de Decisão da Curadoria -->
-        <div class="admin-audit-decision-box" style="margin-top: 1.5rem; padding: 1.25rem; background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: 8px;">
-          <h4 style="font-size: 1rem; font-weight: 700; color: #38BDF8; margin-top: 0; margin-bottom: 0.75rem;">Parecer e Decisão da Curadoria</h4>
-          <div class="form-group" style="margin-bottom: 0.75rem;">
-            <label class="form-label" for="pe-decision-reason">Parecer da Decisão</label>
+        <div class="admin-audit-decision-box adm-decision-box">
+          <h4 class="adm-decision-title">Decisão</h4>
+          <div class="form-group">
+            <label class="form-label" for="pe-decision-reason">Parecer</label>
             <input type="text" id="pe-decision-reason" class="form-input" placeholder="Descreva o motivo da aprovação, correções ou recusa...">
           </div>
-          <div class="form-group" style="margin-bottom: 1rem;">
-            <label class="form-label" for="pe-corrections-msg">Mensagem de Correções</label>
+          <div class="form-group">
+            <label class="form-label" for="pe-corrections-msg">Mensagem de correções</label>
             <input type="text" id="pe-corrections-msg" class="form-input" placeholder="Ex.: Favor anexar fotos nítidas da fachada...">
           </div>
-          <div class="modal-footer" style="padding: 0; border: none; background: transparent; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-start;">
-            <button type="button" id="btn-admin-modal-save" class="btn btn--primary">Salvar Edição Administrativa</button>
-            <button type="button" class="btn btn--secondary" data-pe-action="approved" style="background: rgba(16, 185, 129, 0.2); color: #34D399; border-color: rgba(16, 185, 129, 0.4);">Aprovar</button>
-            <button type="button" class="btn btn--secondary" data-pe-action="awaiting_corrections" style="background: rgba(245, 158, 11, 0.2); color: #FBBF24; border-color: rgba(245, 158, 11, 0.4);">Solicitar Correções</button>
-            <button type="button" class="btn btn--secondary" data-pe-action="rejected" style="background: rgba(239, 68, 68, 0.2); color: #F87171; border-color: rgba(239, 68, 68, 0.4);">Rejeitar</button>
+          <div class="modal-footer adm-decision-actions">
+            <button type="button" id="btn-admin-modal-save" class="btn btn--secondary">Salvar edição</button>
+            <button type="button" class="btn btn--primary adm-btn-save" data-pe-action="approved">Aprovar e publicar</button>
+            <button type="button" class="btn btn--secondary adm-btn-warn" data-pe-action="awaiting_corrections">Solicitar correções</button>
+            <button type="button" class="btn btn--secondary adm-btn-danger" data-pe-action="rejected">Rejeitar</button>
             <button type="button" class="btn btn--secondary" data-pe-action="suspended">Suspender</button>
             <button type="button" class="btn btn--secondary" data-pe-action="reactivate">Reativar</button>
             <button type="button" class="btn btn--secondary" data-pe-action="archived">Arquivar</button>
