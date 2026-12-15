@@ -4146,3 +4146,50 @@ input:checked + .slider:before {
   #tab-lodging .lodging-share-code strong { margin:0; }
   #tab-lodging .lodging-detail-actions .btn { flex:1 1 140px; }
 }
+
+/* ============================================================
+   CENTRAL — primeira coluna fixa (Max, 15/12/2026)
+   Reservas do detalhe: "Comprador" parado à esquerda ao rolar
+   para o lado, cabeçalho alinhado com o corpo. Mesmo padrão
+   nas tabelas vizinhas da Central (vendidas/alocação).
+   ============================================================ */
+#tab-lodging .allocations-table-wrap table.allocations-table,
+#tab-lodging .allocations-table-wrap table.lodging-sold-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#tab-lodging .allocations-table-wrap table.allocations-table th:first-child,
+#tab-lodging .allocations-table-wrap table.allocations-table td:first-child,
+#tab-lodging .allocations-table-wrap table.lodging-sold-table th:first-child,
+#tab-lodging .allocations-table-wrap table.lodging-sold-table td:first-child {
+  position: sticky;
+  left: 0;
+  width: 168px;
+  min-width: 168px;
+  max-width: 168px;
+  background-color: #0A2636 !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  border-right: 1px solid rgba(232,220,196,.22);
+  box-shadow: 14px 0 18px -14px rgba(0,0,0,.85);
+}
+#tab-lodging .allocations-table-wrap table.allocations-table td:first-child,
+#tab-lodging .allocations-table-wrap table.lodging-sold-table td:first-child { z-index: 2; }
+#tab-lodging .allocations-table-wrap table.allocations-table th:first-child,
+#tab-lodging .allocations-table-wrap table.lodging-sold-table th:first-child { z-index: 3; }
+#tab-lodging .allocations-table-wrap table.allocations-table tbody tr:hover td:first-child,
+#tab-lodging .allocations-table-wrap table.lodging-sold-table tbody tr:hover td:first-child { background-color: #0D2D40 !important; background-image: none !important; opacity: 1 !important; }
+@media (max-width: 640px) {
+  #tab-lodging .allocations-table-wrap table.allocations-table th:first-child,
+  #tab-lodging .allocations-table-wrap table.allocations-table td:first-child,
+  #tab-lodging .allocations-table-wrap table.lodging-sold-table th:first-child,
+  #tab-lodging .allocations-table-wrap table.lodging-sold-table td:first-child {
+    width: 132px;
+    min-width: 132px;
+    max-width: 132px;
+  }
+  #tab-lodging .allocations-table-wrap table.allocations-table td:first-child .customer-name,
+  #tab-lodging .allocations-table-wrap table.allocations-table td:first-child .customer-row-meta {
+    overflow-wrap: anywhere;
+  }
+}
