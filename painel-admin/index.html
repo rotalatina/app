@@ -1088,73 +1088,38 @@
             <!-- DETALHE COMPLETO DA POUSADA (ETAPA 5) -->
             <div id="lodging-inn-detail-view" class="lodging-inn-detail-view" hidden>
               <div class="lodging-detail-topbar">
-                <div>
-                  <button type="button" class="btn btn--secondary btn--sm" id="btn-back-to-inns-list" style="margin-bottom:0.5rem;">
-                    ← Voltar
-                  </button>
-                  <h3 id="inn-detail-title" style="margin:0;font-size:1.35rem;font-weight:800;color:#F8FAFC;">Pousada</h3>
-                  <p class="gp-muted" style="margin:0.25rem 0 0;font-size:0.85rem;" id="inn-detail-location">Araçatiba, Ilha Grande</p>
+                <div class="lodging-detail-heading">
+                  <button type="button" class="btn btn--secondary btn--sm lodging-detail-back" id="btn-back-to-inns-list">← Voltar</button>
+                  <span class="lodging-detail-eyebrow">Pousada</span>
+                  <h3 id="inn-detail-title">Pousada</h3>
+                  <p class="lodging-detail-location" id="inn-detail-location">Araçatiba, Ilha Grande</p>
                 </div>
-                <div>
-                  <span id="inn-detail-status" class="gp-status-pill gp-status--approved">Aprovada</span>
-                </div>
+                <span id="inn-detail-status" class="gp-status-pill gp-status--approved">Aprovada</span>
               </div>
 
-              <!-- Dados Operacionais e Políticas -->
-              <div class="gp-form-grid-2" style="margin-bottom: 1.5rem;">
-                <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
-                  <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Cadastro</span>
-                  <div style="margin-top: 0.4rem; font-size: 0.9rem; color: #F8FAFC; display:flex; flex-direction:column; gap:0.25rem;">
-                    <div>CNPJ: <strong id="inn-detail-cnpj">50.059.666/0001-93</strong></div>
-                    <div>CADASTUR: <strong id="inn-detail-cadastur">12434546432323</strong></div>
-                  </div>
-                </div>
-                <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
-                  <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Horários e tarifa</span>
-                  <div style="margin-top: 0.4rem; font-size: 0.9rem; color: #F8FAFC; display:flex; flex-direction:column; gap:0.25rem;">
-                    <div>Horários: Check-in <strong id="inn-detail-checkin">11:00</strong> | Check-out <strong id="inn-detail-checkout">16:00</strong></div>
-                    <div>Coletivo: <strong style="color:#10B981;" id="inn-detail-collective">R$ 350,00</strong> / pessoa</div>
-                  </div>
-                </div>
-              </div>
+              <dl class="lodging-detail-facts">
+                <div><dt>CNPJ</dt><dd id="inn-detail-cnpj">—</dd></div>
+                <div><dt>CADASTUR</dt><dd id="inn-detail-cadastur">—</dd></div>
+                <div><dt>Check-in</dt><dd id="inn-detail-checkin">—</dd></div>
+                <div><dt>Check-out</dt><dd id="inn-detail-checkout">—</dd></div>
+                <div><dt>Coletivo</dt><dd><span id="inn-detail-collective">—</span> <small>/ pessoa</small></dd></div>
+              </dl>
 
-              <div style="background: rgba(11,19,43,0.7); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 1.5rem;">
-                <span style="font-size: 0.8rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Tarifas privativas</span>
-                <div id="inn-detail-private-tiers" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.4rem;"></div>
-              </div>
+              <section class="lodging-detail-section lodging-detail-rates" aria-labelledby="inn-detail-rates-title">
+                <div class="lodging-detail-section-head"><h4 id="inn-detail-rates-title">Tarifas privativas</h4></div>
+                <div id="inn-detail-private-tiers" class="lodging-detail-tiers"></div>
+              </section>
 
-              <!-- Unidades Físicas Individuais (Sem Termos Pai/Filho) -->
-              <div style="margin-bottom: 1.5rem;">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:0.5rem;margin-bottom:0.75rem;">
-                  <h4 style="margin:0;font-size:1.1rem;color:#38BDF8;font-weight:700;">Quartos</h4>
-
-                </div>
+              <section class="lodging-detail-section" aria-labelledby="inn-detail-units-title">
+                <div class="lodging-detail-section-head"><h4 id="inn-detail-units-title">Unidades</h4></div>
                 <div id="inn-detail-units-grid" class="lodging-units-grid"></div>
-              </div>
+              </section>
 
-              <!-- Ficha do quarto compartilhado (§6.6): ocupantes de todos os
-                   pedidos, código, preço do quarto e extra pago pela compradora.
-                   Preenchida via admin-lodging.js (botão "Ver ocupantes do quarto"). -->
-              <div id="room-share-detail" style="margin-bottom:1.5rem;"></div>
-
-              <!-- Quartos (Fase 7, 10/12/2026, Decisões 48–52): um botão
-                   "Apagar e realocar" por tipo de quarto (só do Max).
-                   Preenchido via admin-lodging.js (renderInnDetailRooms). -->
-              <div id="inn-detail-rooms" style="margin-bottom:1.5rem;"></div>
-
-              <!-- Reservas e Hóspedes Associados (Fase 3, 10/12/2026) — preenchido
-                   via admin-lodging.js (loadInnDetailReservations) com as
-                   reservas confirmed/checked_in desta pousada. Sem o gateway,
-                   mostra o estado vazio honesto. -->
-              <div id="inn-detail-reservations">
-                <h4 style="margin:0 0 0.75rem 0;font-size:1.1rem;color:#F8FAFC;font-weight:700;">Reservas e Hóspedes Associados</h4>
-                <div class="gp-empty-state" style="padding: 2rem 1rem; background: rgba(11,19,43,0.5); border: 1px dashed rgba(255,255,255,0.1); border-radius: 8px;">
-
-                  <h4 style="margin:0.35rem 0;font-size:1rem;color:#F8FAFC;">Nenhuma reserva vinculada a esta pousada no momento</h4>
-                  <p style="margin:0;color:#94A3B8;font-size:0.85rem;">
-                    Nenhuma reserva nesta pousada.
-                  </p>
-                </div>
+              <div id="room-share-detail" class="lodging-detail-slot"></div>
+              <div id="inn-detail-rooms" class="lodging-detail-slot"></div>
+              <div id="inn-detail-reservations" class="lodging-detail-slot">
+                <div class="lodging-detail-section-head"><h4>Reservas</h4></div>
+                <div class="gp-empty-state lodging-detail-empty"><h4>Nenhuma reserva nesta pousada</h4></div>
               </div>
             </div>
 

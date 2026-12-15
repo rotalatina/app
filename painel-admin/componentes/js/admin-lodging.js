@@ -89,11 +89,11 @@
   async function loadRoomShareDetail(orderId, containerId) {
     var container = document.getElementById(containerId);
     if (!container) return;
-    container.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;">Carregando ocupantes do quarto…</p>';
+    container.innerHTML = '<p class="lodging-detail-note">Carregando ocupantes…</p>';
     try { container.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     var client = getAdminClient();
     if (!client) {
-      container.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;">Cliente do painel indisponível — não foi possível consultar o quarto compartilhado.</p>';
+      container.innerHTML = '<p class="lodging-detail-note is-error">Não foi possível consultar o quarto.</p>';
       return;
     }
     try {
@@ -101,13 +101,13 @@
       if (res && res.error) throw new Error(res.error.message || 'RPC indisponível.');
       var data = (res && res.data) || null;
       if (!data || (!data.code && !data.order_code && !(data.companions || []).length && !(data.links || []).length)) {
-        container.innerHTML = '<div class="gp-empty-state" style="padding:1.5rem 1rem;"><p class="gp-muted" style="margin:0;font-size:0.85rem;">Este pedido não tem quarto compartilhado com acompanhantes.</p></div>';
+        container.innerHTML = '<div class="gp-empty-state lodging-detail-empty"><h4>Sem acompanhantes neste quarto</h4></div>';
         return;
       }
       renderRoomShareDetail(data, orderId, container);
     } catch (err) {
       console.warn('Quarto compartilhado indisponível:', err);
-      container.innerHTML = '<p class="gp-muted" style="margin:0.5rem 0;color:#F87171;">Não foi possível carregar o quarto compartilhado (' + escHtml(err.message || 'erro no servidor') + '). A consulta pode ainda não existir no banco.</p>';
+      container.innerHTML = '<p class="lodging-detail-note is-error">Não foi possível carregar o quarto compartilhado.</p>';
     }
   }
 
@@ -126,23 +126,23 @@
           // com auditoria (exceção expressa à camada de proteção).
           '<button type="button" class="btn btn--secondary btn--sm" data-rs-action="link-manual" data-companion-id="' + escHtml(cp.id) + '" data-companion-email="' + escHtml(cp.email || '') + '" data-companion-name="' + escHtml(cp.full_name || '') + '">Vincular manualmente</button>';
       } else if (cp.id && isLinked) {
-        actions = '<button type="button" class="btn btn--ghost btn--sm" style="color:#F87171;" data-rs-action="unlink" data-companion-id="' + escHtml(cp.id) + '" data-companion-name="' + escHtml(cp.full_name || '') + '">Desvincular</button>';
+        actions = '<button type="button" class="btn btn--danger btn--sm" data-rs-action="unlink" data-companion-id="' + escHtml(cp.id) + '" data-companion-name="' + escHtml(cp.full_name || '') + '">Desvincular</button>';
       }
       return (
         '<tr>' +
-          '<td><strong>' + escHtml(cp.full_name || '—') + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + escHtml(cp.email || '—') + (cp.phone ? ' • ' + escHtml(cp.phone) : '') + '</span></td>' +
+          '<td><strong>' + escHtml(cp.full_name || '—') + '</strong><br><span class="customer-row-meta">' + escHtml(cp.email || '—') + (cp.phone ? ' • ' + escHtml(cp.phone) : '') + '</span></td>' +
           '<td>' + (cp.linked_order_code ? escHtml(cp.linked_order_code) : '—') + '</td>' +
           '<td><span class="gp-status-pill ' + statusCls + '">' + statusLabel + '</span></td>' +
-          '<td><div style="display:flex;gap:0.4rem;">' + actions + '</div></td>' +
+          '<td><div class="lodging-detail-actions">' + actions + '</div></td>' +
         '</tr>'
       );
-    }).join('') : '<tr><td colspan="4" style="color:#94A3B8;font-size:0.85rem;">Nenhum acompanhante declarado neste quarto.</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="lodging-detail-empty-cell">Nenhum acompanhante declarado neste quarto.</td></tr>';
 
     var linksHtml = links.length ? links.map(function (l) {
       var linkStatus = String(l.status || '').toLowerCase() === 'linked' ? 'gp-status--approved' : 'gp-status--corrections';
       return (
         '<tr>' +
-          '<td><strong>' + escHtml(l.full_name || '—') + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + escHtml(l.email || '—') + '</span></td>' +
+          '<td><strong>' + escHtml(l.full_name || '—') + '</strong><br><span class="customer-row-meta">' + escHtml(l.email || '—') + '</span></td>' +
           '<td>' + escHtml(l.origin_order_code || '—') + '</td>' +
           '<td>' + escHtml(l.package_code || '—') + '</td>' +
           '<td>' + (l.ticket_count != null ? Number(l.ticket_count) : '—') + '</td>' +
@@ -150,24 +150,24 @@
           '<td><span class="gp-status-pill ' + linkStatus + '">' + escHtml(statusText(l.status)) + '</span></td>' +
         '</tr>'
       );
-    }).join('') : '<tr><td colspan="6" style="color:#94A3B8;font-size:0.85rem;">Nenhum vínculo confirmado ainda.</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="lodging-detail-empty-cell">Nenhum vínculo confirmado ainda.</td></tr>';
 
     container.innerHTML =
-      '<div class="allocation-box" style="margin-top:0;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">' +
-          '<div><h3 style="margin:0;"><span>🔑</span> Quarto compartilhado — ' + escHtml(data.inn_name || 'Pousada') + ' • ' + escHtml(data.room_name || 'Quarto') + '</h3>' +
-          '<p style="margin:0.35rem 0 0;color:#94A3B8;font-size:0.85rem;">Compradora: <strong style="color:#F8FAFC;">' + escHtml(data.buyer_name || '—') + '</strong>' + (data.buyer_email ? ' • ' + escHtml(data.buyer_email) : '') + ' • Pedido ' + escHtml(data.order_code || '') + '</p></div>' +
-          '<div style="text-align:right;"><span style="font-size:0.75rem;color:#94A3B8;text-transform:uppercase;font-weight:700;">Código do quarto</span><div style="font-size:1.35rem;font-weight:900;letter-spacing:0.08em;color:#F4C400;font-family:monospace;">' + escHtml(data.code || '—') + '</div>' +
+      '<div class="allocation-box lodging-share-box">' +
+        '<div class="lodging-share-head">' +
+          '<div><span class="lodging-detail-eyebrow">Quarto compartilhado</span><h3>' + escHtml(data.inn_name || 'Pousada') + ' • ' + escHtml(data.room_name || 'Quarto') + '</h3>' +
+          '<p class="lodging-share-meta">Compradora: <strong>' + escHtml(data.buyer_name || '—') + '</strong>' + (data.buyer_email ? ' • ' + escHtml(data.buyer_email) : '') + ' • Pedido ' + escHtml(data.order_code || '') + '</p></div>' +
+          '<div class="lodging-share-code"><span>Código do quarto</span><strong>' + escHtml(data.code || '—') + '</div>' +
           // Fase 7 (10/12/2026, Decisão 13): regenerar o código.
-          '<button type="button" class="btn btn--secondary btn--sm" style="margin-top:0.4rem;" data-rs-action="regenerate" data-order-id="' + escHtml(orderId) + '">Regenerar código</button></div>' +
+          '<button type="button" class="btn btn--secondary btn--sm" data-rs-action="regenerate" data-order-id="' + escHtml(orderId) + '">Regenerar código</button></div>' +
         '</div>' +
-        '<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.75rem;font-size:0.88rem;">' +
-          '<span>Preço do quarto: <strong style="color:#F8FAFC;">' + (data.room_price != null ? formatBRLAdmin(data.room_price) : '—') + '</strong></span>' +
-          '<span>Extra pago pela compradora: <strong style="color:#F8FAFC;">' + (data.extra_paid != null ? formatBRLAdmin(data.extra_paid) : '—') + '</strong></span>' +
-        '</div>' +
-        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Acompanhantes declarados</h4>' +
+        '<dl class="lodging-share-facts">' +
+          '<div><dt>Preço do quarto</dt><dd>' + (data.room_price != null ? formatBRLAdmin(data.room_price) : '—') + '</dd></div>' +
+          '<div><dt>Extra da compradora</dt><dd>' + (data.extra_paid != null ? formatBRLAdmin(data.extra_paid) : '—') + '</dd></div>' +
+        '</dl>' +
+        '<h4 class="lodging-detail-subhead">Acompanhantes</h4>' +
         '<div class="allocations-table-wrap"><table class="allocations-table"><thead><tr><th>Acompanhante</th><th>Pedido vinculado</th><th>Estado do vínculo</th><th>Ações</th></tr></thead><tbody>' + companionsHtml + '</tbody></table></div>' +
-        '<h4 style="margin:1rem 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Vínculos confirmados (todos os pedidos)</h4>' +
+        '<h4 class="lodging-detail-subhead">Vínculos confirmados</h4>' +
         '<div class="allocations-table-wrap"><table class="allocations-table"><thead><tr><th>Acompanhante</th><th>Pedido de origem</th><th>Pacote</th><th>Ingressos</th><th>Desconto aplicado</th><th>Estado</th></tr></thead><tbody>' + linksHtml + '</tbody></table></div>' +
       '</div>';
 
@@ -238,11 +238,11 @@
       container.appendChild(box);
     }
     box.innerHTML =
-      '<div class="allocation-box" style="margin-top:0.75rem;border-color:rgba(56,189,248,0.35);">' +
-        '<h4 style="margin:0 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">' + escHtml(title) + '</h4>' +
+      '<div class="allocation-box lodging-detail-action-box">' +
+        '<h4 class="lodging-detail-action-title">' + escHtml(title) + '</h4>' +
         bodyHtml +
-        '<p class="gp-muted" id="room-share-action-error" style="margin:0.5rem 0 0;color:#F87171;font-size:0.85rem;"></p>' +
-        '<div style="display:flex;gap:0.5rem;margin-top:0.75rem;">' +
+        '<p class="lodging-detail-error" id="room-share-action-error" role="alert"></p>' +
+        '<div class="lodging-detail-actions">' +
           '<button type="button" class="btn btn--primary btn--sm" id="room-share-action-confirm">Confirmar</button>' +
           '<button type="button" class="btn btn--secondary btn--sm" id="room-share-action-cancel">Cancelar</button>' +
         '</div>' +
@@ -265,8 +265,8 @@
     var container = document.getElementById(containerId);
     if (!container) return;
     var box = rsActionBox(container, 'Regenerar código do quarto',
-      '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">Gera um código novo para este quarto. Quem já vinculou continua vinculado; quem ainda não vinculou vai precisar do código novo — reenvie o convite a cada acompanhante em "Aguardando" depois da regeneração.</p>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="room-share-regen-reason" type="text" placeholder="Ex.: código vazou, código não chega ao acompanhante" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
+      '<p class="lodging-detail-action-note">Quem aguarda vínculo precisará do código novo.</p>' +
+      '<label class="lodging-detail-field">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="room-share-regen-reason" type="text" placeholder="Ex.: código vazou, código não chega ao acompanhante"></label>');
     if (!box) return;
     enhanceSelects(document); document.getElementById('room-share-action-confirm').addEventListener('click', async function () {
       var reason = (document.getElementById('room-share-regen-reason') || {}).value || '';
@@ -295,9 +295,9 @@
     var container = document.getElementById(containerId);
     if (!container) return;
     var box = rsActionBox(container, 'Vincular manualmente — ' + (companionName || 'acompanhante'),
-      '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">Vincula este acompanhante a um participante sem ele digitar o código. Fica registrado na auditoria quem fez e quando (exceção expressa à camada de proteção). O e-mail do participante tem que ser o mesmo do acompanhante (' + escHtml(companionEmail || '—') + '). O vínculo não aplica desconto retroativo — só vincula a ocupação.</p>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-bottom:0.5rem;">Participante<br><select id="room-share-link-participant" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"><option value="">Buscando participantes com este e-mail…</option></select></label>' +
-      '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="room-share-link-reason" type="text" placeholder="Ex.: acompanhante não conseguiu usar o código" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>');
+      '<p class="lodging-detail-action-note">Mesmo e-mail: ' + escHtml(companionEmail || '—') + '. Sem desconto retroativo.</p>' +
+      '<label class="lodging-detail-field">Participante<br><select id="room-share-link-participant"><option value="">Buscando participantes com este e-mail…</option></select></label>' +
+      '<label class="lodging-detail-field">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="room-share-link-reason" type="text" placeholder="Ex.: acompanhante não conseguiu usar o código"></label>');
     if (!box) return;
     var select = document.getElementById('room-share-link-participant');
     var client = getAdminClient();
@@ -780,21 +780,21 @@
 
     if (titleEl) titleEl.textContent = inn.display_name || inn.name || 'Pousada';
     if (statusEl) {
-      statusEl.textContent = inn.status === 'approved' ? 'Aprovada' : 'Aguardando Análise';
+      statusEl.textContent = inn.status === 'approved' ? 'Aprovada' : 'Aguardando análise';
       statusEl.className = 'gp-status-pill ' + (inn.status === 'approved' ? 'gp-status--approved' : 'gp-status--corrections');
     }
     if (locEl) locEl.textContent = (inn.address ? inn.address + ' — ' : '') + (inn.city || 'Angra dos Reis') + (inn.state ? ', ' + inn.state : '');
-    if (cnpjEl) cnpjEl.textContent = inn.cnpj || op.cnpj || '50.059.666/0001-93';
-    if (cadasturEl) cadasturEl.textContent = inn.cadastur || op.cadastur || '12434546432323';
-    if (checkinEl) checkinEl.textContent = op.checkin_time || '11:00';
-    if (checkoutEl) checkoutEl.textContent = op.checkout_time || '16:00';
-    if (collectiveEl) collectiveEl.textContent = op.pricing_collective ? 'R$ ' + parseFloat(op.pricing_collective).toFixed(2).replace('.', ',') : 'R$ 350,00';
+    if (cnpjEl) cnpjEl.textContent = inn.cnpj || op.cnpj || '—';
+    if (cadasturEl) cadasturEl.textContent = inn.cadastur || op.cadastur || '—';
+    if (checkinEl) checkinEl.textContent = op.checkin_time || '—';
+    if (checkoutEl) checkoutEl.textContent = op.checkout_time || '—';
+    if (collectiveEl) collectiveEl.textContent = op.pricing_collective ? 'R$ ' + parseFloat(op.pricing_collective).toFixed(2).replace('.', ',') : '—';
 
     if (privateTiersEl) {
-      var tiers = op.pricing_private_tiers || { '1': 400, '2': 500, '3': 600, '4': 700 };
+      var tiers = op.pricing_private_tiers || {};
       privateTiersEl.innerHTML = Object.keys(tiers).sort(function (a, b) { return Number(a) - Number(b); }).map(function (k) {
-        return '<span style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);color:#38BDF8;padding:4px 8px;border-radius:6px;font-size:0.8rem;font-weight:600;">' +
-          k + (k === '1' ? ' hóspede: ' : ' hóspedes: ') + '<strong>R$ ' + parseFloat(tiers[k]).toFixed(2).replace('.', ',') + '</strong>' +
+        return '<span class="lodging-detail-tier">' +
+          k + (k === '1' ? ' hóspede' : ' hóspedes') + '<strong>R$ ' + parseFloat(tiers[k]).toFixed(2).replace('.', ',') + '</strong>' +
         '</span>';
       }).join('');
     }
@@ -840,7 +840,7 @@
       }
 
       if (!allUnits.length) {
-        unitsGridEl.innerHTML = '<p class="gp-muted">Nenhuma unidade física configurada.</p>';
+        unitsGridEl.innerHTML = '<p class="lodging-detail-note">Nenhuma unidade cadastrada.</p>';
       } else {
         unitsGridEl.innerHTML = allUnits.map(function (u) {
           // Checa se há alocação ativa nesta unidade
@@ -856,19 +856,19 @@
           // todos os ocupantes, não só os do pedido da compradora.
           var privateAllocs = allocsForUnit.filter(function (a) { return isPrivateBookingMode(a.bookingMode); });
           var roomShareBtn = privateAllocs.length && privateAllocs[0].orderId
-            ? '<div style="margin-top:0.5rem;"><button type="button" class="btn btn--secondary btn--sm" data-action="room-share" data-order-id="' + escHtml(privateAllocs[0].orderId) + '">Ver ocupantes do quarto</button></div>'
+            ? '<div class="lodging-unit-action"><button type="button" class="btn btn--secondary btn--sm" data-action="room-share" data-order-id="' + escHtml(privateAllocs[0].orderId) + '">Ver ocupantes do quarto</button></div>'
             : '';
 
           return (
             '<div class="lodging-unit-card">' +
               '<div class="lodging-unit-header">' +
-                '<span class="lodging-unit-title">' + u.name + '</span>' +
+                '<span class="lodging-unit-title">' + escHtml(u.name) + '</span>' +
               '</div>' +
               '<div class="lodging-unit-specs">' +
-                '<span>Capacidade: <strong>' + u.capacity + ' hósp.</strong></span>' +
-                '<span>Banheiro: <strong>' + (u.bathroom === 'shared' ? 'Compartilhado' : 'Privativo') + '</strong></span>' +
+                '<span><small>Capacidade</small><strong>' + u.capacity + ' hóspedes</strong></span>' +
+                '<span><small>Banheiro</small><strong>' + (u.bathroom === 'shared' ? 'Compartilhado' : 'Privativo') + '</strong></span>' +
               '</div>' +
-              '<div style="margin-top:0.35rem;display:flex;justify-content:space-between;align-items:center;">' +
+              '<div class="lodging-unit-status">' +
                 statusPill +
               '</div>' +
               roomShareBtn +
@@ -897,13 +897,8 @@
   async function loadInnDetailReservations(inn) {
     var container = document.getElementById('inn-detail-reservations');
     if (!container) return;
-    var heading = '<h4 style="margin:0 0 0.75rem 0;font-size:1.1rem;color:#F8FAFC;font-weight:700;">Reservas e Hóspedes Associados</h4>';
-    var emptyHtml = heading +
-      '<div class="gp-empty-state" style="padding: 2rem 1rem; background: rgba(11,19,43,0.5); border: 1px dashed rgba(255,255,255,0.1); border-radius: 8px;">' +
-        '<div class="gp-empty-icon" aria-hidden="true">📅</div>' +
-        '<h4 style="margin:0.35rem 0;font-size:1rem;color:#F8FAFC;">Nenhuma reserva vinculada a esta pousada no momento</h4>' +
-        '<p style="margin:0;color:#94A3B8;font-size:0.85rem;">Nenhuma reserva nesta pousada.</p>' +
-      '</div>';
+    var heading = '<div class="lodging-detail-section-head"><h4>Reservas</h4></div>';
+    var emptyHtml = heading + '<div class="gp-empty-state lodging-detail-empty"><h4>Nenhuma reserva nesta pousada</h4></div>';
     if (!inn || !inn.inn_id) {
       container.innerHTML = emptyHtml;
       return;
@@ -913,7 +908,7 @@
       container.innerHTML = emptyHtml;
       return;
     }
-    container.innerHTML = heading + '<p class="gp-muted" style="margin:0.5rem 0;">Carregando reservas…</p>';
+    container.innerHTML = heading + '<p class="lodging-detail-note">Carregando reservas…</p>';
     try {
       var resRes = await client.from('app_bdc2027_lodging_reservations')
         .select('id, order_id, room_id, unit_id, unit_label, booking_mode, status, seats, check_in_date, check_out_date')
@@ -964,11 +959,11 @@
         var modeLabel = mode === 'private' || mode === 'privativo' ? 'Privativo' : (mode === 'shared' || mode === 'coletivo' ? 'Coletivo' : (r.booking_mode || '—'));
         return '<tr>' +
           '<td><strong class="customer-name">' + escHtml(o.buyer_name || '—') + '</strong><br><span class="customer-row-meta">' + escHtml(o.buyer_email || '—') + '</span></td>' +
-          '<td style="white-space:nowrap;">' + escHtml(o.code || '—') + '</td>' +
+          '<td class="lodging-detail-nowrap">' + escHtml(o.code || '—') + '</td>' +
           '<td>' + escHtml(roomById[r.room_id] || '—') + (r.unit_label ? ' • ' + escHtml(r.unit_label) : '') + '</td>' +
           '<td>' + fmt(r.check_in_date) + ' → ' + fmt(r.check_out_date) + '</td>' +
           '<td>' + escHtml(modeLabel) + '</td>' +
-          '<td>' + (r.status === 'checked_in' ? 'Check-in feito' : 'Confirmada') + '</td>' +
+          '<td><span class="gp-status-pill ' + (r.status === 'checked_in' ? 'gp-status--review' : 'gp-status--approved') + '">' + (r.status === 'checked_in' ? 'Check-in feito' : 'Confirmada') + '</span></td>' +
           '<td>' + (parts.length ? parts.map(function (p) { return escHtml(p.full_name || '—'); }).join(', ') : '—') + '</td>' +
           '<td><button type="button" class="btn btn--secondary btn--sm" data-action="inn-res-sold-detail" data-reservation-id="' + escHtml(r.id) + '">Ver ficha</button></td>' +
         '</tr>';
@@ -985,7 +980,7 @@
       });
     } catch (err) {
       console.warn('Reservas da pousada indisponíveis:', err);
-      container.innerHTML = heading + '<p class="gp-muted" style="margin:0.5rem 0;">Não foi possível carregar as reservas desta pousada.</p>';
+      container.innerHTML = heading + '<p class="lodging-detail-note is-error">Não foi possível carregar as reservas.</p>';
       renderInnDetailRooms(inn);
     }
   }
@@ -998,9 +993,9 @@
     if (!container) return;
     var catalogRooms = (state.catalogRooms && state.catalogRooms[inn.inn_id]) || [];
     var reservations = Array.isArray(state.innDetailReservations) ? state.innDetailReservations : [];
-    var heading = '<h4 style="margin:0 0 0.75rem 0;font-size:1.1rem;color:#F8FAFC;font-weight:700;">Quartos</h4>';
+    var heading = '<div class="lodging-detail-section-head"><h4>Quartos</h4></div>';
     if (!catalogRooms.length) {
-      container.innerHTML = heading + '<p class="gp-muted" style="margin:0.5rem 0;">Nenhum quarto cadastrado nesta pousada.</p>';
+      container.innerHTML = heading + '<p class="lodging-detail-note">Nenhum quarto cadastrado.</p>';
       return;
     }
     var rows = catalogRooms.map(function (rm) {
@@ -1011,15 +1006,15 @@
         ? '<button type="button" class="btn btn--danger btn--sm" data-action="delete-room" data-room-id="' + escHtml(rm.id) + '" data-room-name="' + escHtml(rm.name || 'Quarto') + '">Apagar e realocar (' + roomRes.length + ' reserva' + (roomRes.length > 1 ? 's' : '') + ')</button>'
         : '<button type="button" class="btn btn--danger btn--sm" data-action="delete-room" data-room-id="' + escHtml(rm.id) + '" data-room-name="' + escHtml(rm.name || 'Quarto') + '">Apagar quarto</button>';
       return '<tr>' +
-        '<td><strong>' + escHtml(rm.name || 'Quarto') + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + (rm.bathroom_type === 'shared' ? 'Banheiro compartilhado' : 'Banheiro privativo') + '</span></td>' +
-        '<td>' + (cap || '—') + ' hósp.</td>' +
+        '<td><strong>' + escHtml(rm.name || 'Quarto') + '</strong><br><span class="customer-row-meta">' + (rm.bathroom_type === 'shared' ? 'Banheiro compartilhado' : 'Banheiro privativo') + '</span></td>' +
+        '<td>' + (cap || '—') + ' hóspedes</td>' +
         '<td>' + units.length + ' unidade' + (units.length === 1 ? '' : 's') + '</td>' +
         '<td>' + (roomRes.length ? roomRes.length + ' reserva' + (roomRes.length > 1 ? 's' : '') + ' ativa' + (roomRes.length > 1 ? 's' : '') : 'Sem reservas') + '</td>' +
         '<td>' + action + '</td>' +
       '</tr>';
     }).join('');
     container.innerHTML = heading +
-      '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">Se o dono criou um quarto por engano e ele foi vendido, só o Max pode apagar aquele quarto e realocar as pessoas para o quarto novo criado pelo dono (Decisão 33). O quarto só é apagado depois que todas as reservas saírem dele.</p>' +
+      '' +
       '<div class="allocations-table-wrap"><table class="allocations-table"><thead><tr><th>Quarto</th><th>Capacidade</th><th>Unidades</th><th>Reservas</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div id="inn-detail-room-action"></div>';
     container.querySelectorAll('[data-action="delete-room"]').forEach(function (btn) {
@@ -1054,12 +1049,12 @@
     // Sem reservas: apagar direto, com motivo.
     if (!reservations.length) {
       box.innerHTML =
-        '<div class="allocation-box" style="margin-top:0.75rem;border-color:rgba(248,113,113,0.4);">' +
-          '<h4 style="margin:0 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Apagar o quarto "' + escHtml(roomName || 'Quarto') + '"?</h4>' +
-          '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">O quarto não tem reservas. Ele será apagado de verdade (tarifas, camas, unidades, cadastro e site) — não dá para desfazer.</p>' +
-          '<label style="display:block;font-size:0.85rem;color:#CBD5E1;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="inn-room-delete-reason" type="text" placeholder="Ex.: quarto criado por engano pelo dono" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>' +
-          '<p class="gp-muted" id="inn-room-action-error" style="margin:0.5rem 0 0;color:#F87171;font-size:0.85rem;"></p>' +
-          '<div style="display:flex;gap:0.5rem;margin-top:0.75rem;">' +
+        '<div class="allocation-box lodging-detail-action-box is-danger">' +
+          '<h4 class="lodging-detail-action-title">Apagar o quarto "' + escHtml(roomName || 'Quarto') + '"?</h4>' +
+          '<p class="lodging-detail-action-note">Sem reservas. Não dá para desfazer.</p>' +
+          '<label class="lodging-detail-field">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="inn-room-delete-reason" type="text" placeholder="Ex.: quarto criado por engano pelo dono"></label>' +
+          '<p class="lodging-detail-error" id="inn-room-action-error" role="alert"></p>' +
+          '<div class="lodging-detail-actions">' +
             '<button type="button" class="btn btn--danger btn--sm" id="inn-room-action-confirm">Apagar quarto</button>' +
             '<button type="button" class="btn btn--secondary btn--sm" id="inn-room-action-cancel">Cancelar</button>' +
           '</div>' +
@@ -1090,30 +1085,30 @@
       var o = orders[r.order_id] || {};
       var mode = String(r.booking_mode || '').toLowerCase();
       var modeLabel = mode === 'private' ? 'Privativo' : (mode === 'shared' ? 'Coletivo' : (r.booking_mode || '—'));
-      return '<tr><td><strong>' + escHtml(o.buyer_name || '—') + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + escHtml(o.code || '') + '</span></td>' +
+      return '<tr><td><strong>' + escHtml(o.buyer_name || '—') + '</strong><br><span class="customer-row-meta">' + escHtml(o.code || '') + '</span></td>' +
         '<td>' + escHtml(modeLabel) + '</td><td>' + (r.seats != null ? Number(r.seats) : '—') + ' hósp.</td>' +
-        '<td><select data-res-unit="' + idx + '" style="width:100%;padding:0.4rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"><option value="">Escolha o quarto novo primeiro</option></select></td></tr>';
+        '<td><select data-res-unit="' + idx + '"><option value="">Escolha o quarto novo primeiro</option></select></td></tr>';
     }).join('');
 
     box.innerHTML =
-      '<div class="allocation-box" style="margin-top:0.75rem;border-color:rgba(248,113,113,0.4);">' +
-        '<h4 style="margin:0 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Apagar e realocar — "' + escHtml(roomName || 'Quarto') + '"</h4>' +
-        '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">Este quarto tem ' + reservations.length + ' reserva' + (reservations.length > 1 ? 's' : '') + ' ativa' + (reservations.length > 1 ? 's' : '') + '. As reservas mudam para o quarto novo (mesma pousada) pela mesma operação da troca de pousada, com a mesma regra de diferença de preço. O quarto só é apagado depois que as trocas forem executadas.</p>' +
+      '<div class="allocation-box lodging-detail-action-box is-danger">' +
+        '<h4 class="lodging-detail-action-title">Apagar e realocar — "' + escHtml(roomName || 'Quarto') + '"</h4>' +
+        '<p class="lodging-detail-action-note">' + reservations.length + ' reserva' + (reservations.length > 1 ? 's ativas' : ' ativa') + '. O quarto sai depois da realocação.</p>' +
         (targetRooms.length
-          ? '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-bottom:0.5rem;">Quarto novo (criado pelo dono)<br><select id="inn-room-delete-target" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"><option value="">— Escolha o quarto novo —</option>' +
+          ? '<label class="lodging-detail-field">Quarto novo (criado pelo dono)<br><select id="inn-room-delete-target"><option value="">— Escolha o quarto novo —</option>' +
               targetRooms.map(function (rm) { return '<option value="' + escHtml(rm.id) + '">' + escHtml(rm.name || 'Quarto') + '</option>'; }).join('') +
             '</select></label>'
-          : '<p style="margin:0 0 0.5rem;color:#F87171;font-size:0.9rem;font-weight:700;">O dono ainda não criou o quarto novo — a ação fica bloqueada até ele criar (Decisão 52).</p>') +
+          : '<p class="lodging-detail-action-note is-error">Crie o quarto novo antes de realocar.</p>') +
         '<div class="allocations-table-wrap"><table class="allocations-table"><thead><tr><th>Comprador</th><th>Modo</th><th>Vagas</th><th>Unidade no quarto novo</th></tr></thead><tbody>' + resListHtml + '</tbody></table></div>' +
-        '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-top:0.5rem;">Liquidação da diferença de preço (se o quarto novo custar diferente)<br><select id="inn-room-delete-settlement" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"><option value="none">Sem diferença</option><option value="pix">Pix</option><option value="manual">Manual</option></select></label>' +
-        '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-top:0.5rem;">Detalhe da liquidação (se houver)<br><input id="inn-room-delete-settlement-note" type="text" placeholder="Ex.: cliente pagou R$ 100 de diferença via Pix" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>' +
-        '<label style="display:block;font-size:0.85rem;color:#CBD5E1;margin-top:0.5rem;">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="inn-room-delete-reason" type="text" placeholder="Ex.: quarto criado por engano, o certo é o novo" style="width:100%;margin-top:0.25rem;padding:0.5rem;border-radius:8px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(255,255,255,0.15);"></label>' +
-        '<p class="gp-muted" id="inn-room-action-error" style="margin:0.5rem 0 0;color:#F87171;font-size:0.85rem;"></p>' +
-        '<div style="display:flex;gap:0.5rem;margin-top:0.75rem;">' +
+        '<label class="lodging-detail-field">Liquidação da diferença de preço (se o quarto novo custar diferente)<br><select id="inn-room-delete-settlement"><option value="none">Sem diferença</option><option value="pix">Pix</option><option value="manual">Manual</option></select></label>' +
+        '<label class="lodging-detail-field">Detalhe da liquidação (se houver)<br><input id="inn-room-delete-settlement-note" type="text" placeholder="Ex.: cliente pagou R$ 100 de diferença via Pix"></label>' +
+        '<label class="lodging-detail-field">Motivo (obrigatório, mínimo 5 caracteres)<br><input id="inn-room-delete-reason" type="text" placeholder="Ex.: quarto criado por engano, o certo é o novo"></label>' +
+        '<p class="lodging-detail-error" id="inn-room-action-error" role="alert"></p>' +
+        '<div class="lodging-detail-actions">' +
           '<button type="button" class="btn btn--danger btn--sm" id="inn-room-action-confirm"' + (targetRooms.length ? '' : ' disabled') + '>Abrir realocação das ' + reservations.length + ' reserva' + (reservations.length > 1 ? 's' : '') + '</button>' +
           '<button type="button" class="btn btn--secondary btn--sm" id="inn-room-action-cancel">Cancelar</button>' +
         '</div>' +
-        '<p style="margin:0.5rem 0 0;color:#94A3B8;font-size:0.8rem;">Depois de abrir, as solicitações aparecem na aba Hospedagens vendidas (pedido → decisão). A execução depende da confirmação do cliente (Decisão 39 — fluxo pendente de desenho) e continua bloqueada no painel.</p>' +
+        '' +
       '</div>';
     enhanceSelects(document); document.getElementById('inn-room-action-cancel').addEventListener('click', function () { box.innerHTML = ''; });
     var targetSelect = document.getElementById('inn-room-delete-target');
@@ -1195,11 +1190,11 @@
         return;
       }
       box.innerHTML =
-        '<div class="allocation-box" style="margin-top:0.75rem;border-color:rgba(16,185,129,0.4);">' +
-          '<h4 style="margin:0 0 0.5rem;font-size:0.95rem;color:#F8FAFC;">Realocação aberta e aprovada — ' + opened + ' reserva' + (opened > 1 ? 's' : '') + '</h4>' +
-          '<p style="margin:0 0 0.5rem;color:#94A3B8;font-size:0.85rem;">As reservas saem do quarto "' + escHtml(roomName || 'Quarto') + '" para o quarto novo quando a troca for executada. A execução depende da confirmação do cliente (Decisão 39 — fluxo pendente de desenho) e continua bloqueada no painel. Depois de executadas, o quarto "' + escHtml(roomName || 'Quarto') + '" fica sem reservas e o botão "Apagar quarto" libera a exclusão.</p>' +
-          '<p style="margin:0;color:#94A3B8;font-size:0.85rem;">Acompanhe em Hospedagens vendidas → ficha da reserva.</p>' +
-          '<div style="display:flex;gap:0.5rem;margin-top:0.75rem;"><button type="button" class="btn btn--secondary btn--sm" id="inn-room-action-close">Fechar</button></div>' +
+        '<div class="allocation-box lodging-detail-action-box is-success">' +
+          '<h4 class="lodging-detail-action-title">Realocação aberta e aprovada — ' + opened + ' reserva' + (opened > 1 ? 's' : '') + '</h4>' +
+          '<p class="lodging-detail-action-note">Acompanhe em Hospedagens vendidas.</p>' +
+          '' +
+          '<div class="lodging-detail-actions"><button type="button" class="btn btn--secondary btn--sm" id="inn-room-action-close">Fechar</button></div>' +
         '</div>';
       document.getElementById('inn-room-action-close').addEventListener('click', function () { box.innerHTML = ''; });
       adminToast('Realocação aberta e aprovada para ' + opened + ' reserva(s).', 'success');
@@ -1522,7 +1517,7 @@
       var dt = a.allocatedAt ? new Date(a.allocatedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
       return (
         '<tr>' +
-          '<td><strong>' + a.guestName + '</strong><br><span style="color:#94A3B8;font-size:0.75rem;">' + a.guestEmail + '</span></td>' +
+          '<td><strong>' + a.guestName + '</strong><br><span class="customer-row-meta">' + a.guestEmail + '</span></td>' +
           '<td><span class="gp-status-pill ' + (isPrivateBookingMode(a.bookingMode) ? 'gp-status--review' : 'gp-status--approved') + '">' + (isPrivateBookingMode(a.bookingMode) ? 'Privativo' : 'Coletivo') + '</span></td>' +
           '<td>' + a.innName + '</td>' +
           '<td><strong>' + a.unitName + '</strong></td>' +
@@ -1534,7 +1529,7 @@
                 : '') +
               '<button type="button" class="btn btn--secondary btn--sm" data-action="view-sold-detail" data-alloc-id="' + a.id + '">Ver ficha</button>' +
               '<button type="button" class="btn btn--secondary btn--sm" data-action="transfer-alloc" data-alloc-id="' + a.id + '">Mudar Quarto</button>' +
-              '<button type="button" class="btn btn--ghost btn--sm" style="color:#F87171;" data-action="cancel-alloc" data-alloc-id="' + a.id + '">Desalocar</button>' +
+              '<button type="button" class="btn btn--danger btn--sm" data-action="cancel-alloc" data-alloc-id="' + a.id + '">Desalocar</button>' +
             '</div>' +
           '</td>' +
         '</tr>'
