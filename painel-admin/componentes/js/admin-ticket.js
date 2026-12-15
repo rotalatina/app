@@ -129,10 +129,9 @@
 
   function statusBadge(item) {
     var label = statusLabel(item);
-    if (item && item.revoked) return '<span class="partner-status-badge partner-status-badge--blocked">' + escapeHtml(label) + '</span>';
-    if (item && item.credential_state === 'ready') return '<span class="partner-status-badge partner-status-badge--active">' + escapeHtml(label) + '</span>';
-    if (item && item.credential_state === 'cancelled') return '<span class="partner-status-badge partner-status-badge--blocked">' + escapeHtml(label) + '</span>';
-    return '<span class="partner-status-badge partner-status-badge--pending">' + escapeHtml(label) + '</span>';
+    var cls = item && (item.revoked || item.credential_state === 'cancelled') ? 'is-deleted'
+      : (item && item.credential_state === 'ready' ? 'is-active' : 'is-pending');
+    return '<span class="adm-customer-status ' + cls + '"><i></i>' + escapeHtml(label) + '</span>';
   }
 
   function orderStatusLabel(status) {
@@ -244,7 +243,7 @@
     var tbody = $('customer-ticket-tbody');
     if (!tbody) return;
     if (!state.items.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="customer-table-state">Nenhum ingresso encontrado com os filtros atuais.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="customer-table-state">Nenhum ingresso encontrado.</td></tr>';
       return;
     }
     tbody.innerHTML = state.items.map(function (item) {
@@ -259,7 +258,7 @@
         '<td><code>' + escapeHtml(item.short_code || '—') + '</code></td>' +
         '<td>' + statusBadge(item) + '</td>' +
         '<td>' + escapeHtml(credits) + '</td>' +
-        '<td><button type="button" class="btn btn--secondary btn--sm" data-ticket-detail="' + escapeHtml(item.participant_id) + '">Ver ficha</button></td>' +
+        '<td><button type="button" class="btn btn--secondary adm-customer-action" data-ticket-detail="' + escapeHtml(item.participant_id) + '">Ver ficha</button></td>' +
       '</tr>';
     }).join('');
     tbody.querySelectorAll('[data-ticket-detail]').forEach(function (btn) {
@@ -323,7 +322,7 @@
       return;
     }
     if (typeof global.qrcode !== 'function') {
-      el.innerHTML = '<p class="gp-muted">Biblioteca de QR indisponível — use o código abaixo.</p>';
+      el.innerHTML = '<p class="gp-muted">QR indisponível.</p>';
       return;
     }
     try {
@@ -332,7 +331,7 @@
       qr.make();
       el.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 4 });
     } catch (e) {
-      el.innerHTML = '<p class="gp-muted">Não foi possível gerar o QR (' + escapeHtml(e.message || 'erro') + ').</p>';
+      el.innerHTML = '<p class="gp-muted">QR indisponível.</p>';
     }
   }
 
@@ -341,9 +340,9 @@
     if (!box) return;
     var canShowQr = d.credential_state === 'ready' && !d.revoked && d.short_code;
     var note = '';
-    if (d.revoked) note = 'Este voucher foi revogado e não valida mais.';
-    else if (d.credential_state === 'cancelled') note = 'Pedido cancelado — voucher sem validade.';
-    else if (d.credential_state !== 'ready') note = 'Voucher disponível após a confirmação do pagamento.';
+    if (d.revoked) note = 'Voucher revogado.';
+    else if (d.credential_state === 'cancelled') note = 'Pedido cancelado.';
+    else if (d.credential_state !== 'ready') note = 'Aguardando pagamento.';
     // O nome do participante e o selo de status não se repetem aqui:
     // o nome já está no título da ficha e na seção 1, e o status é
     // o selo do próprio cartão (reorganização 11/12/2026).
@@ -353,17 +352,17 @@
         (note ? '<p class="gp-muted ticket-voucher-note">' + escapeHtml(note) + '</p>' : '') +
         '<div class="ticket-code-row"><span class="customer-summary-label">Código curto</span>' +
           '<strong class="ticket-short-code">' + escapeHtml(d.short_code || '—') + '</strong>' +
-          '<button type="button" class="btn btn--secondary btn--sm" data-copy-code="' + escapeHtml(d.short_code || '') + '">Copiar</button></div>' +
+          '<button type="button" class="btn btn--secondary adm-copy-btn" data-copy-code="' + escapeHtml(d.short_code || '') + '">Copiar</button></div>' +
         '<div class="ticket-code-row"><span class="customer-summary-label">Código da credencial</span>' +
           '<code class="ticket-long-code">' + escapeHtml(d.credential_code || '—') + '</code>' +
-          '<button type="button" class="btn btn--secondary btn--sm" data-copy-code="' + escapeHtml(d.credential_code || '') + '">Copiar</button></div>' +
+          '<button type="button" class="btn btn--secondary adm-copy-btn" data-copy-code="' + escapeHtml(d.credential_code || '') + '">Copiar</button></div>' +
         '<div class="ticket-voucher-status">' + statusBadge(d) + '</div>' +
         '<p class="ticket-voucher-footer">Apresente este voucher na entrada do evento.</p>' +
       '</div>';
     if (canShowQr) renderQrInto($('customer-ticket-qr'), d.short_code);
     else {
       var qrEl = $('customer-ticket-qr');
-      if (qrEl) qrEl.innerHTML = '<p class="gp-muted">QR indisponível — ' + escapeHtml(note || 'aguardando liberação.') + '</p>';
+      if (qrEl) qrEl.innerHTML = '<p class="gp-muted">' + escapeHtml(note || 'QR indisponível.') + '</p>';
     }
     box.querySelectorAll('[data-copy-code]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -407,7 +406,7 @@
     if (!box) return;
     var credits = Array.isArray(d.credits) ? d.credits : [];
     if (!credits.length) {
-      box.innerHTML = ticketSectionTitle(4, 'Créditos por serviço') + '<p class="gp-muted">Nenhum crédito para este participante.</p>';
+      box.innerHTML = ticketSectionTitle(4, 'Créditos') + '<p class="gp-muted">Nenhum crédito.</p>';
       return;
     }
     var groups = {};
@@ -417,7 +416,7 @@
       groups[day].push(c);
     });
     var days = Object.keys(groups).sort(function (a, b) { return dayOrder(a) - dayOrder(b); });
-    var html = ticketSectionTitle(4, 'Créditos por serviço (' + (d.credits_used || 0) + ' de ' + (d.credits_total || 0) + ' usados)');
+    var html = ticketSectionTitle(4, 'Créditos · ' + (d.credits_used || 0) + ' de ' + (d.credits_total || 0) + ' usados');
     days.forEach(function (day) {
       html += '<div class="ticket-credit-day"><strong>' + escapeHtml(dayLabel(day)) + '</strong><ul class="ticket-credit-list">';
       groups[day].forEach(function (c) {
@@ -436,7 +435,7 @@
     if (!box) return;
     var items = Array.isArray(d.order_items) ? d.order_items : [];
     if (!items.length) {
-      box.innerHTML = ticketSectionTitle(5, 'Itens do pedido') + '<p class="gp-muted">Sem itens registrados.</p>';
+      box.innerHTML = ticketSectionTitle(5, 'Itens do pedido') + '<p class="gp-muted">Nenhum item.</p>';
       return;
     }
     var html = ticketSectionTitle(5, 'Itens do pedido') +
@@ -451,7 +450,7 @@
         '<td>' + escapeHtml(formatMoney(it.line_total)) + '</td></tr>';
     });
     html += '</tbody></table></div>' +
-      '<p class="ticket-order-total">Total do pedido: <strong>' + escapeHtml(formatMoney(d.order_total)) + '</strong></p>';
+      '<p class="ticket-order-total">Total <strong>' + escapeHtml(formatMoney(d.order_total)) + '</strong></p>';
     box.innerHTML = html;
   }
 
@@ -460,36 +459,40 @@
     var auditEl = $('customer-ticket-audit-list');
     var history = Array.isArray(d.history) ? d.history : [];
     var audit = Array.isArray(d.audit) ? d.audit : [];
+    var statusLabels = { confirmed: 'Validado', voided: 'Uso desmarcado', cancelled: 'Cancelado', revoked: 'Revogado', used: 'Usado' };
+    var actionLabels = {
+      credential_reissued: 'Ingresso reemitido', reissue: 'Ingresso reemitido',
+      credential_revoked: 'Voucher revogado', revoke: 'Voucher revogado',
+      credit_marked_used: 'Crédito marcado como usado', mark_used: 'Crédito marcado como usado',
+      redemption_voided: 'Uso desmarcado', void_redemption: 'Uso desmarcado',
+      participant_updated: 'Dados editados', update_participant: 'Dados editados',
+      ticket_cancelled: 'Ingresso cancelado', cancel_ticket: 'Ingresso cancelado',
+      voucher_resent: 'Voucher reenviado', resend_voucher: 'Voucher reenviado'
+    };
     if (listEl) {
-      if (!history.length) {
-        listEl.innerHTML = '<p class="gp-muted">Nenhuma validação registrada para este voucher.</p>';
-      } else {
-        listEl.innerHTML = history.map(function (h) {
-          return '<div class="customer-msg-item"><strong>' + escapeHtml(h.service_label || h.service_type || '—') + '</strong>' +
-            '<span class="customer-row-meta">' + escapeHtml(formatDateTime(h.at)) +
-            (h.establishment_name ? ' · ' + escapeHtml(h.establishment_name) : '') +
-            (h.operator_email ? ' · ' + escapeHtml(h.operator_email) : '') +
-            (h.status ? ' · ' + escapeHtml(h.status) : '') + '</span></div>';
-        }).join('');
-      }
+      listEl.innerHTML = history.length ? history.map(function (h) {
+        var st = statusLabels[h.status] || 'Validado';
+        return '<article class="customer-msg-card"><header class="customer-msg-head"><div>' +
+          '<span class="customer-msg-subject">' + escapeHtml(h.service_label || h.service_type || 'Validação') + '</span>' +
+          '<span class="customer-msg-date">' + escapeHtml(formatDateTime(h.at)) +
+          (h.establishment_name ? ' · ' + escapeHtml(h.establishment_name) : '') + '</span></div>' +
+          '<span class="adm-customer-state is-sent"><i></i>' + escapeHtml(st) + '</span></header></article>';
+      }).join('') : '<p class="customer-empty-note">Nenhuma validação registrada.</p>';
     }
     if (auditEl) {
-      if (!audit.length) {
-        auditEl.innerHTML = '<p class="gp-muted">Nenhum evento de auditoria da credencial.</p>';
-      } else {
-        auditEl.innerHTML = '<h5 class="partners-detail-subheading">Auditoria da credencial</h5>' + audit.map(function (a) {
-          return '<div class="customer-msg-item"><strong>' + escapeHtml(a.action || '—') + '</strong>' +
-            '<span class="customer-row-meta">' + escapeHtml(formatDateTime(a.created_at)) +
-            (a.actor_label ? ' · ' + escapeHtml(a.actor_label) : '') +
-            (a.reason ? ' · ' + escapeHtml(a.reason) : '') + '</span></div>';
-        }).join('');
-      }
+      auditEl.innerHTML = audit.length ? '<h5 class="ticket-history-subtitle">Alterações</h5>' + audit.map(function (a) {
+        return '<article class="customer-msg-card"><header class="customer-msg-head"><div>' +
+          '<span class="customer-msg-subject">' + escapeHtml(actionLabels[a.action] || 'Alteração registrada') + '</span>' +
+          '<span class="customer-msg-date">' + escapeHtml(formatDateTime(a.created_at)) +
+          (a.actor_label ? ' · ' + escapeHtml(a.actor_label) : '') + '</span></div></header>' +
+          (a.reason ? '<p class="customer-msg-body">' + escapeHtml(a.reason) + '</p>' : '') + '</article>';
+      }).join('') : '';
     }
   }
 
   function renderDetail(d) {
     var title = $('customer-ticket-detail-title');
-    if (title) title.textContent = 'Ficha do ingresso — ' + (d.participant_name || '');
+    if (title) title.textContent = d.participant_name || 'Participante';
     // Seção 1 — Participante: só os dados da pessoa.
     var participant = $('customer-ticket-detail-summary');
     if (participant) {
@@ -506,7 +509,7 @@
       var lodging = d.lodging || {};
       var html =
         summaryRow('Pedido', escapeHtml(d.order_code || '—')) +
-        summaryRow('Status do pedido', escapeHtml(orderStatusLabel(d.order_status))) +
+        summaryRow('Situação do pedido', escapeHtml(orderStatusLabel(d.order_status))) +
         summaryRow('Data do pedido', escapeHtml(formatDateTime(d.order_created_at))) +
         summaryRow('Comprador', escapeHtml(d.buyer_name || '—')) +
         summaryRow('E-mail do comprador', escapeHtml(d.buyer_email || '—')) +
@@ -518,7 +521,7 @@
         if (lodging.unit_label) html += summaryRow('Unidade', escapeHtml(lodging.unit_label));
         if (lodging.booking_mode) html += summaryRow('Modalidade', escapeHtml(lodgingModeLabel(lodging.booking_mode)));
       } else {
-        html += summaryRow('Hospedagem', 'Sem hospedagem confirmada');
+        html += summaryRow('Hospedagem', 'Sem hospedagem');
       }
       if (d.eligibility_reason) html += summaryRow('Motivo', escapeHtml(d.eligibility_reason));
       if (d.room_share) {
@@ -540,7 +543,7 @@
     renderDetailFeedback('', false);
     showDetailView();
     var summary = $('customer-ticket-detail-summary');
-    if (summary) summary.innerHTML = '<p class="gp-muted">Carregando ficha…</p>';
+    if (summary) summary.innerHTML = '<p class="gp-muted">Carregando…</p>';
     try {
       var d = await callRpc('bdc2027_admin_ticket_detail', { p_participant_id: participantId });
       if (!d) throw new Error('Ficha não encontrada.');
@@ -548,7 +551,7 @@
       renderDetail(d);
     } catch (err) {
       state.selected = null;
-      renderDetailFeedback(errorText(err, 'Não foi possível carregar a ficha do ingresso.'), true);
+      renderDetailFeedback(errorText(err, 'Não foi possível carregar o ingresso.'), true);
     }
   }
 
@@ -573,11 +576,11 @@
     var btn = $('btn-customer-ticket-export');
     if (state.exporting) return;
     if (!global.BC_XLSX_LITE || typeof global.BC_XLSX_LITE.downloadXlsx !== 'function') {
-      renderListFeedback('Módulo de geração Excel (.xlsx) indisponível.', true);
+      renderListFeedback('Exportação indisponível.', true);
       return;
     }
     if (!state.items.length) {
-      renderListFeedback('Nenhum ingresso carregado para exportar com os filtros atuais.', true);
+      renderListFeedback('Nenhum ingresso para exportar.', true);
       return;
     }
     state.exporting = true;
@@ -602,12 +605,12 @@
       });
       var todayStr = new Date().toISOString().slice(0, 10);
       global.BC_XLSX_LITE.downloadXlsx('ingressos-bc2027-' + todayStr + '.xlsx', 'Ingressos BC 2027', TICKET_EXPORT_COLUMNS, rows);
-      renderListFeedback('Planilha Excel (.xlsx) exportada com ' + rows.length + ' ingresso(s).', false);
+      renderListFeedback('Planilha exportada.', false);
     } catch (err) {
       renderListFeedback(errorText(err, 'Não foi possível gerar a planilha Excel.'), true);
     } finally {
       state.exporting = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'EXPORTAR EXCEL'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Exportar Excel'; }
     }
   }
 
@@ -656,6 +659,9 @@
         }
       }
     }
+    ['customer-ticket-action-credit','customer-ticket-action-establishment'].forEach(function (id) { var el = $(id); if (el && global.BDC_ADM_CSELECT) global.BDC_ADM_CSELECT.sync(el); });
+    var confirmBtn = $('btn-customer-ticket-action-confirm');
+    if (confirmBtn) confirmBtn.textContent = ({ 'mark-used': 'Marcar usado', 'void-used': 'Desmarcar uso', reissue: 'Reemitir', revoke: 'Revogar', 'cancel-ticket': 'Excluir ingresso' })[action] || 'Confirmar';
     if (modal) modal.hidden = false;
     if (reason) reason.focus();
   }
@@ -684,8 +690,8 @@
     var estWrap = $('customer-ticket-action-establishment-wrap');
     var editWrap = $('customer-ticket-edit-wrap');
     var reason = $('customer-ticket-action-reason');
-    if (titleEl) titleEl.textContent = 'Editar dados do participante';
-    if (descEl) descEl.textContent = 'Corrige os dados cadastrais deste participante. O pedido, o pagamento e a credencial não mudam.';
+    if (titleEl) titleEl.textContent = 'Editar participante';
+    if (descEl) descEl.textContent = '';
     if (creditWrap) creditWrap.hidden = true;
     if (estWrap) estWrap.hidden = true;
     if (editWrap) editWrap.hidden = false;
@@ -701,6 +707,8 @@
     if (emailEl) emailEl.value = state.selected.participant_email || '';
     if (reason) reason.value = '';
     renderActionFeedback('', false);
+    var confirmBtn = $('btn-customer-ticket-action-confirm');
+    if (confirmBtn) confirmBtn.textContent = 'Salvar';
     if (modal) modal.hidden = false;
     if (nameEl) nameEl.focus();
   }
@@ -710,7 +718,7 @@
     var reasonEl = $('customer-ticket-action-reason');
     var reason = reasonEl ? reasonEl.value.trim() : '';
     if (reason.length < 5) {
-      renderActionFeedback('Informe o motivo (mínimo 5 caracteres).', true);
+      renderActionFeedback('Motivo com pelo menos 5 caracteres.', true);
       return;
     }
     var action = state.action;
@@ -724,17 +732,17 @@
         result = await callRpc('bdc2027_admin_reissue_credential', {
           p_participant_id: state.selected.participant_id, p_reason: reason
         });
-        renderDetailFeedback('Credencial reemitida. O código longo mudou; o código curto continua o mesmo. Novo código: ' + (result && result.credential_code ? result.credential_code : '—'), false);
+        renderDetailFeedback('Ingresso reemitido.', false);
       } else if (action === 'revoke') {
         result = await callRpc('bdc2027_admin_revoke_credential', {
           p_participant_id: state.selected.participant_id, p_reason: reason
         });
-        renderDetailFeedback('Voucher revogado. Ele não valida mais no scanner.', false);
+        renderDetailFeedback('Voucher revogado.', false);
       } else if (action === 'mark-used') {
         var select = $('customer-ticket-action-credit');
         var serviceCode = select ? select.value : '';
         if (!serviceCode) {
-          renderActionFeedback('Escolha um crédito disponível para marcar como usado.', true);
+          renderActionFeedback('Escolha um crédito.', true);
           return;
         }
         var estSelect = $('customer-ticket-action-establishment');
@@ -744,10 +752,10 @@
           p_establishment_id: establishmentId || null
         });
         if (result && result.ok === false) {
-          renderActionFeedback(result.error === 'credito_ja_usado' ? 'Este crédito já estava usado.' : result.error === 'credencial_revogada' ? 'A credencial está revogada.' : result.error === 'estabelecimento_obrigatorio' ? 'Escolha onde o serviço foi usado (o participante não tem hospedagem para usar como padrão).' : 'Este crédito não existe para o participante.', true);
+          renderActionFeedback(result.error === 'credito_ja_usado' ? 'Este crédito já estava usado.' : result.error === 'credencial_revogada' ? 'A credencial está revogada.' : result.error === 'estabelecimento_obrigatorio' ? 'Escolha onde foi usado.' : 'Este crédito não existe para o participante.', true);
           return;
         }
-        renderDetailFeedback('Crédito marcado como usado: ' + ((result && result.service_label) || serviceCode) + '.', false);
+        renderDetailFeedback('Crédito marcado como usado.', false);
       } else if (action === 'void-used') {
         // Decisão 11 (Fase 7): desmarcar um crédito usado por engano.
         // O resgate é anulado (não apagado) e o crédito volta a ficar
@@ -755,17 +763,17 @@
         var voidSelect = $('customer-ticket-action-credit');
         var voidServiceCode = voidSelect ? voidSelect.value : '';
         if (!voidServiceCode) {
-          renderActionFeedback('Escolha um crédito usado para desmarcar.', true);
+          renderActionFeedback('Escolha um crédito usado.', true);
           return;
         }
         result = await callRpc('bdc2027_admin_void_redemption', {
           p_participant_id: state.selected.participant_id, p_service_code: voidServiceCode, p_reason: reason
         });
         if (result && result.ok === false) {
-          renderActionFeedback(result.error === 'credito_nao_usado' ? 'Este crédito não está marcado como usado (ou já foi desmarcado).' : 'Não foi possível desmarcar o crédito.', true);
+          renderActionFeedback(result.error === 'credito_nao_usado' ? 'Crédito não está usado.' : 'Não foi possível desmarcar o crédito.', true);
           return;
         }
-        renderDetailFeedback('Uso desmarcado: ' + ((result && result.service_label) || voidServiceCode) + ' voltou a ficar disponível. O registro do uso anterior continua na auditoria, marcado como anulado.', false);
+        renderDetailFeedback('Uso desmarcado.', false);
       } else if (action === 'edit') {
         var nameEl = $('customer-ticket-edit-name');
         var phoneEl = $('customer-ticket-edit-phone');
@@ -786,7 +794,7 @@
           },
           p_reason: reason
         });
-        renderDetailFeedback('Dados do participante atualizados.', false);
+        renderDetailFeedback('Dados salvos.', false);
       } else if (action === 'cancel-ticket') {
         result = await callRpc('bdc2027_admin_cancel_ticket', {
           p_participant_id: state.selected.participant_id, p_reason: reason
@@ -795,11 +803,7 @@
           renderActionFeedback(result.error === 'already_cancelled' ? 'Este ingresso já está cancelado.' : 'Não foi possível cancelar o ingresso.', true);
           return;
         }
-        var cancelParts = [];
-        if (result && result.kept_code) cancelParts.push('o quarto continua reservado e o código continua vivo para os acompanhantes');
-        if (result && result.reservation_cancelled) cancelParts.push('o quarto foi liberado para venda');
-        if (result && result.other_participants > 0) cancelParts.push('o pedido continua válido para os outros ' + result.other_participants + ' participante(s)');
-        renderDetailFeedback('Ingresso cancelado: o voucher não valida mais.' + (cancelParts.length ? ' ' + cancelParts.join('; ') + '.' : '') + ' O cancelamento fica no histórico.', false);
+        renderDetailFeedback('Ingresso cancelado.', false);
       }
       closeActionModal();
       await openDetail(state.selected.participant_id);
@@ -822,12 +826,7 @@
         renderDetailFeedback('Não foi possível reenviar o voucher.', true);
         return;
       }
-      var msg = 'E-mail do voucher enfileirado para ' + (result.recipient || '') + ' (' + (result.template || '') + ').';
-      if (result.provider_configured) {
-        msg += ' O provedor de e-mail está configurado; o envio segue pela fila.';
-      } else {
-        msg += ' O provedor de e-mail ainda está desligado, então nada foi enviado de fato — o e-mail fica na fila até o provedor ser ligado.';
-      }
+      var msg = result.provider_configured ? 'Voucher reenviado.' : 'Reenvio registrado.';
       renderDetailFeedback(msg, false);
     } catch (err) {
       renderDetailFeedback(errorText(err, 'Não foi possível reenviar o voucher.'), true);
@@ -864,40 +863,37 @@
     var btnDelete = $('btn-ticket-delete');
     if (btnDelete) btnDelete.addEventListener('click', function () {
       var d = state.selected;
-      var desc = 'Cancela este ingresso: o pedido é cancelado e o voucher deixa de valer. Nada é apagado — o cancelamento fica no histórico.';
+      var desc = 'O voucher deixa de valer.';
       if (d) {
         if (d.is_buyer && d.room_share && d.room_share.code) {
-          desc = 'Cancela este ingresso: o pedido é cancelado e o voucher deixa de valer. O quarto continua reservado e o código do quarto compartilhado continua vivo para os acompanhantes. Nada é apagado — o cancelamento fica no histórico.';
+          desc = 'O voucher deixa de valer. O quarto e o código dos acompanhantes continuam.';
         } else if ((d.tickets_count || 1) > 1) {
-          desc = 'Cancela este ingresso: o voucher deste participante deixa de valer. O pedido continua válido para os outros participantes e o quarto continua reservado. Nada é apagado — o cancelamento fica no histórico.';
+          desc = 'O voucher deste participante deixa de valer. Os outros continuam.';
         } else if (d.lodging && d.lodging.inn_name) {
-          desc = 'Cancela este ingresso: o pedido é cancelado, o voucher deixa de valer e o quarto é liberado para venda. Nada é apagado — o cancelamento fica no histórico.';
+          desc = 'O voucher deixa de valer e o quarto é liberado.';
         }
       }
-      openActionModal('cancel-ticket', 'Excluir (cancelar) ingresso?', desc, false);
+      openActionModal('cancel-ticket', 'Excluir ingresso?', desc, false);
     });
     var btnReissue = $('btn-ticket-reissue');
     if (btnReissue) btnReissue.addEventListener('click', function () {
-      openActionModal('reissue', 'Reemitir credencial?',
-        'Gera um código longo novo para o participante. O código antigo deixa de valer e o QR antigo não valida mais. O código curto continua o mesmo.', false);
+      openActionModal('reissue', 'Reemitir ingresso?', 'O QR antigo deixa de valer. O código curto continua o mesmo.', false);
     });
     var btnRevoke = $('btn-ticket-revoke');
     if (btnRevoke) btnRevoke.addEventListener('click', function () {
       openActionModal('revoke', 'Revogar voucher?',
-        'Invalida o voucher deste participante. Depois de revogado, ele não valida mais no scanner. A revogação fica registrada na auditoria.', false);
+        'O voucher deixa de validar.', false);
     });
     var btnMarkUsed = $('btn-ticket-mark-used');
     if (btnMarkUsed) btnMarkUsed.addEventListener('click', function () {
-      openActionModal('mark-used', 'Marcar crédito como usado',
-        'Registra o uso manualmente, quando a leitura falhou no local (sem câmera, sem internet). O crédito passa a aparecer riscado no admin, na pousada e no voucher do cliente.', true);
+      openActionModal('mark-used', 'Marcar crédito como usado', '', true);
     });
     // Fase 7 (10/12/2026, Decisão 11): desmarcar um uso feito por
     // engano — só o admin, com motivo; o crédito volta a ficar
-    // disponível e a anulação fica na auditoria.
+    // disponível.
     var btnVoidUsed = $('btn-ticket-void-used');
     if (btnVoidUsed) btnVoidUsed.addEventListener('click', function () {
-      openActionModal('void-used', 'Desmarcar crédito usado por engano',
-        'Anula o registro de uso deste crédito (ele volta a ficar disponível). O registro anterior não é apagado — fica marcado como anulado, com quem fez, quando e por quê.', true, true);
+      openActionModal('void-used', 'Desmarcar uso', 'O crédito volta a ficar disponível.', true, true);
     });
     var btnResend = $('btn-ticket-resend');
     if (btnResend) btnResend.addEventListener('click', resendVoucher);

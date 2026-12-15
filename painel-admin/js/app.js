@@ -113,7 +113,7 @@
      validações); ele só sai da tela. Quem aparece é botão +
      lista opaca no padrão da casa — nada de lista nativa do
      sistema vazando o fundo. */
-  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'modal-srv-sale-mode', 'partner-acc-status', 'partner-est-type', 'partner-est-status', 'lodging-sold-mode', 'lodging-sold-status', 'alloc-inn-select', 'alloc-mode-select', 'alloc-unit-select'];
+  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'modal-srv-sale-mode', 'partner-acc-status', 'partner-est-type', 'partner-est-status', 'lodging-sold-mode', 'lodging-sold-status', 'alloc-inn-select', 'alloc-mode-select', 'alloc-unit-select', 'customer-form-status', 'cfr-doc-type', 'cfr-previous', 'cfr-referred', 'cfr-has-ticket', 'cfr-image-auth', 'cfr-status', 'customer-ticket-status', 'customer-ticket-action-credit', 'customer-ticket-action-establishment'];
 
   function admCustomSelectParts(select) {
     var wrap = select.closest ? select.closest('.adm-cselect') : null;

@@ -578,7 +578,7 @@
     'cfr-doc-type', 'cfr-doc-number', 'cfr-birth-date',
     'cfr-city', 'cfr-state', 'cfr-country',
     'cfr-em-name', 'cfr-em-relation', 'cfr-em-ddi', 'cfr-em-area', 'cfr-em-number',
-    'cfr-dance-level', 'cfr-previous', 'cfr-referred', 'cfr-referred-by',
+    'cfr-dance-level', 'cfr-previous', 'cfr-referred', 'cfr-has-ticket', 'cfr-referred-by',
     'cfr-image-auth', 'cfr-status', 'cfr-admin-reason'
   ];
 
@@ -647,13 +647,9 @@
   }
 
   function formStatusBadge(status, isDeleted) {
-    if (isDeleted) {
-      return '<span class="partner-status-badge partner-status-badge--inactive">Excluída</span>';
-    }
-    var sub = status === 'reviewed'
-      ? '<span class="partner-status-badge partner-status-badge--active">Revisada</span>'
-      : '<span class="partner-status-badge partner-status-badge--pending">Enviada</span>';
-    return '<span class="partner-status-badge partner-status-badge--active">Ativa</span> ' + sub;
+    if (isDeleted) return '<span class="adm-customer-status is-deleted"><i></i>Excluída</span>';
+    var reviewed = status === 'reviewed';
+    return '<span class="adm-customer-status ' + (reviewed ? 'is-active' : 'is-pending') + '"><i></i>' + (reviewed ? 'Revisada' : 'Enviada') + '</span>';
   }
 
   function renderFormsTable() {
@@ -666,8 +662,7 @@
     if (!state.forms.length) {
       tbody.innerHTML = '<tr><td colspan="6" class="customer-table-state">' +
         '<div class="customer-form-empty">' +
-          '<strong>Nenhuma ficha de inscrição encontrada.</strong>' +
-          '<span>Somente fichas efetivamente salvas pelos participantes na Minha Conta aparecem nesta listagem.</span>' +
+          '<strong>Nenhuma ficha encontrada.</strong>' +
         '</div></td></tr>';
       return;
     }
@@ -687,10 +682,10 @@
           (item.order_code ? '<span class="customer-row-meta">Pedido: ' + escapeHtml(item.order_code) + '</span>' : '') +
         '</td>' +
         '<td><span>' + formatDateTime(item.submitted_at) + '</span>' +
-          '<span class="customer-row-meta">Atualiz.: ' + formatDateTime(item.updated_at) + '</span>' +
+          '<span class="customer-row-meta">Atualizada ' + formatDateTime(item.updated_at) + '</span>' +
         '</td>' +
         '<td>' + formStatusBadge(item.status, isDel) + '</td>' +
-        '<td><button type="button" class="btn btn--secondary btn--sm" data-open-form="' + escapeHtml(item.id) + '">Abrir ficha</button></td>' +
+        '<td><button type="button" class="btn btn--secondary adm-customer-action" data-open-form="' + escapeHtml(item.id) + '">Abrir ficha</button></td>' +
       '</tr>';
     }).join('');
     tbody.querySelectorAll('[data-open-form]').forEach(function (btn) {
@@ -746,7 +741,7 @@
     var btn = $('btn-customer-form-export');
     if (state.formExporting) return;
     if (!global.BC_XLSX_LITE || typeof global.BC_XLSX_LITE.downloadXlsx !== 'function') {
-      renderFormListFeedback('Módulo de geração Excel (.xlsx) indisponível.', true);
+      renderFormListFeedback('Exportação indisponível.', true);
       return;
     }
     var params = getFormsFilterParams();
@@ -764,18 +759,18 @@
       }
       var rows = Array.isArray(data.rows) ? data.rows : [];
       if (!rows.length) {
-        renderFormListFeedback('Nenhuma ficha ativa encontrada para exportar com os filtros atuais.', true);
+        renderFormListFeedback('Nenhuma ficha para exportar.', true);
         return;
       }
       var todayStr = new Date().toISOString().slice(0, 10);
       var filename = 'fichas-inscricao-bc2027-' + todayStr + '.xlsx';
       global.BC_XLSX_LITE.downloadXlsx(filename, 'Fichas BC 2027', FORM_EXPORT_COLUMNS, rows);
-      renderFormListFeedback('Planilha Excel (.xlsx) exportada com ' + rows.length + ' registro(s) ativo(s).', false);
+      renderFormListFeedback('Planilha exportada.', false);
     } catch (err) {
       renderFormListFeedback(errorText(err, 'Não foi possível gerar a planilha Excel.'), true);
     } finally {
       state.formExporting = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'EXPORTAR PLANILHA EXCEL'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Exportar Excel'; }
     }
   }
 
@@ -846,6 +841,7 @@
       var el = $(id);
       if (!el) return;
       el.disabled = !allowEdit;
+      if (el.tagName === 'SELECT' && global.BDC_ADM_CSELECT) global.BDC_ADM_CSELECT.sync(el);
     });
   }
 
@@ -853,28 +849,23 @@
     var box = $('customer-form-audit-list');
     if (!box) return;
     if (!state.formAudit.length) {
-      box.innerHTML = '<p class="customer-empty-note">Nenhuma alteração administrativa registrada nesta ficha.</p>';
+      box.innerHTML = '<p class="customer-empty-note">Nenhuma alteração registrada.</p>';
       return;
     }
     var actionLabels = {
-      admin_update: 'Edição administrativa',
-      admin_soft_delete: 'Exclusão lógica',
-      admin_restore: 'Recuperação de ficha',
-      admin_export: 'Exportação Excel',
-      customer_submit: 'Envio pelo participante',
-      customer_update: 'Atualização pelo participante'
+      admin_update: 'Ficha editada',
+      admin_soft_delete: 'Ficha excluída',
+      admin_restore: 'Ficha recuperada',
+      admin_export: 'Planilha exportada',
+      customer_submit: 'Ficha enviada',
+      customer_update: 'Ficha atualizada'
     };
     box.innerHTML = state.formAudit.map(function (a) {
-      var label = actionLabels[a.action] || a.action || 'Registro';
-      var oldVal = a.old_values ? JSON.stringify(a.old_values) : '';
-      var newVal = a.new_values ? JSON.stringify(a.new_values) : '';
-      return '<article class="customer-msg-item">' +
-        '<header class="customer-msg-item-head">' +
-          '<strong>' + escapeHtml(label) + '</strong>' +
-          '<span>' + formatDateTime(a.created_at) + '</span>' +
-        '</header>' +
-        (a.reason ? '<p class="customer-msg-body"><strong>Motivo:</strong> ' + escapeHtml(a.reason) + '</p>' : '') +
-        (oldVal || newVal ? '<p class="customer-msg-hint"><strong>Antes:</strong> ' + escapeHtml(oldVal || '—') + '<br><strong>Depois:</strong> ' + escapeHtml(newVal || '—') + '</p>' : '') +
+      var label = actionLabels[a.action] || 'Alteração registrada';
+      return '<article class="customer-msg-card">' +
+        '<header class="customer-msg-head"><div><span class="customer-msg-subject">' + escapeHtml(label) + '</span>' +
+        '<span class="customer-msg-date">' + formatDateTime(a.created_at) + '</span></div></header>' +
+        (a.reason ? '<p class="customer-msg-body">' + escapeHtml(a.reason) + '</p>' : '') +
       '</article>';
     }).join('');
   }
@@ -909,10 +900,10 @@
     if (delBanner) {
       if (isDeleted) {
         delBanner.hidden = false;
-        delBanner.textContent = 'Ficha excluída logicamente' +
+        delBanner.textContent = 'Ficha excluída' +
           (deletion && deletion.deleted_at ? ' em ' + formatDateTime(deletion.deleted_at) : '') +
           (deletion && deletion.delete_reason ? ' — Motivo: ' + deletion.delete_reason : '') +
-          '. Edição bloqueada até recuperação. A conta e a compra permanecem intactas.';
+          '. Recupere para editar.';
       } else {
         delBanner.hidden = true;
         delBanner.textContent = '';
@@ -945,6 +936,9 @@
     setValue('cfr-image-auth', form.image_authorization ? 'true' : 'false');
     setValue('cfr-status', form.status || 'submitted');
     setValue('cfr-admin-reason', '');
+    ['cfr-doc-type','cfr-previous','cfr-referred','cfr-has-ticket','cfr-image-auth','cfr-status'].forEach(function (id) {
+      var el = $(id); if (el && global.BDC_ADM_CSELECT) global.BDC_ADM_CSELECT.sync(el);
+    });
   }
 
   function updateFormMsgCounter() {
@@ -967,19 +961,20 @@
     if (!box) return;
     var items = Array.isArray(state.formMessages) ? state.formMessages : [];
     if (!items.length) {
-      box.innerHTML = '<p class="customer-empty-note">Nenhuma mensagem enviada para este participante ainda.</p>';
+      box.innerHTML = '<p class="customer-empty-note">Nenhuma mensagem enviada.</p>';
       return;
     }
     box.innerHTML = items.map(function (msg) {
-      var readState = msg.read_at ? ('Lida em ' + formatDateTime(msg.read_at)) : 'Não lida';
-      var emailNote = msg.email_delivery_status === 'sent' ? 'E-mail enviado' : 'Registrada na Minha Conta (sem envio de e-mail)';
-      return '<article class="customer-msg-item">' +
-        '<header class="customer-msg-item-head">' +
-          '<strong>' + escapeHtml(msg.subject || 'Mensagem da equipe') + '</strong>' +
-          '<span>' + formatDateTime(msg.created_at) + '</span>' +
-        '</header>' +
+      var read = msg.read_at ? { cls: 'is-read', label: 'Lida' } : { cls: 'is-unread', label: 'Não lida' };
+      var email = msg.email_delivery_status === 'sent'
+        ? { cls: 'is-sent', label: 'E-mail enviado' }
+        : (msg.email_delivery_status === 'failed' ? { cls: 'is-failed', label: 'E-mail falhou' } : { cls: 'is-pending', label: 'E-mail pendente' });
+      return '<article class="customer-msg-card">' +
+        '<header class="customer-msg-head"><div><span class="customer-msg-subject">' + escapeHtml(msg.subject || 'Mensagem da equipe') + '</span>' +
+        '<span class="customer-msg-date">' + formatDateTime(msg.created_at) + '</span></div>' +
+        '<div class="customer-msg-states"><span class="adm-customer-state ' + read.cls + '"><i></i>' + read.label + '</span>' +
+        '<span class="adm-customer-state ' + email.cls + '"><i></i>' + email.label + '</span></div></header>' +
         '<p class="customer-msg-body">' + escapeHtml(msg.body || '') + '</p>' +
-        '<p class="customer-msg-hint">' + escapeHtml(readState) + ' • ' + escapeHtml(emailNote) + '</p>' +
       '</article>';
     }).join('');
   }
@@ -994,7 +989,7 @@
       renderFormMessages();
     } catch (err) {
       state.formMessages = [];
-      if (box) box.innerHTML = '<p class="customer-empty-note">Não foi possível carregar o histórico de mensagens.</p>';
+      if (box) box.innerHTML = '<p class="customer-empty-note">Não foi possível carregar as mensagens.</p>';
     }
   }
 
@@ -1022,9 +1017,7 @@
       if (bodyEl) bodyEl.value = '';
       if (subjEl) subjEl.value = '';
       updateFormMsgCounter();
-      var note = data.email_sent
-        ? 'Mensagem registrada na Minha Conta e e-mail enviado.'
-        : 'Mensagem registrada na Minha Conta.';
+      var note = data.email_sent ? 'Mensagem e e-mail enviados.' : 'Mensagem enviada.';
       renderFormMsgFeedback(note, false);
       await loadFormMessages(state.selectedForm.user_id);
     } catch (err) {
@@ -1058,10 +1051,10 @@
       state.selectedForm = data.form;
       state.selectedFormDetail = data;
       state.formAudit = Array.isArray(data.audit) ? data.audit : [];
-      if (title) title.textContent = 'Ficha: ' + (data.form.full_name || 'Participante');
+      if (title) title.textContent = data.form.full_name || 'Participante';
       var recip = $('customer-form-msg-recipient');
       if (recip) {
-        recip.textContent = 'Destinatário: ' + (data.form.full_name || 'Participante') + ' (' + (data.form.account_email || 'conta vinculada') + ')';
+        recip.textContent = (data.form.full_name || 'Participante') + ' · ' + (data.form.account_email || '');
       }
       renderFormDetailSummary(data);
       fillFormDetail(data.form);
@@ -1081,7 +1074,7 @@
     if (event) event.preventDefault();
     if (!state.selectedForm || state.formSaving || !state.formEditing) return;
     var reason = (($('cfr-admin-reason') || {}).value || '').trim();
-    if (!reason) { renderFormDetailFeedback('Informe o motivo da alteração administrativa para preservar o histórico.', true); return; }
+    if (!reason) { renderFormDetailFeedback('Informe o motivo da alteração.', true); return; }
     var docType = ($('cfr-doc-type') || {}).value || 'cpf';
     var docNumber = (($('cfr-doc-number') || {}).value || '').trim();
     if (docType === 'cpf') {
@@ -1141,13 +1134,13 @@
       fillFormDetail(data.form);
       setFormEditMode(false);
       renderFormAudit();
-      renderFormDetailFeedback('Ficha atualizada com sucesso no registro oficial. O histórico administrativo foi preservado.', false);
+      renderFormDetailFeedback('Ficha salva.', false);
       await loadForms();
     } catch (err) {
       renderFormDetailFeedback(errorText(err, 'Não foi possível salvar a ficha.'), true);
     } finally {
       state.formSaving = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Salvar alterações da ficha'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Salvar ficha'; }
     }
   }
 
@@ -1178,14 +1171,14 @@
       if (!data || data.success !== true) throw new Error((data && data.message) || 'Não foi possível excluir a ficha.');
       closeFormDeleteModal();
       await openFormDetail(state.selectedForm.id);
-      renderFormDetailFeedback('Ficha retirada da listagem ativa por exclusão lógica. Conta e compras permanecem intactas.', false);
+      renderFormDetailFeedback('Ficha excluída.', false);
       await loadForms();
     } catch (err) {
       closeFormDeleteModal();
       renderFormDetailFeedback(errorText(err, 'Erro ao excluir a ficha.'), true);
     } finally {
       state.formDeleting = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Confirmar exclusão lógica'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Excluir ficha'; }
     }
   }
 
@@ -1202,7 +1195,7 @@
       });
       if (!data || data.success !== true) throw new Error((data && data.message) || 'Não foi possível recuperar a ficha.');
       await openFormDetail(state.selectedForm.id);
-      renderFormDetailFeedback('Ficha recuperada com sucesso e restaurada na listagem ativa.', false);
+      renderFormDetailFeedback('Ficha recuperada.', false);
       await loadForms();
     } catch (err) {
       renderFormDetailFeedback(errorText(err, 'Erro ao recuperar a ficha.'), true);

@@ -588,16 +588,9 @@
             </div>
           </div>
           <div id="subtab-customers-form" class="partners-subtab-panel" role="tabpanel" hidden>
-            <div class="customer-head">
-              <div class="customer-head-text">
-                <span class="gp-eyebrow">FICHA INDIVIDUAL DO PARTICIPANTE</span>
-                <h3 class="customer-heading">Formulários de Inscrição</h3>
-                <p class="customer-head-sub">Mesmos registros preenchidos pelo participante na Minha Conta. Apenas fichas reais salvas aparecem aqui.</p>
-              </div>
-              <div class="customer-head-actions">
-                <button type="button" id="btn-customer-form-export" class="btn btn--primary btn--sm customer-export-btn">EXPORTAR PLANILHA EXCEL</button>
-                <button type="button" id="btn-customer-form-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
-              </div>
+            <div class="customer-head-actions adm-form-actions">
+              <button type="button" id="btn-customer-form-export" class="btn btn--primary customer-export-btn">Exportar Excel</button>
+              <button type="button" id="btn-customer-form-refresh" class="btn btn--secondary customer-refresh">Atualizar</button>
             </div>
 
             <div class="customer-metrics customer-metrics--forms" aria-label="Resumo dos formulários">
@@ -624,13 +617,13 @@
             </div>
 
             <div class="partners-filters customer-filters">
-              <input type="search" id="customer-form-search" class="form-input" placeholder="Buscar por nome, e-mail, CPF/passaporte, telefone ou pedido..." autocomplete="off">
-              <select id="customer-form-status" class="form-input" style="max-width:240px;">
-                <option value="">Ativas (padrão)</option>
-                <option value="submitted">Enviadas (ativas)</option>
-                <option value="reviewed">Revisadas (ativas)</option>
+              <input type="search" id="customer-form-search" class="form-input" placeholder="Buscar nome, e-mail, documento, telefone ou pedido" aria-label="Buscar fichas" autocomplete="off">
+              <select id="customer-form-status" class="form-input" aria-label="Situação">
+                <option value="">Ativas</option>
+                <option value="submitted">Enviadas</option>
+                <option value="reviewed">Revisadas</option>
                 <option value="deleted">Excluídas</option>
-                <option value="all">Todas (ativas e excluídas)</option>
+                <option value="all">Todas</option>
               </select>
             </div>
 
@@ -643,7 +636,7 @@
                     <th>Participante</th>
                     <th>Telefone</th>
                     <th>Documento</th>
-                    <th>Preenchimento / Atualização</th>
+                    <th>Enviada</th>
                     <th>Situação</th>
                     <th>Ações</th>
                   </tr>
@@ -656,9 +649,9 @@
           <!-- TELA DEDICADA: Detalhe/Edição da Ficha (OS Ficha) -->
           <div id="customer-form-detail-view" class="partners-detail-view" hidden>
             <div class="partners-detail-topbar">
-              <button type="button" class="btn btn--secondary btn-back-to-partners" id="btn-back-customer-form-list">← Voltar à Listagem de Formulários</button>
+              <button type="button" class="btn btn--secondary btn-back-to-partners" id="btn-back-customer-form-list">← Voltar</button>
               <div class="partners-detail-title-wrap">
-                <span class="partners-detail-badge">Ficha de Inscrição</span>
+                <span class="partners-detail-badge">Ficha</span>
                 <h3 id="customer-form-detail-title" class="partners-detail-heading">Ficha do Participante</h3>
               </div>
             </div>
@@ -668,7 +661,7 @@
                 <div id="customer-form-detail-summary" class="partners-detail-summary-box"></div>
                 <div id="customer-form-deleted-banner" class="customer-feedback customer-feedback--error" hidden></div>
                 <div id="customer-form-editing-banner" class="customer-editing-banner" hidden>
-                  <strong>Modo de edição ativo</strong> — Revise os dados e informe o motivo antes de salvar.
+                  <strong>Editando</strong>
                 </div>
                 <div class="customer-form-toolbar" id="customer-form-toolbar">
                   <button type="button" id="btn-customer-form-edit" class="btn btn--primary btn--sm">Editar ficha</button>
@@ -679,7 +672,7 @@
                 <div id="customer-form-detail-feedback" class="customer-feedback" hidden></div>
 
                 <form id="form-customer-registration-edit" class="partners-detail-form">
-                  <h4 class="partners-detail-subheading">Dados da Ficha (edição administrativa)</h4>
+                  <h4 class="partners-detail-subheading">Dados pessoais</h4>
                   <div class="form-grid-2">
                     <div class="form-group"><label class="form-label" for="cfr-full-name">Nome completo *</label><input type="text" id="cfr-full-name" class="form-input" required></div>
                     <div class="form-group"><label class="form-label" for="cfr-account-email">E-mail da conta</label><input type="email" id="cfr-account-email" class="form-input" readonly title="E-mail vinculado à conta autenticada."></div>
@@ -722,14 +715,14 @@
                     <div class="form-group"><label class="form-label" for="cfr-referred-by">Nome de quem indicou</label><input type="text" id="cfr-referred-by" class="form-input"></div>
                   </div>
 
-                  <h4 class="partners-detail-subheading">Autorizações e status</h4>
+                  <h4 class="partners-detail-subheading">Autorizações e situação</h4>
                   <div class="form-grid-2">
                     <div class="form-group"><label class="form-label" for="cfr-image-auth">Autorização de imagem</label><select id="cfr-image-auth" class="form-input"><option value="false">Não autorizada</option><option value="true">Autorizada</option></select></div>
-                    <div class="form-group"><label class="form-label" for="cfr-status">Status da ficha</label><select id="cfr-status" class="form-input"><option value="submitted">Enviada</option><option value="reviewed">Revisada</option></select></div>
+                    <div class="form-group"><label class="form-label" for="cfr-status">Situação</label><select id="cfr-status" class="form-input"><option value="submitted">Enviada</option><option value="reviewed">Revisada</option></select></div>
                   </div>
-                  <div class="form-group"><label class="form-label" for="cfr-admin-reason">Motivo da alteração administrativa *</label><input type="text" id="cfr-admin-reason" class="form-input" placeholder="Obrigatório para preservar histórico" required></div>
+                  <div class="form-group"><label class="form-label" for="cfr-admin-reason">Motivo da alteração *</label><input type="text" id="cfr-admin-reason" class="form-input" placeholder="Motivo" required></div>
                   <div class="partners-detail-actions" id="customer-form-save-actions" hidden>
-                    <button type="submit" id="btn-customer-form-save" class="btn btn--primary">Salvar alterações da ficha</button>
+                    <button type="submit" id="btn-customer-form-save" class="btn btn--primary">Salvar ficha</button>
                   </div>
                 </form>
               </div>
@@ -737,18 +730,18 @@
               <aside class="customer-msg-panel customer-form-side" aria-label="Mensagens e auditoria da ficha">
                 <div class="customer-form-side-block">
                   <header class="customer-msg-panel-head">
-                    <span class="gp-eyebrow">COMUNICAÇÃO OFICIAL (OS 84761)</span>
-                    <h4>Enviar mensagem ao participante</h4>
+                    <span class="gp-eyebrow">MENSAGEM</span>
+                    <h4>Enviar mensagem</h4>
                     <p id="customer-form-msg-recipient"></p>
                   </header>
                   <form id="form-customer-form-message" class="customer-msg-form">
                     <div class="form-group">
                       <label class="form-label" for="customer-form-msg-subject">Assunto (opcional)</label>
-                      <input type="text" id="customer-form-msg-subject" class="form-input" maxlength="120" placeholder="Ex.: Confirmação de dados da ficha">
+                      <input type="text" id="customer-form-msg-subject" class="form-input" maxlength="120" placeholder="Assunto">
                     </div>
                     <div class="form-group">
                       <label class="form-label" for="customer-form-msg-body">Mensagem *</label>
-                      <textarea id="customer-form-msg-body" class="form-input" rows="3" maxlength="500" placeholder="Digite a orientação para o participante..." required></textarea>
+                      <textarea id="customer-form-msg-body" class="form-input" rows="3" maxlength="500" placeholder="Mensagem" required></textarea>
                       <span class="customer-msg-counter" id="customer-form-msg-counter">0 / 500 caracteres</span>
                     </div>
                     <div id="customer-form-msg-feedback" class="customer-feedback" hidden></div>
@@ -760,7 +753,7 @@
                 <div class="customer-form-side-block">
                   <header class="customer-msg-panel-head">
                     <span class="gp-eyebrow">HISTÓRICO</span>
-                    <h4>Auditoria da Ficha</h4>
+                    <h4>Alterações</h4>
                   </header>
                   <div id="customer-form-audit-list" class="customer-msg-list"></div>
                 </div>
@@ -768,34 +761,27 @@
             </div>
           </div>
 
-          <!-- Modal de confirmação de exclusão lógica da ficha -->
+          <!-- Modal de exclusão da ficha -->
           <div id="customer-form-delete-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-form-delete-modal-title">
             <div class="customer-modal-box">
-              <h4 id="customer-form-delete-modal-title">Excluir ficha de inscrição?</h4>
-              <p id="customer-form-delete-modal-desc">Esta ação retira a ficha da listagem ativa por exclusão lógica (pode ser recuperada depois). A conta do participante, compras, pagamentos, vouchers e reservas permanecem intactos.</p>
+              <h4 id="customer-form-delete-modal-title">Excluir ficha?</h4>
+              <p id="customer-form-delete-modal-desc">A ficha sai da lista ativa e pode ser recuperada depois.</p>
               <div class="form-group">
                 <label class="form-label" for="customer-form-delete-reason">Motivo da exclusão (opcional)</label>
-                <input type="text" id="customer-form-delete-reason" class="form-input" maxlength="200" placeholder="Ex.: Registro duplicado ou revisão pendente">
+                <input type="text" id="customer-form-delete-reason" class="form-input" maxlength="200" placeholder="Motivo">
               </div>
               <div class="customer-modal-actions">
                 <button type="button" id="btn-customer-form-delete-cancel" class="btn btn--secondary btn--sm">Cancelar</button>
-                <button type="button" id="btn-customer-form-delete-confirm" class="btn btn--danger btn--sm">Confirmar exclusão lógica</button>
+                <button type="button" id="btn-customer-form-delete-confirm" class="btn btn--danger btn--sm">Excluir ficha</button>
               </div>
             </div>
           </div>
           <div id="subtab-customers-ticket" class="partners-subtab-panel" role="tabpanel" hidden>
             <!-- LISTA DE INGRESSOS -->
             <div id="customer-ticket-list-view">
-              <div class="customer-head">
-                <div class="customer-head-text">
-                  <span class="gp-eyebrow">INGRESSOS E VOUCHERS — BACHATAS DO CARIBE 2027</span>
-                  <h3 class="customer-heading">Ingressos</h3>
-                  <p class="customer-head-sub">Os mesmos dados do voucher da Minha Conta, por cliente: pedido, pacote, hospedagem, código curto, QR e créditos por serviço.</p>
-                </div>
-                <div class="customer-head-actions">
-                  <button type="button" id="btn-customer-ticket-export" class="btn btn--primary btn--sm customer-export-btn">EXPORTAR EXCEL</button>
-                  <button type="button" id="btn-customer-ticket-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
-                </div>
+              <div class="customer-head-actions adm-form-actions">
+                <button type="button" id="btn-customer-ticket-export" class="btn btn--primary customer-export-btn">Exportar Excel</button>
+                <button type="button" id="btn-customer-ticket-refresh" class="btn btn--secondary customer-refresh">Atualizar</button>
               </div>
 
               <div class="customer-metrics customer-metrics--ticket" aria-label="Resumo dos ingressos">
@@ -808,7 +794,7 @@
                   <strong class="customer-metric-value" id="customer-ticket-metric-ready">0</strong>
                 </div>
                 <div class="customer-metric">
-                  <span class="customer-metric-label">Aguardando pagamento</span>
+                  <span class="customer-metric-label">Aguardando</span>
                   <strong class="customer-metric-value" id="customer-ticket-metric-not-ready">0</strong>
                 </div>
                 <div class="customer-metric">
@@ -818,9 +804,9 @@
               </div>
 
               <div class="partners-filters customer-filters">
-                <input type="search" id="customer-ticket-search" class="form-input" placeholder="Buscar por nome, e-mail, código curto ou pedido..." autocomplete="off">
-                <select id="customer-ticket-status" class="form-input" style="max-width:240px;">
-                  <option value="">Status: todos</option>
+                <input type="search" id="customer-ticket-search" class="form-input" placeholder="Buscar nome, e-mail, código ou pedido" aria-label="Buscar ingressos" autocomplete="off">
+                <select id="customer-ticket-status" class="form-input" aria-label="Situação">
+                  <option value="">Todas</option>
                   <option value="ready">Pronto</option>
                   <option value="not_ready">Aguardando pagamento</option>
                   <option value="cancelled">Cancelado</option>
@@ -838,7 +824,7 @@
                       <th>Pedido</th>
                       <th>Pacote</th>
                       <th>Código curto</th>
-                      <th>Status</th>
+                      <th>Situação</th>
                       <th>Créditos</th>
                       <th>Ações</th>
                     </tr>
@@ -851,9 +837,9 @@
             <!-- FICHA DO INGRESSO -->
             <div id="customer-ticket-detail-view" class="partners-detail-view" hidden>
               <div class="partners-detail-topbar">
-                <button type="button" class="btn btn--secondary btn-back-to-partners" id="btn-back-customer-ticket-list">← Voltar à lista de ingressos</button>
+                <button type="button" class="btn btn--secondary btn-back-to-partners" id="btn-back-customer-ticket-list">← Voltar</button>
                 <div class="partners-detail-title-wrap">
-                  <span class="partners-detail-badge">Ingresso / Voucher</span>
+                  <span class="partners-detail-badge">Ingresso</span>
                   <h3 id="customer-ticket-detail-title" class="partners-detail-heading">Ficha do ingresso</h3>
                 </div>
               </div>
@@ -862,16 +848,16 @@
 
               <div class="customer-ticket-toolbar" id="customer-ticket-toolbar">
                 <div class="customer-ticket-toolbar-group customer-ticket-toolbar-group--primary" role="group" aria-label="Ações principais">
-                  <button type="button" id="btn-ticket-mark-used" class="btn btn--primary btn--sm">Marcar como usado</button>
-                  <button type="button" id="btn-ticket-reissue" class="btn btn--secondary btn--sm">Reemitir</button>
-                  <button type="button" id="btn-ticket-revoke" class="btn btn--danger btn--sm">Revogar</button>
+                  <button type="button" id="btn-ticket-mark-used" class="btn btn--primary">Marcar usado</button>
+                  <button type="button" id="btn-ticket-reissue" class="btn btn--secondary">Reemitir</button>
+                  <button type="button" id="btn-ticket-revoke" class="btn btn--danger">Revogar</button>
                 </div>
                 <div class="customer-ticket-toolbar-group customer-ticket-toolbar-group--secondary" role="group" aria-label="Outras ações">
-                  <button type="button" id="btn-ticket-edit" class="btn btn--secondary btn--sm">Editar</button>
-                  <button type="button" id="btn-ticket-delete" class="btn btn--danger btn--sm">Excluir</button>
-                  <button type="button" id="btn-ticket-resend" class="btn btn--secondary btn--sm">Reenviar</button>
-                  <button type="button" id="btn-ticket-void-used" class="btn btn--secondary btn--sm">Desmarcar uso</button>
-                  <button type="button" id="btn-ticket-history" class="btn btn--secondary btn--sm">Ver histórico</button>
+                  <button type="button" id="btn-ticket-edit" class="btn btn--secondary">Editar</button>
+                  <button type="button" id="btn-ticket-delete" class="btn btn--danger">Excluir</button>
+                  <button type="button" id="btn-ticket-resend" class="btn btn--secondary">Reenviar</button>
+                  <button type="button" id="btn-ticket-void-used" class="btn btn--secondary">Desmarcar uso</button>
+                  <button type="button" id="btn-ticket-history" class="btn btn--secondary">Histórico</button>
                 </div>
               </div>
 
@@ -895,7 +881,7 @@
                   <div id="customer-ticket-items"></div>
                 </section>
                 <section id="customer-ticket-history-view" class="ticket-section ticket-section--history" aria-label="Histórico" hidden>
-                  <h4 class="ticket-section-title"><span class="ticket-section-num">6</span> Histórico de validações e auditoria</h4>
+                  <h4 class="ticket-section-title"><span class="ticket-section-num">6</span> Histórico</h4>
                   <div id="customer-ticket-history-list" class="customer-msg-list"></div>
                   <div id="customer-ticket-audit-list" class="customer-msg-list"></div>
                 </section>
@@ -914,8 +900,7 @@
                 <div class="form-group" id="customer-ticket-action-establishment-wrap" hidden>
                   <label class="form-label" for="customer-ticket-action-establishment">Onde o serviço foi usado</label>
                   <select id="customer-ticket-action-establishment" class="form-input"></select>
-                  <span class="customer-row-meta">O resgate precisa de um estabelecimento. Quando o participante tem hospedagem, a pousada dele já vem selecionada.</span>
-                </div>
+                                  </div>
                 <div id="customer-ticket-edit-wrap" hidden>
                   <div class="form-group">
                     <label class="form-label" for="customer-ticket-edit-name">Nome do participante *</label>
@@ -934,19 +919,18 @@
                     <input type="text" id="customer-ticket-edit-state" class="form-input" maxlength="2">
                   </div>
                   <div class="form-group">
-                    <label class="form-label" for="customer-ticket-edit-email">E-mail (não pode ser alterado)</label>
+                    <label class="form-label" for="customer-ticket-edit-email">E-mail</label>
                     <input type="text" id="customer-ticket-edit-email" class="form-input" readonly>
-                    <span class="customer-row-meta">O e-mail não pode ser alterado aqui: o código do quarto e o voucher são validados pelo e-mail cadastrado.</span>
-                  </div>
+                                      </div>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="customer-ticket-action-reason">Motivo (mínimo 5 caracteres) *</label>
-                  <input type="text" id="customer-ticket-action-reason" class="form-input" maxlength="200" placeholder="Ex.: Código impresso foi perdido">
+                  <label class="form-label" for="customer-ticket-action-reason">Motivo *</label>
+                  <input type="text" id="customer-ticket-action-reason" class="form-input" maxlength="200" placeholder="Motivo">
                 </div>
                 <div id="customer-ticket-action-feedback" class="customer-feedback" hidden></div>
                 <div class="customer-modal-actions">
-                  <button type="button" id="btn-customer-ticket-action-cancel" class="btn btn--secondary btn--sm">Cancelar</button>
-                  <button type="button" id="btn-customer-ticket-action-confirm" class="btn btn--primary btn--sm">Confirmar</button>
+                  <button type="button" id="btn-customer-ticket-action-cancel" class="btn btn--secondary">Cancelar</button>
+                  <button type="button" id="btn-customer-ticket-action-confirm" class="btn btn--primary">Confirmar</button>
                 </div>
               </div>
             </div>
