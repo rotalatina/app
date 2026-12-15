@@ -4,6 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Aceitar Convite | Portal de Parceiros — Rota Latina</title>
+  <link rel="icon" type="image/png" href="../../../img-videos/logos/logo-rota-latina-2.png">
+  <link rel="apple-touch-icon" href="../../../img-videos/logos/logo-rota-latina-2.png">
+  <script>
+  (function() {
+    // Favicon da gestao de parceiros: logo-rota-latina-2.png em img-videos/logos. Se faltar, volta para o emblema.
+    var img = new Image();
+    img.onerror = function() {
+      document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(l) {
+        l.href = '../../../img-videos/logos/logo-rota-latina-emblema.png';
+      });
+    };
+    img.src = '../../../img-videos/logos/logo-rota-latina-2.png';
+  })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
