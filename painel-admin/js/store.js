@@ -723,22 +723,28 @@
       var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
 
       if (isDemo) {
-        // ESTADO 1: Ciano
+        // Preview: texto curto visível, não é dado real
         badge.className = 'status-pill status-pill--preview';
-        badge.innerHTML = '<span class="status-indicator"></span> Modo Preview — Dados Locais';
+        badge.title = 'Modo Preview — dados locais, nada é gravado';
+        badge.setAttribute('aria-label', badge.title);
+        badge.innerHTML = '<span class="status-indicator" aria-hidden="true"></span><span class="status-text">Preview</span>';
         return;
       }
 
       if (this.backendStatus === 'supabase-leitura-escrita') {
-        // ESTADO 3: Verde (somente quando integração de escrita estiver implementada e validada)
+        // Saudável: só o ponto verde; detalhe no hover/foco
         badge.className = 'status-pill status-pill--readwrite';
-        badge.innerHTML = '<span class="status-indicator"></span> Supabase — Leitura e Escrita';
+        badge.title = 'Conectado — leitura e escrita funcionando';
+        badge.setAttribute('aria-label', badge.title);
+        badge.innerHTML = '<span class="status-indicator" aria-hidden="true"></span><span class="status-text">Conectado</span>';
         return;
       }
 
-      // ESTADO 2: Âmbar (padrão oficial atual fora do preview)
+      // Problema: texto curto visível
       badge.className = 'status-pill status-pill--readonly';
-      badge.innerHTML = '<span class="status-indicator"></span> Supabase — Somente Leitura';
+      badge.title = 'Somente leitura — escrita não liberada nesta sessão';
+      badge.setAttribute('aria-label', badge.title);
+      badge.innerHTML = '<span class="status-indicator" aria-hidden="true"></span><span class="status-text">Somente leitura</span>';
     },
 
     /* A criação dinâmica permanece bloqueada até autorização explícita. */

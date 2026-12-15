@@ -2328,6 +2328,25 @@ input:checked + .slider:before {
   background-color: var(--frame-amarelo); box-shadow: 0 0 8px rgba(244, 196, 0, 0.7);
 }
 .admin-main > .admin-header .status-pill--readwrite { color: #6EE7B7; background: transparent; }
+/* Status discreto: saudavel = so ponto verde; texto no hover/foco.
+   Problema (somente leitura/preview) mantem texto curto visivel. */
+.admin-main > .admin-header .status-pill { gap: 0.45rem; min-height: 44px; align-items: center; }
+.admin-main > .admin-header .status-pill:focus-visible { outline: 2px solid #F4C400; outline-offset: 4px; border-radius: 8px; }
+.admin-main > .admin-header .status-pill--readwrite .status-indicator {
+  width: 10px; height: 10px; background-color: #34D399;
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.14);
+}
+.admin-main > .admin-header .status-pill--readwrite .status-text {
+  max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+  transition: max-width 0.25s ease, opacity 0.2s ease;
+}
+.admin-main > .admin-header .status-pill--readwrite:hover .status-text,
+.admin-main > .admin-header .status-pill--readwrite:focus-visible .status-text {
+  max-width: 7rem; opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-main > .admin-header .status-pill--readwrite .status-text { transition: none; }
+}
 
 /* Login */
 #view-login.login-view {
