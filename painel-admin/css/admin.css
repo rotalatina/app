@@ -2224,3 +2224,216 @@ input:checked + .slider:before {
   #tab-packages .section-banner { align-items: flex-start; flex-direction: column; }
   #tab-packages .btn--primary { width: 100%; }
 }
+
+/* ============================================================
+   MOLDURA PREMIUM (Max, 15/12/2026): cabecalho + sino + login
+   Mesmo padrao do drawer/gestao: petroleo opaco, fio areia,
+   amarelo so na acao principal, Bricolage + Outfit, status
+   ponto + texto sem pilula, sem emoji. Escopado na moldura:
+   nenhum ID, funcao, sino ou login muda de comportamento.
+   ============================================================ */
+.admin-main > .admin-header {
+  --frame-areia: #E8DCC4;
+  --frame-amarelo: #F4C400;
+  background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+  backdrop-filter: none;
+  border-bottom: 1px solid rgba(232, 220, 196, 0.16);
+  padding: 1.15rem 2rem;
+  gap: 1.25rem;
+  font-family: 'Outfit', var(--font-family);
+}
+.admin-main > .admin-header .header-left {
+  display: flex; align-items: center; gap: 1rem; min-width: 0;
+}
+.admin-main > .admin-header .header-eyebrow {
+  font-size: 0.62rem; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--frame-areia); margin-bottom: 0.25rem;
+}
+.admin-main > .admin-header .header-left h1 {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.45rem; font-weight: 800; letter-spacing: -0.01em;
+  color: #FFFFFF; line-height: 1.12;
+}
+.admin-main > .admin-header .header-subtitle {
+  font-size: 0.85rem; color: rgba(255, 255, 255, 0.62); margin-top: 0.25rem;
+}
+.admin-main > .admin-header .header-right {
+  display: flex; align-items: center; gap: 1.1rem; flex-shrink: 0;
+}
+.admin-main > .admin-header .btn-drawer-toggle { flex-shrink: 0; cursor: pointer; }
+.admin-main > .admin-header .admin-notifications-wrap { position: relative; }
+.admin-main > .admin-header .btn-admin-bell {
+  position: relative; width: 52px; height: 52px; border-radius: 14px;
+  background: transparent; border: 1px solid rgba(232, 220, 196, 0.3);
+  color: #FFFFFF; cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+.admin-main > .admin-header .btn-admin-bell:hover {
+  border-color: rgba(244, 196, 0, 0.65); color: var(--frame-amarelo);
+  background: rgba(244, 196, 0, 0.06);
+}
+.admin-main > .admin-header .btn-admin-bell:focus-visible,
+.admin-main > .admin-header .btn-admin-mark-all-read:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 2px;
+}
+.admin-main > .admin-header .btn-admin-bell svg { width: 22px; height: 22px; display: block; }
+.admin-main > .admin-header .admin-bell-badge {
+  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px;
+  padding: 0 0.3rem; border-radius: 999px; background: #EF4444; color: #FFFFFF;
+  border: 2px solid #071F2B; font-family: 'Outfit', sans-serif;
+  font-size: 0.68rem; font-weight: 800; line-height: 16px; text-align: center;
+}
+.admin-main > .admin-header .admin-notifications-dropdown {
+  position: absolute; right: 0; top: calc(100% + 12px); width: 380px;
+  max-width: min(92vw, 380px); background: #071F2B;
+  border: 1px solid rgba(232, 220, 196, 0.22); border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); z-index: 2500; overflow: hidden;
+}
+.admin-main > .admin-header .admin-notifications-head {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem;
+  padding: 1.1rem 1.25rem 0.95rem; border-bottom: 1px solid rgba(232, 220, 196, 0.14);
+}
+.admin-main > .admin-header .admin-notifications-eyebrow {
+  display: block; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--frame-areia); margin-bottom: 0.2rem;
+}
+.admin-main > .admin-header .admin-notifications-title strong {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 1.15rem; font-weight: 800; color: #FFFFFF;
+}
+.admin-main > .admin-header .btn-admin-mark-all-read {
+  background: none; border: none; border-bottom: 1px solid rgba(244, 196, 0, 0.55);
+  color: var(--frame-amarelo); font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0.35rem 0.1rem;
+  min-height: 44px; white-space: nowrap;
+}
+.admin-main > .admin-header .admin-notifications-list {
+  max-height: 360px; overflow-y: auto; padding: 0.75rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  scrollbar-width: thin; scrollbar-color: rgba(232, 220, 196, 0.35) transparent;
+}
+/* Status: ponto + texto, sem pilula (classe antiga mantida p/ o JS) */
+.admin-main > .admin-header .status-pill {
+  background: transparent; border: none; border-radius: 0; padding: 0;
+  font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 600;
+  letter-spacing: 0.02em; white-space: nowrap;
+}
+.admin-main > .admin-header .status-pill .status-indicator {
+  width: 8px; height: 8px; flex-shrink: 0;
+}
+.admin-main > .admin-header .status-pill--preview { color: #7DD3FC; background: transparent; }
+.admin-main > .admin-header .status-pill--readonly { color: var(--frame-areia); background: transparent; }
+.admin-main > .admin-header .status-pill--readonly .status-indicator {
+  background-color: var(--frame-amarelo); box-shadow: 0 0 8px rgba(244, 196, 0, 0.7);
+}
+.admin-main > .admin-header .status-pill--readwrite { color: #6EE7B7; background: transparent; }
+
+/* Login */
+#view-login.login-view {
+  background: linear-gradient(180deg, #0A2636 0%, #071F2B 55%, #061B26 100%);
+  padding: 1.5rem; font-family: 'Outfit', var(--font-family);
+}
+#view-login .login-card {
+  background: linear-gradient(180deg, #0A2636 0%, #071F2B 100%);
+  border: 1px solid rgba(232, 220, 196, 0.18); border-radius: 20px;
+  padding: 2.75rem 2.5rem 2.25rem; max-width: 440px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+#view-login .login-header { text-align: left; margin-bottom: 2.1rem; }
+#view-login .login-mark {
+  width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+  display: block; margin-bottom: 1.35rem;
+}
+#view-login .login-eyebrow {
+  font-size: 0.62rem; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; color: #E8DCC4; margin-bottom: 0.45rem;
+}
+#view-login .login-logo {
+  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+  font-size: 2rem; font-weight: 800; line-height: 1.08; letter-spacing: -0.01em;
+  background: none; -webkit-text-fill-color: #FFFFFF; color: #FFFFFF;
+}
+#view-login .login-tagline {
+  font-size: 0.92rem; color: rgba(255, 255, 255, 0.62); margin-top: 0.55rem;
+}
+#view-login .form-group { margin-bottom: 1.15rem; }
+#view-login .form-label {
+  display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: #E8DCC4; margin-bottom: 0.5rem;
+}
+#view-login .form-input {
+  width: 100%; min-height: 56px; border-radius: 14px; padding: 0.85rem 1rem;
+  background: #061B26; border: 1px solid rgba(232, 220, 196, 0.25);
+  color: #FFFFFF; font-family: 'Outfit', sans-serif; font-size: 1rem;
+}
+#view-login .form-input::placeholder { color: rgba(255, 255, 255, 0.35); }
+#view-login .form-input:focus {
+  outline: none; border-color: #F4C400;
+  box-shadow: 0 0 0 3px rgba(244, 196, 0, 0.18);
+}
+#view-login #btn-login-submit {
+  width: 100%; min-height: 56px; margin-top: 0.6rem; border: none;
+  border-radius: 14px; background: #F4C400; color: #071F2B;
+  font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 800;
+  cursor: pointer; transition: filter 0.18s ease, opacity 0.18s ease;
+}
+#view-login #btn-login-submit:hover { filter: brightness(1.06); }
+#view-login #btn-login-submit:disabled { opacity: 0.6; cursor: wait; }
+#view-login #btn-login-submit:focus-visible,
+#view-login .login-demo-btn:focus-visible {
+  outline: 2px solid #F4C400; outline-offset: 3px;
+}
+#view-login .login-demo-btn {
+  width: 100%; min-height: 52px; margin-top: 0.75rem; background: transparent;
+  border: 1px solid rgba(232, 220, 196, 0.3); border-radius: 14px;
+  color: rgba(255, 255, 255, 0.85); font-family: 'Outfit', sans-serif;
+  font-size: 0.92rem; font-weight: 600; cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+#view-login .login-demo-btn:hover { border-color: rgba(232, 220, 196, 0.6); color: #FFFFFF; }
+#view-login .login-unauthorized {
+  margin-top: 1rem; padding: 1rem; border-radius: 14px;
+  border: 1px solid rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1);
+  color: #FECACA; font-size: 0.88rem; text-align: left;
+}
+#view-login .login-unauthorized #admin-unauthorized-text { margin-bottom: 0.65rem; }
+#view-login .login-security-note {
+  display: flex; align-items: center; gap: 0.55rem; margin-top: 1.6rem;
+  padding-top: 1.15rem; border-top: 1px solid rgba(232, 220, 196, 0.14);
+  font-size: 0.82rem; color: rgba(255, 255, 255, 0.58);
+}
+#view-login .login-security-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  background: #34D399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+}
+
+@media (max-width: 900px) {
+  .admin-main > .admin-header {
+    padding: 0.9rem 1rem !important; flex-wrap: wrap; align-items: center;
+    row-gap: 0.5rem; column-gap: 0.8rem;
+  }
+  .admin-main > .admin-header .header-left { gap: 0.8rem; flex: 1 1 0; min-width: 0; order: 1; }
+  .admin-main > .admin-header .header-title-wrap { min-width: 0; }
+  .admin-main > .admin-header .header-eyebrow { display: none; }
+  .admin-main > .admin-header .header-left h1 { font-size: 1.08rem; }
+  .admin-main > .admin-header .header-subtitle { display: none; }
+  .admin-main > .admin-header .header-right { display: contents; }
+  .admin-main > .admin-header .admin-notifications-wrap { order: 2; }
+  .admin-main > .admin-header .status-pill {
+    order: 3; flex-basis: 100%; font-size: 0.72rem; padding-left: 3.8rem;
+  }
+  .admin-main > .admin-header .admin-notifications-dropdown {
+    position: fixed; top: 118px; right: 12px; left: 12px; width: auto; max-width: none;
+  }
+}
+@media (max-width: 560px) {
+  #view-login.login-view { padding: 1rem; align-items: flex-start; padding-top: 2.5rem; }
+  #view-login .login-card { padding: 2.1rem 1.5rem 1.75rem; }
+  #view-login .login-logo { font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-main > .admin-header .btn-admin-bell,
+  #view-login #btn-login-submit,
+  #view-login .login-demo-btn { transition: none !important; }
+}

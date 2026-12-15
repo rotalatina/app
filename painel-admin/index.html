@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -51,8 +51,10 @@
   <div id="view-login" class="login-view">
     <div class="login-card">
       <div class="login-header">
+        <img src="../img-videos/logos/3.png" alt="" class="login-mark" onerror="this.onerror=null;this.src='../img-videos/logos/logo-rota-latina-emblema.png'">
+        <p class="login-eyebrow">Rota Latina · Painel admin</p>
         <h1 class="login-logo">Bachatas do Caribe</h1>
-        <p class="login-tagline">Painel Administrativo Exclusivo Rota Latina</p>
+        <p class="login-tagline">Acesso do proprietário</p>
       </div>
 
       <form id="form-login">
@@ -69,19 +71,17 @@
         <button type="submit" id="btn-login-submit" class="btn btn--primary btn--block">
           Acessar Painel
         </button>
-        <button type="button" id="btn-login-demo" class="btn btn--secondary btn--block" style="margin-top: 0.75rem;">
+        <button type="button" id="btn-login-demo" class="btn btn--secondary btn--block login-demo-btn">
           Acessar Modo Preview (Dados Mockados)
         </button>
       </form>
 
-      <div id="admin-unauthorized-notice" class="login-security-notice" hidden style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #FECACA; margin-top: 1rem;">
-        <div id="admin-unauthorized-text" style="margin-bottom: 0.5rem;"></div>
+      <div id="admin-unauthorized-notice" class="login-security-notice login-unauthorized" hidden>
+        <div id="admin-unauthorized-text"></div>
         <button type="button" id="btn-admin-unauthorized-logout" class="btn btn--secondary btn--sm">Sair desta conta</button>
       </div>
 
-      <div class="login-security-notice">
-        🔒 <strong>Segurança Supabase Auth:</strong> Acesso restrito a usuários autorizados com papel administrativo no Postgres. Zero exposição de credenciais privilegiadas.
-      </div>
+      <p class="login-security-note"><span class="login-security-dot" aria-hidden="true"></span>Acesso restrito a administradores autorizados</p>
     </div>
   </div>
 
@@ -198,28 +198,29 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
           </button>
           <div class="header-title-wrap">
+            <p class="header-eyebrow">Painel admin · Bachatas do Caribe 2027</p>
             <h1>Controle Comercial da Vitrine</h1>
-            <p>Sincronização direta com a página de vendas pública (vendas-bc-2027)</p>
+            <p class="header-subtitle">Sincronização direta com a página de vendas pública</p>
           </div>
         </div>
-        <div class="header-right" style="display:flex;align-items:center;gap:0.75rem;">
+        <div class="header-right">
           <!-- Sino de Notificações do Painel Administrativo (OS Nº 28 - Seção 7) -->
-          <div class="admin-notifications-wrap" id="admin-notifications-wrap" style="position:relative;">
-            <button type="button" class="btn-admin-bell" id="btn-admin-bell" aria-label="Notificações Administrativas" title="Notificações de novos envios e reenvios" style="position:relative;background:rgba(15,23,42,0.8);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:0.45rem 0.65rem;color:#F8FAFC;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all 0.2s ease;">
-              <span style="font-size:1.15rem;line-height:1;">🔔</span>
-              <span class="admin-bell-badge" id="admin-bell-badge" style="display:none;position:absolute;top:-5px;right:-5px;background:#EF4444;color:#FFF;font-size:0.7rem;font-weight:800;border-radius:10px;padding:0.1rem 0.35rem;min-width:18px;text-align:center;box-shadow:0 0 8px rgba(239,68,68,0.6);">0</span>
+          <div class="admin-notifications-wrap" id="admin-notifications-wrap">
+            <button type="button" class="btn-admin-bell" id="btn-admin-bell" aria-label="Notificações Administrativas" title="Notificações de novos envios e reenvios">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+              <span class="admin-bell-badge" id="admin-bell-badge" style="display:none;">0</span>
             </button>
             
             <!-- Dropdown do Sino Administrativo -->
-            <div class="admin-notifications-dropdown" id="admin-notifications-dropdown" hidden style="position:absolute;right:0;top:calc(100% + 8px);width:380px;max-width:92vw;background:#0F172A;border:1.5px solid rgba(56,189,248,0.4);border-radius:8px;box-shadow:0 12px 35px rgba(0,0,0,0.9);z-index:2500;overflow:hidden;">
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(30,41,59,0.7);">
-                <div style="display:flex;align-items:center;gap:0.4rem;">
-                  <span style="font-size:1rem;">🔔</span>
-                  <strong style="font-size:0.9rem;color:#F8FAFC;">Notificações Administrativas</strong>
+            <div class="admin-notifications-dropdown" id="admin-notifications-dropdown" hidden>
+              <div class="admin-notifications-head">
+                <div class="admin-notifications-title">
+                  <span class="admin-notifications-eyebrow">Painel admin</span>
+                  <strong>Notificações</strong>
                 </div>
-                <button type="button" id="btn-admin-mark-all-read" style="background:none;border:none;color:#38BDF8;font-size:0.75rem;cursor:pointer;font-weight:600;padding:2px 4px;">Marcar como lidas</button>
+                <button type="button" id="btn-admin-mark-all-read" class="btn-admin-mark-all-read">Marcar como lidas</button>
               </div>
-              <div id="admin-notifications-list" style="max-height:360px;overflow-y:auto;padding:0.5rem;display:flex;flex-direction:column;gap:0.4rem;">
+              <div id="admin-notifications-list" class="admin-notifications-list">
                 <!-- Carregado dinamicamente via admin-partners.js -->
               </div>
             </div>
