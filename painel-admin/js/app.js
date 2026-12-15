@@ -30,6 +30,58 @@
     if (subtabButton) subtabButton.click();
   }
 
+  /* Cabecalho unico da aba ativa: eyebrow = area, titulo =
+     subaba quando existe. Sem repetir titulo dentro do conteudo.
+     So texto/aria/document.title; navegacao, sino, status e
+     drawer nao mudam. */
+  var ADMIN_HEADER_AREAS = {
+    'tab-packages': 'Gestão de Pacotes',
+    'tab-status': 'Painel admin',
+    'tab-partners': 'Gestão de Parceiros',
+    'tab-lodging': 'Central de Hospedagens',
+    'tab-customers': 'Clientes',
+    'tab-communications': 'Painel admin'
+  };
+  var ADMIN_HEADER_TITLES = {
+    'tab-status': 'Status & Contrato',
+    'tab-communications': 'Comunicações'
+  };
+
+  function cleanHeaderLabel(el) {
+    return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+
+  function updateAdminHeader() {
+    var eyebrow = document.getElementById('admin-header-eyebrow');
+    var title = document.getElementById('admin-header-title');
+    var activeTab = document.querySelector('.nav-tab.active');
+    if (!eyebrow || !title || !activeTab) return;
+
+    var tabId = activeTab.dataset.tab;
+    var area = ADMIN_HEADER_AREAS[tabId] || cleanHeaderLabel(activeTab);
+    var heading = ADMIN_HEADER_TITLES[tabId] || area;
+    var section = document.getElementById(tabId);
+
+    if (section) {
+      var activeSubtab = section.querySelector(
+        '.subtab-btn.active, .partners-subtab-btn.active, .lodging-subtab-btn.active, ' +
+        '.partners-subtab-btn[aria-selected="true"]'
+      );
+      var subtabLabel = cleanHeaderLabel(activeSubtab)
+        .replace(/^[^A-Za-zÀ-ÿ]+/, '')
+        .replace(/^Interface de Alocação de Hóspedes$/, 'Alocação de Hóspedes');
+      if (subtabLabel) heading = subtabLabel;
+    }
+
+    eyebrow.textContent = area + ' · Bachatas do Caribe 2027';
+    title.textContent = heading;
+    document.title = heading + ' · Painel Admin — Bachatas do Caribe 2027';
+    document.querySelectorAll('.nav-tab').forEach(function (btn) {
+      if (btn === activeTab) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+  }
+
   function formatBRL(val) {
     if (val === null || val === undefined || isNaN(val)) return 'R$ 0,00';
     return Number(val).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1283,9 +1335,16 @@ Editar
         var targetContent = document.getElementById(targetId);
         if (targetContent) targetContent.classList.add('active');
         saveNavigationState();
+        updateAdminHeader();
       });
     });
+    document.addEventListener('click', function (event) {
+      if (event.target.closest('.subtab-btn, .partners-subtab-btn, .lodging-subtab-btn, .nav-subtab')) {
+        window.setTimeout(updateAdminHeader, 0);
+      }
+    });
     restoreNavigationState();
+    updateAdminHeader();
 
     // 2. Login Demo e Supabase
     var btnDemo = document.getElementById('btn-login-demo');

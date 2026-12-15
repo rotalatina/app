@@ -3628,3 +3628,67 @@ input:checked + .slider:before {
   #tab-partners .adm-action-bar-status { display: none; }
   #tab-partners .adm-action-bar .btn { flex: 1 1 0; padding-inline: 0.6rem; }
 }
+
+/* ============================================================
+   CABECALHO DINAMICO + FORMULARIO COM O MESMO RESPIRO
+   (prints Max, 15/12/2026)
+   Cabecalho mostra area + aba/subaba ativa; titulo repetido
+   dentro do conteudo sai, acoes ficam. Formulario: a caixa
+   externa do detalhe nao soma respiro, entao a largura util
+   e o respiro interno igualam os da gestao aprovada.
+   ============================================================ */
+.admin-main > .admin-header { padding-block: 0.9rem; }
+.admin-main > .admin-header .header-eyebrow { margin-bottom: 0.18rem; }
+.admin-main > .admin-header .header-left h1 {
+  max-width: min(58vw, 720px);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Titulos duplicados fora; botoes de acao preservados */
+#subtab-pkgs .section-banner,
+#tab-status .section-banner,
+#tab-partners .adm-partners-head,
+#tab-lodging .lodging-header { display: none !important; }
+#subtab-services .section-banner,
+#tab-lodging .section-banner {
+  justify-content: flex-end; margin-bottom: 1rem;
+  padding: 0; background: none; border: 0; box-shadow: none;
+}
+#subtab-services .section-banner > div,
+#tab-lodging .section-banner > div,
+#tab-customers .customer-head-text,
+#tab-communications .customer-head-text { display: none !important; }
+#tab-lodging #lodging-panel-inns .section-banner { display: none !important; }
+#tab-customers .customer-head,
+#tab-communications .customer-head {
+  justify-content: flex-end; margin-bottom: 1rem;
+}
+#tab-customers .customer-head-actions,
+#tab-communications .customer-head-actions { margin-left: auto; }
+
+/* Detalhe do estabelecimento: sem caixa externa somando
+   respiro. O formulario comeca onde comeca na gestao:
+   gestao = main 1rem (mobile) + card 1.25rem;
+   admin  = content-body 0.875rem + detalhe 0.125rem + card. */
+#tab-partners #partner-establishments-detail-view {
+  margin-inline: -0.75rem;
+  padding: 0 0 1.5rem;
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+}
+#tab-partners #partner-establishments-detail-view .partners-detail-topbar {
+  max-width: 940px; margin-inline: auto;
+}
+#tab-partners #partner-establishments-detail-view .partners-detail-card {
+  max-width: 940px;
+}
+@media (max-width: 900px) {
+  #tab-partners #partner-establishments-detail-view {
+    margin-inline: 0; padding-inline: 0.25rem;
+  }
+}
+@media (max-width: 560px) {
+  #tab-partners #partner-establishments-detail-view { padding-inline: 0.375rem; }
+}
+@media (max-width: 480px) {
+  #tab-partners #partner-establishments-detail-view { padding-inline: 0.125rem; }
+  .admin-main > .admin-header .header-left h1 { max-width: 46vw; }
+}
