@@ -147,49 +147,30 @@
           '</div>';
       }
 
-      var decisionReason = est.corrections_message || est.review_notes || est.suspension_reason || (est.curation && est.curation.decision_reason) || '';
       var decisionDate = est.updated_at ? new Date(est.updated_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      var cardMessage = '';
+      if (rawStatus === 'awaiting_corrections') cardMessage = cleanCardMessage(est.corrections_message);
+      else if (rawStatus === 'suspended') cardMessage = cleanCardMessage(est.suspension_reason || (est.curation && est.curation.decision_reason));
+      else if (rawStatus === 'rejected') cardMessage = cleanCardMessage(est.corrections_message || (est.curation && est.curation.decision_reason) || est.review_notes);
 
       var curationFeedbackHtml = '';
       if (rawStatus === 'awaiting_corrections') {
         curationFeedbackHtml =
           '<div class="gp-curation-alert gp-curation-alert--corrections">' +
-            '<div class="gp-curation-alert-head">' +
-              '<span>Correções solicitadas</span>' +
-              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') +
-            '</div>' +
-            (est.corrections_message ? '<div class="gp-curation-alert-text"><strong>Mensagem:</strong> ' + est.corrections_message + '</div>' : '') +
-            (est.review_notes && est.review_notes !== est.corrections_message ? '<div class="gp-curation-alert-text"><strong>Parecer:</strong> ' + est.review_notes + '</div>' : '') +
-            '<div class="gp-curation-alert-action">Abra o cadastro para ajustar.</div>' +
-          '</div>';
-      } else if (rawStatus === 'approved') {
+            '<div class="gp-curation-alert-head"><span>Correções solicitadas</span>' +
+              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') + '</div>' +
+            (cardMessage ? '<div class="gp-curation-alert-text">' + escapeHtml(cardMessage) + '</div>' : '') +
+            '<div class="gp-curation-alert-action">Abra o cadastro para ajustar.</div></div>';
+      } else if (rawStatus === 'rejected' || rawStatus === 'suspended') {
         curationFeedbackHtml =
-          '<div class="gp-curation-alert gp-curation-alert--approved">' +
-            '<div class="gp-curation-alert-head">' +
-              '<span>Aprovado</span>' +
-              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') +
-            '</div>' +
-            (decisionReason ? '<div class="gp-curation-alert-text">' + decisionReason + '</div>' : '') +
-          '</div>';
-      } else if (rawStatus === 'rejected') {
-        curationFeedbackHtml =
-          '<div class="gp-curation-alert gp-curation-alert--rejected">' +
-            '<div class="gp-curation-alert-head">' +
-              '<span>Rejeitado</span>' +
-              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') +
-            '</div>' +
-            (decisionReason ? '<div class="gp-curation-alert-text"><strong>Motivo:</strong> ' + decisionReason + '</div>' : '') +
-          '</div>';
-      } else if (rawStatus === 'suspended') {
-        curationFeedbackHtml =
-          '<div class="gp-curation-alert gp-curation-alert--suspended">' +
-            '<div class="gp-curation-alert-head">' +
-              '<span>Suspenso</span>' +
-              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') +
-            '</div>' +
-            (decisionReason ? '<div class="gp-curation-alert-text"><strong>Motivo:</strong> ' + decisionReason + '</div>' : '') +
+          '<div class="gp-curation-alert gp-curation-alert--' + rawStatus + '">' +
+            '<div class="gp-curation-alert-head"><span>' + (rawStatus === 'rejected' ? 'Rejeitado' : 'Suspenso') + '</span>' +
+              (decisionDate ? '<span class="gp-curation-alert-date">' + decisionDate + '</span>' : '') + '</div>' +
+            (cardMessage ? '<div class="gp-curation-alert-text"><strong>Motivo:</strong> ' + escapeHtml(cardMessage) + '</div>' : '') +
           '</div>';
       }
+      /* Aprovado: status ja esta no cabecalho do card; parecer e historico
+         tecnico ficam na caixa de entrada/auditoria, nao no card. */
 
       var isCollaboratorOnly = !(est.partner_is_owner === true || est.is_admin_view === true);
       var canEditEst = Boolean(est.can_edit_establishment === true && (est.partner_is_owner === true || est.is_admin_view === true));
@@ -313,6 +294,18 @@
         if (toast.parentNode) toast.parentNode.removeChild(toast);
       }, 300);
     }, 4500);
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function cleanCardMessage(str) {
+    if (!str || typeof str !== 'string') return '';
+    var lines = str.split(/\r?\n/).map(function (line) {
+      return line.replace(/^\s*\[\d{4}-\d{2}-\d{2}[^\]]*\]\s*/, '').trim();
+    }).filter(function (line) { return line && !isTechnicalLog(line); });
+    return lines.length ? lines[lines.length - 1] : '';
   }
 
   function isTechnicalLog(str) {

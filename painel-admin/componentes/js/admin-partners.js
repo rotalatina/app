@@ -141,7 +141,7 @@
     if (!tbody) return;
 
     if (state.accountsLoading) {
-      tbody.innerHTML = '<tr><td colspan="7" class="adm-table-empty">Carregando contas…</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="adm-table-empty">Carregando contas…</td></tr>';
       return;
     }
 
@@ -153,7 +153,7 @@
       var emptyAccMsg = state.accountsError
         ? 'Não foi possível carregar as contas de parceiros: ' + escapeHtml(state.accountsError)
         : 'Nenhuma conta de parceiro encontrada.';
-      tbody.innerHTML = '<tr><td colspan="7" class="adm-table-empty">' + emptyAccMsg + '</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="adm-table-empty">' + emptyAccMsg + '</td></tr>';
       return;
     }
 
@@ -169,7 +169,6 @@
           '<td class="adm-partners-muted">' + escapeHtml(acc.phone || '—') + '</td>' +
           '<td class="adm-partners-muted">' + (acc.created_at ? new Date(acc.created_at).toLocaleDateString('pt-BR') : '—') + '</td>' +
           '<td><span class="partner-status ' + statusBadge.cls + '"><i aria-hidden="true"></i>' + statusBadge.label + '</span></td>' +
-          '<td>' + formatAccountEstablishmentsCell(acc) + '</td>' +
           '<td class="adm-partners-action"><button type="button" class="btn btn--secondary btn--sm adm-row-action" data-open-account="' + escapeHtml(acc.user_id) + '">Gerenciar</button></td>' +
         '</tr>'
       );
@@ -296,9 +295,10 @@
     setVal('pa-edit-email-view', acc.email);
     setVal('pa-block-reason-view', acc.block_reason || '');
 
-    var linkedCount = acc.establishments_count != null
-      ? Number(acc.establishments_count)
-      : state.establishments.filter(function (e) { return e.owner_user_id === userId; }).length;
+    var linkedEsts = Array.isArray(acc.establishments) && acc.establishments.length
+      ? acc.establishments
+      : state.establishments.filter(function (e) { return e.owner_user_id === userId; });
+    var linkedCount = acc.establishments_count != null ? Number(acc.establishments_count) : linkedEsts.length;
     var statusBadge = formatAccountStatusBadge(acc.account_status);
     var staffLinksHtml = '';
     if (Array.isArray(acc.staff_summary) && acc.staff_summary.length > 0) {
@@ -312,6 +312,7 @@
         (acc.partner_kind_label ? '<div class="adm-summary-row"><span>Perfil</span><strong>' + escapeHtml(acc.partner_kind_label) + '</strong></div>' : '') +
         '<div class="adm-summary-row"><span>Situação</span><strong><span class="partner-status ' + statusBadge.cls + '"><i aria-hidden="true"></i>' + statusBadge.label + '</span></strong></div>' +
         '<div class="adm-summary-row"><span>Estabelecimentos</span><strong>' + linkedCount + '</strong></div>' +
+        (linkedEsts.length ? '<div class="adm-summary-row adm-summary-row--establishments"><span>Comércios</span><strong>' + linkedEsts.map(function (est) { return escapeHtml(est.display_name || est.name || 'Sem nome'); }).join('<br>') + '</strong></div>' : '') +
         staffLinksHtml +
       '</div>';
 
@@ -447,6 +448,11 @@
           r.room_units = Array.isArray(d.room_units) ? d.room_units : (Array.isArray(r.room_units) ? r.room_units : []);
           r.owner_account = d.owner_account || r.owner_account || null;
           r.legal = d.legal || r.legal || null;
+          r.submissions = Array.isArray(d.submissions) ? d.submissions : [];
+          r.history = Array.isArray(d.history) ? d.history : [];
+          r.emails = Array.isArray(d.emails) ? d.emails : [];
+          r.invites = Array.isArray(d.invites) ? d.invites : [];
+          r.staff = Array.isArray(d.staff) ? d.staff : [];
           r.original_operational_details = r.operational_details || {};
           return attachOwnerAccount(r);
         }

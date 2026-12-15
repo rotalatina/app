@@ -335,13 +335,13 @@
 
   addField('est-hospitality-system', 'hospitality_system', 'pousada', ['operational_details.hospitality_system', 'hospitality_system'], 'string', 'operational_details', '#est-hospitality-system');
   addField('est-price-collective', 'pricing_collective', 'pousada', ['operational_details.pricing_collective', 'pricing_collective'], 'number', 'operational_details', '#est-price-collective', { format: 'number' });
-  addField('est-amenities', 'general_amenities', 'pousada', ['operational_details.general_amenities', 'general_amenities'], 'string', 'operational_details', '#est-amenities');
+  addField('est-amenities', 'general_amenities', 'pousada', ['operational_details.general_amenities', 'general_amenities', 'amenities', 'other_amenities'], 'string', 'operational_details', '#est-amenities');
   for (var tier = 1; tier <= 6; tier++) {
     addField('est-price-priv-' + tier, 'pricing_private_tier_' + tier, 'pousada', ['operational_details.pricing_private_tiers.' + tier], 'number', 'operational_details', '#est-price-priv-' + tier, { format: 'number' });
   }
 
   addField('rest-cuisine', 'cuisine', 'restaurante', ['operational_details.cuisine', 'cuisine'], 'string', 'operational_details', '#rest-cuisine');
-  addField('rest-capacity', 'capacity', 'restaurante', ['operational_details.capacity', 'service_capacity'], 'number', 'operational_details', '#rest-capacity', { format: 'number' });
+  addField('rest-capacity', 'capacity', 'restaurante', ['operational_details.capacity', 'service_capacity', 'operational_details.service_capacity'], 'number', 'operational_details', '#rest-capacity', { format: 'number' });
 
   var scheduleDays = [
     { id: 'rest-fri', day: 'friday' },
@@ -362,7 +362,7 @@
 
   addField('flex-vessel-type', 'vessel_type', 'flexboat', ['operational_details.vessel_type', 'operational_details.flex_type', 'operational_details.flex_vessel_type', 'vessel_type'], 'string', 'operational_details', '#flex-vessel-type', { source: { aliases: ['flex-type', 'flex-vessel-type'] } });
   addField('flex-vessel-name', 'vessel_name', 'flexboat', ['operational_details.vessel_name', 'operational_details.flex_name', 'operational_details.flex_vessel_name', 'vessel_name'], 'string', 'operational_details', '#flex-vessel-name', { source: { aliases: ['flex-name', 'flex-vessel-name'] } });
-  addField('flex-capacity', 'passenger_capacity', 'flexboat', ['operational_details.passenger_capacity', 'operational_details.capacity', 'passenger_capacity'], 'number', 'operational_details', '#flex-capacity', { format: 'number' });
+  addField('flex-capacity', 'passenger_capacity', 'flexboat', ['operational_details.passenger_capacity', 'operational_details.capacity', 'passenger_capacity', 'service_capacity'], 'number', 'operational_details', '#flex-capacity', { format: 'number' });
   addField('flex-pier', 'pier', 'flexboat', ['operational_details.pier', 'pier'], 'string', 'operational_details', '#flex-pier');
   addField('flex-routes', 'routes', 'flexboat', ['operational_details.routes', 'routes'], 'string', 'operational_details', '#flex-routes');
   addField('flex-tours', 'tours', 'flexboat', ['operational_details.tours', 'tours'], 'string', 'operational_details', '#flex-tours');
