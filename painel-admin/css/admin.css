@@ -2438,9 +2438,23 @@ input:checked + .slider:before {
   .admin-main > .admin-header .header-left h1 { font-size: 1.08rem; }
   .admin-main > .admin-header .header-subtitle { display: none; }
   .admin-main > .admin-header .header-right { display: contents; }
-  .admin-main > .admin-header .admin-notifications-wrap { order: 2; }
-  .admin-main > .admin-header .status-pill {
-    order: 3; flex-basis: 100%; font-size: 0.72rem; padding-left: 3.8rem;
+  .admin-main > .admin-header .admin-notifications-wrap { order: 3; }
+  /* Saudavel: ponto na mesma linha do titulo e do sino, sem linha
+     vazia embaixo. Problema: aviso curto na segunda linha,
+     alinhado ao titulo (nunca solto no centro). */
+  .admin-main > .admin-header .status-pill--readwrite {
+    order: 2; flex: 0 0 auto; width: 28px; min-height: 48px;
+    padding: 0; justify-content: center;
+  }
+  .admin-main > .admin-header .status-pill--readwrite .status-text,
+  .admin-main > .admin-header .status-pill--readwrite:hover .status-text,
+  .admin-main > .admin-header .status-pill--readwrite:focus-visible .status-text {
+    max-width: 0; opacity: 0;
+  }
+  .admin-main > .admin-header .status-pill--readonly,
+  .admin-main > .admin-header .status-pill--preview {
+    order: 4; flex-basis: 100%; font-size: 0.72rem;
+    padding-left: 3.8rem; min-height: 28px; justify-content: flex-start;
   }
   .admin-main > .admin-header .admin-notifications-dropdown {
     position: fixed; top: 118px; right: 12px; left: 12px; width: auto; max-width: none;
