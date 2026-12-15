@@ -122,10 +122,9 @@
   }
 
   function statusBadge(status) {
-    if (status === 'deleted') {
-      return '<span class="partner-status-badge partner-status-badge--blocked">Excluída</span>';
-    }
-    return '<span class="partner-status-badge partner-status-badge--active">Ativa</span>';
+    var deleted = status === 'deleted';
+    return '<span class="adm-customer-status ' + (deleted ? 'is-deleted' : 'is-active') + '"><i></i>' +
+      (deleted ? 'Excluída' : 'Ativa') + '</span>';
   }
 
   // Nome em duas partes para a coluna fixa no mobile: "nome + 1o sobrenome"
@@ -144,7 +143,7 @@
     if (status === 'sent') return { cls: 'is-sent', label: 'E-mail enviado' };
     if (status === 'pending') return { cls: 'is-pending', label: 'E-mail pendente' };
     if (status === 'failed') return { cls: 'is-failed', label: 'E-mail falhou' };
-    return { cls: 'is-unavailable', label: 'E-mail indisponível' };
+    return { cls: 'is-unavailable', label: 'E-mail não enviado' };
   }
 
   /* ---------------------------------------------------------
@@ -173,12 +172,12 @@
     if (!tbody) return;
 
     if (state.loading) {
-      tbody.innerHTML = '<tr><td colspan="6" class="customer-table-state">Carregando contas de clientes...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="customer-table-state">Carregando contas…</td></tr>';
       return;
     }
     if (!state.items.length) {
       tbody.innerHTML = '<tr><td colspan="6" class="customer-table-state">' +
-        (state.error ? escapeHtml(state.error) : 'Nenhuma conta de cliente encontrada para esta busca.') +
+        (state.error ? escapeHtml(state.error) : 'Nenhuma conta encontrada.') +
         '</td></tr>';
       return;
     }
@@ -187,13 +186,13 @@
       var phone = item.whatsapp || item.phone || '—';
       return '<tr data-customer-id="' + escapeHtml(item.user_id) + '">' +
         '<td><strong class="customer-name">' + splitNameForMobile(item.full_name) + '</strong>' +
-          (item.orders_count ? '<span class="customer-row-meta">' + Number(item.orders_count) + ' compra(s)</span>' : '') +
+          (item.orders_count ? '<span class="customer-row-meta">' + Number(item.orders_count) + (Number(item.orders_count) === 1 ? ' compra' : ' compras') + '</span>' : '') +
         '</td>' +
         '<td>' + escapeHtml(item.email || '—') + '</td>' +
         '<td>' + escapeHtml(phone) + '</td>' +
         '<td>' + statusBadge(item.status) + '</td>' +
         '<td>' + formatDate(item.created_at) + '</td>' +
-        '<td><button type="button" class="btn btn--secondary btn--sm" data-open-customer="' + escapeHtml(item.user_id) + '">Gerir Conta</button></td>' +
+        '<td><button type="button" class="btn btn--secondary adm-customer-action" data-open-customer="' + escapeHtml(item.user_id) + '">Gerenciar</button></td>' +
       '</tr>';
     }).join('');
 
@@ -229,7 +228,7 @@
     } catch (err) {
       state.items = [];
       state.counts = { active: 0, deleted: 0, total: 0 };
-      state.error = errorText(err, 'Não foi possível carregar as contas de clientes.');
+      state.error = errorText(err, 'Não foi possível carregar as contas.');
       renderListFeedback(state.error, true);
     } finally {
       state.loading = false;
@@ -257,7 +256,7 @@
       if (el) el.disabled = deleted;
     });
     var sendBtn = $('btn-customer-send-message');
-    if (sendBtn) sendBtn.textContent = deleted ? 'Conta excluída' : 'Enviar Mensagem';
+    if (sendBtn) sendBtn.textContent = deleted ? 'Conta excluída' : 'Enviar';
   }
 
   function renderDetailSummary(account) {
@@ -265,22 +264,21 @@
     if (!box || !account) return;
     box.innerHTML =
       '<div class="customer-summary-grid">' +
-        '<div><span class="customer-summary-label">ID do Usuário</span><code class="customer-summary-code">' + escapeHtml(account.user_id) + '</code></div>' +
-        '<div><span class="customer-summary-label">Situação Atual</span>' + statusBadge(account.status) + '</div>' +
+        '<div><span class="customer-summary-label">Situação</span>' + statusBadge(account.status) + '</div>' +
         '<div><span class="customer-summary-label">Cadastro</span><strong>' + formatDate(account.created_at) + '</strong></div>' +
         '<div><span class="customer-summary-label">Compras</span><strong>' + Number(account.orders_count || 0) + '</strong></div>' +
         '<div><span class="customer-summary-label">Mensagens</span><strong>' + Number(account.messages_count || 0) + '</strong></div>' +
       '</div>' +
       (account.status === 'deleted' ?
-        '<p class="customer-deleted-note">Conta excluída logicamente em ' + formatDateTime(account.deleted_at) +
-        '. O usuário de autenticação foi preservado, mas está bloqueado de acessar Minha Conta.</p>' : '');
+        '<p class="customer-deleted-note">Excluída em ' + formatDateTime(account.deleted_at) +
+        '. Sem acesso à Minha Conta.</p>' : '');
   }
 
   function renderMessages() {
     var box = $('customer-messages-list');
     if (!box) return;
     if (!state.messages.length) {
-      box.innerHTML = '<p class="customer-empty-note">Nenhuma mensagem enviada para esta conta até o momento.</p>';
+      box.innerHTML = '<p class="customer-empty-note">Nenhuma mensagem.</p>';
       return;
     }
     box.innerHTML = state.messages.map(function (msg) {
@@ -291,10 +289,9 @@
             '<strong class="customer-msg-subject">' + escapeHtml(msg.subject || 'Mensagem da equipe Rota Latina') + '</strong>' +
             '<span class="customer-msg-date">' + escapeHtml(msg.sender_label || 'Equipe Rota Latina') + ' • ' + formatDateTime(msg.created_at) + '</span>' +
           '</div>' +
-          '<div class="customer-msg-badges">' +
-            '<span class="customer-badge is-registered">Registrada</span>' +
-            '<span class="customer-badge ' + email.cls + '">' + email.label + '</span>' +
-            '<span class="customer-badge ' + (msg.read_at ? 'is-read' : 'is-unread') + '">' +
+          '<div class="customer-msg-states">' +
+            '<span class="adm-customer-state ' + email.cls + '"><i></i>' + email.label + '</span>' +
+            '<span class="adm-customer-state ' + (msg.read_at ? 'is-read' : 'is-unread') + '"><i></i>' +
               (msg.read_at ? 'Lida em ' + formatDateTime(msg.read_at) : 'Não lida') + '</span>' +
           '</div>' +
         '</header>' +
@@ -337,20 +334,20 @@
     state.error = null;
 
     var title = $('customer-detail-title');
-    if (title) title.textContent = 'Gestão da Conta';
+    if (title) title.textContent = 'Cliente';
     var summary = $('customer-detail-summary');
-    if (summary) summary.innerHTML = '<p class="customer-empty-note">Carregando dados da conta...</p>';
+    if (summary) summary.innerHTML = '<p class="customer-empty-note">Carregando…</p>';
     renderMessages();
     renderMessageFeedback('', false);
     showDetailView();
 
     try {
       var data = await callRpc('bdc2027_admin_customer_account_detail', { p_user_id: userId });
-      if (!data || !data.account) throw new Error('Conta de cliente não encontrada.');
+      if (!data || !data.account) throw new Error('Conta não encontrada.');
       state.selected = data.account;
       state.messages = Array.isArray(data.messages) ? data.messages : [];
 
-      if (title) title.textContent = 'Gestão da Conta: ' + (data.account.full_name || data.account.email || 'Cliente');
+      if (title) title.textContent = data.account.full_name || data.account.email || 'Cliente';
       renderDetailSummary(data.account);
       setValue('customer-edit-name', data.account.full_name);
       setValue('customer-edit-email', data.account.email);
@@ -365,8 +362,8 @@
       if (subject) subject.value = '';
     } catch (err) {
       if (summary) summary.innerHTML = '<p class="customer-feedback customer-feedback--error">' +
-        escapeHtml(errorText(err, 'Não foi possível carregar a conta do cliente.')) + '</p>';
-      renderListFeedback(errorText(err, 'Não foi possível carregar a conta do cliente.'), true);
+        escapeHtml(errorText(err, 'Não foi possível carregar a conta.')) + '</p>';
+      renderListFeedback(errorText(err, 'Não foi possível carregar a conta.'), true);
     } finally {
       state.detailLoading = false;
     }
@@ -376,7 +373,7 @@
     if (event) event.preventDefault();
     if (!state.selected || state.saving) return;
     if (state.selected.status === 'deleted') {
-      showDetailFeedback('Conta excluída logicamente não pode ser editada.', true);
+      showDetailFeedback('Conta excluída não pode ser editada.', true);
       return;
     }
 
@@ -391,17 +388,17 @@
     phone = phone.trim();
 
     if (name.length < 2) {
-      showDetailFeedback('Informe o nome completo do cliente.', true);
+      showDetailFeedback('Informe o nome.', true);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      showDetailFeedback('Informe um e-mail válido para o acesso do cliente.', true);
+      showDetailFeedback('Informe um e-mail válido.', true);
       return;
     }
 
     state.saving = true;
     var btn = $('btn-customer-save');
-    if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
     if (feedback) { feedback.hidden = true; feedback.textContent = ''; }
 
     try {
@@ -410,7 +407,7 @@
         p_full_name: name,
         p_email: email,
         p_phone: phone,
-        p_reason: reason || 'Atualização cadastral pelo painel administrativo'
+        p_reason: reason || 'Atualização pelo painel admin'
       });
       if (data && data.account) {
         state.selected = data.account;
@@ -418,16 +415,16 @@
       }
       showDetailFeedback(
         data && data.email_changed
-          ? 'Dados cadastrais salvos. O e-mail de acesso foi alterado e já vale para o próximo login.'
-          : 'Dados cadastrais salvos com sucesso.',
+          ? 'Dados salvos. O novo e-mail vale no próximo login.'
+          : 'Dados salvos.',
         false
       );
       await loadList();
     } catch (err) {
-      showDetailFeedback(errorText(err, 'Não foi possível salvar os dados cadastrais.'), true);
+      showDetailFeedback(errorText(err, 'Não foi possível salvar.'), true);
     } finally {
       state.saving = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Salvar Dados Cadastrais'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Salvar'; }
     }
   }
 
@@ -465,22 +462,22 @@
     if (!state.selected) return;
     var reason = ($('customer-delete-reason') || {}).value || '';
     var btn = $('btn-customer-delete-confirm');
-    if (btn) { btn.disabled = true; btn.textContent = 'Excluindo...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Excluindo…'; }
 
     try {
       await callRpc('bdc2027_admin_customer_account_delete', {
         p_user_id: state.selected.user_id,
-        p_reason: reason.trim() || 'Exclusão lógica solicitada pelo administrador'
+        p_reason: reason.trim() || 'Exclusão pelo painel admin'
       });
       closeDeleteModal();
       state.selected = null;
       showListView();
-      renderListFeedback('Conta excluída logicamente. O histórico foi preservado e o acesso do cliente está bloqueado.', false);
+      renderListFeedback('Conta excluída.', false);
     } catch (err) {
       closeDeleteModal();
-      showDetailFeedback(errorText(err, 'Não foi possível excluir a conta do cliente.'), true);
+      showDetailFeedback(errorText(err, 'Não foi possível excluir a conta.'), true);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Confirmar Exclusão'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Excluir conta'; }
     }
   }
 
@@ -509,7 +506,7 @@
     if (event) event.preventDefault();
     if (!state.selected || state.sending) return;
     if (state.selected.status === 'deleted') {
-      renderMessageFeedback('Não é possível enviar mensagem para uma conta excluída.', true);
+      renderMessageFeedback('Conta excluída não recebe mensagem.', true);
       return;
     }
 
@@ -519,7 +516,7 @@
     var subject = subjectEl ? subjectEl.value.trim() : '';
 
     if (!body) {
-      renderMessageFeedback('Escreva a mensagem antes de enviar.', true);
+      renderMessageFeedback('Escreva a mensagem.', true);
       return;
     }
     if (body.length > MAX_MESSAGE) {
@@ -529,7 +526,7 @@
 
     state.sending = true;
     var btn = $('btn-customer-send-message');
-    if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
 
     try {
       var data = await callRpc('bdc2027_admin_customer_send_message', {
@@ -550,18 +547,15 @@
       }
 
       if (data && data.email_sent === true) {
-        renderMessageFeedback('Mensagem registrada e e-mail confirmado como enviado.', false);
+        renderMessageFeedback('Mensagem enviada.', false);
       } else {
-        renderMessageFeedback(
-          'Mensagem registrada e visível em Minha Conta. O e-mail NÃO foi enviado: provedor transacional indisponível.',
-          false
-        );
+        renderMessageFeedback('Mensagem na Minha Conta. E-mail não enviado.', false);
       }
     } catch (err) {
-      renderMessageFeedback(errorText(err, 'Não foi possível registrar a mensagem.'), true);
+      renderMessageFeedback(errorText(err, 'Não foi possível enviar.'), true);
     } finally {
       state.sending = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Enviar Mensagem'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Enviar'; }
     }
   }
 
@@ -572,7 +566,7 @@
       state.messages = data && Array.isArray(data.items) ? data.items : [];
       renderMessages();
     } catch (err) {
-      renderMessageFeedback(errorText(err, 'Não foi possível carregar o histórico de mensagens.'), true);
+      renderMessageFeedback(errorText(err, 'Não foi possível carregar as mensagens.'), true);
     }
   }
 

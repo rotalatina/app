@@ -544,21 +544,14 @@
             <button type="button" class="partners-subtab-btn" role="tab" aria-selected="false" aria-controls="subtab-customers-lodging" data-subtab="subtab-customers-lodging">Hospedagens</button>
           </div>
           <div id="subtab-customers-accounts" class="partners-subtab-panel" role="tabpanel">
-            <div class="customer-head">
-              <div class="customer-head-text">
-                <span class="gp-eyebrow">BASE DE CLIENTES DA VITRINE</span>
-                <h3 class="customer-heading">Contas de Clientes</h3>
-              </div>
-              <button type="button" id="btn-customer-refresh" class="btn btn--secondary btn--sm customer-refresh">Atualizar</button>
-            </div>
 
             <div class="customer-metrics" aria-label="Resumo das contas de clientes">
               <div class="customer-metric">
-                <span class="customer-metric-label">Contas ativas</span>
+                <span class="customer-metric-label">Ativas</span>
                 <strong class="customer-metric-value" id="customer-metric-active">0</strong>
               </div>
               <div class="customer-metric">
-                <span class="customer-metric-label">Excluídas logicamente</span>
+                <span class="customer-metric-label">Excluídas</span>
                 <strong class="customer-metric-value" id="customer-metric-deleted">0</strong>
               </div>
               <div class="customer-metric">
@@ -568,11 +561,12 @@
             </div>
 
             <div class="partners-filters customer-filters">
-              <input type="search" id="customer-acc-search" class="form-input" placeholder="Buscar por nome, e-mail ou telefone..." autocomplete="off">
+              <input type="search" id="customer-acc-search" class="form-input" placeholder="Buscar nome, e-mail ou telefone" aria-label="Buscar contas" autocomplete="off">
               <label class="customer-switch" for="customer-acc-include-deleted">
                 <input type="checkbox" id="customer-acc-include-deleted">
-                <span>Incluir contas excluídas</span>
+                <span>Mostrar excluídas</span>
               </label>
+              <button type="button" id="btn-customer-refresh" class="btn btn--secondary customer-refresh">Atualizar</button>
             </div>
 
             <div id="customer-list-feedback" class="customer-feedback" hidden></div>
@@ -582,8 +576,8 @@
                 <thead>
                   <tr>
                     <th>Cliente</th>
-                    <th>E-mail de acesso</th>
-                    <th>WhatsApp / Telefone</th>
+                    <th>E-mail</th>
+                    <th>WhatsApp</th>
                     <th>Situação</th>
                     <th>Cadastro</th>
                     <th>Ações</th>
@@ -963,11 +957,11 @@
           <div id="customer-account-detail-view" class="partners-detail-view" hidden>
             <div class="partners-detail-topbar">
               <button type="button" class="btn btn--secondary btn-back-to-partners" id="btn-back-customer-list">
-                ← Voltar à Listagem de Contas
+                ← Voltar
               </button>
               <div class="partners-detail-title-wrap">
-                <span class="partners-detail-badge">Conta de Cliente</span>
-                <h3 id="customer-detail-title" class="partners-detail-heading">Gestão da Conta</h3>
+                <span class="partners-detail-badge">Conta</span>
+                <h3 id="customer-detail-title" class="partners-detail-heading">Cliente</h3>
               </div>
             </div>
 
@@ -977,14 +971,14 @@
                 <div id="customer-detail-feedback" class="customer-feedback" hidden></div>
 
                 <form id="form-customer-edit" class="partners-detail-form">
-                  <h4 class="partners-detail-subheading">Dados Cadastrais do Cliente</h4>
+                  <h4 class="partners-detail-subheading">Dados</h4>
                   <div class="form-grid-2">
                     <div class="form-group">
-                      <label class="form-label" for="customer-edit-name">Nome Completo *</label>
+                      <label class="form-label" for="customer-edit-name">Nome *</label>
                       <input type="text" id="customer-edit-name" class="form-input" required autocomplete="off">
                     </div>
                     <div class="form-group">
-                      <label class="form-label" for="customer-edit-phone">WhatsApp / Telefone</label>
+                      <label class="form-label" for="customer-edit-phone">WhatsApp</label>
                       <input type="tel" id="customer-edit-phone" class="form-input" autocomplete="off">
                     </div>
                   </div>
@@ -993,30 +987,29 @@
                     <input type="email" id="customer-edit-email" class="form-input" required autocomplete="off">
                   </div>
                   <div class="form-group">
-                    <label class="form-label" for="customer-edit-reason">Motivo da Alteração</label>
-                    <input type="text" id="customer-edit-reason" class="form-input" placeholder="Ex.: correção solicitada pelo cliente via WhatsApp" autocomplete="off">
+                    <label class="form-label" for="customer-edit-reason">Motivo da alteração</label>
+                    <input type="text" id="customer-edit-reason" class="form-input" placeholder="Opcional" autocomplete="off">
                   </div>
                   <div class="partners-detail-actions">
-                    <button type="submit" id="btn-customer-save" class="btn btn--primary">Salvar Dados Cadastrais</button>
-                    <button type="button" id="btn-customer-delete" class="btn btn--secondary customer-danger-btn">Excluir Conta (lógica)</button>
+                    <button type="submit" id="btn-customer-save" class="btn btn--primary">Salvar</button>
+                    <button type="button" id="btn-customer-delete" class="btn btn--secondary customer-danger-btn">Excluir conta</button>
                   </div>
                 </form>
               </div>
 
               <aside class="customer-msg-panel" aria-label="Mensagens oficiais do cliente">
                 <header class="customer-msg-panel-head">
-                  <span class="gp-eyebrow">COMUNICAÇÃO OFICIAL</span>
-                  <h4>Mensagens do Cliente</h4>
+                  <h4>Mensagens</h4>
                 </header>
 
                 <div id="customer-messages-list" class="customer-msg-list"></div>
 
                 <form id="form-customer-message" class="customer-msg-composer">
-                  <input type="text" id="customer-message-subject" class="form-input" maxlength="120" placeholder="Assunto (opcional)" autocomplete="off">
-                  <textarea id="customer-message-body" class="form-input customer-msg-textarea" rows="4" maxlength="500" placeholder="Escreva a mensagem para o cliente (máximo 500 caracteres)..." required></textarea>
+                  <input type="text" id="customer-message-subject" class="form-input" maxlength="120" placeholder="Assunto" aria-label="Assunto" autocomplete="off">
+                  <textarea id="customer-message-body" class="form-input customer-msg-textarea" rows="4" maxlength="500" placeholder="Mensagem" aria-label="Mensagem" required></textarea>
                   <div class="customer-msg-composer-foot">
                     <span id="customer-message-counter" class="customer-counter">0/500</span>
-                    <button type="submit" id="btn-customer-send-message" class="btn btn--primary">Enviar Mensagem</button>
+                    <button type="submit" id="btn-customer-send-message" class="btn btn--primary">Enviar</button>
                   </div>
                   <div id="customer-message-feedback" class="customer-feedback" hidden></div>
                 </form>
@@ -1027,13 +1020,13 @@
           <!-- MODAL: Confirmação de Exclusão Lógica -->
           <div id="customer-delete-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-delete-modal-title">
             <div class="customer-modal-card">
-              <h4 id="customer-delete-modal-title">Excluir conta de cliente?</h4>
-              <p>A conta de <strong id="customer-delete-name">este cliente</strong> será marcada como excluída. O histórico é preservado e o acesso à Minha Conta fica bloqueado. Esta ação é registrada na auditoria.</p>
+              <h4 id="customer-delete-modal-title">Excluir conta?</h4>
+              <p><strong id="customer-delete-name">Este cliente</strong> perde o acesso à Minha Conta. O histórico fica preservado.</p>
               <label class="form-label" for="customer-delete-reason">Motivo da exclusão</label>
-              <input type="text" id="customer-delete-reason" class="form-input" placeholder="Descreva o motivo para a auditoria">
+              <input type="text" id="customer-delete-reason" class="form-input" placeholder="Opcional">
               <div class="customer-modal-actions">
                 <button type="button" id="btn-customer-delete-cancel" class="btn btn--secondary">Cancelar</button>
-                <button type="button" id="btn-customer-delete-confirm" class="btn btn--secondary customer-danger-btn">Confirmar Exclusão</button>
+                <button type="button" id="btn-customer-delete-confirm" class="btn btn--secondary customer-danger-btn">Excluir conta</button>
               </div>
             </div>
           </div>
