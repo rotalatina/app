@@ -227,7 +227,10 @@
       var key = chaveAddon(addon);
       var baseItem = baseItemByKey[key] || {};
       var isIncluso = addon.sale_mode === 'incluso';
-      var hasPrice = addon.price_pending !== true && addon.price !== null && addon.price !== undefined && Number.isFinite(Number(addon.price));
+      /* Destino: preço guardado não vende item só de pacote.
+         Opcional/comercializável só quando Adicionais está ligado
+         (sale_mode avulso) e há preço positivo. */
+      var hasPrice = !isIncluso && addon.price_pending !== true && addon.price !== null && addon.price !== undefined && Number.isFinite(Number(addon.price)) && Number(addon.price) > 0;
       var preco = hasPrice ? Number(addon.price) : null;
       var clone = Object.assign({}, baseItem, {
         chave: key,

@@ -691,31 +691,18 @@ Editar
 
     srvs.forEach(function (srv) {
       var tr = document.createElement('tr');
-      var isActive = srv.is_active !== false;
-      var showOnSite = srv.show_on_site === true;
-      var published = isActive && showOnSite;
-      tr.className = 'matrix-row' + (isActive ? '' : ' matrix-row--inactive');
+      var published = srv.is_active !== false && srv.show_on_site === true;
+      var inAddons = srv.sale_mode !== 'incluso';
+      tr.className = 'matrix-row' + (published ? '' : ' matrix-row--inactive');
       tr.setAttribute('draggable', 'true');
       tr.dataset.id = srv.id;
 
       var isPackageItemOnly = srv.source === 'package_item' || srv.entity_type === 'package_item';
-      var priceHtml = (srv.price !== null && srv.price !== undefined && Number(srv.price) > 0)
-        ? `<strong style="color: var(--gold-primary);">${formatBRL(srv.price)}</strong>`
-        : `<span style="color: var(--text-muted); font-size: 0.8rem;">Sem preço avulso</span>`;
-      if (isPackageItemOnly) priceHtml += `<div style="font-size:0.72rem;color:var(--text-muted);">Não vendável</div>`;
-
-      /* OS 84691 — os dois controles continuam disponíveis para TODOS os itens. */
-      var statusHtml = isActive
-        ? `<button type="button" class="srv-toggle is-on btn-toggle-srv-active" data-id="${srv.id}" title="Clique para desativar"><span class="adm-dot adm-dot--green"></span>Ativo</button>`
-        : `<button type="button" class="srv-toggle btn-toggle-srv-active" data-id="${srv.id}" title="Clique para ativar"><span class="adm-dot adm-dot--muted"></span>Inativo</button>`;
-      var siteHtml = showOnSite
-        ? `<button type="button" class="srv-toggle is-on btn-toggle-srv-site" data-id="${srv.id}" title="Clique para remover do site"><span class="adm-dot adm-dot--gold"></span>No site</button>`
-        : `<button type="button" class="srv-toggle btn-toggle-srv-site" data-id="${srv.id}" title="Clique para publicar no site"><span class="adm-dot adm-dot--muted"></span>Fora do site</button>`;
-
-      var publicationHtml = '';
-      if (showOnSite && !isActive) {
-        publicationHtml = `<div class="srv-publication-warning">No site, mas inativo — não publicado.</div>`;
-      }
+      var priceHtml = !inAddons
+        ? `<span style="color: var(--text-muted); font-size: 0.85rem;">Incluso</span>`
+        : ((srv.price !== null && srv.price !== undefined && Number(srv.price) > 0)
+          ? `<strong style="color: var(--gold-primary);">${formatBRL(srv.price)}</strong>`
+          : `<span style="color: #FCA5A5; font-size: 0.85rem;">Sem preço</span>`);
 
       var pkgBadges = pkgs.map(function (pkg) {
         var isInc = window.AdminStore.isServiceIncludedInPackage(pkg.code, srv.name);
@@ -725,6 +712,13 @@ Editar
         return '';
       }).filter(Boolean).join(' · ');
 
+      var destinationHtml = !published
+        ? '<span class="srv-destination srv-destination--off"><span class="adm-dot adm-dot--muted"></span>Desativado</span>'
+        : (pkgBadges && inAddons
+          ? '<span class="srv-destination"><span class="adm-dot adm-dot--green"></span>Pacotes + Adicionais</span>'
+          : (pkgBadges
+            ? '<span class="srv-destination"><span class="adm-dot adm-dot--green"></span>Só pacotes</span>'
+            : '<span class="srv-destination"><span class="adm-dot adm-dot--gold"></span>Só adicionais</span>'));
       var formattedName = shortServiceName(srv.name);
       var fullNameAttr = String(srv.name || '').replace(/"/g, '&quot;');
       var thumbHtml = srv.image_url
@@ -745,10 +739,12 @@ Editar
         </td>
         <td class="srv-col-category"><span class="srv-category">${srv.category}</span></td>
         <td class="srv-col-price">${priceHtml}</td>
-        <td class="srv-col-status"><div class="srv-status-row">${statusHtml}${siteHtml}</div>${publicationHtml}</td>
-        <td class="srv-col-packages"><span class="srv-packages">${pkgBadges || 'Só adicionais'}</span></td>
+        <td class="srv-col-status">${destinationHtml}</td>
+        <td class="srv-col-packages"><span class="srv-packages">${pkgBadges || '—'}</span></td>
         <td class="srv-col-actions">
-          <button type="button" class="srv-action srv-action--danger btn-del-srv-central" data-id="${srv.id}" data-name="${srv.name}" title="Desativar e ocultar do site">Desativar</button>
+          ${published
+            ? `<button type="button" class="srv-action btn-deactivate-srv-central" data-id="${srv.id}" data-name="${fullNameAttr}" title="Desativar sem excluir">Desativar</button>`
+            : `<button type="button" class="srv-action btn-reactivate-srv-central" data-id="${srv.id}" data-name="${fullNameAttr}" title="Reativar no destino salvo">Reativar</button>`}
           <button type="button" class="srv-action btn-edit-srv-central" data-id="${srv.id}" title="Editar item">Editar</button>
         </td>
       `;
@@ -765,56 +761,39 @@ Editar
       });
     });
 
-    document.querySelectorAll('.btn-toggle-srv-active').forEach(function (btn) {
-      btn.addEventListener('click', async function (e) {
-        e.stopPropagation();
-        var id = this.dataset.id;
-        try {
-          await window.AdminStore.toggleServiceActive(id);
-          showToast('Status do item atualizado!', 'success');
-          renderPackages();
-          renderServicesCentral();
-        } catch (err) {
-          showToast('Erro ao alternar status: ' + err.message, 'error');
-        }
-      });
-    });
-
-    document.querySelectorAll('.btn-toggle-srv-site').forEach(function (btn) {
-      btn.addEventListener('click', async function (e) {
-        e.stopPropagation();
-        var id = this.dataset.id;
-        try {
-          if (!window.AdminStore.toggleServiceSite) throw new Error('Publicação de site indisponível.');
-          await window.AdminStore.toggleServiceSite(id);
-          showToast('Publicação no site atualizada!', 'success');
-          renderPackages();
-          renderServicesCentral();
-        } catch (err) {
-          showToast('Erro ao alternar publicação no site: ' + err.message, 'error');
-        }
-      });
-    });
-
     document.querySelectorAll('.btn-edit-srv-central').forEach(function (btn) {
       btn.addEventListener('click', function () {
         openServiceModal(this.dataset.id);
       });
     });
 
-    document.querySelectorAll('.btn-del-srv-central').forEach(function (btn) {
+    document.querySelectorAll('.btn-deactivate-srv-central').forEach(function (btn) {
       btn.addEventListener('click', async function () {
         var id = this.dataset.id;
         var name = this.dataset.name;
-        if (confirm(`Deseja realmente desativar "${name}" e ocultá-lo do site? Os vínculos históricos serão preservados.`)) {
-          try {
-            await window.AdminStore.deleteService(id);
-            showToast(`Serviço "${name}" desativado e oculto do site.`, 'success');
-            renderPackages();
-            renderServicesCentral();
-          } catch (err) {
-            showToast('Erro ao excluir serviço: ' + err.message, 'error');
-          }
+        if (!confirm(`Desativar "${name}"? Ele sai dos pacotes e de Adicionais, sem ser excluído.`)) return;
+        try {
+          await window.AdminStore.deactivateService(id);
+          showToast('Item desativado.', 'success');
+          renderPackages();
+          renderServicesCentral();
+        } catch (err) {
+          showToast('Erro ao desativar: ' + err.message, 'error');
+        }
+      });
+    });
+
+    document.querySelectorAll('.btn-reactivate-srv-central').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var id = this.dataset.id;
+        try {
+          await window.AdminStore.reactivateService(id);
+          showToast('Item reativado.', 'success');
+          renderPackages();
+          renderServicesCentral();
+        } catch (err) {
+          showToast(err.message, 'error');
+          openServiceModal(id);
         }
       });
     });
@@ -883,12 +862,34 @@ Editar
       container.appendChild(label);
     });
     container.querySelectorAll('.modal-srv-pkg-cb').forEach(function (cb) {
-      cb.addEventListener('change', function () {
-        if (!cb.checked) return;
-        var site = document.getElementById('modal-srv-site');
-        if (site) site.checked = true;
-      });
+      cb.addEventListener('change', syncServiceDestination);
     });
+    syncServiceDestination();
+  }
+
+  function syncServiceDestination() {
+    var addons = document.getElementById('modal-srv-addons');
+    var summary = document.getElementById('modal-srv-destination-summary');
+    var price = document.getElementById('modal-srv-price');
+    if (!addons || !summary) return;
+    var selected = document.querySelectorAll('.modal-srv-pkg-cb:checked').length;
+    var inAddons = addons.checked;
+    var editing = currentEditingServiceId && window.AdminStore
+      ? window.AdminStore.services.find(function (srv) { return srv.id === currentEditingServiceId; })
+      : null;
+    var prefix = editing && !(editing.is_active !== false && editing.show_on_site === true)
+      ? 'Desativado. Salvar publica: '
+      : '';
+    summary.textContent = prefix + (selected > 0 && inAddons
+      ? 'Nos pacotes marcados e em Adicionais'
+      : (selected > 0
+        ? 'Só nos pacotes marcados'
+        : (inAddons ? 'Só em Adicionais' : 'Escolha um pacote ou Adicionais')));
+    if (price) {
+      price.disabled = !inAddons;
+      price.required = inAddons;
+      price.title = inAddons ? '' : 'Preço só vale em Adicionais.';
+    }
   }
 
   function openServiceModal(serviceId) {
@@ -903,12 +904,11 @@ Editar
     document.getElementById('modal-srv-desc').value = srv.description || '';
     document.getElementById('modal-srv-category').value = srv.category || 'experiencia';
     document.getElementById('modal-srv-price').value = (srv.price !== null && srv.price !== undefined) ? srv.price : '';
-    var activeInput = document.getElementById('modal-srv-active');
-    if (activeInput) activeInput.checked = srv.is_active !== false;
-    var siteInput = document.getElementById('modal-srv-site');
-    if (siteInput) siteInput.checked = srv.show_on_site === true;
-    /* OS 84691 — nenhum campo é bloqueado por exclusão ou classificação. */
-    ['modal-srv-name', 'modal-srv-desc', 'modal-srv-price', 'modal-srv-category', 'modal-srv-active', 'modal-srv-site'].forEach(function (id) {
+    var addonsInput = document.getElementById('modal-srv-addons');
+    if (addonsInput) addonsInput.checked = srv.sale_mode !== 'incluso';
+    var deleteBtn = document.getElementById('btn-delete-srv-modal');
+    if (deleteBtn) deleteBtn.hidden = false;
+    ['modal-srv-name', 'modal-srv-desc', 'modal-srv-price', 'modal-srv-category', 'modal-srv-addons'].forEach(function (id) {
       var field = document.getElementById(id);
       if (field) { field.disabled = false; field.title = ''; }
     });
@@ -952,13 +952,13 @@ Editar
     document.getElementById('modal-srv-desc').value = '';
     document.getElementById('modal-srv-category').value = 'experiencia';
     document.getElementById('modal-srv-price').value = '';
-    var activeInput = document.getElementById('modal-srv-active');
-    if (activeInput) activeInput.checked = true;
-    var siteInputNew = document.getElementById('modal-srv-site');
-    if (siteInputNew) siteInputNew.checked = false;
+    var addonsInputNew = document.getElementById('modal-srv-addons');
+    if (addonsInputNew) addonsInputNew.checked = !preSelectedPkgCode;
+    var deleteBtnNew = document.getElementById('btn-delete-srv-modal');
+    if (deleteBtnNew) deleteBtnNew.hidden = true;
     var submitModalNew = document.getElementById('btn-submit-srv-modal');
     if (submitModalNew) submitModalNew.disabled = false;
-    ['modal-srv-name', 'modal-srv-desc', 'modal-srv-price', 'modal-srv-category', 'modal-srv-active', 'modal-srv-site'].forEach(function (id) {
+    ['modal-srv-name', 'modal-srv-desc', 'modal-srv-price', 'modal-srv-category', 'modal-srv-addons'].forEach(function (id) {
       var field = document.getElementById(id);
       if (field) { field.disabled = false; field.title = ''; }
     });
@@ -1626,10 +1626,8 @@ Editar
         var category = document.getElementById('modal-srv-category').value;
         var rawServicePrice = document.getElementById('modal-srv-price').value.trim();
         var price = rawServicePrice === '' ? null : parseFloat(rawServicePrice);
-        var activeInput = document.getElementById('modal-srv-active');
-        var isActive = activeInput ? activeInput.checked : true;
-        var siteInputSubmit = document.getElementById('modal-srv-site');
-        var showOnSite = siteInputSubmit ? siteInputSubmit.checked : false;
+        var addonsInputSubmit = document.getElementById('modal-srv-addons');
+        var inAddons = addonsInputSubmit ? addonsInputSubmit.checked : false;
         var srvImgInput = document.getElementById('modal-srv-image');
         var srvFileInput = document.getElementById('modal-srv-image-file');
         var imageFile = srvFileInput && srvFileInput.files && srvFileInput.files[0];
@@ -1651,12 +1649,15 @@ Editar
           var editingSrv = currentEditingServiceId
             ? window.AdminStore.services.find(function (s) { return s.id === currentEditingServiceId; })
             : null;
-          var isPackageOnlyItem = Boolean(editingSrv && (editingSrv.source === 'package_item' || editingSrv.entity_type === 'package_item'));
-          var saleMode = isPackageOnlyItem ? 'incluso' : 'avulso';
-          if (selectedPkgs.length > 0) showOnSite = true;
-          if (selectedPkgs.length === 0 && (price === null || !Number.isFinite(price) || price <= 0)) {
-            throw new Error('Sem pacote marcado, informe o preço em Adicionais.');
+          if (selectedPkgs.length === 0 && !inAddons) {
+            throw new Error('Escolha um pacote ou Adicionais.');
           }
+          if (inAddons && (price === null || !Number.isFinite(price) || price <= 0)) {
+            throw new Error('Informe o preço em Adicionais.');
+          }
+          var saleMode = inAddons ? 'avulso' : 'incluso';
+          var isActive = true;
+          var showOnSite = true;
           var oldImageUrl = editingSrv && editingSrv.image_url ? editingSrv.image_url : null;
 
           if (imageFile) {
@@ -1796,6 +1797,26 @@ Editar
     if (btnCloseSrvModal) btnCloseSrvModal.addEventListener('click', closeServiceModal);
     var btnCancelSrvModal = document.getElementById('btn-cancel-srv-modal');
     if (btnCancelSrvModal) btnCancelSrvModal.addEventListener('click', closeServiceModal);
+    var addonsDestination = document.getElementById('modal-srv-addons');
+    if (addonsDestination) addonsDestination.addEventListener('change', syncServiceDestination);
+    var btnDeleteSrvModal = document.getElementById('btn-delete-srv-modal');
+    if (btnDeleteSrvModal) {
+      btnDeleteSrvModal.addEventListener('click', async function () {
+        if (!currentEditingServiceId) return;
+        var srv = window.AdminStore.services.find(function (item) { return item.id === currentEditingServiceId; });
+        var name = srv ? srv.name : 'este item';
+        if (!confirm(`Excluir "${name}"? Para só tirar do site, use Desativar na tabela.`)) return;
+        try {
+          await window.AdminStore.deleteService(currentEditingServiceId);
+          showToast('Item excluído.', 'success');
+          closeServiceModal();
+          renderPackages();
+          renderServicesCentral();
+        } catch (err) {
+          showToast('Erro ao excluir: ' + err.message, 'error');
+        }
+      });
+    }
 
     // 6. Atualização Automática quando Store mudar
     if (window.AdminStore) {

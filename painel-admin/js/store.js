@@ -887,8 +887,17 @@
       var numPrice = price === null || price === undefined || price === '' ? null : Number(price);
       if (numPrice !== null && (!Number.isFinite(numPrice) || numPrice < 0)) throw new Error('Preço do item inválido.');
       var desc = (description || '').trim();
-      var activeState = isActive !== undefined ? Boolean(isActive) : true;
-      var siteState = showOnSite === true;
+      /* Destino manda na publicação: item novo sempre nasce publicado
+         nos pacotes marcados e/ou em Adicionais. Desativar é ação
+         separada e reversível na tabela. */
+      var activeState = true;
+      var siteState = true;
+      if (saleMode === 'incluso' && !(includedPkgCodes || []).length) {
+        throw new Error('Escolha um pacote ou Adicionais.');
+      }
+      if (saleMode !== 'incluso' && (numPrice === null || numPrice <= 0)) {
+        throw new Error('Informe o preço em Adicionais.');
+      }
       var normalizedImageUrl = imageUrl ? String(imageUrl).trim() : null;
 
       var newSrv = {
@@ -996,12 +1005,27 @@
       if (newPrice !== null && (!Number.isFinite(newPrice) || newPrice < 0)) throw new Error('Preço do item inválido.');
       var oldActive = srv.is_active !== false;
       var oldSite = srv.show_on_site === true;
-      var newActive = updates.is_active !== undefined ? Boolean(updates.is_active) : oldActive;
-      var newSite = updates.show_on_site !== undefined ? Boolean(updates.show_on_site) : oldSite;
+      /* Salvar pelo modal (includedPkgCodes presente) publica no
+         destino escolhido. Sem includedPkgCodes, flags só mudam
+         pelas ações separadas Desativar/Reativar. */
+      var newActive = Array.isArray(includedPkgCodes)
+        ? true
+        : (updates.is_active !== undefined ? Boolean(updates.is_active) : oldActive);
+      var newSite = Array.isArray(includedPkgCodes)
+        ? true
+        : (updates.show_on_site !== undefined ? Boolean(updates.show_on_site) : oldSite);
       var flagsChanged = newActive !== oldActive || newSite !== oldSite;
       var newSaleMode = updates.sale_mode !== undefined
         ? (updates.sale_mode === 'incluso' ? 'incluso' : 'avulso')
         : (srv.sale_mode || ((srv.source === 'package_item' || srv.entity_type === 'package_item') ? 'incluso' : 'avulso'));
+      if (Array.isArray(includedPkgCodes)) {
+        if (includedPkgCodes.length === 0 && newSaleMode === 'incluso') {
+          throw new Error('Escolha um pacote ou Adicionais.');
+        }
+        if (newSaleMode === 'avulso' && (newPrice === null || newPrice <= 0)) {
+          throw new Error('Informe o preço em Adicionais.');
+        }
+      }
       var newImageUrl = updates.image_url !== undefined
         ? (updates.image_url ? String(updates.image_url).trim() : null)
         : (srv.image_url || null);
@@ -1123,19 +1147,27 @@
       return this.services.find(function (service) { return service.id === srv.id; }) || srv;
     },
 
-    toggleServiceActive: async function (serviceIdOrName) {
+    deactivateService: async function (serviceIdOrName) {
       var srv = this.services.find(s => s.id === serviceIdOrName || s.name === serviceIdOrName || s.code === serviceIdOrName);
       if (!srv) throw new Error('Serviço não encontrado: ' + serviceIdOrName);
-      var newActive = srv.is_active === false;
-      return this.updateService(srv.id, { is_active: newActive });
+      return this.updateService(srv.id, { is_active: false, show_on_site: false });
     },
 
-    toggleServiceSite: async function (serviceIdOrName) {
+    reactivateService: async function (serviceIdOrName) {
       var srv = this.services.find(s => s.id === serviceIdOrName || s.name === serviceIdOrName || s.code === serviceIdOrName);
       if (!srv) throw new Error('Serviço não encontrado: ' + serviceIdOrName);
-      /* OS 84691 — Site alterna SOMENTE show_on_site; nunca autoativa is_active. */
-      var newSite = srv.show_on_site !== true;
-      return this.updateService(srv.id, { show_on_site: newSite });
+      var self = this;
+      var hasPackage = (this.packages || []).some(function (pkg) {
+        return self.isServiceIncludedInPackage(pkg.code, srv.name);
+      });
+      var inAddons = srv.sale_mode !== 'incluso';
+      if (!hasPackage && !inAddons) {
+        throw new Error('Escolha o destino do item antes de reativar.');
+      }
+      if (inAddons && (srv.price === null || srv.price === undefined || Number(srv.price) <= 0)) {
+        throw new Error('Informe o preço em Adicionais antes de reativar.');
+      }
+      return this.updateService(srv.id, { is_active: true, show_on_site: true });
     },
 
     deleteService: async function (serviceIdOrName) {

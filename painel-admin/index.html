@@ -275,8 +275,8 @@
                   <tr>
                     <th class="services-sticky-name">Item</th>
                     <th>Categoria</th>
-                    <th>Preço avulso</th>
-                    <th class="adm-th-center">Ativo · Site</th>
+                    <th>Preço adicionais</th>
+                    <th class="adm-th-center">Destino</th>
                     <th>Nos pacotes</th>
                     <th class="adm-th-right">Ações</th>
                   </tr>
@@ -1455,9 +1455,13 @@
               <input type="number" id="modal-srv-price" class="form-input" min="0" step="0.01" placeholder="0,00" inputmode="decimal">
             </div>
             <div class="form-group adm-field adm-field--packages" id="srv-packages-group">
-              <span class="form-label">Nos pacotes</span>
-              <p class="adm-field-hint">Marque onde entra incluso. Sem marcar nenhum, fica só em Adicionais.</p>
+              <span class="form-label">Onde aparece</span>
               <div id="modal-srv-packages-container" class="adm-package-options"></div>
+              <label class="adm-check-option adm-destination-addons">
+                <input type="checkbox" id="modal-srv-addons" checked>
+                <span>Adicionais</span>
+              </label>
+              <p class="adm-field-hint adm-destination-summary" id="modal-srv-destination-summary" aria-live="polite">Só em Adicionais</p>
             </div>
             <div class="form-group adm-field adm-field--photo" id="srv-image-group">
               <label class="form-label" for="modal-srv-image-file">Foto</label>
@@ -1472,22 +1476,11 @@
               </div>
               <div id="modal-srv-image-package-notice" class="adm-photo-notice" hidden></div>
             </div>
-            <div class="form-group adm-field adm-field--publication">
-              <span class="form-label">Publicação</span>
-              <div class="adm-publication-options">
-                <label class="adm-check-option">
-                  <input type="checkbox" id="modal-srv-active" checked>
-                  <span>Ativo</span>
-                </label>
-                <label class="adm-check-option">
-                  <input type="checkbox" id="modal-srv-site">
-                  <span>No site</span>
-                </label>
-              </div>
-            </div>
           </div>
         </div>
         <div class="modal-footer adm-edit-footer">
+          <button type="button" id="btn-delete-srv-modal" class="btn btn--secondary adm-btn-delete" hidden>Excluir item</button>
+          <span class="adm-footer-spacer"></span>
           <button type="button" id="btn-cancel-srv-modal" class="btn btn--secondary">Cancelar</button>
           <button type="submit" id="btn-submit-srv-modal" class="btn btn--primary">Salvar</button>
         </div>
