@@ -895,6 +895,17 @@
       var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
       if (!client || typeof client.rpc !== 'function') throw new Error('Conexão autenticada obrigatória.');
 
+      if (contractAction === 'approve' || contractAction === 'reactivate') {
+        if (state.activeSharedForm && typeof state.activeSharedForm.ensurePartnerTermsAccepted === 'function') {
+          await state.activeSharedForm.ensurePartnerTermsAccepted(registrationId);
+        } else {
+          var termsRes = await client.rpc('bdc2027_partner_terms_status', { p_registration_id: registrationId });
+          if (termsRes.error || !termsRes.data || termsRes.data.accepted !== true) {
+            throw new Error('Marque a caixinha dos Termos de Compromisso do Parceiro no formulário para aprovar.');
+          }
+        }
+      }
+
       var rpcParams = {
         p_registration_id: registrationId,
         p_action: contractAction,

@@ -2084,6 +2084,48 @@
       var alreadyBeyond = Boolean(editId && currentRecordStatus && currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress');
       wrap.hidden = !alreadyBeyond || isAdmin;
     }
+    var PARTNER_TERMS_VERSION = '1.0';
+    var partnerTermsAcceptedThisSave = false;
+    function partnerTermsCheckbox() { return document.getElementById('partner-terms-accept'); }
+    function renderPartnerTermsStatus(data) {
+      var el = document.getElementById('partner-terms-acceptance-status');
+      if (!el) return;
+      if (!data || !data.accepted) {
+        el.hidden = false;
+        el.textContent = 'Aceite da versão ' + PARTNER_TERMS_VERSION + ' ainda não registrado.';
+        return;
+      }
+      var when = data.accepted_at ? new Date(data.accepted_at).toLocaleString('pt-BR') : '';
+      var who = data.responsible_name || data.accepted_email || 'responsável';
+      var origin = data.origin === 'admin_attestation' ? ' · confirmação registrada no painel admin' : '';
+      el.hidden = false;
+      el.textContent = 'Termos v' + data.terms_version + ' aceitos em ' + when + ' por ' + who + origin + '.';
+    }
+    async function loadPartnerTermsStatus(registrationId) {
+      if (!registrationId || !client || typeof client.rpc !== 'function') return null;
+      try {
+        var res = await client.rpc('bdc2027_partner_terms_status', { p_registration_id: registrationId });
+        if (!res.error && res.data) { renderPartnerTermsStatus(res.data); return res.data; }
+      } catch (_) {}
+      return null;
+    }
+    async function acceptPartnerTerms(registrationId) {
+      if (!registrationId) throw new Error('Salve o cadastro antes de registrar o aceite dos termos.');
+      var res = await client.rpc('bdc2027_partner_terms_accept', {
+        p_registration_id: registrationId,
+        p_version: PARTNER_TERMS_VERSION,
+        p_origin: isAdmin ? 'admin_attestation' : 'partner',
+        p_responsible_name: ((document.getElementById('est-owner-name') || {}).value || '').trim() || null,
+        p_responsible_role: ((document.getElementById('est-responsible-role') || {}).value || '').trim() || null,
+        p_user_agent: (global.navigator && global.navigator.userAgent) || null
+      });
+      if (res.error || !res.data || res.data.ok !== true) {
+        throw (res.error || new Error('Não foi possível registrar o aceite dos termos.'));
+      }
+      partnerTermsAcceptedThisSave = true;
+      renderPartnerTermsStatus(Object.assign({}, res.data, { accepted: true }));
+      return res.data;
+    }
     var busy = false;
     if (!found && editId && client) {
       try {
@@ -2327,6 +2369,7 @@
       return;
     }
     form.inert = false;
+    if (editId) loadPartnerTermsStatus(editId);
 
     // ============================================================
     // VALIDAÇÃO VISUAL POR CAMPO, AUTO-HTTPS E RESUMO CLICÁVEL
@@ -2586,6 +2629,11 @@
       }
 
       if (!isDraft) {
+        partnerTermsAcceptedThisSave = false;
+        var termsCheckbox = partnerTermsCheckbox();
+        if (!termsCheckbox || !termsCheckbox.checked) {
+          addValidationError(termsCheckbox, 'Termos de Compromisso do Parceiro', 'Marque a caixinha de aceite para enviar.');
+        }
         if (!estName) {
           addValidationError(nameInp, 'Nome do estabelecimento', 'Campo obrigatório.');
         }
@@ -2949,6 +2997,7 @@
         });
       }
 
+      if (!isDraft && editId) await acceptPartnerTerms(editId);
       if (!client || !client.auth) throw new Error('Conexão autenticada obrigatória.');
       var photoNames;
       async function preparePhotos(id) {
@@ -2968,7 +3017,7 @@
         editId && currentRecordStatus && currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress'
       );
       var deferPromotionToSubmitted = Boolean(
-        !isDraft && estType === 'pousada' && roomsData.length > 0 && !isAlreadySubmittedOrBeyond
+        !isDraft && !isAlreadySubmittedOrBeyond
       );
       var targetStatus = isDraft
         ? (isAlreadySubmittedOrBeyond ? currentRecordStatus : 'in_progress')
@@ -3151,6 +3200,8 @@
               } catch (navErr) {}
             }
 
+            if (!isDraft && !partnerTermsAcceptedThisSave) await acceptPartnerTerms(targetEstId);
+
             // Em modo rascunho (isDraft), NÃO chama bdc2027_save_owner_rooms para nunca travar o rascunho por erro de quartos/camas;
             // todos os dados parciais já ficam preservados em operational_details.rooms e physical_units para continuar depois.
             if (targetEstId && roomsData.length > 0 && !isDraft) {
@@ -3305,6 +3356,13 @@
               } catch (rmErr) {
                 throw rmErr;
               }
+            }
+
+            if (deferPromotionToSubmitted && currentRecordStatus !== 'submitted') {
+              var promoteRes = await client.from('app_bdc2027_owner_registrations')
+                .update({ status: 'submitted' }).eq('id', targetEstId).select('id, status').single();
+              if (promoteRes.error) throw promoteRes.error;
+              currentRecordStatus = 'submitted';
             }
 
             if (statusEl) {

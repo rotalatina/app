@@ -5000,3 +5000,42 @@ label.gp-label {
     line-height: 1.55;
   }
 }
+
+
+/* Termos de Compromisso do Parceiro — gestão e admin, mesma fonte. */
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms {
+  margin: 2rem 0 1.25rem;
+  padding: 1.5rem;
+  background: linear-gradient(180deg, #0A2636, #071F2B);
+  border: 1px solid rgba(232, 220, 196, 0.18);
+  border-radius: 20px;
+}
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms-eyebrow {
+  color: #E8DCC4; font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+}
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms h2 { margin: .45rem 0 .65rem; }
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms p {
+  color: #A9BEC9; line-height: 1.65; margin: 0;
+}
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms-status {
+  color: #F4C400 !important; font-weight: 700; margin-top: 1rem !important;
+}
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms-check {
+  display: flex; align-items: flex-start; gap: .85rem; min-height: 52px;
+  margin-top: 1.25rem; padding: 1rem; cursor: pointer;
+  border: 1px solid rgba(232, 220, 196, 0.22); border-radius: 14px;
+  color: #F8FAFC; font-weight: 700; line-height: 1.5;
+}
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms-check:focus-within {
+  border-color: #F4C400; outline: 2px solid rgba(244, 196, 0, .35); outline-offset: 2px;
+}
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms-check input {
+  flex: 0 0 auto; width: 26px; height: 26px; margin: .1rem 0 0; accent-color: #F4C400; cursor: pointer;
+}
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms-link {
+  display: inline-flex; align-items: center; min-height: 52px; margin-top: .5rem;
+  color: #F4C400; font-weight: 800; text-decoration: underline; text-underline-offset: 4px;
+}
+@media (max-width: 640px) {
+  :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms { padding: 1.25rem; }
+}
