@@ -2084,7 +2084,7 @@
       var alreadyBeyond = Boolean(editId && currentRecordStatus && currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress');
       wrap.hidden = !alreadyBeyond || isAdmin;
     }
-    var PARTNER_TERMS_VERSION = '1.0';
+    var PARTNER_TERMS_VERSION = '1.1';
     var partnerTermsAcceptedThisSave = false;
     function partnerTermsCheckbox() { return document.getElementById('partner-terms-accept'); }
     function renderPartnerTermsStatus(data) {
