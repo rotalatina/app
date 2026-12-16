@@ -662,6 +662,8 @@ Editar
 
     var allServices = window.AdminStore.services || [];
     var pkgs = window.AdminStore.packages || [];
+    /* Desativado sai do site, mas continua nesta tabela para
+       Reativar ou Excluir. Só item já excluído não aparece. */
     var srvs = allServices.filter(function (service) { return !isServiceExcluded(service); });
     tbody.innerHTML = '';
 
@@ -746,6 +748,7 @@ Editar
             ? `<button type="button" class="srv-action btn-deactivate-srv-central" data-id="${srv.id}" data-name="${fullNameAttr}" title="Desativar sem excluir">Desativar</button>`
             : `<button type="button" class="srv-action btn-reactivate-srv-central" data-id="${srv.id}" data-name="${fullNameAttr}" title="Reativar no destino salvo">Reativar</button>`}
           <button type="button" class="srv-action btn-edit-srv-central" data-id="${srv.id}" title="Editar item">Editar</button>
+          <button type="button" class="srv-action btn-delete-srv-central" data-id="${srv.id}" data-name="${fullNameAttr}" title="Excluir definitivamente">Excluir</button>
         </td>
       `;
 
@@ -801,6 +804,28 @@ Editar
         } catch (err) {
           showToast(err.message, 'error');
           openServiceModal(id);
+        }
+      });
+    });
+
+    document.querySelectorAll('.btn-delete-srv-central').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var id = this.dataset.id;
+        var name = this.dataset.name;
+        var confirmed = window.AdminNav && typeof window.AdminNav.confirmAction === 'function'
+          ? await window.AdminNav.confirmAction({
+              title: 'Excluir item?',
+              description: '"' + name + '" será apagado definitivamente.',
+              confirmLabel: 'Sim, excluir'
+            })
+          : false;
+        if (!confirmed) return;
+        try {
+          await window.AdminStore.deleteService(id);
+          renderPackages();
+          renderServicesCentral();
+        } catch (err) {
+          showToast('Erro ao excluir: ' + err.message, 'error');
         }
       });
     });
