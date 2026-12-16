@@ -310,6 +310,11 @@
           return null;
         }
         Catalog.dados = remoto;
+        /* Fonte única viva (16/12/2026): quem lê window.BC_CATALOG
+           (resumo, Minha Conta) passa a ler o catálogo do banco, não o
+           estático do data.js — item novo do painel aparece em todas
+           as superfícies, sem ilha. */
+        window.BC_CATALOG = remoto;
         Catalog.origem = 'supabase';
         Catalog.estado = 'ready';
         return Catalog.dados;

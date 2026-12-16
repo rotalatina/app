@@ -396,6 +396,11 @@
   // 3. INICIALIZAÇÃO DA SESSÃO E VERIFICAÇÃO DE AUTENTICAÇÃO
   // -----------------------------------------------------------
   async function initCustomerArea() {
+    /* Catálogo vivo (16/12/2026): voucher/compras leem BC_CATALOG; sem
+       carregar, item novo do painel não aparecia aqui. */
+    if (window.Catalog && typeof window.Catalog.carregar === 'function') {
+      try { await window.Catalog.carregar(); } catch (e) {}
+    }
     var client = getClient();
     if (!client) {
       showUnauthScreen('Serviço de autenticação temporariamente indisponível.');

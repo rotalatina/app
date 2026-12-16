@@ -38,6 +38,14 @@
        room_share_code juntos). */
     state = readRoomShareCodeParam(state);
 
+    /* Catálogo vivo do banco antes de detalhar (16/12/2026): sem isto o
+       resumo lia o data.js estático e item novo do painel, visível em
+       pacotes e adicionais, não aparecia em Itens selecionados. Falha de
+       rede mantém o estático como fallback, sem travar o resumo. */
+    if (window.Catalog && typeof window.Catalog.carregar === 'function') {
+      try { await window.Catalog.carregar(); } catch (e) {}
+    }
+
     // 1. Renderiza cabeçalho e stepper compartilhado
     if (window.BC_SALE_STATE && window.BC_SALE_STATE.renderFlowHeader) {
       window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'resumo', './adicionais.html');
@@ -694,15 +702,23 @@
     return null;
   }
   function packageIncludedLines(code) {
+    var cat = (typeof window !== 'undefined' && window.BC_CATALOG) || {};
+    var itens = Array.isArray(cat.itens) ? cat.itens : [];
+    /* Catálogo vivo primeiro: itens marcados com o pacote no painel
+       (inclui item novo). inclusoesFinais do data.js é só fallback
+       editorial quando o catálogo do banco não carregou. */
+    var vivos = itens.filter(function (it) {
+      return Array.isArray(it.incluso) && it.incluso.indexOf(String(code || '')) >= 0;
+    }).map(function (it) { return String(it.rotulo || it.curto || '').replace(/\s*\n\s*/g, ' '); }).filter(Boolean);
+    if (vivos.length && window.Catalog && window.Catalog.dados) return vivos;
     var fmt = packageFormato(code);
+    if (fmt && Array.isArray(fmt.inclusoes) && fmt.inclusoes.length && window.Catalog && window.Catalog.dados) {
+      return fmt.inclusoes.map(function (s) { return String(s || '').replace(/\.\s*$/, ''); }).filter(Boolean);
+    }
     if (fmt && Array.isArray(fmt.inclusoesFinais) && fmt.inclusoesFinais.length) {
       return fmt.inclusoesFinais.map(function (s) { return String(s || '').replace(/\.\s*$/, ''); }).filter(Boolean);
     }
-    var cat = (typeof window !== 'undefined' && window.BC_CATALOG) || {};
-    var itens = Array.isArray(cat.itens) ? cat.itens : [];
-    return itens.filter(function (it) {
-      return Array.isArray(it.incluso) && it.incluso.indexOf(String(code || '')) >= 0;
-    }).map(function (it) { return String(it.rotulo || it.curto || ''); }).filter(Boolean);
+    return vivos;
   }
 
   /* Bloco compacto "Por dia" (10/12/2026): reagrupa os serviços já
