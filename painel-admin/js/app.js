@@ -771,7 +771,14 @@ Editar
       btn.addEventListener('click', async function () {
         var id = this.dataset.id;
         var name = this.dataset.name;
-        if (!confirm(`Desativar "${name}"? Ele sai dos pacotes e de Adicionais, sem ser excluído.`)) return;
+        var confirmed = window.AdminNav && typeof window.AdminNav.confirmAction === 'function'
+          ? await window.AdminNav.confirmAction({
+              title: 'Desativar item?',
+              description: '"' + name + '" sai dos pacotes e de Adicionais, sem ser excluído.',
+              confirmLabel: 'Sim, desativar'
+            })
+          : false;
+        if (!confirmed) return;
         try {
           await window.AdminStore.deactivateService(id);
           showToast('Item desativado.', 'success');
@@ -1805,7 +1812,14 @@ Editar
         if (!currentEditingServiceId) return;
         var srv = window.AdminStore.services.find(function (item) { return item.id === currentEditingServiceId; });
         var name = srv ? srv.name : 'este item';
-        if (!confirm(`Excluir "${name}"? Para só tirar do site, use Desativar na tabela.`)) return;
+        var confirmed = window.AdminNav && typeof window.AdminNav.confirmAction === 'function'
+          ? await window.AdminNav.confirmAction({
+              title: 'Excluir item?',
+              description: '"' + name + '" sai do sistema de vez e o nome fica livre. Para só tirar do site, use Desativar.',
+              confirmLabel: 'Sim, excluir'
+            })
+          : false;
+        if (!confirmed) return;
         try {
           await window.AdminStore.deleteService(currentEditingServiceId);
           showToast('Item excluído.', 'success');

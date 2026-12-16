@@ -841,3 +841,15 @@ body.gp-menu-open {
     box-shadow: none;
   }
 }
+
+/* Confirmação pequena padrão da gestão. */
+.gp-confirm-overlay{position:fixed;inset:0;z-index:1600;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(2,10,16,.78);backdrop-filter:blur(4px)}
+.gp-confirm-card{width:min(100%,440px);padding:1.35rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.18);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55);color:#E7EEF3;font-family:'Outfit',system-ui,sans-serif}
+.gp-confirm-card h3{margin:0 0 .7rem;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.35rem}
+.gp-confirm-desc{margin:0;color:#C7D2DC;line-height:1.55;overflow-wrap:anywhere}
+.gp-confirm-reason-label{display:block;margin-top:1rem;color:#E8DCC4;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.gp-confirm-reason{width:100%;min-height:52px;margin-top:.45rem}
+.gp-confirm-error{margin:.7rem 0 0;color:#FCA5A5}
+.gp-confirm-actions{display:flex;gap:.7rem;margin-top:1.15rem}
+.gp-confirm-actions .gp-btn{flex:1;min-height:52px}
+@media (max-width:640px){.gp-confirm-actions{flex-direction:column-reverse}}

@@ -43,10 +43,6 @@
           <span>Caixa de entrada</span>
           <span id="sidebar-inbox-badge" class="gp-home-count" hidden>0</span>
         </a>
-        <a class="gp-sidebar-link gp-sidebar-link--count" href="#lixeira" id="sidebar-trash-link">
-          <span>Lixeira</span>
-          <span id="sidebar-trash-badge" class="gp-home-count gp-home-count--danger" hidden>0</span>
-        </a>
         <a class="gp-sidebar-link" href="../cadastro-estabelecimento/index.html">+ Novo cadastro</a>
         <a class="gp-sidebar-link" href="minha-conta/index.html">Minha Conta</a>
       </nav>
@@ -167,45 +163,28 @@
           </div>
         </section>
 
-        <!-- Lixeira -->
-        <section id="lixeira" class="gp-card gp-trash-section" aria-labelledby="trash-title" hidden>
-          <div class="gp-trash-section-head">
-            <div class="gp-trash-head-row">
-              <h2 id="trash-title" class="gp-trash-main-title">Lixeira</h2>
-              <span class="gp-home-count gp-home-count--section" id="trash-count-badge" hidden>0 itens</span>
-            </div>
-            <p class="gp-trash-desc">Recuperável por <strong>5 dias</strong>. Depois, arquivado.</p>
-          </div>
-
-          <div id="trash-list" class="gp-trash-list" hidden></div>
-
-          <div id="trash-empty" class="gp-empty-state">
-            <h3>Lixeira vazia</h3>
-            <p>Nada aqui.</p>
-          </div>
-        </section>
       </div>
     </main>
   </div>
 
-  <!-- Modal da lixeira -->
+  <!-- Modal de exclusão definitiva -->
   <div id="modal-confirm-trash" class="gp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-trash-title">
     <div class="gp-modal-backdrop"></div>
     <div class="gp-modal-container">
       <header class="gp-modal-header">
-        <h3 id="modal-trash-title">Mover para a lixeira?</h3>
+        <h3 id="modal-trash-title">Excluir estabelecimento?</h3>
         <button type="button" class="gp-modal-close" id="btn-close-trash-modal" aria-label="Fechar">×</button>
       </header>
       <div class="gp-modal-body">
         <p id="modal-trash-msg">
-          <strong id="modal-trash-est-name">Este estabelecimento</strong> sai da lista e da análise.
+          <strong id="modal-trash-est-name">Este estabelecimento</strong> sai do sistema de vez.
         </p>
-        <p class="gp-modal-note">Recuperável por <strong>5 dias</strong> na Lixeira. Depois, arquivado.</p>
-        <p class="gp-modal-note gp-modal-note--muted">Ao recuperar, volta para análise.</p>
+        <p class="gp-modal-note">Não tem volta. Com termos, reserva, código ou resgate vinculado, a exclusão é recusada.</p>
+        <p class="gp-modal-note gp-modal-note--muted">Para só tirar do ar, peça arquivamento/suspensão ao admin.</p>
       </div>
       <footer class="gp-modal-footer">
         <button type="button" class="gp-btn gp-btn-ghost" id="btn-cancel-trash">Cancelar</button>
-        <button type="button" class="gp-btn gp-btn-danger" id="btn-confirm-trash-action">Mover para a lixeira</button>
+        <button type="button" class="gp-btn gp-btn-danger" id="btn-confirm-trash-action">Sim, excluir</button>
       </footer>
     </div>
   </div>

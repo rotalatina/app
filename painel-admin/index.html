@@ -551,10 +551,6 @@
                 <strong class="customer-metric-value" id="customer-metric-active">0</strong>
               </div>
               <div class="customer-metric">
-                <span class="customer-metric-label">Excluídas</span>
-                <strong class="customer-metric-value" id="customer-metric-deleted">0</strong>
-              </div>
-              <div class="customer-metric">
                 <span class="customer-metric-label">Total</span>
                 <strong class="customer-metric-value" id="customer-metric-total">0</strong>
               </div>
@@ -562,10 +558,6 @@
 
             <div class="partners-filters customer-filters">
               <input type="search" id="customer-acc-search" class="form-input" placeholder="Buscar nome, e-mail ou telefone" aria-label="Buscar contas" autocomplete="off">
-              <label class="customer-switch" for="customer-acc-include-deleted">
-                <input type="checkbox" id="customer-acc-include-deleted">
-                <span>Mostrar excluídas</span>
-              </label>
               <button type="button" id="btn-customer-refresh" class="btn btn--secondary customer-refresh">Atualizar</button>
             </div>
 
@@ -607,10 +599,6 @@
                 <strong class="customer-metric-value" id="customer-form-metric-reviewed">0</strong>
               </div>
               <div class="customer-metric">
-                <span class="customer-metric-label">Excluídas</span>
-                <strong class="customer-metric-value" id="customer-form-metric-deleted">0</strong>
-              </div>
-              <div class="customer-metric">
                 <span class="customer-metric-label">No filtro</span>
                 <strong class="customer-metric-value" id="customer-form-metric-total">0</strong>
               </div>
@@ -619,11 +607,9 @@
             <div class="partners-filters customer-filters">
               <input type="search" id="customer-form-search" class="form-input" placeholder="Buscar nome, e-mail, documento, telefone ou pedido" aria-label="Buscar fichas" autocomplete="off">
               <select id="customer-form-status" class="form-input" aria-label="Situação">
-                <option value="">Ativas</option>
+                <option value="">Todas</option>
                 <option value="submitted">Enviadas</option>
                 <option value="reviewed">Revisadas</option>
-                <option value="deleted">Excluídas</option>
-                <option value="all">Todas</option>
               </select>
             </div>
 
@@ -667,7 +653,6 @@
                   <button type="button" id="btn-customer-form-edit" class="btn btn--primary btn--sm">Editar ficha</button>
                   <button type="button" id="btn-customer-form-cancel-edit" class="btn btn--secondary btn--sm" hidden>Cancelar edição</button>
                   <button type="button" id="btn-customer-form-delete" class="btn btn--danger btn--sm">Excluir ficha</button>
-                  <button type="button" id="btn-customer-form-restore" class="btn btn--primary btn--sm" hidden>Recuperar ficha</button>
                 </div>
                 <div id="customer-form-detail-feedback" class="customer-feedback" hidden></div>
 
@@ -765,14 +750,14 @@
           <div id="customer-form-delete-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-form-delete-modal-title">
             <div class="customer-modal-box">
               <h4 id="customer-form-delete-modal-title">Excluir ficha?</h4>
-              <p id="customer-form-delete-modal-desc">A ficha sai da lista ativa e pode ser recuperada depois.</p>
+              <p id="customer-form-delete-modal-desc">A ficha sai do sistema de vez. Se estiver ligada a ingresso/pedido, a exclusão é recusada.</p>
               <div class="form-group">
                 <label class="form-label" for="customer-form-delete-reason">Motivo da exclusão (opcional)</label>
                 <input type="text" id="customer-form-delete-reason" class="form-input" maxlength="200" placeholder="Motivo">
               </div>
               <div class="customer-modal-actions">
                 <button type="button" id="btn-customer-form-delete-cancel" class="btn btn--secondary btn--sm">Cancelar</button>
-                <button type="button" id="btn-customer-form-delete-confirm" class="btn btn--danger btn--sm">Excluir ficha</button>
+                <button type="button" id="btn-customer-form-delete-confirm" class="btn btn--danger btn--sm">Sim, excluir</button>
               </div>
             </div>
           </div>
@@ -854,7 +839,7 @@
                 </div>
                 <div class="customer-ticket-toolbar-group customer-ticket-toolbar-group--secondary" role="group" aria-label="Outras ações">
                   <button type="button" id="btn-ticket-edit" class="btn btn--secondary">Editar</button>
-                  <button type="button" id="btn-ticket-delete" class="btn btn--danger">Excluir</button>
+                  <button type="button" id="btn-ticket-delete" class="btn btn--danger">Cancelar ingresso</button>
                   <button type="button" id="btn-ticket-resend" class="btn btn--secondary">Reenviar</button>
                   <button type="button" id="btn-ticket-void-used" class="btn btn--secondary">Desmarcar uso</button>
                   <button type="button" id="btn-ticket-history" class="btn btn--secondary">Histórico</button>
@@ -1005,12 +990,12 @@
           <div id="customer-delete-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-delete-modal-title">
             <div class="customer-modal-card">
               <h4 id="customer-delete-modal-title">Excluir conta?</h4>
-              <p><strong id="customer-delete-name">Este cliente</strong> perde o acesso à Minha Conta. O histórico fica preservado.</p>
+              <p><strong id="customer-delete-name">Este cliente</strong> sai do sistema de vez e o e-mail fica livre. Se tiver pedido/ingresso vinculado, a exclusão é recusada.</p>
               <label class="form-label" for="customer-delete-reason">Motivo da exclusão</label>
               <input type="text" id="customer-delete-reason" class="form-input" placeholder="Opcional">
               <div class="customer-modal-actions">
                 <button type="button" id="btn-customer-delete-cancel" class="btn btn--secondary">Cancelar</button>
-                <button type="button" id="btn-customer-delete-confirm" class="btn btn--secondary customer-danger-btn">Excluir conta</button>
+                <button type="button" id="btn-customer-delete-confirm" class="btn btn--secondary customer-danger-btn">Sim, excluir</button>
               </div>
             </div>
           </div>
@@ -1585,6 +1570,17 @@
           <div id="pe-rooms-box"></div>
           <button type="submit" style="display:none;"></button>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="admin-confirm-modal" class="admin-confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-desc">
+    <div class="admin-confirm-card">
+      <h4 id="admin-confirm-title">Tem certeza?</h4>
+      <p id="admin-confirm-desc"></p>
+      <div class="admin-confirm-actions">
+        <button type="button" class="btn btn--secondary" id="admin-confirm-cancel">Cancelar</button>
+        <button type="button" class="btn btn--danger" id="admin-confirm-ok">Sim, excluir</button>
       </div>
     </div>
   </div>

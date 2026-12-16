@@ -207,7 +207,7 @@
           '<div class="gp-est-card-actions">' +
             '<a href="' + cardPrimaryHref + '" class="gp-btn gp-btn-primary gp-btn-sm gp-est-card-primary">' + primaryActionLabel + '</a>' +
             (canEditEst && !isDraftCard ? '<a href="../cadastro-estabelecimento/index.html?id=' + id + '" class="gp-btn gp-btn-ghost gp-btn-sm">Editar</a>' : '') +
-            (canDeleteEst ? '<button type="button" class="gp-btn gp-btn-danger-outline gp-btn-sm gp-btn-trash-est" data-est-id="' + id + '" data-est-name="' + name.replace(/"/g, '&quot;') + '" title="Mover para a lixeira">Excluir</button>' : '') +
+            (canDeleteEst ? '<button type="button" class="gp-btn gp-btn-danger-outline gp-btn-sm gp-btn-trash-est" data-est-id="' + id + '" data-est-name="' + name.replace(/"/g, '&quot;') + '" title="Excluir definitivamente">Excluir</button>' : '') +
           '</div>' +
         '</div>'
       );
@@ -1199,7 +1199,7 @@
     }
 
     // ============================================================
-    // OS 84626 (FASE 2) — Lixeira: Modal de Exclusão & Recuperação
+    // Exclusão definitiva de estabelecimento (sem lixeira/recuperação)
     // ============================================================
     var modalTrash = document.getElementById('modal-confirm-trash');
     var modalTrashNameEl = document.getElementById('modal-trash-est-name');
@@ -1223,7 +1223,7 @@
       if (modalTrash) modalTrash.hidden = true;
       if (btnConfirmTrash) {
         btnConfirmTrash.disabled = false;
-        btnConfirmTrash.textContent = 'Mover para a lixeira';
+        btnConfirmTrash.textContent = 'Sim, excluir';
       }
     }
 
@@ -1250,7 +1250,7 @@
       }
     });
 
-    // Confirmação de exclusão para a Lixeira (Chama RPC de soft delete)
+    // Confirmação de exclusão definitiva (RPC apaga ou recusa com vínculo)
     if (btnConfirmTrash) {
       btnConfirmTrash.addEventListener('click', async function () {
         if (!pendingTrashId) return;
@@ -1263,20 +1263,20 @@
           return;
         }
         btnConfirmTrash.disabled = true;
-        btnConfirmTrash.textContent = 'Movendo...';
+        btnConfirmTrash.textContent = 'Excluindo...';
 
         try {
           var estName = (targetEst && (targetEst.display_name || targetEst.name)) || 'Estabelecimento';
 
-          var rpcRes = await client.rpc('bdc2027_partner_soft_delete_establishment', {
+          var rpcRes = await client.rpc('bdc2027_partner_delete_establishment', {
             p_establishment_id: estId
           });
 
           if (rpcRes && rpcRes.error) {
-            console.error('RPC soft delete falhou:', rpcRes.error);
-            showToast('Erro ao mover: ' + (rpcRes.error.message || 'falha no servidor'), 'error');
+            console.error('RPC exclusão definitiva falhou:', rpcRes.error);
+            showToast(rpcRes.error.message || 'Não foi possível excluir.', 'error');
             btnConfirmTrash.disabled = false;
-            btnConfirmTrash.textContent = 'Mover para a lixeira';
+            btnConfirmTrash.textContent = 'Sim, excluir';
             if (String(rpcRes.error.code || '') === '42501' || /permiss|autoriz|revog|propriet/i.test(String(rpcRes.error.message || ''))) {
               closeTrashModal();
               await refreshDashboardContext();
@@ -1284,21 +1284,7 @@
             return;
           }
 
-          // Atualiza estado em memória
-          if (targetEst) {
-            targetEst.status = 'archived';
-            targetEst.is_trash = true;
-            targetEst.operational_details = targetEst.operational_details || {};
-            if (typeof targetEst.operational_details === 'string') {
-              try { targetEst.operational_details = JSON.parse(targetEst.operational_details); } catch (_) { targetEst.operational_details = {}; }
-            }
-            targetEst.operational_details.soft_delete = targetEst.operational_details.soft_delete || {
-              deleted_at: new Date().toISOString(),
-              expires_at: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-              deleted_by: user.id,
-              previous_status: 'submitted'
-            };
-          }
+          establishments = establishments.filter(function (it) { return String(it.id) !== String(estId); });
 
           updatePartition();
           applyFilters();
@@ -1306,79 +1292,15 @@
           updateTrashUI();
 
           closeTrashModal();
-          showToast('"' + estName + '" na lixeira. Recupere em até 5 dias.', 'info');
+          showToast('"' + estName + '" excluído.', 'success');
         } catch (err) {
-          console.error('Erro ao mover para a lixeira:', err);
-          showToast('Erro ao mover: ' + (err.message || err), 'error');
+          console.error('Erro ao excluir estabelecimento:', err);
+          showToast(err.message || 'Não foi possível excluir.', 'error');
           btnConfirmTrash.disabled = false;
-          btnConfirmTrash.textContent = 'Mover para a lixeira';
+          btnConfirmTrash.textContent = 'Sim, excluir';
         }
       });
     }
-
-    // Delegação de clique para "Recuperar" na Lixeira
-    document.addEventListener('click', async function (e) {
-      var restoreBtn = e.target.closest && e.target.closest('.gp-btn-restore-est');
-      if (restoreBtn) {
-        e.preventDefault();
-        e.stopPropagation();
-        var estId = restoreBtn.getAttribute('data-est-id');
-        var estName = restoreBtn.getAttribute('data-est-name') || 'Estabelecimento';
-        restoreBtn.disabled = true;
-        restoreBtn.textContent = 'Recuperando...';
-
-        try {
-          var targetEst = establishments.find(function (it) { return String(it.id) === String(estId); });
-          if (!targetEst || targetEst.can_delete_establishment !== true || targetEst.partner_is_owner !== true) {
-            showToast('Só o proprietário pode recuperar.', 'error');
-            await refreshDashboardContext();
-            return;
-          }
-
-          var rpcRes = await client.rpc('bdc2027_partner_restore_establishment', {
-            p_establishment_id: estId
-          });
-
-          if (rpcRes && rpcRes.error) {
-            if (rpcRes.error.message && (rpcRes.error.message.includes('ERR_TRASH_EXPIRED') || rpcRes.error.message.includes('expirou'))) {
-              showToast('Prazo de 5 dias expirado.', 'error');
-              return;
-            }
-            console.error('RPC restore falhou:', rpcRes.error);
-            showToast('Erro ao recuperar: ' + (rpcRes.error.message || 'falha no servidor'), 'error');
-            if (String(rpcRes.error.code || '') === '42501' || /permiss|autoriz|revog|propriet/i.test(String(rpcRes.error.message || ''))) {
-              await refreshDashboardContext();
-            }
-            return;
-          }
-
-          // Atualiza estado em memória (status='submitted', retira soft_delete)
-          if (targetEst) {
-            targetEst.status = 'submitted';
-            targetEst.is_trash = false;
-            if (targetEst.operational_details) {
-              if (typeof targetEst.operational_details === 'string') {
-                try { targetEst.operational_details = JSON.parse(targetEst.operational_details); } catch (_) { targetEst.operational_details = {}; }
-              }
-              delete targetEst.operational_details.soft_delete;
-            }
-          }
-
-          updatePartition();
-          applyFilters();
-          updateMetricsUI();
-          updateTrashUI();
-
-          showToast('"' + estName + '" recuperado. Aguardando análise.', 'success');
-        } catch (err) {
-          console.error('Erro ao recuperar estabelecimento:', err);
-          showToast('Erro ao recuperar: ' + (err.message || err), 'error');
-        } finally {
-          restoreBtn.disabled = false;
-          restoreBtn.textContent = 'Recuperar';
-        }
-      }
-    });
 
     // OS 84753: Sincronização contínua da dashboard com o backend (remove cards/ações revogados)
     var dashRefreshInFlight = false;

@@ -100,5 +100,51 @@
     }
   }
 
+  AdminNav.confirmAction = function (options) {
+    options = options || {};
+    return new Promise(function (resolve) {
+      var modal = document.getElementById('admin-confirm-modal');
+      var title = document.getElementById('admin-confirm-title');
+      var desc = document.getElementById('admin-confirm-desc');
+      var ok = document.getElementById('admin-confirm-ok');
+      var cancel = document.getElementById('admin-confirm-cancel');
+      if (!modal || !title || !desc || !ok || !cancel) {
+        resolve(false);
+        return;
+      }
+      var previousFocus = document.activeElement;
+      title.textContent = options.title || 'Tem certeza?';
+      desc.textContent = options.description || '';
+      ok.textContent = options.confirmLabel || 'Sim, excluir';
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+
+      function cleanup(value) {
+        modal.hidden = true;
+        document.body.style.overflow = '';
+        ok.removeEventListener('click', onOk);
+        cancel.removeEventListener('click', onCancel);
+        modal.removeEventListener('click', onBackdrop);
+        document.removeEventListener('keydown', onKey, true);
+        if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+        resolve(value);
+      }
+      function onOk() { cleanup(true); }
+      function onCancel() { cleanup(false); }
+      function onBackdrop(e) { if (e.target === modal) cleanup(false); }
+      function onKey(e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cleanup(false);
+        }
+      }
+      ok.addEventListener('click', onOk);
+      cancel.addEventListener('click', onCancel);
+      modal.addEventListener('click', onBackdrop);
+      document.addEventListener('keydown', onKey, true);
+      cancel.focus();
+    });
+  };
+
   global.AdminNav = AdminNav;
 })(typeof window !== 'undefined' ? window : globalThis);

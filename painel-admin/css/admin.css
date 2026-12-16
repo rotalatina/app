@@ -4406,7 +4406,7 @@ input:checked + .slider:before {
 #customer-account-detail-view,
 #customer-delete-modal { font-family:'Outfit',system-ui,sans-serif; color:#E7EEF3; }
 #subtab-customers-accounts .customer-metrics {
-  display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin:0 0 1rem;
+  display:grid; grid-template-columns:repeat(2,1fr); gap:0; margin:0 0 1rem;
   background:linear-gradient(180deg,#0A2636,#071F2B);
   border:1px solid rgba(232,220,196,.16); border-radius:20px; overflow:hidden;
   box-shadow:0 18px 44px rgba(0,0,0,.28);
@@ -4633,7 +4633,7 @@ input:checked + .slider:before {
 
 /* Clientes → Formulário: padrão único, detalhe e modal. */
 #subtab-customers-form .adm-form-actions{display:flex;justify-content:flex-end;gap:.7rem;margin:0 0 1rem}
-#subtab-customers-form .customer-metrics{display:grid;grid-template-columns:repeat(5,1fr);margin:0 0 1rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28);overflow:hidden}
+#subtab-customers-form .customer-metrics{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 1rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28);overflow:hidden}
 #subtab-customers-form .customer-metric{padding:1rem 1.1rem;border-right:1px solid rgba(232,220,196,.1)}
 #subtab-customers-form .customer-metric:last-child{border-right:0}
 #subtab-customers-form .customer-metric-label{display:block;margin-bottom:.35rem;color:#E8DCC4;font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
@@ -5013,3 +5013,13 @@ input:checked + .slider:before {
 }
 #tab-packages #services-central-table thead th.services-sticky-name { z-index: 6; }
 #tab-packages #services-central-table tbody td.services-sticky-name { z-index: 5; }
+
+/* Confirmação pequena padrão: excluir/arquivar/desalocar. */
+.admin-confirm-modal{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(2,10,16,.78);backdrop-filter:blur(4px)}
+.admin-confirm-modal[hidden]{display:none}
+.admin-confirm-card{width:min(100%,440px);padding:1.35rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.18);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.admin-confirm-card h4{margin:0 0 .7rem;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.35rem}
+.admin-confirm-card p{margin:0;color:#C7D2DC;line-height:1.55;overflow-wrap:anywhere}
+.admin-confirm-actions{display:flex;gap:.7rem;margin-top:1.15rem}
+.admin-confirm-actions .btn{flex:1;min-height:52px}
+@media (max-width:640px){.admin-confirm-actions{flex-direction:column-reverse}}

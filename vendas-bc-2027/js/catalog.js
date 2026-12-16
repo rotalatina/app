@@ -19,66 +19,14 @@
     erro: null
   };
 
-  /* ==========================================================
-     ADITAMENTO DA OS 84691 — guarda única da vitrine.
-     Bloqueia apenas os quatro itens removidos por decisão expressa,
-     por UUID, código ou alias, em seed, fallback, cache e sincronização.
-     O item de R$ 70,00 tem UUID próprio e nunca é bloqueado.
-     ========================================================== */
-  var PROTECTED_WATER_ITEM_ID = '7dc645dc-7601-42ba-bb25-cdfa0486a4e2';
-  var BLOCKED_IDS = {
-    'dee452d2-703c-49de-abfc-9db63ca17c5a': true,
-    'fa28ea58-f4ce-419f-a6bf-89f9945b807a': true,
-    'ef0ff7df-4234-44ec-9406-fba331c7c76f': true,
-    'd05ea996-bbff-4e9d-b303-6007d72fdaab': true,
-    /* OS 84693 — quinto excluído decidido antes da OS 84691. */
-    '870a21a8-7cf6-46ec-b9fa-27b6373abdb4': true
-  };
-  var BLOCKED_ALIASES = {
-    novela: true,
-    'novela-23': true,
-    teste: true,
-    testando: true,
-    'aquaticas-duo': true,
-    'atividades-aquaticas-em-dupla': true,
-    'aquaticas-duo-water-bike-e-caiaque': true,
-    'water-bike-e-caiaque': true
-  };
-
-  function normalizeGuardLabel(value) {
-    return String(value == null ? '' : value)
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  }
-
-  function isBlockedCatalogItem(item) {
-    if (!item) return false;
-    var id = String(item.id || item.publicacaoId || '').toLowerCase();
-    if (id === PROTECTED_WATER_ITEM_ID) return false;
-    if (id && BLOCKED_IDS[id]) return true;
-    var candidates = [item.code, item.chave, item.key, item.name, item.label, item.rotulo];
-    for (var i = 0; i < candidates.length; i += 1) {
-      var normalized = normalizeGuardLabel(candidates[i]);
-      if (normalized && BLOCKED_ALIASES[normalized]) return true;
-    }
-    return false;
-  }
-
+  /* Exclusão é definitiva: a vitrine mostra só o que existe e está
+     publicado no banco; nenhum nome/código fica bloqueado. */
   var CatalogGuard = {
-    isProtected: function (item) {
-      return Boolean(item && String(item.id || item.publicacaoId || '').toLowerCase() === PROTECTED_WATER_ITEM_ID);
-    },
-    isBlocked: isBlockedCatalogItem,
-    filter: function (items) {
-      return Array.isArray(items) ? items.filter(function (item) { return !isBlockedCatalogItem(item); }) : [];
-    }
+    isProtected: function () { return false; },
+    isBlocked: function () { return false; },
+    filter: function (items) { return Array.isArray(items) ? items.slice() : []; }
   };
   window.BC_CATALOG_GUARD = CatalogGuard;
-
-  // Seed editorial nunca publica os itens bloqueados, mesmo fora do catálogo remoto.
-  if (window.BC_CATALOG && Array.isArray(window.BC_CATALOG.itens)) {
-    window.BC_CATALOG.itens = CatalogGuard.filter(window.BC_CATALOG.itens);
-  }
 
   /* ---------------------------------------------------------
      Normalização — adapta o retorno remoto mantendo o modelo

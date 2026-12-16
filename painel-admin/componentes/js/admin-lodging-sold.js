@@ -659,7 +659,7 @@
           // Decisão 39: a execução está travada até o fluxo de
           // confirmação do cliente ser desenhado. O botão fica
           // desativado de propósito — não é bug.
-          body += '<p>Aguardando a confirmação do cliente. Execução travada até ele confirmar.</p>';
+          body += '<p>Aguardando a confirmação do cliente. Execução travada até ele confirmar.</p><label class="sold-field">Motivo para cancelar a solicitação<input id="lodging-sold-cancel-change-reason" type="text" placeholder="Mínimo 5 caracteres"></label>';
           box = actionBox('Trocar de pousada', body);
           var confirmBtn = $('lodging-sold-action-confirm');
           if (confirmBtn) {
@@ -742,7 +742,7 @@
       if (cancelBtn) {
         cancelBtn.textContent = 'Cancelar solicitação';
         cancelBtn.addEventListener('click', async function () {
-          var reason = window.prompt('Motivo do cancelamento (mínimo 5 caracteres):', '');
+          var reason = (($('lodging-sold-cancel-change-reason') || {}).value || '');
           if (!reason || reason.trim().length < 5) { showActionError('Informe o motivo do cancelamento (mínimo 5 caracteres).'); return; }
           try {
             await callRpc('bdc2027_admin_cancel_inn_change', {

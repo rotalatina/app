@@ -581,6 +581,67 @@
     if (els.content) els.content.hidden = state !== 'ready';
   }
 
+
+  function confirmAction(options) {
+    options = options || {};
+    return new Promise(function (resolve) {
+      if (typeof document === 'undefined') { resolve({ confirmed: false, reason: '' }); return; }
+      var previousFocus = document.activeElement;
+      var overlay = document.createElement('div');
+      overlay.className = 'gp-confirm-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'gp-confirm-title');
+      overlay.innerHTML =
+        '<div class="gp-confirm-card">' +
+          '<h3 id="gp-confirm-title"></h3>' +
+          '<p class="gp-confirm-desc"></p>' +
+          (options.requireReason
+            ? '<label class="gp-confirm-reason-label">Motivo<input class="gp-input gp-confirm-reason" type="text" placeholder="Mínimo 5 caracteres"></label>'
+            : '') +
+          '<p class="gp-confirm-error" role="alert" hidden></p>' +
+          '<div class="gp-confirm-actions">' +
+            '<button type="button" class="gp-btn gp-btn-ghost gp-confirm-cancel">Cancelar</button>' +
+            '<button type="button" class="gp-btn gp-btn-danger gp-confirm-ok"></button>' +
+          '</div>' +
+        '</div>';
+      overlay.querySelector('#gp-confirm-title').textContent = options.title || 'Tem certeza?';
+      overlay.querySelector('.gp-confirm-desc').textContent = options.description || '';
+      overlay.querySelector('.gp-confirm-ok').textContent = options.confirmLabel || 'Sim, excluir';
+      document.body.appendChild(overlay);
+      document.body.style.overflow = 'hidden';
+
+      var cancelBtn = overlay.querySelector('.gp-confirm-cancel');
+      var okBtn = overlay.querySelector('.gp-confirm-ok');
+      var reasonInput = overlay.querySelector('.gp-confirm-reason');
+      var errorEl = overlay.querySelector('.gp-confirm-error');
+
+      function cleanup(confirmed) {
+        var reason = reasonInput ? reasonInput.value.trim() : '';
+        overlay.remove();
+        document.body.style.overflow = '';
+        document.removeEventListener('keydown', onKey, true);
+        if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+        resolve({ confirmed: confirmed, reason: reason });
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); cleanup(false); }
+      }
+      cancelBtn.addEventListener('click', function () { cleanup(false); });
+      okBtn.addEventListener('click', function () {
+        if (options.requireReason && (!reasonInput || reasonInput.value.trim().length < 5)) {
+          if (errorEl) { errorEl.hidden = false; errorEl.textContent = 'Informe o motivo (mínimo 5 caracteres).'; }
+          if (reasonInput) reasonInput.focus();
+          return;
+        }
+        cleanup(true);
+      });
+      overlay.addEventListener('click', function (e) { if (e.target === overlay) cleanup(false); });
+      document.addEventListener('keydown', onKey, true);
+      cancelBtn.focus();
+    });
+  }
+
   global.GPPartnerCore = {
     VERSION: '1.0.0',
     CATEGORIES: CATEGORIES,
@@ -603,7 +664,8 @@
     mergeBundleRoomsIntoEstablishment: mergeBundleRoomsIntoEstablishment,
     loadEstablishmentBundle: loadEstablishmentBundle,
     consolidateBedsConfiguration: consolidateBedsConfiguration,
-    setPageState: setPageState
+    setPageState: setPageState,
+    confirmAction: confirmAction
   };
 
   if (typeof module !== 'undefined' && module.exports) {

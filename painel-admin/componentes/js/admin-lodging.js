@@ -187,9 +187,16 @@
       });
     });
     container.querySelectorAll('[data-rs-action="unlink"]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', async function () {
         var name = btn.getAttribute('data-companion-name') || 'este acompanhante';
-        if (!window.confirm('Desvincular ' + name + ' deste quarto? O acompanhante volta para "aguardando" e poderá vincular novamente.')) return;
+        var confirmed = window.AdminNav && typeof window.AdminNav.confirmAction === 'function'
+          ? await window.AdminNav.confirmAction({
+              title: 'Desvincular acompanhante?',
+              description: name + ' volta para "aguardando" e poderá vincular novamente.',
+              confirmLabel: 'Sim, desvincular'
+            })
+          : false;
+        if (!confirmed) return;
         adminUnlinkCompanion(btn.getAttribute('data-companion-id'), orderId, container.id);
       });
     });
@@ -1660,20 +1667,28 @@
         var alloc = state.allocations.find(function (a) { return a.id === allocId; });
         if (!alloc) return;
 
+        var confirmed = global.AdminNav && typeof global.AdminNav.confirmAction === 'function'
+          ? await global.AdminNav.confirmAction({
+              title: 'Desalocar hóspede?',
+              description: alloc.guestName + ' sai desta unidade e volta para alocação pendente. A reserva não é excluída.',
+              confirmLabel: 'Sim, desalocar'
+            })
+          : false;
+        if (!confirmed) return;
+
         var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
         if (client && alloc.reservationId) {
-          try {
-            await client
-              .from('app_bdc2027_lodging_reservations')
-              .update({
-                unit_id: null,
-                unit_label: null,
-                unit_assignment_pending: true,
-                notes: 'Desalocado via Central Admin'
-              })
-              .eq('id', alloc.reservationId);
-          } catch (err) {
-            console.warn('Erro ao desalocar no Supabase:', err);
+          var updateRes = await client
+            .from('app_bdc2027_lodging_reservations')
+            .update({
+              unit_id: null,
+              unit_label: null,
+              unit_assignment_pending: true
+            })
+            .eq('id', alloc.reservationId);
+          if (updateRes && updateRes.error) {
+            if (typeof global.showToast === 'function') global.showToast(updateRes.error.message || 'Não foi possível desalocar.', 'error');
+            return;
           }
           await loadAllocationDataFromSupabase();
         } else {

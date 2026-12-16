@@ -14,7 +14,7 @@
    participante (nome, telefone, cidade, UF) pela RPC
    bdc2027_admin_update_participant, com motivo e auditoria; o e-mail
    não é editável aqui (o código do quarto e o voucher são validados
-   pelo e-mail cadastrado). Excluir (mesma decisão): cancela o ingresso
+   pelo e-mail cadastrado). Cancelar ingresso: cancela o ingresso
    pela RPC bdc2027_admin_cancel_ticket — comprador com código vivo vai
    pelo cancelamento certo (Decisão 4: reserva e código mantidos);
    demais casos revogam a credencial e, sendo o único participante do
@@ -661,7 +661,7 @@
     }
     ['customer-ticket-action-credit','customer-ticket-action-establishment'].forEach(function (id) { var el = $(id); if (el && global.BDC_ADM_CSELECT) global.BDC_ADM_CSELECT.sync(el); });
     var confirmBtn = $('btn-customer-ticket-action-confirm');
-    if (confirmBtn) confirmBtn.textContent = ({ 'mark-used': 'Marcar usado', 'void-used': 'Desmarcar uso', reissue: 'Reemitir', revoke: 'Revogar', 'cancel-ticket': 'Excluir ingresso' })[action] || 'Confirmar';
+    if (confirmBtn) confirmBtn.textContent = ({ 'mark-used': 'Marcar usado', 'void-used': 'Desmarcar uso', reissue: 'Reemitir', revoke: 'Revogar', 'cancel-ticket': 'Cancelar ingresso' })[action] || 'Confirmar';
     if (modal) modal.hidden = false;
     if (reason) reason.focus();
   }
@@ -873,7 +873,7 @@
           desc = 'O voucher deixa de valer e o quarto é liberado.';
         }
       }
-      openActionModal('cancel-ticket', 'Excluir ingresso?', desc, false);
+      openActionModal('cancel-ticket', 'Cancelar ingresso?', desc, false);
     });
     var btnReissue = $('btn-ticket-reissue');
     if (btnReissue) btnReissue.addEventListener('click', function () {

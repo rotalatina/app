@@ -368,17 +368,13 @@
     var targetStatus = acc.account_status === 'blocked' ? 'active' : 'suspended';
 
     var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
-    if (client && typeof client.rpc === 'function') {
-      try {
-        await client.rpc('bdc2027_partner_account_admin_set_status', {
-          p_user_id: acc.user_id,
-          p_status: targetStatus,
-          p_reason: String(reason || '').trim()
-        });
-      } catch (e) {
-        console.warn('RPC partner_account_admin_set_status:', e);
-      }
-    }
+    if (!client || typeof client.rpc !== 'function') throw new Error('Sessão não autenticada no Supabase.');
+    var rpcRes = await client.rpc('bdc2027_partner_account_admin_set_status', {
+      p_user_id: acc.user_id,
+      p_status: targetStatus,
+      p_reason: String(reason || '').trim()
+    });
+    if (rpcRes.error) throw rpcRes.error;
 
     acc.account_status = targetStatus === 'active' ? 'active' : 'blocked';
     acc.block_reason = String(reason || '').trim();
@@ -391,17 +387,13 @@
     if (!acc) return false;
 
     var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
-    if (client && typeof client.rpc === 'function') {
-      try {
-        await client.rpc('bdc2027_partner_account_admin_delete_or_archive', {
-          p_user_id: userId,
-          p_action: 'archive',
-          p_reason: String(reason || '').trim()
-        });
-      } catch (e) {
-        console.warn('RPC partner_account_admin_delete_or_archive:', e);
-      }
-    }
+    if (!client || typeof client.rpc !== 'function') throw new Error('Sessão não autenticada no Supabase.');
+    var rpcRes = await client.rpc('bdc2027_partner_account_admin_delete_or_archive', {
+      p_user_id: userId,
+      p_action: 'archive',
+      p_reason: String(reason || '').trim()
+    });
+    if (rpcRes.error) throw rpcRes.error;
 
     acc.account_status = 'blocked';
     renderAccountsTable();
@@ -1677,8 +1669,13 @@
     var handlePaToggle = async function (isView) {
       var suf = isView ? '-view' : '';
       var reasonEl = document.getElementById('pa-block-reason' + suf);
-      await toggleAccountBlock(reasonEl ? reasonEl.value : '');
-      if (typeof global.showToast === 'function') global.showToast('Situação da conta alterada com sucesso!', 'info');
+      try {
+        await toggleAccountBlock(reasonEl ? reasonEl.value : '');
+      } catch (err) {
+        if (typeof global.showToast === 'function') global.showToast((err && err.message) || 'Não foi possível alterar a conta.', 'error');
+        return;
+      }
+      if (typeof global.showToast === 'function') global.showToast('Situação da conta alterada.', 'info');
       var m = document.getElementById('modal-partner-account');
       if (m) m.classList.add('hidden');
       showPartnerView('accounts');
@@ -1693,15 +1690,23 @@
       var acc = state.selectedAccount;
       if (!acc) return;
       var accName = acc.full_name || acc.email || 'este parceiro';
-      var confirmed = global.confirm(
-        'Atenção: Tem certeza que deseja ARQUIVAR a conta de "' + accName + '"?\n\n' +
-        'O acesso será bloqueado e os cadastros vinculados serão afetados. A ação será rejeitada caso existam vouchers ou reservas vinculadas.'
-      );
+      var confirmed = global.AdminNav && typeof global.AdminNav.confirmAction === 'function'
+        ? await global.AdminNav.confirmAction({
+            title: 'Arquivar conta?',
+            description: '"' + accName + '" perde o acesso. Arquivar não exclui; com voucher ou reserva vinculada, o servidor recusa.',
+            confirmLabel: 'Sim, arquivar'
+          })
+        : false;
       if (!confirmed) return;
       var suf = isView ? '-view' : '';
       var reasonEl = document.getElementById('pa-block-reason' + suf);
-      await archivePartnerAccount(acc.user_id, reasonEl ? reasonEl.value : 'Arquivamento solicitado pelo painel admin');
-      if (typeof global.showToast === 'function') global.showToast('Conta arquivada com sucesso.', 'info');
+      try {
+        await archivePartnerAccount(acc.user_id, reasonEl ? reasonEl.value : 'Arquivamento solicitado pelo painel admin');
+      } catch (err) {
+        if (typeof global.showToast === 'function') global.showToast((err && err.message) || 'Não foi possível arquivar a conta.', 'error');
+        return;
+      }
+      if (typeof global.showToast === 'function') global.showToast('Conta arquivada.', 'info');
       var m = document.getElementById('modal-partner-account');
       if (m) m.classList.add('hidden');
       showPartnerView('accounts');
@@ -1792,10 +1797,13 @@
 
       if (normalizedAction === 'archive') {
         var estName = (state.selectedEstablishment && (state.selectedEstablishment.display_name || state.selectedEstablishment.name)) || 'este estabelecimento';
-        var confirmed = global.confirm(
-          'Atenção: Tem certeza que deseja ARQUIVAR o estabelecimento "' + estName + '"?\n\n' +
-          'O cadastro será retirado imediatamente da vitrine pública de vendas e das listas ativas. Esta decisão administrativa será registrada no histórico de curadoria.'
-        );
+        var confirmed = global.AdminNav && typeof global.AdminNav.confirmAction === 'function'
+          ? await global.AdminNav.confirmAction({
+              title: 'Arquivar estabelecimento?',
+              description: '"' + estName + '" sai da vitrine e das listas ativas. Arquivar não exclui.',
+              confirmLabel: 'Sim, arquivar'
+            })
+          : false;
         if (!confirmed) return;
       }
 

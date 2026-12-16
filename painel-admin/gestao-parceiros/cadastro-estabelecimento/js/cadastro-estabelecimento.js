@@ -535,17 +535,17 @@
     overlay.innerHTML =
       '<div class="gp-modal-card">' +
         '<div class="gp-modal-header">' +
-          '<h3 id="gp-modal-title" class="gp-modal-title">Remover esta unidade?</h3>' +
+          '<h3 id="gp-modal-title" class="gp-modal-title">Excluir esta unidade?</h3>' +
           '<button type="button" class="gp-modal-close" aria-label="Fechar modal">✕</button>' +
         '</div>' +
         '<div class="gp-modal-body">' +
           '<p class="gp-modal-text">' +
-            'Só esta unidade sai. As outras e o tipo de quarto ficam.' +
+            'Só esta unidade sai do sistema ao salvar. Com reserva ou histórico, a exclusão é recusada.' +
           '</p>' +
         '</div>' +
         '<div class="gp-modal-actions">' +
           '<button type="button" class="gp-btn gp-btn-ghost gp-modal-cancel">Cancelar</button>' +
-          '<button type="button" class="gp-btn gp-btn-danger gp-modal-confirm">Remover unidade</button>' +
+          '<button type="button" class="gp-btn gp-btn-danger gp-modal-confirm">Sim, excluir</button>' +
         '</div>' +
       '</div>';
 
@@ -1046,16 +1046,7 @@
           if (deleteUnitBtn) {
             deleteUnitBtn.addEventListener('click', function () {
               showRemoveUnitModal(child, cIdx, function () {
-                var removed = children.splice(cIdx, 1)[0];
-                if (removed && removed.canonical_unit_id) {
-                  deactivatedUnits.push({
-                    canonical_unit_id: removed.canonical_unit_id,
-                    name: removed.name,
-                    unit_code: removed.unit_code,
-                    unit_index: removed.unit_index,
-                    status: 'inactive'
-                  });
-                }
+                children.splice(cIdx, 1);
                 children.forEach(function (ch, newI) {
                   var newNum = newI + 2;
                   ch.unit_index = newNum;
@@ -1251,7 +1242,7 @@
           photos: Array.isArray(c.photos) ? c.photos : []
         };
       });
-      return [parentUnit].concat(mappedChildren).concat(deactivatedUnits);
+      return [parentUnit].concat(mappedChildren);
     };
 
     group._setCanonicalData = function (roomData) {

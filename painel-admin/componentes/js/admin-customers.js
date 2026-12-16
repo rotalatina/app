@@ -438,7 +438,7 @@
   }
 
   /* ---------------------------------------------------------
-     EXCLUSÃO LÓGICA (com confirmação)
+     EXCLUSÃO DEFINITIVA (com confirmação)
      --------------------------------------------------------- */
   function openDeleteModal() {
     if (!state.selected) return;
@@ -467,7 +467,7 @@
     try {
       await callRpc('bdc2027_admin_customer_account_delete', {
         p_user_id: state.selected.user_id,
-        p_reason: reason.trim() || 'Exclusão pelo painel admin'
+        p_reason: reason.trim() || 'Exclusão definitiva pelo painel admin'
       });
       closeDeleteModal();
       state.selected = null;
@@ -477,7 +477,7 @@
       closeDeleteModal();
       showDetailFeedback(errorText(err, 'Não foi possível excluir a conta.'), true);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Excluir conta'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Sim, excluir'; }
     }
   }
 
@@ -828,13 +828,11 @@
     var btnEdit = $('btn-customer-form-edit');
     var btnCancel = $('btn-customer-form-cancel-edit');
     var btnDelete = $('btn-customer-form-delete');
-    var btnRestore = $('btn-customer-form-restore');
     var saveWrap = $('customer-form-save-actions');
 
     if (btnEdit) btnEdit.hidden = allowEdit || isDeleted || !form;
     if (btnCancel) btnCancel.hidden = !allowEdit;
     if (btnDelete) btnDelete.hidden = isDeleted || !form;
-    if (btnRestore) btnRestore.hidden = !isDeleted || !form;
     if (saveWrap) saveWrap.hidden = !allowEdit;
 
     FORM_EDITABLE_IDS.forEach(function (id) {
@@ -903,7 +901,7 @@
         delBanner.textContent = 'Ficha excluída' +
           (deletion && deletion.deleted_at ? ' em ' + formatDateTime(deletion.deleted_at) : '') +
           (deletion && deletion.delete_reason ? ' — Motivo: ' + deletion.delete_reason : '') +
-          '. Recupere para editar.';
+          '.';
       } else {
         delBanner.hidden = true;
         delBanner.textContent = '';
@@ -1164,44 +1162,22 @@
     state.formDeleting = true;
     if (btn) { btn.disabled = true; btn.textContent = 'Excluindo...'; }
     try {
-      var data = await callRpc('bdc2027_admin_registration_form_soft_delete', {
+      var data = await callRpc('bdc2027_admin_registration_form_delete', {
         p_form_id: state.selectedForm.id,
         p_reason: reason || null
       });
       if (!data || data.success !== true) throw new Error((data && data.message) || 'Não foi possível excluir a ficha.');
       closeFormDeleteModal();
-      await openFormDetail(state.selectedForm.id);
-      renderFormDetailFeedback('Ficha excluída.', false);
+      state.selectedForm = null;
+      showFormsListView();
+      renderFormListFeedback('Ficha excluída.', false);
       await loadForms();
     } catch (err) {
       closeFormDeleteModal();
       renderFormDetailFeedback(errorText(err, 'Erro ao excluir a ficha.'), true);
     } finally {
       state.formDeleting = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Excluir ficha'; }
-    }
-  }
-
-  async function restoreFormDetail() {
-    if (!state.selectedForm || state.formRestoring) return;
-    var btn = $('btn-customer-form-restore');
-    state.formRestoring = true;
-    if (btn) { btn.disabled = true; btn.textContent = 'Recuperando...'; }
-    renderFormDetailFeedback('', false);
-    try {
-      var data = await callRpc('bdc2027_admin_registration_form_restore', {
-        p_form_id: state.selectedForm.id,
-        p_reason: 'Recuperação administrativa pelo Painel Admin'
-      });
-      if (!data || data.success !== true) throw new Error((data && data.message) || 'Não foi possível recuperar a ficha.');
-      await openFormDetail(state.selectedForm.id);
-      renderFormDetailFeedback('Ficha recuperada.', false);
-      await loadForms();
-    } catch (err) {
-      renderFormDetailFeedback(errorText(err, 'Erro ao recuperar a ficha.'), true);
-    } finally {
-      state.formRestoring = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Recuperar ficha'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Sim, excluir'; }
     }
   }
 
@@ -1352,8 +1328,6 @@
     if (btnFormDeleteConfirm) btnFormDeleteConfirm.addEventListener('click', confirmFormDelete);
     var formDelModal = $('customer-form-delete-modal');
     if (formDelModal) formDelModal.addEventListener('click', function (e) { if (e.target === formDelModal) closeFormDeleteModal(); });
-    var btnFormRestore = $('btn-customer-form-restore');
-    if (btnFormRestore) btnFormRestore.addEventListener('click', restoreFormDetail);
     var formMsgForm = $('form-customer-form-message');
     if (formMsgForm) formMsgForm.addEventListener('submit', sendFormMessage);
     var formMsgBody = $('customer-form-msg-body');

@@ -938,7 +938,7 @@
                 '<div class="gp-staff-actions">' +
                   '<button type="button" class="gp-btn gp-btn-ghost" data-open-roles-editor="' + escapeHtml(s.id) + '">Editar funções</button>' +
                   '<button type="button" class="gp-btn gp-btn-ghost" data-toggle-staff="' + escapeHtml(s.id) + '" data-active="' + (s.is_active ? 'true' : 'false') + '">' + (s.is_active ? 'Pausar' : 'Reativar') + '</button>' +
-                  '<button type="button" class="gp-btn gp-btn-ghost gp-niche-btn-danger-text" data-remove-staff="' + escapeHtml(s.id) + '">Excluir</button>' +
+                  '<button type="button" class="gp-btn gp-btn-ghost gp-niche-btn-danger-text" data-remove-staff="' + escapeHtml(s.id) + '">Revogar acesso</button>' +
                 '</div>' +
               '</div>'
             );
@@ -1076,7 +1076,10 @@
         var rmBtn = e.target.closest('[data-remove-staff]');
         if (rmBtn) {
           var rmId = rmBtn.getAttribute('data-remove-staff');
-          if (!global.confirm('Revogar o acesso desta pessoa? A conta dela não será excluída.')) return;
+          var staffConfirm = global.GPPartnerCore && typeof global.GPPartnerCore.confirmAction === 'function'
+            ? await global.GPPartnerCore.confirmAction({ title: 'Revogar acesso?', description: 'A pessoa perde o acesso na hora. A conta dela não é excluída; autorização nunca usada sai do sistema.', confirmLabel: 'Sim, revogar' })
+            : { confirmed: false };
+          if (!staffConfirm.confirmed) return;
           rmBtn.disabled = true;
           try {
             var rRes = await client.rpc('bdc2027_partner_staff_revoke_authorization', {
@@ -1092,7 +1095,7 @@
               var stillAllowedRevoke = await global._gpVerifyLiveAccess();
               if (!stillAllowedRevoke) return;
             }
-            showMsg('success', 'Autorização revogada.');
+            showMsg('success', rRes.data.hard_delete ? 'Autorização excluída.' : 'Acesso revogado.');
             await loadList();
           } catch (rErr) {
             showMsg('danger', (rErr && rErr.message) || 'Falha ao revogar autorização.');

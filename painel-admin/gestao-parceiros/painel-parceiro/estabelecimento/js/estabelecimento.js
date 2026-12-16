@@ -284,7 +284,7 @@
                   (s.is_active ? 'Pausar' : 'Ativar') +
                 '</button>'
               : '') +
-            '<button type="button" class="gp-btn gp-btn-ghost gp-staff-remove" data-remove-staff="' + gpEscapeHtml(s.id) + '" data-staff-name="' + gpEscapeHtml(displayName) + '">Excluir</button>' +
+            '<button type="button" class="gp-btn gp-btn-ghost gp-staff-remove" data-remove-staff="' + gpEscapeHtml(s.id) + '" data-staff-name="' + gpEscapeHtml(displayName) + '">Revogar acesso</button>' +
           '</div>' +
         '</div>'
       );
@@ -514,7 +514,10 @@
         if (removeEl) {
           var rmId = removeEl.getAttribute('data-remove-staff');
           var rmName = removeEl.getAttribute('data-staff-name') || 'esta pessoa';
-          if (confirm('Excluir ' + rmName + '? O acesso é revogado na hora.')) {
+          var staffConfirm = global.GPPartnerCore && typeof global.GPPartnerCore.confirmAction === 'function'
+            ? await global.GPPartnerCore.confirmAction({ title: 'Revogar acesso?', description: rmName + ' perde o acesso na hora. A conta dela não é excluída; autorização nunca usada sai do sistema.', confirmLabel: 'Sim, revogar' })
+            : { confirmed: false };
+          if (staffConfirm.confirmed) {
             removeEl.disabled = true;
             try {
               var revData = await gpCallStaffRpc(client, 'bdc2027_partner_staff_revoke_authorization', {
@@ -523,17 +526,17 @@
                 p_reason: 'Removido pelo responsável no portal'
               });
               if (!revData || revData.success !== true || revData.revoked !== true) {
-                throw new Error((revData && revData.message) || 'O servidor não confirmou a exclusão da autorização.');
+                throw new Error((revData && revData.message) || 'O servidor não confirmou a revogação.');
               }
               if (typeof global._gpVerifyLiveAccess === 'function') {
                 var stillAllowedEstRevoke = await global._gpVerifyLiveAccess();
                 if (!stillAllowedEstRevoke) return;
               }
-              gpShowToast(revData.message || 'Autorização excluída e acesso revogado.', 'success');
+              gpShowToast(revData.hard_delete ? 'Autorização excluída.' : 'Acesso revogado.', 'success');
               await loadStaffList(client, estId);
             } catch (rErr) {
               console.error('Erro ao revogar autorização:', rErr);
-              gpShowToast((rErr && rErr.message) || 'Falha ao excluir autorização.', 'danger');
+              gpShowToast((rErr && rErr.message) || 'Falha ao revogar acesso.', 'danger');
               if (typeof global._gpVerifyLiveAccess === 'function' && (String((rErr && rErr.code) || '') === '42501' || /permiss|autoriz|revog/i.test(String((rErr && rErr.message) || '')))) {
                 await global._gpVerifyLiveAccess();
               }
@@ -5286,14 +5289,16 @@
       showError('Não foi possível identificar o hóspede.');
       return;
     }
-    if (!confirm('Desmarcar o ' + serviceLabel + ' de ' + guestName + '? O crédito volta a ficar disponível.')) return;
-    var reason = prompt('Motivo da anulação (mínimo 5 caracteres):');
-    if (reason === null) return;
-    reason = String(reason).trim();
-    if (reason.length < 5) {
-      showError('Informe o motivo (mínimo 5 caracteres).');
-      return;
-    }
+    var voidConfirm = global.GPPartnerCore && typeof global.GPPartnerCore.confirmAction === 'function'
+      ? await global.GPPartnerCore.confirmAction({
+          title: 'Desmarcar ' + serviceLabel + '?',
+          description: guestName + ': o crédito volta a ficar disponível. O registro fica no histórico.',
+          confirmLabel: 'Sim, desmarcar',
+          requireReason: true
+        })
+      : { confirmed: false, reason: '' };
+    if (!voidConfirm.confirmed) return;
+    var reason = String(voidConfirm.reason || '').trim();
     var c = currentClient;
     if (!c) {
       showError('Cliente Supabase indisponível (sessão não iniciada).');

@@ -1049,7 +1049,19 @@
 
               var deleteUnitBtn = childCard.querySelector('.gp-btn-delete-unit');
               if (deleteUnitBtn) {
-                deleteUnitBtn.addEventListener('click', function () {
+                deleteUnitBtn.addEventListener('click', async function () {
+                  if (child.status === 'reserved' || child.has_reservations || (child.reserved_count && child.reserved_count > 0)) {
+                    if (typeof window.showToast === 'function') window.showToast('Unidade com reserva não pode ser excluída.', 'error');
+                    return;
+                  }
+                  var confirmed = window.AdminNav && typeof window.AdminNav.confirmAction === 'function'
+                    ? await window.AdminNav.confirmAction({
+                        title: 'Excluir unidade?',
+                        description: 'Só esta unidade sai ao salvar. Unidade com reserva ou histórico é recusada pelo servidor.',
+                        confirmLabel: 'Sim, excluir'
+                      })
+                    : false;
+                  if (!confirmed) return;
                   children.splice(cIdx, 1);
                   var baseName = (parentCard.querySelector('.gp-room-name-input') || {}).value || 'Acomodação';
                   children.forEach(function (ch, newI) {

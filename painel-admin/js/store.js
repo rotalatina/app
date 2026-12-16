@@ -349,51 +349,13 @@
       .replace(/^-|-$/g, '');
   }
 
-  /* ==========================================================
-     ADITAMENTO DA OS 84691 — blocklist estrita dos quatro itens
-     removidos por decisão expressa. Fonte única desta regra no painel.
-     O item R$ 70,00 (7dc645dc) tem UUID distinto e está protegido:
-     nunca entra nesta lista, mesmo que um alias apareça no futuro.
-     ========================================================== */
-  var PROTECTED_WATER_ITEM_ID = '7dc645dc-7601-42ba-bb25-cdfa0486a4e2';
-  var ADITAMENTO_EXCLUDED_IDS = new Set([
-    'dee452d2-703c-49de-abfc-9db63ca17c5a',
-    'fa28ea58-f4ce-419f-a6bf-89f9945b807a',
-    'ef0ff7df-4234-44ec-9406-fba331c7c76f',
-    'd05ea996-bbff-4e9d-b303-6007d72fdaab',
-    '870a21a8-7cf6-46ec-b9fa-27b6373abdb4'
-  ]);
-  var ADITAMENTO_EXCLUDED_ALIASES = new Set([
-    'novela',
-    'novela-23',
-    'teste',
-    'testando',
-    'aquaticas-duo',
-    'atividades-aquaticas-em-dupla',
-    'aquaticas-duo-water-bike-e-caiaque',
-    'water-bike-e-caiaque'
-  ]);
-
-  function isAditamentoBlockedService(service) {
-    if (!service || String(service.id || '').toLowerCase() === PROTECTED_WATER_ITEM_ID) return false;
-    var id = String(service.id || '').toLowerCase();
-    if (ADITAMENTO_EXCLUDED_IDS.has(id)) return true;
-    var candidates = [service.code, service.key, service.name, service.label, service.rotulo];
-    for (var i = 0; i < candidates.length; i += 1) {
-      var normalized = normalizeCatalogLabel(candidates[i]);
-      if (normalized && ADITAMENTO_EXCLUDED_ALIASES.has(normalized)) return true;
-    }
-    return false;
-  }
+  /* Exclusão é definitiva: nenhum nome/código fica bloqueado depois
+     que o item sai do banco. Recriar "teste" é permitido. */
+  function isAditamentoBlockedService() { return false; }
 
   function applyAditamentoPolicy(service) {
     var safe = Object.assign({}, service);
-    var blocked = isAditamentoBlockedService(safe);
-    safe.blocked_by_policy = blocked;
-    if (blocked) {
-      safe.is_excluded = true;
-      if (!safe.excluded_at) safe.excluded_at = null;
-    }
+    safe.blocked_by_policy = false;
     return safe;
   }
 
@@ -1184,8 +1146,8 @@
         return;
       }
 
-      // OS 84691 — exclusão lógica por RPC, preservando vínculos históricos.
-      // Nenhum DELETE em addons/package_items pelo frontend.
+      // Exclusão definitiva por RPC: apaga no Supabase e libera nome/código.
+      // Item vendido/incluso em pacote vendido é recusado pelo servidor.
       var client = window.AdminAuth ? window.AdminAuth.getClient() : null;
       var session = window.AdminAuth ? window.AdminAuth.session : null;
       if (!client || !session || !session.user) throw new Error('Sessão não autenticada no Supabase.');
@@ -1194,8 +1156,7 @@
       await this.loadData();
     },
 
-    /* OS 84693 — restauração não existe no painel. Excluídos são estado
-       persistente no banco, preservado apenas para histórico. */
+    /* Restauração não existe: exclusão é definitiva. */
 
     reorderServices: async function (orderedIds) {
       var self = this;
