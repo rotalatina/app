@@ -168,6 +168,12 @@
           <span>Clientes</span>
         </button>
 
+        <!-- Item 7: Listagem por serviço (16/12/2026) -->
+        <button class="nav-tab" data-tab="tab-listing" type="button">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
+          <span>Listagem</span>
+        </button>
+
         <!-- Item 6: Comunicações (10/12/2026, Decisões 57 e 66) -->
         <button class="nav-tab" data-tab="tab-communications" type="button">
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span>
@@ -1247,6 +1253,64 @@
           </div>
         </section>
 
+        <!-- Listagem: serviços para terceiros (16/12/2026). -->
+        <section id="tab-listing" class="tab-content">
+          <div class="partners-subtabs listing-subtabs" role="tablist" aria-label="Serviços">
+            <button type="button" class="partners-subtab-btn listing-subtab-btn active" role="tab" aria-selected="true" data-listing-service="onibus_rj">Ônibus RJ</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="onibus_sp">Ônibus SP</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="flexboat">Flexboat</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="refeicao">Refeição</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="escuna">Escuna</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="water_bike">Water Bike</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="equipe">Equipe</button>
+          </div>
+
+          <div id="listing-tools" class="listing-tools">
+            <input type="search" id="listing-search" class="form-input" placeholder="Buscar por nome ou documento…" autocomplete="off" aria-label="Buscar na lista">
+            <button type="button" id="listing-add" class="btn btn--secondary">Adicionar pessoa</button>
+            <button type="button" id="listing-excel" class="btn btn--primary">Excel</button>
+            <button type="button" id="listing-refresh" class="btn btn--secondary">Atualizar</button>
+          </div>
+
+          <div id="listing-metrics" class="customer-metrics listing-metrics" aria-label="Resumo da lista">
+            <div class="customer-metric"><span class="customer-metric-label">Total</span><strong class="customer-metric-value" id="listing-metric-total">0</strong></div>
+            <div class="customer-metric"><span class="customer-metric-label">Automático</span><strong class="customer-metric-value" id="listing-metric-auto">0</strong></div>
+            <div class="customer-metric"><span class="customer-metric-label">Manual</span><strong class="customer-metric-value" id="listing-metric-manual">0</strong></div>
+            <div class="customer-metric"><span class="customer-metric-label">Sem documento</span><strong class="customer-metric-value" id="listing-metric-nodoc">0</strong></div>
+          </div>
+
+          <div id="listing-boarding-warning" class="customer-feedback customer-feedback--error" hidden></div>
+          <div id="listing-feedback" class="customer-feedback" hidden></div>
+
+          <div id="listing-table-wrap" class="partners-table-wrap listing-table-wrap">
+            <table class="partners-table customer-table listing-table">
+              <thead><tr><th>Nome completo</th><th>CPF ou passaporte</th><th>Detalhe</th><th>Origem</th><th>Ações</th></tr></thead>
+              <tbody id="listing-tbody"></tbody>
+            </table>
+          </div>
+          <div id="listing-team-empty" class="listing-team-empty" hidden>Equipe</div>
+
+          <div id="listing-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-modal-title">
+            <form id="listing-manual-form" class="comm-modal-box listing-modal-box">
+              <h4 id="listing-modal-title">Adicionar pessoa</h4>
+              <label class="form-label" for="listing-manual-name">Nome completo</label>
+              <input type="text" id="listing-manual-name" class="form-input" required autocomplete="off">
+              <span class="form-label">Documento</span>
+              <div class="listing-doc-types" role="radiogroup" aria-label="Tipo de documento">
+                <label><input type="radio" name="listing-doc-type" value="cpf" checked><span>CPF</span></label>
+                <label><input type="radio" name="listing-doc-type" value="passaporte"><span>Passaporte</span></label>
+              </div>
+              <input type="text" id="listing-manual-doc" class="form-input" autocomplete="off" aria-label="Número do documento">
+              <label class="form-label" for="listing-manual-detail">Detalhe</label>
+              <input type="text" id="listing-manual-detail" class="form-input" autocomplete="off" placeholder="Ex.: Sexta · Almoço">
+              <div class="comm-modal-actions">
+                <button type="button" id="listing-manual-cancel" class="btn btn--secondary">Cancelar</button>
+                <button type="submit" id="listing-manual-save" class="btn btn--primary">Salvar</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
         <!-- Comunicações: fila de e-mails do evento. -->
         <section id="tab-communications" class="tab-content">
           <div class="adm-form-actions">
@@ -1605,6 +1669,7 @@
   <script src="componentes/js/admin-ticket.js?v=2327570"></script>
   <script src="componentes/js/admin-lodging.js?v=2327570"></script>
   <script src="componentes/js/admin-lodging-sold.js?v=2327570"></script>
+  <script src="componentes/js/admin-listing.js"></script>
   <script src="componentes/js/admin-communications.js?v=e93dfc8"></script>
   <script src="js/app.js?v=ff4cabc"></script>
 

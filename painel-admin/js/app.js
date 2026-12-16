@@ -40,6 +40,7 @@
     'tab-partners': 'Gestão de Parceiros',
     'tab-lodging': 'Central de Hospedagens',
     'tab-customers': 'Clientes',
+    'tab-listing': 'Listagem',
     'tab-communications': 'Painel admin'
   };
   var ADMIN_HEADER_TITLES = {
@@ -64,7 +65,7 @@
 
     if (section) {
       var activeSubtab = section.querySelector(
-        '.subtab-btn.active, .partners-subtab-btn.active, .lodging-subtab-btn.active, ' +
+        '.subtab-btn.active, .partners-subtab-btn.active, .lodging-subtab-btn.active, .listing-subtab-btn.active, ' +
         '.partners-subtab-btn[aria-selected="true"]'
       );
       var subtabLabel = cleanHeaderLabel(activeSubtab)
