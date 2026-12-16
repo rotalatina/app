@@ -174,6 +174,12 @@
           <span>Listagem</span>
         </button>
 
+        <!-- Item 8: Financeiro (16/12/2026) -->
+        <button class="nav-tab" data-tab="tab-finance" type="button">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>
+          <span>Financeiro</span>
+        </button>
+
         <!-- Item 6: Comunicações (10/12/2026, Decisões 57 e 66) -->
         <button class="nav-tab" data-tab="tab-communications" type="button">
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span>
@@ -1311,6 +1317,68 @@
           </div>
         </section>
 
+        <!-- Financeiro: dinheiro do evento, em linguagem simples (16/12/2026). -->
+        <section id="tab-finance" class="tab-content">
+          <div class="partners-subtabs finance-subtabs" role="tablist" aria-label="Financeiro">
+            <button type="button" class="partners-subtab-btn finance-subtab-btn active" role="tab" aria-selected="true" data-finance-view="resumo">Resumo</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="recebimentos">Recebimentos</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="pacotes">Pacotes e itens</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="hospedagem">Hospedagem</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="terceiros">Terceiros</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="custos">Custos</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="projecao">Projeção</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="relatorios">Relatórios</button>
+          </div>
+
+          <div id="finance-feedback" class="customer-feedback" hidden></div>
+          <div id="finance-content" class="finance-content" aria-live="polite">
+            <div class="finance-empty">Carregando o dinheiro do evento…</div>
+          </div>
+
+          <div id="finance-cost-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-cost-title">
+            <form id="finance-cost-form" class="comm-modal-box finance-modal-box">
+              <h4 id="finance-cost-title">Novo custo</h4>
+              <label class="form-label" for="finance-cost-description">O que é?</label>
+              <input type="text" id="finance-cost-description" class="form-input" required autocomplete="off" placeholder="Ex.: Ônibus RJ">
+              <span class="form-label">É de qual parte?</span>
+              <div id="finance-cost-category"></div>
+              <label class="form-label" for="finance-cost-supplier">Quem vai receber?</label>
+              <input type="text" id="finance-cost-supplier" class="form-input" autocomplete="off" placeholder="Nome da empresa ou pessoa">
+              <label class="form-label" for="finance-cost-amount">Quanto custa? (R$)</label>
+              <input type="number" id="finance-cost-amount" class="form-input" required min="0.01" step="0.01" inputmode="decimal">
+              <span class="form-label">Já pagou?</span>
+              <div id="finance-cost-status"></div>
+              <label class="form-label" for="finance-cost-due">Vence quando?</label>
+              <input type="date" id="finance-cost-due" class="form-input">
+              <label class="form-label" for="finance-cost-notes">Quer lembrar de algo?</label>
+              <input type="text" id="finance-cost-notes" class="form-input" autocomplete="off">
+              <div class="comm-modal-actions">
+                <button type="button" id="finance-cost-cancel" class="btn btn--secondary">Cancelar</button>
+                <button type="submit" id="finance-cost-save" class="btn btn--primary">Salvar custo</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="finance-adjust-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-adjust-title">
+            <form id="finance-adjust-form" class="comm-modal-box finance-modal-box">
+              <h4 id="finance-adjust-title">Corrigir parcela</h4>
+              <p id="finance-adjust-who" class="finance-modal-note"></p>
+              <label class="form-label" for="finance-adjust-amount">Novo valor (R$)</label>
+              <input type="number" id="finance-adjust-amount" class="form-input" min="0.01" step="0.01" inputmode="decimal">
+              <label class="form-label" for="finance-adjust-due">Novo vencimento</label>
+              <input type="date" id="finance-adjust-due" class="form-input">
+              <span class="form-label">Situação</span>
+              <div id="finance-adjust-status"></div>
+              <label class="form-label" for="finance-adjust-reason">Por que está corrigindo?</label>
+              <input type="text" id="finance-adjust-reason" class="form-input" required autocomplete="off">
+              <div class="comm-modal-actions">
+                <button type="button" id="finance-adjust-cancel" class="btn btn--secondary">Cancelar</button>
+                <button type="submit" id="finance-adjust-save" class="btn btn--primary">Salvar correção</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
         <!-- Comunicações: fila de e-mails do evento. -->
         <section id="tab-communications" class="tab-content">
           <div class="adm-form-actions">
@@ -1670,6 +1738,7 @@
   <script src="componentes/js/admin-lodging.js?v=2327570"></script>
   <script src="componentes/js/admin-lodging-sold.js?v=2327570"></script>
   <script src="componentes/js/admin-listing.js?v=5575a1b"></script>
+  <script src="componentes/js/admin-finance.js"></script>
   <script src="componentes/js/admin-communications.js?v=e93dfc8"></script>
   <script src="js/app.js?v=5575a1b"></script>
 

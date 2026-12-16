@@ -41,6 +41,7 @@
     'tab-lodging': 'Central de Hospedagens',
     'tab-customers': 'Clientes',
     'tab-listing': 'Listagem',
+    'tab-finance': 'Financeiro',
     'tab-communications': 'Painel admin'
   };
   var ADMIN_HEADER_TITLES = {
