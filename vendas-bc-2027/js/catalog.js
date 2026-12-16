@@ -227,7 +227,7 @@
       var key = chaveAddon(addon);
       var baseItem = baseItemByKey[key] || {};
       var isIncluso = addon.sale_mode === 'incluso';
-      var hasPrice = !isIncluso && addon.price_pending !== true && addon.price !== null && addon.price !== undefined && Number.isFinite(Number(addon.price));
+      var hasPrice = addon.price_pending !== true && addon.price !== null && addon.price !== undefined && Number.isFinite(Number(addon.price));
       var preco = hasPrice ? Number(addon.price) : null;
       var clone = Object.assign({}, baseItem, {
         chave: key,
@@ -237,14 +237,14 @@
         categoria: addon.category || baseItem.categoria || 'servico',
         ordem: (addon.sort_order !== null && addon.sort_order !== undefined) ? Number(addon.sort_order) : (baseItem.ordem || ++customCounter),
         incluso: (inclusionByKey[key] || []).slice(),
-        opcional: !isIncluso && hasPrice,
+        opcional: hasPrice,
         avulso: preco,
         avulsoRotulo: preco !== null ? 'R$ ' + preco.toLocaleString('pt-BR') : null,
         icone: addon.image_url || baseItem.icone || null,
         imagem: addon.image_url || baseItem.imagem || null,
         sale_mode: addon.sale_mode || 'avulso',
         publicacaoId: addon.id || null,
-        comercializavel: !isIncluso && hasPrice
+        comercializavel: hasPrice
       });
       /* OS 84691 — sem exceções por código/categoria: publicação e
          comercialização vêm dos campos salvos no painel. */
@@ -274,7 +274,7 @@
     /* 5. Serviços sincronizados com a view oficial */
     function precoServico(key) {
       var addon = addonByKey[key];
-      if (!addon || addon.sale_mode === 'incluso' || addon.price_pending === true || addon.price === null || addon.price === undefined) return null;
+      if (!addon || addon.price_pending === true || addon.price === null || addon.price === undefined) return null;
       var valor = Number(addon.price);
       return Number.isFinite(valor) ? 'R$ ' + valor.toLocaleString('pt-BR') : null;
     }

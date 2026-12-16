@@ -968,7 +968,13 @@
         var linkRes = await client.from('app_bdc2027_package_items').insert(inserts);
         if (linkRes && linkRes.error) throw new Error('Falha ao adicionar item ao pacote: ' + linkRes.error.message);
         await this.loadData();
+        saved = this.services.find(function (service) { return service.id === createdId; }) || saved;
       }
+      (includedPkgCodes || []).forEach(function (pCode) {
+        if (!self.isServiceIncludedInPackage(pCode, saved.name)) {
+          throw new Error('O item foi criado, mas não entrou no pacote escolhido. Abra o item e salve de novo.');
+        }
+      });
 
       return saved;
     },
@@ -1030,11 +1036,24 @@
           if (Array.isArray(includedPkgCodes)) item.included = includedPkgCodes.includes(item.package_code) || includedPkgCodes.includes(item.package_id);
         });
 
-        if (Array.isArray(includedPkgCodes) && !isGroup) {
+        if (Array.isArray(includedPkgCodes)) {
           this.packages.forEach(function (pkg) {
             var shouldInclude = includedPkgCodes.includes(pkg.code) || includedPkgCodes.includes(pkg.id);
             var existing = packageItemForPackage(self.packageItems, pkg.id, srv, self.services, pkg.code);
-            existing.forEach(item => { item.included = shouldInclude; });
+            existing.forEach(item => { item.included = shouldInclude; item.label = newName; });
+            if (shouldInclude && existing.length === 0) {
+              self.packageItems.push({
+                id: 'it-' + Date.now() + '-' + pkg.code,
+                package_id: pkg.id,
+                package_code: pkg.code,
+                service_code: srv.code,
+                label: newName,
+                description: newDesc,
+                category: newCat,
+                sort_order: newOrder,
+                included: true
+              });
+            }
           });
         }
 
@@ -1079,7 +1098,28 @@
         if (itemRes && itemRes.error) throw new Error('Falha ao atualizar associação do pacote: ' + itemRes.error.message);
       }
 
+      if (Array.isArray(includedPkgCodes)) {
+        var missingLinks = this.packages.filter(function (pkg) {
+          var shouldInclude = includedPkgCodes.includes(pkg.code) || includedPkgCodes.includes(pkg.id);
+          return shouldInclude && packageItemForPackage(currentPackageItemRows(self), pkg.id, srv, self.services, pkg.code).length === 0;
+        }).map(function (pkg) {
+          return { package_id: pkg.id, label: newName, description: newDesc, category: newCat, sort_order: newOrder, included: true };
+        });
+        if (missingLinks.length > 0) {
+          var insertLinkRes = await client.from('app_bdc2027_package_items').insert(missingLinks);
+          if (insertLinkRes && insertLinkRes.error) throw new Error('Falha ao adicionar item ao pacote: ' + insertLinkRes.error.message);
+        }
+      }
+
       await this.loadData();
+      if (Array.isArray(includedPkgCodes)) {
+        var confirmedSrv = this.services.find(function (service) { return service.id === srv.id; }) || srv;
+        includedPkgCodes.forEach(function (pCode) {
+          if (!self.isServiceIncludedInPackage(pCode, confirmedSrv.name)) {
+            throw new Error('O item não entrou no pacote escolhido. Confira e salve de novo.');
+          }
+        });
+      }
       return this.services.find(function (service) { return service.id === srv.id; }) || srv;
     },
 

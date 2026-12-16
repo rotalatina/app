@@ -113,7 +113,7 @@
      validações); ele só sai da tela. Quem aparece é botão +
      lista opaca no padrão da casa — nada de lista nativa do
      sistema vazando o fundo. */
-  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'modal-srv-sale-mode', 'partner-acc-status', 'partner-est-type', 'partner-est-status', 'lodging-sold-mode', 'lodging-sold-status', 'alloc-inn-select', 'alloc-mode-select', 'alloc-unit-select', 'customer-form-status', 'cfr-doc-type', 'cfr-previous', 'cfr-referred', 'cfr-has-ticket', 'cfr-image-auth', 'cfr-status', 'customer-ticket-status', 'customer-ticket-action-credit', 'customer-ticket-action-establishment', 'comm-status', 'comm-type'];
+  var ADM_CUSTOM_SELECT_IDS = ['modal-srv-category', 'partner-acc-status', 'partner-est-type', 'partner-est-status', 'lodging-sold-mode', 'lodging-sold-status', 'alloc-inn-select', 'alloc-mode-select', 'alloc-unit-select', 'customer-form-status', 'cfr-doc-type', 'cfr-previous', 'cfr-referred', 'cfr-has-ticket', 'cfr-image-auth', 'cfr-status', 'customer-ticket-status', 'customer-ticket-action-credit', 'customer-ticket-action-establishment', 'comm-status', 'comm-type'];
 
   function admCustomSelectParts(select) {
     var wrap = select.closest ? select.closest('.adm-cselect') : null;
@@ -746,7 +746,7 @@ Editar
         <td class="srv-col-category"><span class="srv-category">${srv.category}</span></td>
         <td class="srv-col-price">${priceHtml}</td>
         <td class="srv-col-status"><div class="srv-status-row">${statusHtml}${siteHtml}</div>${publicationHtml}</td>
-        <td class="srv-col-packages"><span class="srv-packages">${isPackageItemOnly ? 'Não vendável' : (pkgBadges || 'Avulso')}</span></td>
+        <td class="srv-col-packages"><span class="srv-packages">${pkgBadges || 'Só adicionais'}</span></td>
         <td class="srv-col-actions">
           <button type="button" class="srv-action srv-action--danger btn-del-srv-central" data-id="${srv.id}" data-name="${srv.name}" title="Desativar e ocultar do site">Desativar</button>
           <button type="button" class="srv-action btn-edit-srv-central" data-id="${srv.id}" title="Editar item">Editar</button>
@@ -882,6 +882,13 @@ Editar
       `;
       container.appendChild(label);
     });
+    container.querySelectorAll('.modal-srv-pkg-cb').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        if (!cb.checked) return;
+        var site = document.getElementById('modal-srv-site');
+        if (site) site.checked = true;
+      });
+    });
   }
 
   function openServiceModal(serviceId) {
@@ -896,14 +903,12 @@ Editar
     document.getElementById('modal-srv-desc').value = srv.description || '';
     document.getElementById('modal-srv-category').value = srv.category || 'experiencia';
     document.getElementById('modal-srv-price').value = (srv.price !== null && srv.price !== undefined) ? srv.price : '';
-    var saleModeInput = document.getElementById('modal-srv-sale-mode');
-    if (saleModeInput) saleModeInput.value = srv.sale_mode === 'incluso' ? 'incluso' : 'avulso';
     var activeInput = document.getElementById('modal-srv-active');
     if (activeInput) activeInput.checked = srv.is_active !== false;
     var siteInput = document.getElementById('modal-srv-site');
     if (siteInput) siteInput.checked = srv.show_on_site === true;
     /* OS 84691 — nenhum campo é bloqueado por exclusão ou classificação. */
-    ['modal-srv-name', 'modal-srv-desc', 'modal-srv-price', 'modal-srv-category', 'modal-srv-sale-mode', 'modal-srv-active', 'modal-srv-site'].forEach(function (id) {
+    ['modal-srv-name', 'modal-srv-desc', 'modal-srv-price', 'modal-srv-category', 'modal-srv-active', 'modal-srv-site'].forEach(function (id) {
       var field = document.getElementById(id);
       if (field) { field.disabled = false; field.title = ''; }
     });
@@ -947,15 +952,13 @@ Editar
     document.getElementById('modal-srv-desc').value = '';
     document.getElementById('modal-srv-category').value = 'experiencia';
     document.getElementById('modal-srv-price').value = '';
-    var saleModeInputNew = document.getElementById('modal-srv-sale-mode');
-    if (saleModeInputNew) saleModeInputNew.value = 'avulso';
     var activeInput = document.getElementById('modal-srv-active');
     if (activeInput) activeInput.checked = true;
     var siteInputNew = document.getElementById('modal-srv-site');
     if (siteInputNew) siteInputNew.checked = false;
     var submitModalNew = document.getElementById('btn-submit-srv-modal');
     if (submitModalNew) submitModalNew.disabled = false;
-    ['modal-srv-name', 'modal-srv-desc', 'modal-srv-price', 'modal-srv-category', 'modal-srv-sale-mode', 'modal-srv-active', 'modal-srv-site'].forEach(function (id) {
+    ['modal-srv-name', 'modal-srv-desc', 'modal-srv-price', 'modal-srv-category', 'modal-srv-active', 'modal-srv-site'].forEach(function (id) {
       var field = document.getElementById(id);
       if (field) { field.disabled = false; field.title = ''; }
     });
@@ -1621,8 +1624,6 @@ Editar
         var name = document.getElementById('modal-srv-name').value.trim();
         var desc = document.getElementById('modal-srv-desc').value.trim();
         var category = document.getElementById('modal-srv-category').value;
-        var saleModeInputValue = document.getElementById('modal-srv-sale-mode');
-        var saleMode = saleModeInputValue && saleModeInputValue.value === 'incluso' ? 'incluso' : 'avulso';
         var rawServicePrice = document.getElementById('modal-srv-price').value.trim();
         var price = rawServicePrice === '' ? null : parseFloat(rawServicePrice);
         var activeInput = document.getElementById('modal-srv-active');
@@ -1650,6 +1651,12 @@ Editar
           var editingSrv = currentEditingServiceId
             ? window.AdminStore.services.find(function (s) { return s.id === currentEditingServiceId; })
             : null;
+          var isPackageOnlyItem = Boolean(editingSrv && (editingSrv.source === 'package_item' || editingSrv.entity_type === 'package_item'));
+          var saleMode = isPackageOnlyItem ? 'incluso' : 'avulso';
+          if (selectedPkgs.length > 0) showOnSite = true;
+          if (selectedPkgs.length === 0 && (price === null || !Number.isFinite(price) || price <= 0)) {
+            throw new Error('Sem pacote marcado, informe o preço em Adicionais.');
+          }
           var oldImageUrl = editingSrv && editingSrv.image_url ? editingSrv.image_url : null;
 
           if (imageFile) {

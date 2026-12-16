@@ -422,7 +422,10 @@
         ? '<p class="addon-description">' + escapeHtml(item.description) + '</p>'
         : '';
 
-      // Itens sintéticos publicados: exibição informativa, sem preço, quantidade ou compra.
+      var isIncludedInSelectedPkg = isAddonIncludedInPackage(item, currentPkg);
+      // Item só de pacote: incluso apenas onde foi marcado no admin.
+      // Fora desses pacotes não vira adicional sem preço.
+      if (isIncludedItem(item) && !isIncludedInSelectedPkg) return '';
       if (isIncludedItem(item)) {
         return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
           renderAddonMediaHtml(item) +
@@ -557,7 +560,7 @@
         inclusionHtml +
         actionsHtml +
       '</article>';
-    }).join('');
+    }).filter(Boolean).join('');
 
     container.querySelectorAll('.btn-goto-lodging').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
