@@ -4975,3 +4975,41 @@ input:checked + .slider:before {
   .adm-edit-footer .adm-footer-spacer { display: none; }
   .adm-edit-footer .adm-btn-delete { flex: 0.8 1 0; padding-inline: 0.6rem; }
 }
+
+/* ============================================================
+   ITENS MOBILE: COLUNA PRINCIPAL FIXA E OPACA (Max, 16/12/2026)
+   Ao tocar/selecionar e arrastar para o lado, o destaque
+   translucido da linha nao pode vencer o fundo da coluna fixa.
+   Principal azul escuro solido; colunas ao lado mantem a cor
+   sutil atual ao passar por baixo.
+   ============================================================ */
+#tab-packages #services-central-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#tab-packages #services-central-table th.services-sticky-name,
+#tab-packages #services-central-table td.services-sticky-name {
+  position: sticky;
+  left: 0;
+  background-color: #071F2B !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  border-right: 1px solid rgba(232, 220, 196, 0.16);
+  box-shadow: 12px 0 18px -14px rgba(0, 0, 0, 0.75);
+}
+#tab-packages #services-central-table thead th.services-sticky-name { z-index: 3; }
+#tab-packages #services-central-table tbody td.services-sticky-name { z-index: 2; }
+#tab-packages #services-central-table tbody tr:hover td.services-sticky-name,
+#tab-packages #services-central-table tbody tr:active td.services-sticky-name,
+#tab-packages #services-central-table tbody tr:focus-within td.services-sticky-name {
+  background-color: #0D2D40 !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+#tab-packages #services-central-table thead th:not(.services-sticky-name),
+#tab-packages #services-central-table tbody td:not(.services-sticky-name) {
+  position: relative;
+  z-index: 0;
+}
+#tab-packages #services-central-table thead th.services-sticky-name { z-index: 6; }
+#tab-packages #services-central-table tbody td.services-sticky-name { z-index: 5; }
