@@ -224,6 +224,118 @@
     }
   }
 
+  function formatMoney(value) {
+    var n = Number(value || 0);
+    try { return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    catch (e) { return 'R$ ' + n.toFixed(2).replace('.', ','); }
+  }
+  function formatDateTime(value) {
+    if (!value) return '—';
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return String(value);
+    return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function cadasturLabel(data) {
+    var status = String(data.cadastur_status || '').toLowerCase();
+    var label = status === 'ativo' ? 'Ativo / regular' : status === 'inativo' ? 'Inativo / em regularização' : status === 'nao_possui' ? 'Não possui' : 'Não informado';
+    return (data.cadastur_number ? data.cadastur_number + ' · ' : '') + label;
+  }
+  function paymentLabel(data) {
+    if (String(data.order_status || '') === 'cancelled') return 'Pedido cancelado';
+    if (Number(data.payment_pending || 0) > 0) return 'Pagamento parcial / aguardando quitação';
+    if (String(data.order_status || '') === 'confirmed' || String(data.status || '') === 'confirmed' || String(data.status || '') === 'checked_in') return 'Reserva confirmada';
+    return statusText(data.order_status || data.status);
+  }
+  function receiptFact(label, value) {
+    return '<div><dt>' + escapeHtml(label) + '</dt><dd>' + escapeHtml(value == null || value === '' ? '—' : value) + '</dd></div>';
+  }
+  function receiptHtml(data) {
+    var occupants = Array.isArray(data.receipt_occupants) && data.receipt_occupants.length ? data.receipt_occupants : (Array.isArray(data.occupants) ? data.occupants : []);
+    var nights = Math.max(0, Math.round((new Date(data.check_out_date) - new Date(data.check_in_date)) / 86400000));
+    var address = [data.inn_address, data.inn_city, data.inn_state].filter(Boolean).join(' · ');
+    var lodgingValue = Number(data.lodging_total || 0) > 0 ? formatMoney(data.lodging_total) : 'Inclusa no pacote';
+    var occupantsRows = occupants.length ? occupants.map(function (oc) {
+      return '<tr><td><strong>' + escapeHtml(oc.full_name || '—') + '</strong>' + (oc.is_buyer ? ' <span>Comprador</span>' : '') + '</td><td>' + escapeHtml(oc.short_code || '—') + '</td><td>' + escapeHtml(oc.bus_boarding ? String(oc.bus_boarding).toUpperCase() : '—') + '</td></tr>';
+    }).join('') : '<tr><td colspan="3">Ocupantes ainda não nomeados.</td></tr>';
+    var qrText = 'Rota Latina | Comprovante de reserva | ' + (data.verification_code || '') + ' | Pedido ' + (data.order_code || '') + ' | ' + (data.inn_name || '') + ' | ' + formatDate(data.check_in_date) + ' a ' + formatDate(data.check_out_date);
+    return '<article class="lodging-receipt">' +
+      '<header class="lodging-receipt-head"><div><span>Rota Latina · Bachatas do Caribe 2027</span><h2>Comprovante de reserva de hospedagem</h2><p>Araçatiba, Ilha Grande · Angra dos Reis/RJ · 14 a 16 de maio de 2027</p></div>' +
+      '<div class="lodging-receipt-qr" data-receipt-qr="' + escapeHtml(qrText) + '"></div></header>' +
+      '<div class="lodging-receipt-code"><span>Código de verificação</span><strong>' + escapeHtml(data.verification_code || '—') + '</strong><span>Emitido em ' + escapeHtml(formatDateTime(data.issued_at)) + '</span></div>' +
+      '<section><h3>Hospedagem</h3><dl class="lodging-receipt-facts">' +
+        receiptFact('Pousada', data.inn_name) + receiptFact('Razão social', data.inn_legal_name) +
+        receiptFact('CNPJ / documento', data.inn_document_number) + receiptFact('CADASTUR', cadasturLabel(data)) +
+        receiptFact('Alvará municipal', data.municipal_license) + receiptFact('Endereço', address) +
+        receiptFact('Responsável', [data.responsible_name, data.responsible_role].filter(Boolean).join(' · ')) +
+        receiptFact('Contato da pousada', [data.inn_whatsapp, data.inn_email].filter(Boolean).join(' · ')) +
+      '</dl></section>' +
+      '<section><h3>Reserva</h3><dl class="lodging-receipt-facts">' +
+        receiptFact('Cliente / comprador', data.buyer_name) + receiptFact('Pedido', data.order_code) +
+        receiptFact('Data da compra', formatDateTime(data.order_created_at)) + receiptFact('Pacote', data.package_name) +
+        receiptFact('Check-in', formatDate(data.check_in_date) + ' · a partir das ' + (data.checkin_time || '11:00')) +
+        receiptFact('Check-out', formatDate(data.check_out_date) + ' · até às ' + (data.checkout_time || '16:00')) +
+        receiptFact('Período', nights + (nights === 1 ? ' noite' : ' noites')) +
+        receiptFact('Quarto', [data.room_name, data.unit_label].filter(Boolean).join(' · ')) +
+        receiptFact('Modalidade', modeLabel(data.booking_mode) + (data.sharing_mode ? ' · ' + sharingLabel(data.sharing_mode) : '')) +
+        receiptFact('Vagas da reserva', data.seats) + receiptFact('Situação', statusText(data.status)) +
+        receiptFact('Pagamento', paymentLabel(data)) + receiptFact('Hospedagem no pedido', lodgingValue) +
+        receiptFact('Total do pedido', formatMoney(data.order_total)) +
+        receiptFact('Pago / pendente', formatMoney(data.payment_paid) + ' / ' + formatMoney(data.payment_pending)) +
+      '</dl></section>' +
+      '<section><h3>Ocupantes</h3><div class="lodging-receipt-table-wrap"><table class="lodging-receipt-table"><thead><tr><th>Nome</th><th>Código</th><th>Ônibus</th></tr></thead><tbody>' + occupantsRows + '</tbody></table></div></section>' +
+      '<section><h3>Organização</h3><dl class="lodging-receipt-facts">' +
+        receiptFact('Organizador', 'Maximiliano Salvador Ximenes de Freitas · MEI') +
+        receiptFact('CNPJ', '45.073.560/0001-04') + receiptFact('Contato', 'contato@rotalatina.com.br') +
+        receiptFact('Evento', 'Bachatas do Caribe 2027 · 14 a 16/05/2027') +
+      '</dl></section>' +
+      '<p class="lodging-receipt-note">Documento gerado pelo sistema de reservas da Rota Latina a partir dos dados do pedido e do cadastro do estabelecimento. CNPJ, CADASTUR e alvará são os informados no cadastro da pousada. Em caso de dúvida, confirme pelo código de verificação com a organização.</p>' +
+      '<div class="lodging-receipt-signatures"><div><span></span><strong>Rota Latina</strong><small>Organização do evento</small></div><div><span></span><strong>' + escapeHtml(data.responsible_name || data.inn_name || 'Responsável pela pousada') + '</strong><small>Responsável pela hospedagem</small></div></div>' +
+    '</article>';
+  }
+  function receiptCoverHtml(receipts) {
+    var rows = receipts.slice().sort(function (a, b) {
+      return String(a.inn_name || '').localeCompare(String(b.inn_name || '')) || String(a.buyer_name || '').localeCompare(String(b.buyer_name || ''));
+    }).map(function (data) {
+      var occupants = Array.isArray(data.receipt_occupants) ? data.receipt_occupants : [];
+      var bus = occupants.map(function (o) { return o.bus_boarding ? String(o.bus_boarding).toUpperCase() : ''; }).filter(Boolean);
+      return '<tr><td><strong>' + escapeHtml(data.inn_name || '—') + '</strong><span>' + escapeHtml(cadasturLabel(data)) + '</span></td><td>' + escapeHtml(data.buyer_name || '—') + '<span>' + occupants.length + ' ocupante(s)</span></td><td>' + escapeHtml(bus.length ? bus.join(', ') : '—') + '</td><td>' + escapeHtml(formatDate(data.check_in_date) + ' → ' + formatDate(data.check_out_date)) + '</td><td>' + escapeHtml(data.order_code || '—') + '<span>' + escapeHtml(data.verification_code || '') + '</span></td></tr>';
+    }).join('');
+    return '<article class="lodging-receipt lodging-receipt-cover"><header class="lodging-receipt-head"><div><span>Rota Latina · Bachatas do Caribe 2027</span><h2>Reservas de hospedagem do grupo</h2><p>Araçatiba, Ilha Grande · Angra dos Reis/RJ · 14 a 16 de maio de 2027</p></div></header>' +
+      '<p class="lodging-receipt-note">Relação emitida em ' + escapeHtml(formatDateTime(new Date().toISOString())) + ' com ' + receipts.length + ' reserva(s). Os comprovantes individuais vêm nas páginas seguintes.</p>' +
+      '<div class="lodging-receipt-table-wrap"><table class="lodging-receipt-table"><thead><tr><th>Pousada / CADASTUR</th><th>Comprador</th><th>Ônibus</th><th>Período</th><th>Pedido / verificação</th></tr></thead><tbody>' + rows + '</tbody></table></div></article>';
+  }
+  function renderReceiptQrs(scope) {
+    scope.querySelectorAll('[data-receipt-qr]').forEach(function (el) {
+      if (typeof global.qrcode !== 'function') { el.textContent = 'QR indisponível'; return; }
+      try { var qr = global.qrcode(0, 'M'); qr.addData(el.getAttribute('data-receipt-qr')); qr.make(); el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 }); }
+      catch (e) { el.textContent = 'QR indisponível'; }
+    });
+  }
+  function showReceipts(receipts, batch) {
+    var box = $('lodging-receipt-print');
+    if (!box || !receipts.length) return;
+    box.hidden = false;
+    box.innerHTML = '<div class="lodging-receipt-toolbar"><strong>' + (batch ? 'Comprovantes da lista' : 'Comprovante de reserva') + '</strong><div><button type="button" class="btn btn--primary btn--sm" id="btn-lodging-receipt-print">Imprimir / salvar PDF</button><button type="button" class="btn btn--secondary btn--sm" id="btn-lodging-receipt-close">Fechar</button></div></div>' +
+      '<div class="lodging-receipt-pages">' + (batch ? receiptCoverHtml(receipts) : '') + receipts.map(receiptHtml).join('') + '</div>';
+    renderReceiptQrs(box);
+    document.body.classList.add('lodging-receipt-open');
+    $('btn-lodging-receipt-close').addEventListener('click', function () { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('lodging-receipt-open'); });
+    $('btn-lodging-receipt-print').addEventListener('click', function () { window.print(); });
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  async function printReceipt(reservationId) {
+    var data = await callRpc('bdc2027_admin_lodging_receipt', { p_reservation_id: reservationId });
+    showReceipts([data], false);
+  }
+  async function printReceiptBatch() {
+    if (!state.items.length) return;
+    var receipts = [];
+    for (var i = 0; i < state.items.length; i++) {
+      receipts.push(await callRpc('bdc2027_admin_lodging_receipt', { p_reservation_id: state.items[i].reservation_id }));
+    }
+    showReceipts(receipts, true);
+  }
+
   function renderDetail(data) {
     var container = $('lodging-sold-detail');
     if (!container) return;
@@ -247,6 +359,7 @@
       ? data.room_share.companions.filter(function (c) { return String(c.status || '') === 'linked'; }) : [];
     var showCancelBuyer = linkedCompanions.length > 0 && String(data.order_status || '') !== 'cancelled';
     var actionsHtml = '<div class="sold-detail-actions">' +
+      '<button type="button" class="btn btn--primary btn--sm" id="btn-sold-receipt">Comprovante de reserva</button>' +
       '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-move">Trocar de quarto</button>' +
       '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-change-inn">Trocar de pousada</button>' +
       (data.unit_id ? '<button type="button" class="btn btn--secondary btn--sm" id="btn-sold-block">Bloquear quarto</button>' : '') +
@@ -313,6 +426,8 @@
     var closeBtn = $('btn-lodging-sold-detail-close');
     if (closeBtn) closeBtn.addEventListener('click', function () { container.innerHTML = ''; state.selected = null; state.detail = null; });
 
+    var receiptBtn = $('btn-sold-receipt');
+    if (receiptBtn) receiptBtn.addEventListener('click', function () { printReceipt(data.reservation_id).catch(function (err) { console.warn('Comprovante indisponível:', err); }); });
     var moveBtn = $('btn-sold-move');
     if (moveBtn) moveBtn.addEventListener('click', function () { openMoveModal(); });
     var changeInnBtn = $('btn-sold-change-inn');
@@ -794,6 +909,8 @@
     if (modeEl) modeEl.addEventListener('change', load);
     if (statusEl) statusEl.addEventListener('change', load);
     if (refreshBtn) refreshBtn.addEventListener('click', load);
+    var receiptsBtn = $('btn-lodging-sold-receipts');
+    if (receiptsBtn) receiptsBtn.addEventListener('click', function () { printReceiptBatch().catch(function (err) { console.warn('Comprovantes indisponíveis:', err); }); });
   }
 
   if (typeof document !== 'undefined') {

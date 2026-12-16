@@ -4890,3 +4890,55 @@ input:checked + .slider:before {
 #customer-ticket-detail-view .ticket-voucher-card{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 @media(max-width:900px){#customer-ticket-detail-view .customer-ticket-toolbar-group--secondary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){#customer-ticket-detail-view .customer-ticket-toolbar-group,#customer-ticket-detail-view .customer-ticket-toolbar-group--secondary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Comprovante de reserva imprimível (TurisAngra) — 16/12/2026 */
+#lodging-receipt-print { margin-top:1rem; }
+.lodging-receipt-toolbar { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; color:#fff; }
+.lodging-receipt-toolbar > div { display:flex; gap:.5rem; flex-wrap:wrap; }
+.lodging-receipt-pages { display:grid; gap:1.25rem; min-width:0; }
+.lodging-receipt { box-sizing:border-box; min-width:0; overflow:hidden; background:#fff; color:#102a36; border-radius:18px; padding:2rem; box-shadow:0 18px 50px rgba(0,0,0,.28); font-family:Outfit,Arial,sans-serif; }
+.lodging-receipt-head { display:flex; justify-content:space-between; gap:1.5rem; align-items:flex-start; border-bottom:4px solid #f4c400; padding-bottom:1rem; }
+.lodging-receipt-head span { color:#087f8c; font-size:.72rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.lodging-receipt-head h2 { font-family:"Bricolage Grotesque",Arial,sans-serif; font-size:1.65rem; line-height:1.1; margin:.35rem 0; color:#071f2b; }
+.lodging-receipt-head p { margin:0; color:#49636f; }
+.lodging-receipt-qr { width:92px; height:92px; flex:0 0 92px; display:grid; place-items:center; border:1px solid #d8e2e6; border-radius:10px; font-size:.7rem; text-align:center; }
+.lodging-receipt-qr svg { width:86px; height:86px; }
+.lodging-receipt-code { display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; background:#071f2b; color:#fff; border-radius:12px; padding:.8rem 1rem; margin:1rem 0; }
+.lodging-receipt-code strong { color:#f4c400; letter-spacing:.06em; }
+.lodging-receipt section { margin-top:1.15rem; }
+.lodging-receipt h3 { font-family:"Bricolage Grotesque",Arial,sans-serif; color:#071f2b; margin:0 0 .55rem; font-size:1rem; }
+.lodging-receipt-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 1.5rem; margin:0; }
+.lodging-receipt-facts div { display:grid; grid-template-columns:150px 1fr; gap:.75rem; padding:.42rem 0; border-bottom:1px solid #e4ecef; }
+.lodging-receipt-facts dt { color:#637b86; font-size:.78rem; font-weight:700; }
+.lodging-receipt-facts dd { margin:0; font-weight:650; overflow-wrap:anywhere; }
+.lodging-receipt-table-wrap { overflow-x:auto; }
+.lodging-receipt-table { width:100%; min-width:560px; border-collapse:collapse; font-size:.88rem; }
+.lodging-receipt-table th { text-align:left; color:#637b86; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; padding:.5rem; border-bottom:2px solid #f4c400; }
+.lodging-receipt-table td { padding:.55rem .5rem; border-bottom:1px solid #e4ecef; vertical-align:top; }
+.lodging-receipt-table td span { display:block; color:#637b86; font-size:.78rem; margin-top:.15rem; }
+.lodging-receipt-note { color:#49636f; font-size:.82rem; line-height:1.45; margin:1rem 0 0; }
+.lodging-receipt-signatures { display:grid; grid-template-columns:1fr 1fr; gap:3rem; margin-top:2.4rem; }
+.lodging-receipt-signatures div { display:grid; gap:.2rem; }
+.lodging-receipt-signatures span { border-top:1px solid #102a36; height:1px; }
+.lodging-receipt-signatures small { color:#637b86; }
+@media (max-width:700px) {
+  .lodging-receipt { padding:1.15rem; border-radius:14px; }
+  .lodging-receipt-head { gap:.8rem; } .lodging-receipt-head h2 { font-size:1.3rem; }
+  .lodging-receipt-qr { width:72px; height:72px; flex-basis:72px; } .lodging-receipt-qr svg { width:66px; height:66px; }
+  .lodging-receipt-facts { grid-template-columns:1fr; }
+  .lodging-receipt-facts div { grid-template-columns:118px 1fr; }
+  .lodging-receipt-signatures { gap:1.25rem; }
+  .lodging-receipt-table { font-size:.78rem; min-width:520px; }
+}
+@media print {
+  @page { size:A4; margin:12mm; }
+  body.lodging-receipt-open * { visibility:hidden !important; }
+  body.lodging-receipt-open #lodging-receipt-print, body.lodging-receipt-open #lodging-receipt-print * { visibility:visible !important; }
+  body.lodging-receipt-open #lodging-receipt-print { position:absolute; inset:0 auto auto 0; width:100%; margin:0; }
+  .lodging-receipt-toolbar { display:none !important; }
+  .lodging-receipt-pages { display:block; }
+  .lodging-receipt { box-shadow:none; border-radius:0; padding:0; break-after:page; page-break-after:always; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .lodging-receipt-table-wrap { overflow:visible; }
+  .lodging-receipt-table { min-width:0; font-size:.76rem; }
+  .lodging-receipt:last-child { break-after:auto; page-break-after:auto; }
+}
