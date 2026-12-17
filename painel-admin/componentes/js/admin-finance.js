@@ -17,7 +17,7 @@
     return { value: key, label: SERVICE_LABELS[key] };
   });
   var state = {
-    view: 'resumo', data: null, loading: false,
+    view: 'mapa', data: null, loading: false,
     search: '', personSearch: '', receivableFilter: 'todos',
     editingItem: null, editingCostTarget: null, editingCostMode: 'per_person',
     editingCostValues: { per_person: null, fixed_total: null },
@@ -551,6 +551,156 @@
         rows, 'Nenhuma reserva.');
   }
 
+  function sumRows(rows, key) {
+    return (rows || []).reduce(function (sum, r) { return sum + num(r[key]); }, 0);
+  }
+  function mapBranch(area, title, target, status, statusKind, lines) {
+    return '<button type="button" class="sim-map-branch sim-map-branch--' + esc(area) +
+      '" data-simulator-branch="' + esc(target) + '" aria-label="Abrir ' + esc(title) + '">' +
+      '<span class="sim-map-branch-title">' + esc(title) + '</span>' +
+      statusDot(status, statusKind) +
+      lines.map(function (line) {
+        return '<span class="sim-map-line"><small>' + esc(line[0]) + '</small><strong>' +
+          esc(line[1]) + '</strong></span>';
+      }).join('') + '</button>';
+  }
+  function mapBar(label, value, display, max, kind) {
+    var width = max > 0 ? Math.min(100, Math.abs(num(value)) / max * 100) : 0;
+    return '<div class="sim-chart-row"><span>' + esc(label) + '</span>' +
+      '<span class="sim-chart-track"><i class="sim-chart-fill sim-chart-fill--' + esc(kind || 'sold') +
+      '" style="width:' + width.toFixed(2) + '%"></i></span>' +
+      '<strong>' + esc(display) + '</strong></div>';
+  }
+  function renderMap() {
+    var d = state.data, s = d.summary || {};
+    var packages = d.packages || [];
+    var inns = d.repasse_inns || [];
+    var repasseItems = d.repasse_items || [];
+    var bus = repasseItems.filter(function (r) {
+      return String(r.service_key || '').indexOf('onibus') === 0;
+    });
+    var services = repasseItems.filter(function (r) {
+      return String(r.service_key || '').indexOf('onibus') !== 0;
+    });
+    var people = (d.people_matrix || []).length;
+    var packagePeople = sumRows(packages, 'quantity');
+    var packageSold = sumRows(packages, 'sold_amount');
+    var innReservations = sumRows(inns, 'reservations_count');
+    var innPending = sumRows(inns, 'pending');
+    var busPeople = sumRows(bus, 'people_count');
+    var busPending = sumRows(bus, 'pending');
+    var busMissing = bus.some(function (r) { return r.total == null || r.pending == null; });
+    var servicePending = sumRows(services, 'pending');
+    var serviceMissing = services.filter(function (r) {
+      return r.total == null || r.pending == null || r.missing_cost;
+    }).length;
+    var partial = num(s.missing_item_costs) > 0 || num(s.lodging_missing_due) > 0 ||
+      busMissing || serviceMissing > 0;
+    var sold = num(s.sold), need = num(s.need_to_sell);
+    var target = sold + need;
+    var soldPct = target > 0 ? sold / target * 100 : 100;
+    var needPct = target > 0 ? need / target * 100 : 0;
+    var moneyMax = Math.max(Math.abs(sold), Math.abs(num(s.total_out)),
+      Math.abs(num(s.paid_out)), Math.abs(num(s.still_to_pay)),
+      Math.abs(num(s.expected_left)), 1);
+    var packageMax = Math.max.apply(null, packages.map(function (p) {
+      return num(p.quantity);
+    }).concat([1]));
+    var occupancy = (d.third_parties || []).map(function (r) {
+      return { label: SERVICE_LABELS[r.service_key] || r.service_key, count: num(r.people_count) };
+    });
+    if (!occupancy.length) {
+      occupancy = repasseItems.filter(function (r) { return r.kind === 'service'; })
+        .map(function (r) { return { label: r.label, count: num(r.people_count) }; });
+    }
+    occupancy.push({ label: 'Pousadas · reservas', count: innReservations });
+    var occupancyMax = Math.max.apply(null, occupancy.map(function (r) {
+      return r.count;
+    }).concat([1]));
+
+    return warnings() +
+      '<div class="sim-map" aria-label="Mapa do evento">' +
+        mapBranch('pacotes', 'Pacotes', 'projecao',
+          need > 0 ? 'Falta vender' : 'Conta fechada', need > 0 ? 'warn' : 'ok', [
+            ['Pessoas', String(packagePeople)],
+            ['Vendeu', money(packageSold)],
+            ['Falta vender', money(need)]
+          ]) +
+        mapBranch('pousadas', 'Pousadas', 'hospedagem',
+          num(s.lodging_missing_due) > 0 ? 'Falta valor' : innPending > 0 ? 'Falta pagar' : 'Em dia',
+          num(s.lodging_missing_due) > 0 || innPending > 0 ? 'warn' : 'ok', [
+            ['Na lista', String(inns.length)],
+            ['Reservas', String(innReservations)],
+            ['Falta pagar', money(innPending)]
+          ]) +
+        mapBranch('onibus', 'Ônibus', 'repasses',
+          busMissing ? 'Falta custo' : busPending > 0 ? 'Falta pagar' : 'Em dia',
+          busMissing || busPending > 0 ? 'warn' : 'ok', [
+            ['Pessoas', String(busPeople)],
+            ['Total devido', money(sumRows(bus, 'total'))],
+            ['Falta pagar', busMissing ? 'Parcial' : money(busPending)]
+          ]) +
+        mapBranch('servicos', 'Serviços', 'repasses',
+          serviceMissing ? 'Falta custo' : servicePending > 0 ? 'Falta pagar' : 'Em dia',
+          serviceMissing || servicePending > 0 ? 'warn' : 'ok', [
+            ['Linhas', String(services.length)],
+            ['Total devido', money(sumRows(services, 'total'))],
+            ['Falta pagar', serviceMissing ? 'Parcial' : money(servicePending)]
+          ]) +
+        '<div class="sim-map-center"><span>Bachatas do Caribe 2027</span>' +
+          '<strong>' + people + (people === 1 ? ' pessoa' : ' pessoas') + '</strong>' +
+          '<div class="sim-map-center-grid">' +
+            '<span><small>Vendeu</small><b>' + money(sold) + '</b></span>' +
+            '<span><small>Falta vender</small><b>' + money(need) + '</b></span>' +
+            '<span><small>Sobra prevista' + (partial ? ' · Parcial' : '') + '</small><b class="' +
+              (num(s.expected_left) < 0 ? 'is-negative' : '') + '">' +
+              money(s.expected_left) + '</b></span>' +
+          '</div></div>' +
+        mapBranch('repasses', 'Repasses', 'repasses',
+          partial ? 'Parcial' : num(s.still_to_pay) > 0 ? 'Falta pagar' : 'Em dia',
+          partial || num(s.still_to_pay) > 0 ? 'warn' : 'ok', [
+            ['Total devido', money(s.total_out)],
+            ['Já repassou', money(s.paid_out)],
+            ['Falta pagar', money(s.still_to_pay)]
+          ]) +
+        mapBranch('caixa', 'Caixa', 'resumo',
+          num(s.cash_today) < 0 ? 'Negativo hoje' : 'Positivo hoje',
+          num(s.cash_today) < 0 ? 'bad' : 'ok', [
+            ['Já entrou', money(s.received)],
+            ['Falta entrar', money(s.receivable)],
+            ['Caixa hoje', money(s.cash_today)]
+          ]) +
+      '</div>' +
+      '<div class="sim-charts">' +
+        '<section class="sim-chart-card sim-chart-card--wide"><h3>Real × projeção</h3>' +
+          '<div class="sim-real-track" aria-label="Vendeu ' + esc(money(sold)) +
+            ', falta vender ' + esc(money(need)) + '">' +
+            '<i class="sim-real-sold" style="width:' + soldPct.toFixed(2) + '%"></i>' +
+            '<i class="sim-real-need" style="width:' + needPct.toFixed(2) + '%"></i></div>' +
+          '<div class="sim-chart-legend"><span><i class="is-sold"></i>Vendeu <strong>' +
+            money(sold) + '</strong></span><span><i class="is-need"></i>Falta vender <strong>' +
+            money(need) + '</strong></span><span>Conta <strong>' + money(target) +
+            '</strong></span></div></section>' +
+        '<section class="sim-chart-card"><h3>Pacotes vendidos</h3>' +
+          packages.map(function (p) {
+            return mapBar(p.name, p.quantity,
+              num(p.quantity) + ' · ' + money(p.sold_amount), packageMax, 'package');
+          }).join('') + '</section>' +
+        '<section class="sim-chart-card"><h3>Dinheiro</h3>' +
+          mapBar('Vendeu', sold, money(sold), moneyMax, 'sold') +
+          mapBar('Repasses', s.total_out, money(s.total_out), moneyMax, 'repasse') +
+          mapBar('Já repassou', s.paid_out, money(s.paid_out), moneyMax, 'paid') +
+          mapBar('Falta repassar', s.still_to_pay, money(s.still_to_pay), moneyMax, 'need') +
+          mapBar('Sobra prevista', s.expected_left,
+            money(s.expected_left) + (partial ? ' · Parcial' : ''), moneyMax,
+            num(s.expected_left) < 0 ? 'bad' : 'good') +
+        '</section>' +
+        '<section class="sim-chart-card sim-chart-card--wide"><h3>Lotação real</h3>' +
+          occupancy.map(function (r) {
+            return mapBar(r.label, r.count, String(r.count), occupancyMax, 'occupancy');
+          }).join('') + '</section>' +
+      '</div>';
+  }
   function projectionPackage() {
     return (state.data.packages || []).filter(function (p) { return p.code === state.projectionPackage; })[0] ||
       (state.data.packages || [])[0] || { code: '', name: 'Pacote', base_price: 0 };
@@ -593,23 +743,32 @@
   }
 
   function render() {
-    var host = $(state.view === 'projecao' ? 'simulator-content' : 'finance-content');
+    var host = $(state.view === 'mapa' || state.view === 'projecao' ? 'simulator-content' : 'finance-content');
     if (!host) return;
     if (state.loading) { host.innerHTML = '<div class="finance-empty">Carregando…</div>'; return; }
     if (!state.data) {
       host.innerHTML = '<div class="finance-empty">' +
-        (state.view === 'projecao' ? 'Simulador' : 'Financeiro') + '</div>';
+        (state.view === 'mapa' || state.view === 'projecao' ? 'Simulador' : 'Financeiro') + '</div>';
       return;
     }
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
       hospedagem: renderLodging, repasses: renderRepasses,
-      projecao: renderProjection, relatorios: renderReports
+      mapa: renderMap, projecao: renderProjection, relatorios: renderReports
     };
     host.innerHTML = (views[state.view] || renderSummary)();
     bindViewControls();
   }
   function bindViewControls() {
+    document.querySelectorAll('[data-simulator-branch]').forEach(function (branch) {
+      branch.addEventListener('click', function () {
+        var target = branch.dataset.simulatorBranch;
+        if (target === 'projecao') { setView('projecao'); return; }
+        var financeNav = document.querySelector('.nav-tab[data-tab="tab-finance"]');
+        if (financeNav) financeNav.click();
+        setView(target);
+      });
+    });
     var search = $('finance-search');
     if (search) search.addEventListener('input', function () {
       state.search = search.value;
@@ -1358,11 +1517,11 @@
     });
     var nav = document.querySelector('.nav-tab[data-tab="tab-finance"]');
     if (nav) nav.addEventListener('click', function () {
-      if (state.view === 'projecao') setView('resumo');
+      if (state.view === 'mapa' || state.view === 'projecao') setView('resumo');
       else if (!state.data) load();
     });
     var simulatorNav = document.querySelector('.nav-tab[data-tab="tab-simulator"]');
-    if (simulatorNav) simulatorNav.addEventListener('click', function () { setView('projecao'); });
+    if (simulatorNav) simulatorNav.addEventListener('click', function () { setView('mapa'); });
     $('finance-content').addEventListener('click', function (e) {
       var details = e.target.closest('[data-finance-details]');
       var adjust = e.target.closest('[data-finance-adjust]');

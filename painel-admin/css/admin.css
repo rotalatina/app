@@ -5512,3 +5512,79 @@ input:checked + .slider:before {
 @media(max-width:720px){#tab-simulator .simulator-subtabs{gap:1.18rem;margin-bottom:.95rem;padding-inline:.05rem}#tab-simulator .simulator-subtab-btn{padding:.62rem .05rem .78rem;font-size:.93rem}}
 @media(max-width:640px){#tab-simulator .finance-projection{padding:1.1rem}#tab-simulator .finance-table th:first-child,#tab-simulator .finance-table td:first-child{width:158px;min-width:158px;max-width:158px}#tab-simulator .finance-table th,#tab-simulator .finance-table td{padding:.75rem .7rem}}
 @media(hover:hover) and (pointer:fine){#tab-simulator .simulator-subtabs,#tab-simulator .simulator-subtabs *,#tab-simulator .finance-table-wrap,#tab-simulator .finance-table-wrap *{cursor:grab}}
+
+/* Simulador — Mapa mental e gráficos reais (17/12/2026) */
+#tab-simulator .finance-status{display:inline-flex;align-items:center;gap:.45rem;color:#FFF;font-size:.82rem;font-weight:700}
+#tab-simulator .finance-status i{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#34D399}
+#tab-simulator .finance-status--warn i{background:#F4C400}
+#tab-simulator .finance-status--bad i{background:#F87171}
+#tab-simulator .sim-map{position:relative;display:grid;grid-template-columns:1fr 1.18fr 1fr;grid-template-areas:"pacotes pousadas onibus" "servicos centro repasses" ". caixa .";gap:1rem;margin-bottom:1rem;padding:1.15rem;background:radial-gradient(circle at 50% 50%,rgba(244,196,0,.09),transparent 34%),linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.18);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28)}
+#tab-simulator .sim-map::before,#tab-simulator .sim-map::after{content:"";position:absolute;pointer-events:none;border-color:rgba(232,220,196,.16);border-style:solid}
+#tab-simulator .sim-map::before{inset:17% 16.5%;border-width:1px 0}
+#tab-simulator .sim-map::after{inset:16.5% 33.5%;border-width:0 1px}
+#tab-simulator .sim-map-branch,#tab-simulator .sim-map-center{position:relative;z-index:1;min-width:0;border-radius:18px}
+#tab-simulator .sim-map-branch{display:grid;align-content:start;gap:.48rem;min-height:158px;padding:1rem;background:#071F2B;border:1px solid rgba(232,220,196,.2);color:#DCE6EE;font:inherit;text-align:left;cursor:pointer;transition:border-color .18s ease,transform .18s ease,background .18s ease}
+#tab-simulator .sim-map-branch:hover{border-color:rgba(244,196,0,.72);background:#0A2636;transform:translateY(-2px)}
+#tab-simulator .sim-map-branch:focus-visible{outline:2px solid #F4C400;outline-offset:3px}
+#tab-simulator .sim-map-branch--pacotes{grid-area:pacotes}
+#tab-simulator .sim-map-branch--pousadas{grid-area:pousadas}
+#tab-simulator .sim-map-branch--onibus{grid-area:onibus}
+#tab-simulator .sim-map-branch--servicos{grid-area:servicos}
+#tab-simulator .sim-map-branch--repasses{grid-area:repasses}
+#tab-simulator .sim-map-branch--caixa{grid-area:caixa}
+#tab-simulator .sim-map-branch-title{color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.18rem;font-weight:800;line-height:1.1}
+#tab-simulator .sim-map-line{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding-top:.42rem;border-top:1px solid rgba(232,220,196,.1)}
+#tab-simulator .sim-map-line small{color:#A8B6C3;font-size:.76rem}
+#tab-simulator .sim-map-line strong{color:#FFF;font-size:.86rem;text-align:right;white-space:nowrap}
+#tab-simulator .sim-map-center{grid-area:centro;display:grid;align-content:center;gap:.55rem;padding:1.25rem;background:linear-gradient(145deg,#12364A,#071F2B);border:1px solid rgba(244,196,0,.62);box-shadow:0 0 0 5px rgba(244,196,0,.06),0 18px 40px rgba(0,0,0,.32);text-align:center}
+#tab-simulator .sim-map-center>span{color:#E8DCC4;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+#tab-simulator .sim-map-center>strong{color:#F4C400;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1}
+#tab-simulator .sim-map-center-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;margin-top:.35rem}
+#tab-simulator .sim-map-center-grid span{min-width:0;padding:.65rem .35rem;border-top:1px solid rgba(232,220,196,.16)}
+#tab-simulator .sim-map-center-grid small{display:block;color:#A8B6C3;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+#tab-simulator .sim-map-center-grid b{display:block;margin-top:.25rem;color:#FFF;font-size:.9rem;white-space:nowrap}
+#tab-simulator .sim-map-center-grid b.is-negative{color:#F87171}
+#tab-simulator .sim-charts{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+#tab-simulator .sim-chart-card{min-width:0;padding:1.15rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.24)}
+#tab-simulator .sim-chart-card--wide{grid-column:1/-1}
+#tab-simulator .sim-chart-card h3{margin:0 0 1rem;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.18rem}
+#tab-simulator .sim-real-track{display:flex;height:26px;overflow:hidden;background:#040915;border:1px solid rgba(232,220,196,.18);border-radius:999px}
+#tab-simulator .sim-real-track i{display:block;height:100%;min-width:0}
+#tab-simulator .sim-real-sold{background:#34D399}
+#tab-simulator .sim-real-need{background:repeating-linear-gradient(135deg,#F4C400 0 10px,#D9A900 10px 20px)}
+#tab-simulator .sim-chart-legend{display:flex;flex-wrap:wrap;gap:.7rem 1.4rem;margin-top:.85rem;color:#A8B6C3;font-size:.86rem}
+#tab-simulator .sim-chart-legend span{display:inline-flex;align-items:center;gap:.45rem}
+#tab-simulator .sim-chart-legend i{width:10px;height:10px;border-radius:50%;background:#F4C400}
+#tab-simulator .sim-chart-legend i.is-sold{background:#34D399}
+#tab-simulator .sim-chart-legend strong{color:#FFF}
+#tab-simulator .sim-chart-row{display:grid;grid-template-columns:minmax(92px,1fr) minmax(90px,1.7fr) auto;align-items:center;gap:.75rem;padding:.48rem 0;border-top:1px solid rgba(232,220,196,.09);color:#DCE6EE;font-size:.86rem}
+#tab-simulator .sim-chart-row:first-of-type{border-top:0}
+#tab-simulator .sim-chart-row>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-simulator .sim-chart-row strong{color:#FFF;font-size:.84rem;text-align:right;white-space:nowrap}
+#tab-simulator .sim-chart-track{display:block;height:12px;overflow:hidden;background:#040915;border-radius:999px}
+#tab-simulator .sim-chart-fill{display:block;height:100%;min-width:0;border-radius:999px;background:#F4C400}
+#tab-simulator .sim-chart-fill--sold,#tab-simulator .sim-chart-fill--good{background:#34D399}
+#tab-simulator .sim-chart-fill--package{background:#F4C400}
+#tab-simulator .sim-chart-fill--repasse{background:#E8DCC4}
+#tab-simulator .sim-chart-fill--paid{background:#38BDF8}
+#tab-simulator .sim-chart-fill--need{background:#FB923C}
+#tab-simulator .sim-chart-fill--bad{background:#F87171}
+#tab-simulator .sim-chart-fill--occupancy{background:#2DD4BF}
+@media(max-width:900px){
+  #tab-simulator .sim-map{grid-template-columns:1fr 1fr;grid-template-areas:"centro centro" "pacotes pousadas" "onibus servicos" "repasses caixa";gap:.75rem;padding:.85rem}
+  #tab-simulator .sim-map::before,#tab-simulator .sim-map::after{display:none}
+  #tab-simulator .sim-map-branch{min-height:146px;padding:.85rem}
+  #tab-simulator .sim-charts{grid-template-columns:1fr}
+  #tab-simulator .sim-chart-card--wide{grid-column:auto}
+}
+@media(max-width:520px){
+  #tab-simulator .sim-map-center-grid{grid-template-columns:1fr;gap:.15rem}
+  #tab-simulator .sim-map-center-grid span{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;text-align:left}
+  #tab-simulator .sim-map-branch-title{font-size:1.02rem}
+  #tab-simulator .sim-map-line{gap:.4rem}
+  #tab-simulator .sim-map-line strong{font-size:.78rem}
+  #tab-simulator .sim-chart-card{padding:1rem .85rem}
+  #tab-simulator .sim-chart-row{grid-template-columns:minmax(76px,.9fr) minmax(64px,1.25fr) auto;gap:.5rem;font-size:.8rem}
+  #tab-simulator .sim-chart-row strong{font-size:.76rem}
+}
+@media(prefers-reduced-motion:reduce){#tab-simulator .sim-map-branch{transition:none}}
