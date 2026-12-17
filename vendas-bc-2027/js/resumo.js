@@ -9,8 +9,18 @@
 
   document.addEventListener('DOMContentLoaded', initResumo);
 
+  function isExtraResumo(state) {
+    return !!(window.BC_SALE_STATE && typeof window.BC_SALE_STATE.isExtraPurchase === 'function' &&
+      window.BC_SALE_STATE.isExtraPurchase(state));
+  }
+
   async function initResumo() {
     var state = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    var extraResumo = isExtraResumo(state);
+    if (extraResumo && !(Array.isArray(state.addons) && state.addons.length)) {
+      window.location.href = './adicionais.html';
+      return;
+    }
 
     if (!state.packageCode) {
       /* Pergunta 14 (Max, 11/12/2026): resumo aberto direto pelo link com
@@ -36,7 +46,7 @@
        páginas do fluxo. Só vale sem quarto próprio: com hospedagem
        escolhida o código não se aplica (o backend recusa lodging +
        room_share_code juntos). */
-    state = readRoomShareCodeParam(state);
+    if (!extraResumo) state = readRoomShareCodeParam(state);
 
     /* Catálogo vivo do banco antes de detalhar (16/12/2026): sem isto o
        resumo lia o data.js estático e item novo do painel, visível em
@@ -64,10 +74,23 @@
 
     // 2c. Acompanhantes de quarto (só quarto privativo): quem vai dividir
     // o quarto com a compradora mas compra o ingresso em separado.
-    renderRoomCompanions(state);
-
-    // 2c2. Código do quarto compartilhado (acompanhante): campo + validação.
-    renderRoomShareCode(state);
+    if (extraResumo) {
+      var compBox = document.getElementById('room-companions-box');
+      var shareBox = document.getElementById('room-share-code-box');
+      if (compBox) compBox.innerHTML = '';
+      if (shareBox) shareBox.innerHTML = '';
+      /* Quarto privativo extra com vagas: declaração solo automática —
+         acompanhante entra depois na Minha Conta, sem ficha nova aqui. */
+      if (state.lodging && state.lodging.mode === 'privativo' &&
+          Number(state.lodging.guestsCount || 1) > 1 && window.BC_SALE_STATE) {
+        window.BC_SALE_STATE.saveState({ roomDeclaration: 'solo', roomCompanions: [] });
+        state = window.BC_SALE_STATE.getState();
+      }
+    } else {
+      renderRoomCompanions(state);
+      // 2c2. Código do quarto compartilhado (acompanhante): campo + validação.
+      renderRoomShareCode(state);
+    }
 
     // 2d. Re-render do resumo quando a forma de pagamento muda no painel
     // (o painel é criado por checkout-payment.js, depois deste init).
@@ -78,7 +101,7 @@
 
     // 3b. Código vindo do link do convite: com o e-mail da conta já
     // conhecido, valida de verdade agora (o resumo exige login).
-    await autoValidateRoomShareCode();
+    if (!extraResumo) await autoValidateRoomShareCode();
 
     // 4. Modal de confirmação
     var closePayModal = document.getElementById('btn-close-pay-modal');
@@ -467,6 +490,11 @@
   }
 
   function resetResumoAndGoHome() {
+    var stReset = freshState();
+    if (isExtraResumo(stReset)) {
+      window.location.href = './adicionais.html';
+      return;
+    }
     if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.clearState === 'function') {
       window.BC_SALE_STATE.clearState();
     }
@@ -916,7 +944,12 @@
     // Pacote (o preço multiplica pela quantidade de ingressos)
     var ticketCount = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function')
       ? window.BC_SALE_STATE.ticketCount(state) : 1;
-    var pkgSubtotal = Number(state.basePrice || 0) * ticketCount;
+    var extraBreakdown = isExtraResumo(state);
+    var pkgSubtotal = extraBreakdown ? 0 : Number(state.basePrice || 0) * ticketCount;
+    var pkgSection = pkgNameEl && pkgNameEl.closest ? pkgNameEl.closest('.review-item-section') : null;
+    if (pkgSection) pkgSection.style.display = extraBreakdown ? 'none' : '';
+    var subPkgRow = subPkgEl && subPkgEl.parentElement ? subPkgEl.parentElement : null;
+    if (subPkgRow) subPkgRow.style.display = extraBreakdown ? 'none' : '';
     if (pkgNameEl) pkgNameEl.textContent = 'Pacote ' + (state.packageName || state.packageCode) + (ticketCount > 1 ? ' × ' + ticketCount + ' ingressos' : '');
     if (pkgPriceEl) pkgPriceEl.textContent = formatBRL(pkgSubtotal);
     if (subPkgEl) subPkgEl.textContent = formatBRL(pkgSubtotal);
@@ -1032,6 +1065,14 @@
       if (lodgingLinesEl) lodgingLinesEl.innerHTML = '';
       if (lodgingPriceEl) lodgingPriceEl.textContent = 'R$ 0';
     }
+    var lodgingSection = lodgingTitleEl && lodgingTitleEl.closest ? lodgingTitleEl.closest('.review-item-section') : null;
+    if (lodgingSection) {
+      lodgingSection.style.display = (extraBreakdown && !(state.lodging && state.lodging.innName)) ? 'none' : '';
+    }
+    var subLodgingRow = subLodgingEl && subLodgingEl.parentElement ? subLodgingEl.parentElement : null;
+    if (subLodgingRow) {
+      subLodgingRow.style.display = (extraBreakdown && !(state.lodging && state.lodging.innName)) ? 'none' : '';
+    }
     /* Subtotal da hospedagem: o extra do quarto próprio menos a dedução
        do código validado (negativo quando há desconto — a conta fecha
        como nota fiscal: Pacote + Hospedagem + Adicionais = Total). */
@@ -1126,6 +1167,14 @@
     if (!el) return;
     var n = (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function')
       ? window.BC_SALE_STATE.ticketCount(state) : 1;
+    if (isExtraResumo(state)) {
+      var targetName = (state.extraContext && state.extraContext.participantName) || '';
+      el.innerHTML = targetName
+        ? '<span class="review-section-tag">Para</span>' +
+          '<div class="review-who-row"><span class="review-who-name">' + escapeHtml(targetName) + '</span></div>'
+        : '';
+      return;
+    }
     if (n <= 1) { el.innerHTML = ''; return; }
     var parts = Array.isArray(state.participants) ? state.participants : [];
     var share = validatedRoomShare(state);
@@ -1217,6 +1266,7 @@
      gravados no pedido quando o gateway confirmar o pagamento. */
   function renderParticipants(state) {
     var box = document.getElementById('participants-box');
+    if (box && isExtraResumo(state)) { box.innerHTML = ''; return; }
     if (!box || !window.BC_SALE_STATE) return;
     var n = window.BC_SALE_STATE.ticketCount(state);
     if (n <= 1) { box.innerHTML = ''; return; }
@@ -1409,7 +1459,9 @@
       '<p class="bus-boarding-lead">Ida e volta do mesmo destino.' +
         (n > 1 ? ' Cada pessoa responde o seu.' : '') + '</p>' +
       '<div class="bus-boarding-buyer">' +
-        '<div class="bus-boarding-buyer-name">Você (comprador)</div>' +
+        '<div class="bus-boarding-buyer-name">' + escapeHtml(isExtraResumo(state)
+          ? ((state.extraContext && state.extraContext.participantName) || 'Participante')
+          : 'Você (comprador)') + '</div>' +
         busBoardingQuestionHtml(selected, 'data-bus-boarding-buyer="1"') +
         '<div class="bus-boarding-error is-hidden" data-bus-boarding-error role="alert"></div>' +
       '</div>';
@@ -1604,6 +1656,7 @@
     var box = document.getElementById('room-companions-box');
     if (!box) return true;
     var st = freshState();
+    if (isExtraResumo(st)) return true;
     var slots = roomCompanionSlots(st);
     if (slots <= 0) return true;
     var declaration = roomDeclarationOf(st);
@@ -2030,6 +2083,7 @@
      Essencial/Monte sem código fecha (hospedagem por conta própria). */
   function validateRoomShareGate() {
     var st = freshState();
+    if (isExtraResumo(st)) return true;
     if (st.lodging && st.lodging.innId) return true;
     if (!st.packageCode) return true;
     var box = document.getElementById('room-share-code-box');

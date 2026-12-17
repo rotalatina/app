@@ -150,7 +150,9 @@
     // catálogo oficial para que preço e nome do pacote venham da fonte única.
     var params = new URLSearchParams(window.location.search);
     var pkgFromUrl = params.get('pacote');
-    if (pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !Number(state.basePrice))) {
+    var isExtra = !!(window.BC_SALE_STATE && typeof window.BC_SALE_STATE.isExtraPurchase === 'function' &&
+      window.BC_SALE_STATE.isExtraPurchase(state));
+    if (!isExtra && pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !Number(state.basePrice))) {
       if (window.Catalog && typeof window.Catalog.carregar === 'function' &&
           typeof window.Catalog.formato === 'function' && !window.Catalog.formato(pkgFromUrl)) {
         await window.Catalog.carregar();
@@ -163,7 +165,7 @@
        lê na entrada e guarda no estado — viaja no sessionStorage pelas
        páginas do fluxo (adicionais → hospedagem → resumo). Depois da
        sincronização do pacote acima, para o código sobreviver a ela. */
-    state = readRoomShareCodeParam(state);
+    if (!isExtra) state = readRoomShareCodeParam(state);
 
     if (!state.packageCode) {
       /* Sem pacote o fluxo volta ao index — e o Home.render zera a venda
@@ -188,9 +190,9 @@
        backUrl, nunca para "uma entrada atrás no histórico". A seta do
        navegador segue o mesmo destino (soft-nav-engine.js, popstate). */
     var isOptionalLodgingPkg = (state.packageCode === 'essencial' || state.packageCode === 'monte');
-    var backUrl = isOptionalLodgingPkg
+    var backUrl = isExtra ? './minha-conta.html#compras' : (isOptionalLodgingPkg
       ? './index.html#formatos'
-      : './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode);
+      : './hospedagem.html?pacote=' + encodeURIComponent(state.packageCode));
 
     // Renderiza cabeçalho e stepper compartilhado
     if (window.BC_SALE_STATE && window.BC_SALE_STATE.renderFlowHeader) {
@@ -244,6 +246,9 @@
           try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
         }
 
+        var extraNow = !!(window.BC_SALE_STATE && typeof window.BC_SALE_STATE.isExtraPurchase === 'function' &&
+          window.BC_SALE_STATE.isExtraPurchase(st));
+        if (extraNow && !(Array.isArray(st.addons) && st.addons.length)) return;
         var target = goToHospedagem ? './hospedagem.html?pacote=' + encodeURIComponent(pkg) : './resumo.html';
         if (window.BC_SOFT_NAV && typeof window.BC_SOFT_NAV.navigate === 'function') {
           window.BC_SOFT_NAV.navigate(target);
@@ -450,14 +455,15 @@
       if (slugify(item.code || '') === 'hospedagem') {
         var pkgIncludesLodging = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.packageIncludesLodging === 'function'
           ? window.BC_SALE_STATE.packageIncludesLodging(state.packageCode) : false;
-        if (pkgIncludesLodging) {
+        var extraCtxHosp = state.extraContext || {};
+        if (pkgIncludesLodging || extraCtxHosp.hasLodging) {
           return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
             renderAddonMediaHtml(item) +
-            '<span class="addon-included-status">Incluso no pacote</span>' +
+            '<span class="addon-included-status">' + (extraCtxHosp.hasLodging && !pkgIncludesLodging ? 'Já na sua compra' : 'Incluso no pacote') + '</span>' +
             '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
             descricaoHtml +
-            '<p class="addon-included-note">Hospedagem coberta pelo pacote.</p>' +
-            '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>' +
+            (extraCtxHosp.hasLodging ? '' : '<p class="addon-included-note">Hospedagem coberta pelo pacote.</p>' +
+            '<button type="button" class="btn btn-gold btn-sm btn-goto-lodging">Escolher pousada</button>') +
           '</article>';
         }
         /* Sem seletor de quantidade (Max, 12/12/2026): o adicional é
@@ -498,13 +504,14 @@
       if (slugify(item.code || '') === 'transporte-rodoviario' && compravel) {
         var pkgIncludesBus = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.packageIncludesBus === 'function'
           ? window.BC_SALE_STATE.packageIncludesBus(state.packageCode) : false;
-        if (pkgIncludesBus) {
+        var extraCtxBus = state.extraContext || {};
+        if (pkgIncludesBus || extraCtxBus.hasBus) {
           return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
             renderAddonMediaHtml(item) +
-            '<span class="addon-included-status">Incluso no pacote</span>' +
+            '<span class="addon-included-status">' + (extraCtxBus.hasBus && !pkgIncludesBus ? 'Já na sua compra' : 'Incluso no pacote') + '</span>' +
             '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
             descricaoHtml +
-            '<p class="addon-included-note">Ida e volta inclusas. Embarque SP ou RJ no resumo.</p>' +
+            (extraCtxBus.hasBus && !pkgIncludesBus ? '' : '<p class="addon-included-note">Ida e volta inclusas. Embarque SP ou RJ no resumo.</p>') +
           '</article>';
         }
         var pessoasOnibus = window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function'
@@ -649,7 +656,22 @@
     var totalValEl = document.getElementById('summary-total-val');
     var subtotalDisplayEl = document.getElementById('pkg-subtotal-display');
 
-    if (pkgNameEl) pkgNameEl.textContent = state.packageName || state.packageCode || '—';
+    var isExtraSummary = !!(window.BC_SALE_STATE && typeof window.BC_SALE_STATE.isExtraPurchase === 'function' &&
+      window.BC_SALE_STATE.isExtraPurchase(state));
+    if (pkgNameEl) pkgNameEl.textContent = isExtraSummary
+      ? ((state.extraContext && state.extraContext.participantName) || state.packageName || '—')
+      : (state.packageName || state.packageCode || '—');
+    var pkgLabelEl = pkgNameEl && pkgNameEl.parentElement
+      ? pkgNameEl.parentElement.querySelector('.flow-summary-label') : null;
+    if (pkgLabelEl) pkgLabelEl.textContent = isExtraSummary ? 'Para' : 'Pacote';
+    var totalLabelEl = document.querySelector('.flow-summary-total-wrap .flow-summary-label');
+    if (totalLabelEl) totalLabelEl.textContent = isExtraSummary ? 'Total adicional' : 'Total da Experiência';
+    var advanceBtn = document.getElementById('btn-advance-review');
+    if (advanceBtn) {
+      var noAddon = !(Array.isArray(state.addons) && state.addons.length);
+      advanceBtn.disabled = isExtraSummary && noAddon;
+      advanceBtn.classList.toggle('is-disabled', isExtraSummary && noAddon);
+    }
 
     if (lodgingStatusEl) {
       if (state.lodging && state.lodging.innName) {

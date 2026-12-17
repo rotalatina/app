@@ -193,12 +193,13 @@ function computeChargeAmount(quote, preview, method, installments, pixQuantity) 
 // navegador). O desconto do quarto compartilhado é absorvido na linha do
 // pacote — sem mencionar o crédito de R$ 350 em nenhuma descrição.
 function buildChargeLines(quote) {
+  const isExtra = quote.purchase_kind === "extra";
   const subtotalCents = toCents(quote.subtotal);
   const discountCents = toCents(quote.discount_total || 0) || 0;
   const packageCents = (subtotalCents === null ? 0 : subtotalCents) - discountCents;
-  if (packageCents <= 0) throw new Error("Pacote sem valor para cobrar.");
+  if (!isExtra && packageCents <= 0) throw new Error("Pacote sem valor para cobrar.");
   const n = quote.participant_count || 1;
-  const lines = [{
+  const lines = isExtra ? [] : [{
     description: "Pacote " + quote.package_name + " — " + n + (n === 1 ? " participante" : " participantes"),
     price: packageCents,
     quantity: 1,
@@ -222,6 +223,7 @@ function buildChargeLines(quote) {
       quantity: 1,
     });
   }
+  if (!lines.length) throw new Error("Compra sem valor para cobrar.");
   return lines;
 }
 
@@ -250,7 +252,9 @@ function buildItems(quote, amountCents) {
   });
   if (scaled.some((it) => it.price <= 0) || sumItems(scaled) !== amountCents) {
     return [{
-      description: "1ª parcela — Pacote " + quote.package_name,
+      description: quote.purchase_kind === "extra"
+        ? "1ª parcela — Compra adicional"
+        : "1ª parcela — Pacote " + quote.package_name,
       price: amountCents,
       quantity: 1,
     }];

@@ -97,7 +97,9 @@
        direto). Quando o estado já tem pacote + preço base, o catálogo não
        segura a primeira exibição: carrega em segundo plano (fire-and-forget)
        e a página segue direto para a pousada. */
-    var needsSetPackage = !!(pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !state.basePrice));
+    var isExtra = !!(window.BC_SALE_STATE && typeof window.BC_SALE_STATE.isExtraPurchase === 'function' &&
+      window.BC_SALE_STATE.isExtraPurchase(state));
+    var needsSetPackage = !!(!isExtra && pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !state.basePrice));
     if (pkgFromUrl && window.Catalog && typeof window.Catalog.carregar === 'function' &&
         typeof window.Catalog.formato === 'function' && !window.Catalog.formato(pkgFromUrl)) {
       if (needsSetPackage) {

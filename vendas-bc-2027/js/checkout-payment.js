@@ -137,6 +137,9 @@
     if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.ticketCount === 'function') {
       ticketCount = global.BC_SALE_STATE.ticketCount(st);
     }
+    var isExtra = !!(global.BC_SALE_STATE && typeof global.BC_SALE_STATE.isExtraPurchase === 'function' &&
+      global.BC_SALE_STATE.isExtraPurchase(st));
+    if (isExtra) ticketCount = 1;
     var pkgIncludesLodgingPayload = (st.packageCode === 'experience' || st.packageCode === 'confort');
     if (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.packageIncludesLodging === 'function') {
       try { pkgIncludesLodgingPayload = global.BC_SALE_STATE.packageIncludesLodging(st.packageCode); } catch (e) {}
@@ -178,7 +181,7 @@
        tem direito leva o embarque (SP/RJ) de cada pessoa no payload —
        comprador em buyer.bus_boarding, nomeados na própria ficha. Sem
        direito, nenhuma resposta viaja. */
-    var hasBusRightPayload = pkgIncludesBusPayload || hasBusAddon;
+    var hasBusRightPayload = isExtra ? hasBusAddon : (pkgIncludesBusPayload || hasBusAddon);
     var busBoardingOf = function (value) {
       var v = String(value == null ? '' : value).trim().toUpperCase();
       return (v === 'SP' || v === 'RJ') ? v : null;
@@ -187,7 +190,7 @@
       buyer.bus_boarding = busBoardingOf(st.buyerBusBoarding);
     }
     var otherParticipants = [];
-    (Array.isArray(st.participants) ? st.participants : []).forEach(function (p) {
+    (isExtra ? [] : (Array.isArray(st.participants) ? st.participants : [])).forEach(function (p) {
       var name = String((p && p.full_name) || '').trim();
       if (!name) return;
       var entry = {
@@ -308,8 +311,17 @@
       payment_method: plan.method
     };
     if (roomDeclaration) orderPayload.room_declaration = roomDeclaration;
-    if (roomCompanions.length) orderPayload.room_companions = roomCompanions;
-    if (roomShareCode) orderPayload.room_share_code = roomShareCode;
+    if (!isExtra && roomCompanions.length) orderPayload.room_companions = roomCompanions;
+    if (!isExtra && roomShareCode) orderPayload.room_share_code = roomShareCode;
+    if (isExtra) {
+      orderPayload.purchase_kind = 'extra';
+      orderPayload.parent_order_id = st.extraContext.parentOrderId;
+      orderPayload.target_participant_id = st.extraContext.targetParticipantId;
+      orderPayload.participants = [];
+      if (lodging && lodging.booking_mode === 'private' && Number(lodging.seats || 0) > 1) {
+        orderPayload.room_declaration = { mode: 'solo', count: 0 };
+      }
+    }
     return orderPayload;
   }
 
@@ -405,6 +417,9 @@
       n: payload.participant_count,
       q: payload.lodging_addon_qty || 0,
       c: payload.room_share_code || null,
+      pk: payload.purchase_kind || 'principal',
+      po: payload.parent_order_id || null,
+      tp: payload.target_participant_id || null,
       rc: payload.room_companions || [],
       /* Embarque do ônibus (Max, 12/12/2026): trocar SP por RJ muda o
          carrinho — sem isto a cobrança antiga seria reaproveitada com
@@ -529,6 +544,21 @@
     if (!payload.package_code) throw new Error('Escolha um pacote antes de continuar.');
     if (!user || !user.email) throw new Error('Entre na sua conta para finalizar a compra.');
     if (!payload.buyer.full_name) throw new Error('Informe seu nome completo na sua conta.');
+    var isExtraPayload = payload.purchase_kind === 'extra';
+    if (isExtraPayload) {
+      if (!payload.parent_order_id || !payload.target_participant_id) {
+        throw new Error('Continuar comprando é só para quem já comprou o pacote.');
+      }
+      if (!Array.isArray(payload.addons) || !payload.addons.length) {
+        throw new Error('Escolha um adicional para continuar comprando.');
+      }
+      if (payload.participants && payload.participants.length) {
+        throw new Error('Compra adicional não cria participante novo.');
+      }
+      if (payload.room_share_code || (payload.room_companions && payload.room_companions.length)) {
+        throw new Error('Código e acompanhantes de quarto não entram na compra adicional.');
+      }
+    }
 
     var seenCodes = {};
     payload.addons.forEach(function (a) {
@@ -572,7 +602,7 @@
     if (busAddonLine && busAddonLine.quantity !== Number(payload.participant_count || 1)) {
       throw new Error('O adicional Ônibus é para as pessoas do pedido.');
     }
-    if (!preview && (pkgIncludesBusCheck || busAddonLine)) {
+    if (!preview && (isExtraPayload ? !!busAddonLine : (pkgIncludesBusCheck || busAddonLine))) {
       var boardingOk = function (value) {
         var v = String(value == null ? '' : value).trim().toUpperCase();
         return v === 'SP' || v === 'RJ';
@@ -581,7 +611,7 @@
         throw new Error('Escolha o seu embarque do ônibus: SP ou RJ.');
       }
       var namedParts = payload.participants || [];
-      if (namedParts.length !== Number(payload.participant_count || 1) - 1) {
+      if (!isExtraPayload && namedParts.length !== Number(payload.participant_count || 1) - 1) {
         throw new Error('Informe nome e embarque do ônibus (SP ou RJ) de cada participante.');
       }
       for (var bi = 0; bi < namedParts.length; bi++) {
@@ -887,8 +917,13 @@
     if (pkgSpan && (st.packageName || st.packageCode)) {
       var n = (global.BC_SALE_STATE && typeof global.BC_SALE_STATE.ticketCount === 'function')
         ? global.BC_SALE_STATE.ticketCount(st) : 1;
-      pkgSpan.textContent = 'Pacote ' + (st.packageName || st.packageCode) +
-        (n > 1 ? ' × ' + n + ' ingressos' : '');
+      var extraModal = !!(global.BC_SALE_STATE && typeof global.BC_SALE_STATE.isExtraPurchase === 'function' &&
+        global.BC_SALE_STATE.isExtraPurchase(st));
+      var pkgRowLabel = pkgSpan.parentElement ? pkgSpan.parentElement.querySelector('span') : null;
+      if (pkgRowLabel) pkgRowLabel.textContent = extraModal ? 'Para' : 'Pacote';
+      pkgSpan.textContent = extraModal
+        ? ((st.extraContext && st.extraContext.participantName) || st.packageName || st.packageCode)
+        : ('Pacote ' + (st.packageName || st.packageCode) + (n > 1 ? ' × ' + n + ' ingressos' : ''));
     }
     if (lodSpan) {
       var lod = st.lodging || {};

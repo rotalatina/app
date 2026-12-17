@@ -65,6 +65,7 @@
     user: null,
     profile: null,
     orders: [],
+    extraTargets: [],
     paymentPlans: {},
     reservations: [],
     exchanges: [],
@@ -486,6 +487,7 @@
       if (state.accountBlocked) return;
 
       renderOverview();
+      if (window.location.hash === '#compras') switchTab('orders');
       setupTabs();
       setupProfileForm();
       setupDrawer();
@@ -1307,6 +1309,7 @@
           return status === 'confirmed' || status === 'paid' || status === 'partially_paid';
         });
         state.orders = completedOrders;
+        await loadExtraTargets();
         if (badgeCount) badgeCount.textContent = completedOrders.length;
         state.ordersLoaded = true;
         renderParticipantRole();
@@ -1320,6 +1323,93 @@
         listContainer.innerHTML = '<div class="ca-empty-box"><p style="color:#ef4444;">Erro ao consultar histórico de compras: ' + escapeHtml(err.message) + '</p></div>';
       }
     }
+  }
+
+  /* Continuar comprando (Max, 17/12/2026): alvos elegíveis vêm do
+     servidor — comprador compra para as pessoas do pedido principal,
+     participante vinculado só para si. Sem compra, lista vazia. */
+  async function loadExtraTargets() {
+    var client = getClient();
+    try {
+      var res = await client.rpc('bdc2027_my_extra_purchase_context');
+      if (res && res.error) throw new Error(res.error.message || 'indisponível');
+      state.extraTargets = (res.data && Array.isArray(res.data.targets)) ? res.data.targets : [];
+    } catch (err) {
+      state.extraTargets = [];
+    }
+    return state.extraTargets;
+  }
+
+  function extraTargetsForOrder(order) {
+    return (state.extraTargets || []).filter(function (t) {
+      return String(t.parent_order_id || '') === String(order.order_id || '');
+    });
+  }
+
+  function startExtraPurchase(target) {
+    if (!target || !window.BC_SALE_STATE || typeof window.BC_SALE_STATE.startExtraPurchase !== 'function') return;
+    window.BC_SALE_STATE.startExtraPurchase(target);
+    window.location.href = './adicionais.html?pacote=' + encodeURIComponent(target.package_code || '');
+  }
+
+  function continueBuying(parentOrderId) {
+    var listed = {};
+    (state.orders || []).forEach(function (o) { listed[String(o.order_id || '')] = true; });
+    var targets = (state.extraTargets || []).filter(function (t) {
+      if (!parentOrderId) return true;
+      if (parentOrderId === 'orphan') return !listed[String(t.parent_order_id || '')];
+      return String(t.parent_order_id || '') === String(parentOrderId);
+    });
+    if (!targets.length) return;
+    if (targets.length === 1) { startExtraPurchase(targets[0]); return; }
+    closeExtraTargetModal();
+    var backdrop = document.createElement('div');
+    backdrop.id = 'ca-extra-target-modal';
+    backdrop.className = 'ca-modal-backdrop ca-extra-modal';
+    backdrop.innerHTML =
+      '<div class="ca-modal-card ca-extra-card" role="dialog" aria-modal="true" aria-labelledby="ca-extra-title">' +
+        '<button type="button" class="ca-modal-close" aria-label="Fechar">×</button>' +
+        '<span class="ca-extra-eyebrow">Continuar comprando</span>' +
+        '<h3 class="ca-modal-title" id="ca-extra-title">Para quem?</h3>' +
+        '<div class="ca-extra-choices">' +
+          targets.map(function (t, i) {
+            return '<button type="button" class="ca-extra-choice" data-extra-idx="' + i + '">' +
+              '<span class="ca-extra-radio" aria-hidden="true"></span>' +
+              '<span><b>' + escapeHtml(t.participant_name || 'Participante') + '</b>' +
+              '<small>Pacote ' + escapeHtml(t.package_name || t.package_code || '') + '</small></span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(backdrop);
+    backdrop.querySelector('.ca-modal-close').addEventListener('click', closeExtraTargetModal);
+    backdrop.addEventListener('click', function (ev) { if (ev.target === backdrop) closeExtraTargetModal(); });
+    backdrop.querySelectorAll('[data-extra-idx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        startExtraPurchase(targets[Number(btn.getAttribute('data-extra-idx'))]);
+      });
+    });
+    var first = backdrop.querySelector('.ca-extra-choice');
+    if (first) first.focus();
+  }
+
+  function closeExtraTargetModal() {
+    var el = document.getElementById('ca-extra-target-modal');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+
+  function continueBuyingHtml(order) {
+    var targets = !order ? (state.extraTargets || [])
+      : (String(order.order_id) === 'orphan'
+        ? (state.extraTargets || []).filter(function (t) {
+            return !(state.orders || []).some(function (o) { return String(o.order_id || '') === String(t.parent_order_id || ''); });
+          })
+        : extraTargetsForOrder(order));
+    if (!targets.length) return '';
+    var arg = order ? "'" + escapeHtml(String(order.order_id)) + "'" : 'null';
+    return '<div class="ca-mc-continue">' +
+      '<button type="button" class="ca-mc-continue-btn" onclick="window.CUSTOMER_AREA.continueBuying(' + arg + ')">' +
+        'Continuar comprando <span aria-hidden="true">→</span></button></div>';
   }
 
   async function loadPaymentPlans(orders) {
@@ -1822,11 +1912,23 @@
     if (!orders || orders.length === 0) {
       c.innerHTML =
         gatewayReturnBannerHtml() +
+        continueBuyingHtml(null) +
         emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_100807.jpg', '../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-669%20%28convert.io%29.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_102553.jpg']);
       return;
     }
 
-    c.innerHTML = gatewayReturnBannerHtml() + orders.map(function (order) {
+    var listedParents = {};
+    orders.forEach(function (o) { listedParents[String(o.order_id || '')] = true; });
+    var orphanTargets = (state.extraTargets || []).filter(function (t) {
+      return !listedParents[String(t.parent_order_id || '')];
+    });
+    var orphanHtml = orphanTargets.length
+      ? '<article class="ca-card ca-mc-card ca-mc-continue-card">' +
+          '<span class="ca-mc-status is-ok"><i></i>Pacote confirmado</span>' +
+          '<h3 class="ca-mc-order-name">Adicionais</h3>' +
+          continueBuyingHtml({ order_id: 'orphan' }) + '</article>'
+      : '';
+    c.innerHTML = gatewayReturnBannerHtml() + orphanHtml + orders.map(function (order) {
       var isCompleted = order.status === 'confirmed' || order.status === 'paid';
       var isPartial = order.status === 'partially_paid';
       var statusClass = isCompleted ? 'ok' : (isPartial ? 'wait' : (order.status === 'cancelled' ? 'cancel' : 'wait'));
@@ -1834,10 +1936,14 @@
 
       // Nome do pacote em destaque: vem do item de pacote do pedido
       // ("Pacote Confort" / "Confort - 1 participante" viram "Confort").
+      var isExtraOrder = String(order.purchase_kind || '') === 'extra';
       var packageItem = (order.items || []).filter(function (it) { return it.item_type === 'package' && it.description; })[0];
-      var packageName = packageItem
+      var packageName = isExtraOrder ? 'Compra adicional' : (packageItem
         ? String(packageItem.description).replace(/^Pacote\s+/i, '').replace(/\s*-\s*\d+\s+participantes?$/i, '').trim()
-        : 'Sua compra';
+        : 'Sua compra');
+      var extraParticipant = isExtraOrder
+        ? ((order.items || []).map(function (it) { return it.participant_name; }).filter(Boolean)[0] || '')
+        : '';
 
       var itemsHtml = (order.items || []).map(function (it) {
         var qty = it.quantity || 1;
@@ -1870,7 +1976,7 @@
             '<div>' +
               '<span class="ca-mc-status is-' + statusClass + '"><i></i>' + statusLabel + '</span>' +
               '<h3 class="ca-mc-order-name">' + escapeHtml(packageName) + '</h3>' +
-              '<div class="ca-mc-meta">Pedido ' + escapeHtml(order.order_code || 'BDC') + ' · ' + formatDateBR(order.created_at) + (order.buyer_name ? ' · ' + escapeHtml(order.buyer_name) : '') + '</div>' +
+              '<div class="ca-mc-meta">Pedido ' + escapeHtml(order.order_code || 'BDC') + ' · ' + formatDateBR(order.created_at) + (extraParticipant ? ' · ' + escapeHtml(extraParticipant) : (order.buyer_name ? ' · ' + escapeHtml(order.buyer_name) : '')) + '</div>' +
             '</div>' +
             '<div class="ca-mc-total"><span>Total</span><strong>' + formatBRL(order.total) + '</strong></div>' +
           '</div>' +
@@ -1883,6 +1989,7 @@
           ) : '') +
           paymentPlanBlock(order) +
           roomShareSummaryHtml(order) +
+          (isExtraOrder ? '' : continueBuyingHtml(order)) +
         '</article>'
       );
     }).join('');
@@ -6009,6 +6116,8 @@
     logout: doLogout,
     loadPaymentPlans: loadPaymentPlans,
     requestInstallmentPayment: requestInstallmentPayment,
+    continueBuying: continueBuying,
+    closeExtraTargetModal: closeExtraTargetModal,
     loadMessages: loadMessages,
     markMessageRead: markMessageRead,
     loadRegistration: loadRegistration,

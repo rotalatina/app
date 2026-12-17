@@ -17,15 +17,23 @@
   document.addEventListener('DOMContentLoaded', initHospedagem);
 
   async function initHospedagem() {
+    var state0 = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    var isExtra = !!(window.BC_SALE_STATE && typeof window.BC_SALE_STATE.isExtraPurchase === 'function' &&
+      window.BC_SALE_STATE.isExtraPurchase(state0));
     // 1. Renderiza cabeçalho e stepper compartilhado
     if (window.BC_SALE_STATE && window.BC_SALE_STATE.renderFlowHeader) {
       /* Voltar destrutivo (09/12/2026): pede confirmação antes de zerar
-         a venda — é o único Voltar do fluxo que apaga o estado. */
-      window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'hospedagem', './index.html#formatos', { confirmReset: true });
+         a venda — é o único Voltar do fluxo que apaga o estado. No
+         continuar comprando, voltar é para os Adicionais. */
+      if (isExtra) {
+        window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'hospedagem', './adicionais.html');
+      } else {
+        window.BC_SALE_STATE.renderFlowHeader('flow-header-container', 'hospedagem', './index.html#formatos', { confirmReset: true });
+      }
     }
 
     // 2. Sincroniza pacote com a URL ou estado
-    var state = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    var state = state0;
     var params = new URLSearchParams(window.location.search);
     /* Sem ?pacote= na URL (ex.: Voltar dos adicionais), usa o pacote já
        escolhido; só vai para a inicial se não houver pacote nenhum. */
@@ -39,7 +47,7 @@
       try { await window.Catalog.carregar(); } catch (e) {}
     }
 
-    if (pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !state.basePrice)) {
+    if (!isExtra && pkgFromUrl && (!state.packageCode || state.packageCode !== pkgFromUrl || !state.basePrice)) {
       /* setPackage devolve a URL da próxima página, não o estado: relê o
          estado depois de registrar (a atribuição direta quebrava o init em
          acesso direto, porque string não tem packageCode). */
@@ -59,7 +67,7 @@
     /* Código do quarto compartilhado (?codigo=BDC-12345, link do convite):
        lê na entrada e guarda no estado — viaja no sessionStorage pelas
        páginas do fluxo (hospedagens → adicionais → resumo). */
-    state = readRoomShareCodeParam(state);
+    if (!isExtra) state = readRoomShareCodeParam(state);
 
     /* Quarto privativo salvo que não comporta as pessoas hospedadas
        (ex.: voltou ao index e aumentou os ingressos, ou aumentou a

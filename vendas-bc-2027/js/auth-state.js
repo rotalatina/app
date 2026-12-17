@@ -62,6 +62,8 @@
       lodging: null, // { mode, profile, innId, innName, roomId, roomName, guestsCount, price }
       addons: [],    // unidades extras: { id, code, key, name, label, category, unitPrice, price, quantity, lineTotal, isExtra }
       lodgingStepDone: false, // o cliente já passou pela etapa de hospedagem
+      purchaseKind: 'principal', // 'extra' = continuar comprando (17/12/2026)
+      extraContext: null, // pedido principal + participante alvo da compra extra
       customer: null,
       updatedAt: new Date().toISOString()
     };
@@ -252,9 +254,20 @@
 
   /* O pacote já inclui este adicional por pessoa? Então o adicional não
      se compra nem carrega no estado. */
+  function isExtraPurchase(state) {
+    var st = state || getState();
+    return st.purchaseKind === 'extra' && !!(st.extraContext && st.extraContext.parentOrderId && st.extraContext.targetParticipantId);
+  }
+
   function perPersonAddonIncluded(state, key) {
-    if (key === LODGING_ADDON_CODE) return packageIncludesLodging(state && state.packageCode);
-    if (key === BUS_ADDON_KEY) return packageIncludesBus(state && state.packageCode);
+    if (key === LODGING_ADDON_CODE) {
+      return packageIncludesLodging(state && state.packageCode) ||
+        (isExtraPurchase(state) && !!(state.extraContext && state.extraContext.hasLodging));
+    }
+    if (key === BUS_ADDON_KEY) {
+      return packageIncludesBus(state && state.packageCode) ||
+        (isExtraPurchase(state) && !!(state.extraContext && state.extraContext.hasBus));
+    }
     return false;
   }
 
@@ -295,6 +308,7 @@
      tem direito responde o embarque (SP/RJ) por pessoa no resumo. */
   function hasBusRight(state) {
     var st = state || getState();
+    if (isExtraPurchase(st)) return busAddonQty(st) > 0;
     return packageIncludesBus(st.packageCode) || busAddonQty(st) > 0;
   }
 
@@ -304,6 +318,7 @@
      sem crédito; o fallback para ticketCount deixava a pousada de graça). */
   function lodgingCreditPersons(state) {
     var st = state || getState();
+    if (isExtraPurchase(st)) return lodgingAddonQty(st) > 0 ? ticketCount(st) : 0;
     if (packageIncludesLodging(st.packageCode)) return ticketCount(st);
     var q = lodgingAddonQty(st);
     return q > 0 ? q : 0;
@@ -339,7 +354,7 @@
 
   function calculateTotal(state) {
     var st = state || getState();
-    var base = Number(st.basePrice || 0) * ticketCount(st);
+    var base = isExtraPurchase(st) ? 0 : Number(st.basePrice || 0) * ticketCount(st);
     var lodgingCost = lodgingExtraCharge(st);
     var addonsCost = (Array.isArray(st.addons) ? st.addons : []).reduce(function (sum, item) {
       if (isForbiddenAddon(item)) return sum;
@@ -400,12 +415,21 @@
       packageCode: code,
       packageName: name,
       basePrice: price,
-      step: nextStep
+      step: nextStep,
+      purchaseKind: 'principal',
+      extraContext: null
     };
-    if (packageChanged) {
+    if (packageChanged || isExtraPurchase(currentPkg)) {
       patch.addons = [];
       patch.lodging = null;
       patch.lodgingStepDone = false;
+      patch.participants = [];
+      patch.buyerBusBoarding = null;
+      patch.ticketCount = 1;
+      patch.roomShareCode = null;
+      patch.roomShareValidated = null;
+      patch.roomCompanions = [];
+      patch.roomDeclaration = null;
     }
 
     // Troca de pacote limpa a venda anterior (ver acima); o re-registro do
@@ -415,6 +439,41 @@
     return isExpOrConfort
       ? 'hospedagem.html?pacote=' + encodeURIComponent(code)
       : 'adicionais.html?pacote=' + encodeURIComponent(code);
+  }
+
+  /* Continuar comprando (Max, 17/12/2026): estado novo e limpo para a
+     compra adicional do participante alvo. Pacote só como contexto —
+     preço base zero, nada da venda anterior vaza. */
+  function startExtraPurchase(ctx) {
+    var c = ctx || {};
+    takeRoomSelectionLockRecord();
+    try { sessionStorage.removeItem('bc_add_lodging_intent'); } catch (e) {}
+    var current = getState();
+    var fresh = defaultState();
+    fresh.packageCode = c.package_code || c.packageCode || null;
+    fresh.packageName = c.package_name || c.packageName || fresh.packageCode;
+    fresh.basePrice = 0;
+    fresh.step = 'adicionais';
+    fresh.ticketCount = 1;
+    fresh.participants = [];
+    fresh.buyerBusBoarding = c.bus_boarding || c.busBoarding || null;
+    fresh.lodging = null;
+    fresh.addons = [];
+    fresh.purchaseKind = 'extra';
+    fresh.extraContext = {
+      parentOrderId: c.parent_order_id || c.parentOrderId || null,
+      parentOrderCode: c.parent_order_code || c.parentOrderCode || null,
+      targetParticipantId: c.participant_id || c.targetParticipantId || null,
+      participantName: c.participant_name || c.participantName || null,
+      packageCode: fresh.packageCode,
+      packageName: fresh.packageName,
+      hasLodging: !!(c.has_lodging || c.hasLodging),
+      hasBus: !!(c.has_bus || c.hasBus),
+      busBoarding: c.bus_boarding || c.busBoarding || null
+    };
+    fresh.customer = current.customer || null;
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); } catch (e) {}
+    return fresh;
   }
 
   /* Guarda de seleção (09/12/2026): no Essencial/Monte, escolher a
@@ -1521,7 +1580,7 @@
           /* Voltar/avançar não recalcula o pacote: só registra quando o
              pacote muda; o preço base já salvo é a fonte da verdade. */
           var cur = getState();
-          if (!cur.packageCode || cur.packageCode !== code) setPackage(code);
+          if (!cur.packageCode || cur.packageCode !== code || isExtraPurchase(cur)) setPackage(code);
         }
       }
     });
@@ -1545,6 +1604,8 @@
     packageIncludesBus: packageIncludesBus,
     removeAddonByCode: removeAddonByCode,
     setPackage: setPackage,
+    isExtraPurchase: isExtraPurchase,
+    startExtraPurchase: startExtraPurchase,
     setLodging: setLodging,
     removeLodging: removeLodging,
     releaseRoomSelectionLock: releaseRoomSelectionLock,
