@@ -5436,3 +5436,17 @@ input:checked + .slider:before {
     user-select: none !important;
   }
 }
+
+/* Financeiro Repasses: lista única + Pousadas, ordem arrastável */
+#tab-finance .finance-sort-name{display:flex;align-items:center;gap:.55rem;min-width:0}
+#tab-finance .finance-sort-name>div{min-width:0}
+#tab-finance .finance-drag-handle{flex:0 0 44px;width:44px;height:52px;display:grid;place-items:center;margin:-.35rem 0 -.35rem -.45rem;padding:0;background:none;border:0;border-radius:10px;color:#E8DCC4;font-size:1.15rem;line-height:1;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+#tab-finance .finance-drag-handle:hover{color:#F4C400;background:rgba(244,196,0,.08)}
+#tab-finance .finance-drag-handle:active{cursor:grabbing;color:#F4C400}
+#tab-finance .finance-drag-handle:focus-visible{outline:2px solid #F4C400;outline-offset:2px}
+#tab-finance .finance-sortable tbody tr.finance-row-dragging td{background:#12364A!important;box-shadow:inset 0 1px 0 rgba(244,196,0,.45),inset 0 -1px 0 rgba(244,196,0,.45)}
+#tab-finance .finance-sortable tbody tr.finance-row-dragging td:first-child{background:#12364A!important}
+@media(max-width:640px){
+  #tab-finance .finance-drag-handle{flex-basis:40px;width:40px}
+  #tab-finance .finance-sort-name{gap:.3rem}
+}
