@@ -421,6 +421,7 @@
     return '<div class="finance-tools finance-tools--end">' +
       '<button type="button" class="btn btn--secondary" data-finance-new-cost>Novo lançamento</button>' +
       '<button type="button" class="btn btn--primary" data-finance-new-repasse="">Novo repasse</button></div>' +
+      '<h3 class="finance-section-title">Serviços</h3>' + renderRepasseServices() +
       '<h3 class="finance-section-title">Quanto falta pagar</h3>' +
       table(['O que é', 'Total devido', 'Já pagou', 'Falta', 'Situação', ''], balanceRows,
         'Nada devido.') +
@@ -455,13 +456,13 @@
         rows, 'Nenhuma reserva.');
   }
 
-  function renderThirdParties() {
+  function renderRepasseServices() {
     var rows = (state.data.third_parties || []).map(function (r) {
       return '<tr><td class="finance-name">' + esc(SERVICE_LABELS[r.service_key] || r.service_key) + '</td>' +
         '<td>' + num(r.people_count) + '</td><td>' + money(r.cost_total) + '</td>' +
         '<td>' + money(r.cost_paid) + '</td><td>' + money(r.cost_pending) + '</td>' +
          '<td>' + (r.cost_per_person == null ? '—' : money(r.cost_per_person)) + '</td>' +
-        '<td class="finance-actions"><button type="button" class="btn btn--primary btn--sm" data-finance-new-repasse="service:' + esc(r.service_key) + '">Registrar repasse</button></td></tr>';
+        '<td class="finance-actions"><button type="button" class="btn btn--primary btn--sm" data-finance-new-repasse="service:' + esc(r.service_key) + '">Registrar pagamento</button></td></tr>';
     });
     return table(['Serviço', 'Pessoas', 'Custo total', 'Já pagou', 'Falta pagar', 'Custo por pessoa', ''],
         rows, 'Nenhum serviço.');
@@ -500,8 +501,7 @@
   function renderReports() {
     var reports = [
       ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Por pessoa'],
-      ['pacotes', 'Pacotes e itens'], ['repasses', 'Repasses'], ['hospedagem', 'Hospedagem'],
-      ['terceiros', 'Terceiros']
+      ['pacotes', 'Pacotes e itens'], ['repasses', 'Repasses'], ['hospedagem', 'Hospedagem']
     ];
     return '<div class="finance-reports">' + reports.map(function (r) {
       return '<div class="finance-report"><div><strong>' + esc(r[1]) + '</strong></div>' +
@@ -516,7 +516,7 @@
     if (!state.data) { host.innerHTML = '<div class="finance-empty">Financeiro</div>'; return; }
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
-      hospedagem: renderLodging, terceiros: renderThirdParties, repasses: renderRepasses,
+      hospedagem: renderLodging, repasses: renderRepasses,
       projecao: renderProjection, relatorios: renderReports
     };
     host.innerHTML = (views[state.view] || renderSummary)();
@@ -959,15 +959,27 @@
     }
     if (kind === 'repasses') return {
       sheet: 'Repasses',
-      columns: [{ key: 'supplier', label: 'Quem recebeu' }, { key: 'what', label: 'O que pagou' },
-        { key: 'amount', label: 'Pagou' }, { key: 'date', label: 'Dia' },
-        { key: 'method', label: 'Como pagou' }, { key: 'notes', label: 'Detalhe' }],
-      rows: (d.repasses || []).map(function (r) {
+      columns: [{ key: 'type', label: 'Tipo' }, { key: 'name', label: 'Nome' },
+        { key: 'people', label: 'Pessoas' }, { key: 'total', label: 'Total devido' },
+        { key: 'paid', label: 'Já pagou' }, { key: 'pending', label: 'Falta' },
+        { key: 'per_person', label: 'Custo por pessoa' }, { key: 'supplier', label: 'Quem recebeu' },
+        { key: 'date', label: 'Dia' }, { key: 'method', label: 'Como pagou' },
+        { key: 'notes', label: 'Detalhe' }],
+      rows: (d.third_parties || []).map(function (r) {
+        return { type: 'Serviço', name: SERVICE_LABELS[r.service_key] || r.service_key,
+          people: r.people_count, total: money(r.cost_total), paid: money(r.cost_paid),
+          pending: money(r.cost_pending),
+          per_person: r.cost_per_person == null ? '' : money(r.cost_per_person) };
+      }).concat((d.obligations || []).map(function (o) {
+        return { type: 'Saldo', name: o.label, total: o.total == null ? 'Falta custo' : money(o.total),
+          paid: money(o.paid), pending: o.pending == null ? '' : money(o.pending),
+          supplier: o.supplier_name || '' };
+      })).concat((d.repasses || []).map(function (r) {
         var ob = (d.obligations || []).filter(function (o) { return o.key === r.obligation_key; })[0];
-        return { supplier: r.supplier_name, what: ob ? ob.label : (r.description || ''),
-          amount: money(r.amount), date: dateLabel(r.paid_date),
+        return { type: 'Pagamento', name: ob ? ob.label : (r.description || ''),
+          paid: money(r.amount), supplier: r.supplier_name, date: dateLabel(r.paid_date),
           method: methodLabel(r.payment_method), notes: r.notes || '' };
-      })
+      }))
     };
     if (kind === 'pacotes') return {
       sheet: 'Pacotes e itens',
@@ -1000,17 +1012,6 @@
           extra: money(r.extra_paid_by_customer), internal: money(r.internal_credit),
           due: r.amount_due_to_inn == null ? 'Falta valor' : money(r.amount_due_to_inn),
           pay_date: dateLabel(d.event && d.event.inn_payment_date) };
-      })
-    };
-    if (kind === 'terceiros') return {
-      sheet: 'Terceiros',
-      columns: [{ key: 'service', label: 'Serviço' }, { key: 'people', label: 'Pessoas' },
-        { key: 'cost', label: 'Custo total' }, { key: 'paid', label: 'Já pagou' },
-        { key: 'pending', label: 'Falta pagar' }, { key: 'per_person', label: 'Custo por pessoa' }],
-      rows: (d.third_parties || []).map(function (r) {
-        return { service: SERVICE_LABELS[r.service_key] || r.service_key, people: r.people_count,
-          cost: money(r.cost_total), paid: money(r.cost_paid), pending: money(r.cost_pending),
-          per_person: r.cost_per_person == null ? '' : money(r.cost_per_person) };
       })
     };
     return excelRows('resumo');
