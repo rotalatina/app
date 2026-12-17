@@ -74,15 +74,15 @@
   }
   function warnings() {
     var d = state.data || {}, s = d.summary || {}, out = [];
-    if (d.test_prices) out.push('Os pacotes ainda estão com preço de teste. Não use a Projeção para decidir preço de verdade.');
+    if (d.test_prices) out.push('Pacotes com preço de teste.');
     if (num(s.orders_without_gateway) > 0) {
-      out.push(num(s.orders_without_gateway) + ' pedido(s) confirmado(s) sem pagamento confirmado pelo gateway ficaram fora das contas.');
+      out.push(num(s.orders_without_gateway) + ' pedido(s) sem pagamento confirmado fora das contas.');
     }
     if (num(s.missing_item_costs) > 0) {
-      out.push(num(s.missing_item_costs) + ' item(ns) vendido(s) ainda sem custo de repasse informado. A sobra ainda não é final.');
+      out.push(num(s.missing_item_costs) + ' item(ns) sem custo de repasse.');
     }
     if (num(s.lodging_missing_due) > 0) {
-      out.push(num(s.lodging_missing_due) + ' hospedagem(ns) ainda sem valor para pagar à pousada. A sobra pode mudar.');
+      out.push(num(s.lodging_missing_due) + ' hospedagem(ns) sem valor para a pousada.');
     }
     return out.map(function (w) { return '<div class="finance-warning">' + esc(w) + '</div>'; }).join('');
   }
@@ -149,24 +149,23 @@
     var leftKind = num(s.expected_left) < 0 ? 'bad' : 'good';
     return warnings() +
       '<div class="finance-hero">' +
-        '<div><span>Se vender tudo que já vendeu e pagar tudo que falta</span>' +
+        '<div><span>Sobra prevista</span>' +
         '<strong class="' + (num(s.expected_left) < 0 ? 'is-negative' : '') + '">' + money(s.expected_left) + '</strong>' +
-        '<small>' + (num(s.expected_left) < 0 ? 'Ainda falta vender para fechar a conta.' : 'É o que sobra no papel.') + '</small></div>' +
+        '</div>' +
         '<div class="finance-hero-side"><span>Caixa hoje</span><strong>' + money(s.cash_today) + '</strong>' +
-        '<small>Entrou menos custos já pagos.</small></div></div>' +
+        '</div></div>' +
       '<div class="finance-metrics">' +
-        metric('Já vendeu', money(s.sold), 'Só venda com pagamento confirmado.') +
-        metric('Já entrou', money(s.received), 'Dinheiro confirmado.') +
-        metric('Falta entrar', money(s.receivable), 'Parcelas que ainda vão vencer.') +
-        metric('Atrasado', money(s.overdue), 'Parcela vencida e não paga.', num(s.overdue) > 0 ? 'bad' : '') +
-        metric('Custo dos itens', money(s.item_costs), 'Repasse por pessoa × pessoas.') +
-        metric('Custos lançados', money(s.manual_costs), 'Outros custos fora dos itens.') +
+        metric('Já vendeu', money(s.sold)) +
+        metric('Já entrou', money(s.received)) +
+        metric('Falta entrar', money(s.receivable)) +
+        metric('Atrasado', money(s.overdue), '', num(s.overdue) > 0 ? 'bad' : '') +
+        metric('Custo dos itens', money(s.item_costs)) +
+        metric('Custos lançados', money(s.manual_costs)) +
         metric('Pousadas a pagar', money(s.lodging_due), 'Pagar em ' + dateLabel(d.event && d.event.inn_payment_date) + '.') +
-        metric('Já repassou', money(s.repasse_paid), 'Pagamentos registrados em Repasses.') +
-        metric('Ainda vai sair', money(s.still_to_pay), 'Itens + custos + pousadas, menos o já pago.') +
-        metric('Falta vender', money(s.need_to_sell), 'Para custos e pousadas se pagarem.', leftKind) +
-      '</div>' +
-      '<div class="finance-note">Conta simples: vendeu − custos lançados − pousadas a pagar = sobra prevista.</div>';
+        metric('Já repassou', money(s.repasse_paid)) +
+        metric('Ainda vai sair', money(s.still_to_pay)) +
+        metric('Falta vender', money(s.need_to_sell), '', leftKind) +
+      '</div>';
   }
 
   function receivableRows() {
@@ -203,7 +202,7 @@
       '<div id="finance-receivable-filter" class="finance-filter"></div>' +
       '<button type="button" class="btn btn--secondary" data-finance-refresh>Atualizar</button></div>' +
       table(['Pessoa', 'Situação', 'Total', 'Já entrou', 'Falta', 'Parcelas', 'Próximo vencimento', ''],
-        rows, 'Nenhuma venda com pagamento confirmado nesta busca.') + details;
+        rows, 'Nenhuma venda confirmada.') + details;
   }
   function installmentStatus(s) {
     return { paid: 'Paga', pending: 'Esperando', failed: 'Não pagou', cancelled: 'Cancelada', refunded: 'Devolvida' }[s] || s || '—';
@@ -230,7 +229,7 @@
     return '<section class="finance-detail"><div class="finance-detail-head"><div>' +
       '<span>Pedido ' + esc(d.order_code || '') + '</span><h3>Parcelas</h3></div>' +
       '<button type="button" class="btn btn--secondary btn--sm" data-finance-close-details>Fechar</button></div>' +
-      table(['Parcela', 'Valor', 'Vence', 'Situação', 'Como paga', ''], rows, 'Sem parcelas neste pedido.') +
+      table(['Parcela', 'Valor', 'Vence', 'Situação', 'Como paga', ''], rows, 'Sem parcelas.') +
       (events ? '<h4>O que aconteceu</h4><ul class="finance-events">' + events + '</ul>' : '') + '</section>';
   }
 
@@ -253,18 +252,17 @@
         '<small>' + (i.sale_price == null ? 'Sem preço avulso' : 'Vende por ' + money(i.sale_price)) +
         (i.is_active ? '' : ' · Desativado') + '</small></td>' +
         '<td>' + num(i.people_count) + '<small>' + num(i.included_count) + ' incluso · ' + num(i.avulso_count) + ' avulso</small></td>' +
-        '<td>' + money(i.sold_amount) + '<small>Avulso; incluso está no pacote</small></td>' +
+        '<td>' + money(i.sold_amount) + '</td>' +
         '<td>' + esc(itemCostLabel(i)) + '</td>' +
         '<td>' + (i.cost_total == null ? statusDot('Falta custo', 'warn') : money(i.cost_total)) + '</td>' +
         '<td>' + money(i.paid_amount) + '</td>' +
         '<td>' + (i.pending_amount == null ? '—' : money(i.pending_amount)) + '</td>' +
-        '<td>' + sobra + '<small>Só avulso − custo total</small></td>' +
+        '<td>' + sobra + '</td>' +
         '<td class="finance-actions">' + edit + '</td></tr>';
     });
     return warnings() + '<h3 class="finance-section-title">Pacotes vendidos</h3>' +
-      table(['Pacote', 'Pessoas', 'Pedidos', 'Vendeu'], pkgRows, 'Nenhum pacote vendido com pagamento confirmado.') +
+      table(['Pacote', 'Pessoas', 'Pedidos', 'Vendeu'], pkgRows, 'Nenhum pacote vendido.') +
       '<h3 class="finance-section-title">Itens e custo de repasse</h3>' +
-      '<div class="finance-note">Item novo criado em Itens e Serviços nasce aqui e na tabela Por pessoa. Informe o custo real por pessoa; sem custo, a sobra não fecha.</div>' +
       table(['Item', 'Pessoas', 'Vendeu avulso', 'Custo de repasse', 'Custo total', 'Já repassou', 'Falta repassar', 'Sobra avulso', ''],
         itemRows, 'Nenhum item no catálogo.');
   }
@@ -307,10 +305,9 @@
       '<div class="finance-tools"><input type="search" id="finance-person-search" class="form-input" placeholder="Buscar pessoa…" value="' +
       esc(state.personSearch) + '" aria-label="Buscar pessoa">' +
       '<button type="button" class="btn btn--secondary" data-finance-refresh>Atualizar</button></div>' +
-      '<div class="finance-note">Nome fica fixo. Cada item do catálogo vira uma coluna. Toque no custo embaixo do item para informar quanto você repassa por pessoa. Refeição é uma coluna só; empresas diferentes se detalham em Repasses.</div>' +
       (people.length ? '<div class="finance-table-wrap"><table class="finance-table finance-matrix"><thead>' + head +
         '</thead><tbody>' + rows + '</tbody><tfoot>' + foot + '</tfoot></table></div>'
-        : '<div class="finance-empty">Ninguém com compra confirmada nesta busca.</div>');
+        : '<div class="finance-empty">Ninguém nesta busca.</div>');
   }
 
   function obligationLabel(o) {
@@ -340,14 +337,13 @@
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-edit-repasse="' + esc(r.id) + '">Editar</button>' +
         '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-repasse="' + esc(r.id) + '">Excluir</button></td></tr>';
     });
-    return '<div class="finance-note">Pagou uma parte? Registre só essa parte. O sistema soma os pagamentos e mostra quanto ainda falta para cada item, pousada, restaurante, comércio ou custo.</div>' +
-      '<div class="finance-tools finance-tools--end"><button type="button" class="btn btn--primary" data-finance-new-repasse="">Novo repasse</button></div>' +
+    return '<div class="finance-tools finance-tools--end"><button type="button" class="btn btn--primary" data-finance-new-repasse="">Novo repasse</button></div>' +
       '<h3 class="finance-section-title">Quanto falta pagar</h3>' +
       table(['O que é', 'Total devido', 'Já pagou', 'Falta', 'Situação', ''], balanceRows,
-        'Nada devido ainda. Informe o custo dos itens ou lance um custo.') +
+        'Nada devido.') +
       '<h3 class="finance-section-title">Pagamentos registrados</h3>' +
       table(['Quem recebeu', 'Pagou', 'Dia', 'Como/detalhe', ''], historyRows,
-        'Nenhum repasse registrado ainda.');
+        'Nenhum repasse registrado.');
   }
 
   function renderLodging() {
@@ -368,15 +364,12 @@
         '<td>' + (r.amount_due_to_inn == null ? statusDot('Falta valor', 'warn') : money(r.amount_due_to_inn)) + '</td></tr>';
     });
     return warnings() +
-      '<div class="finance-note">Pagar às pousadas em <strong>' + dateLabel(state.data.event && state.data.event.inn_payment_date) +
-      '</strong>, um dia antes do evento. Esta tela só mostra a lista; ela não paga ninguém.</div>' +
-      '<h3 class="finance-section-title">Quanto cada pousada recebe</h3>' +
+      '<h3 class="finance-section-title">Quanto cada pousada recebe · pagar em ' + dateLabel(state.data.event && state.data.event.inn_payment_date) + '</h3>' +
       table(['Pousada', 'Cliente pagou a mais', 'Parte interna', 'Pagar à pousada', 'Sobra da hospedagem', 'Já pagou', 'Falta', ''],
-        byInn, 'Nenhuma hospedagem vendida com pagamento confirmado.') +
+        byInn, 'Nenhuma hospedagem vendida.') +
       '<h3 class="finance-section-title">Reserva por reserva</h3>' +
       table(['Pousada e quarto', 'Comprador', 'Tipo', 'Cliente pagou a mais', 'Parte interna', 'Pagar à pousada'],
-        rows, 'Nenhuma reserva aqui ainda.') +
-      '<div class="finance-note">Parte interna é a conta de R$ 350 por pessoa que só você vê aqui. O cliente nunca vê esse valor.</div>';
+        rows, 'Nenhuma reserva.');
   }
 
   function renderThirdParties() {
@@ -387,9 +380,8 @@
          '<td>' + (r.cost_per_person == null ? '—' : money(r.cost_per_person)) + '</td>' +
         '<td class="finance-actions"><button type="button" class="btn btn--primary btn--sm" data-finance-new-repasse="service:' + esc(r.service_key) + '">Registrar repasse</button></td></tr>';
     });
-    return '<div class="finance-note">Pessoas vêm da Listagem. Custo vem do custo de repasse do item, mais custo manual do serviço. Repasse parcial entra em Repasses e abate aqui.</div>' +
-      table(['Serviço', 'Pessoas', 'Custo total', 'Já pagou', 'Falta pagar', 'Custo por pessoa', ''],
-        rows, 'Nenhum serviço aqui ainda.') +
+    return table(['Serviço', 'Pessoas', 'Custo total', 'Já pagou', 'Falta pagar', 'Custo por pessoa', ''],
+        rows, 'Nenhum serviço.') +
       '<div class="finance-tools finance-tools--end"><button type="button" class="btn btn--primary" data-finance-new-cost>Novo custo</button></div>';
   }
 
@@ -410,7 +402,7 @@
     return '<div class="finance-tools finance-tools--end">' +
       '<button type="button" class="btn btn--primary" data-finance-new-cost>Novo custo</button></div>' +
       table(['Custo', 'Valor', 'Situação', 'Vence', ''], rows,
-        'Nenhum custo lançado. Toque em Novo custo para começar.');
+        'Nenhum custo lançado.');
   }
 
   function projectionPackage() {
@@ -431,8 +423,7 @@
     });
     return warnings() +
       '<div class="finance-projection">' +
-        '<div><span>Falta vender para fechar a conta</span><strong>' + money(need) + '</strong>' +
-        '<small>Custos lançados + pousadas − o que já vendeu.</small></div>' +
+        '<div><span>Falta vender</span><strong>' + money(need) + '</strong></div>' +
         '<div class="finance-projection-controls">' +
           '<span class="form-label">Se vender mais deste pacote</span><div id="finance-projection-package"></div>' +
           '<label class="form-label" for="finance-projection-qty">Quantas pessoas?</label>' +
@@ -441,22 +432,17 @@
           '<strong>' + (after < 0 ? 'Ainda falta ' + money(Math.abs(after)) : 'Sobra ' + money(after)) + '</strong></div>' +
         '</div></div>' +
       '<h3 class="finance-section-title">Quantos pacotes fecham a conta?</h3>' +
-      table(['Pacote', 'Pessoas', 'Entra'], rows, 'Sem pacotes para simular.');
+      table(['Pacote', 'Pessoas', 'Entra'], rows, 'Sem pacotes.');
   }
 
   function renderReports() {
     var reports = [
-      ['resumo', 'Resumo', 'Vendeu, entrou, custos, pousadas e sobra.'],
-      ['recebimentos', 'Recebimentos', 'Pessoa por pessoa, total, pago e falta.'],
-      ['pessoa', 'Por pessoa', 'Nome, pacote, itens, vendido e custo conhecido.'],
-      ['pacotes', 'Pacotes e itens', 'O que vendeu, custo de repasse e falta.'],
-      ['repasses', 'Repasses', 'Quem recebeu, quanto, quando e o que pagou.'],
-      ['hospedagem', 'Hospedagem', 'Quanto pagar para cada pousada.'],
-      ['terceiros', 'Terceiros', 'Pessoas e custo de cada serviço.'],
-      ['custos', 'Custos', 'Tudo que você lançou para pagar.']
+      ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Por pessoa'],
+      ['pacotes', 'Pacotes e itens'], ['repasses', 'Repasses'], ['hospedagem', 'Hospedagem'],
+      ['terceiros', 'Terceiros'], ['custos', 'Custos']
     ];
     return '<div class="finance-reports">' + reports.map(function (r) {
-      return '<div class="finance-report"><div><strong>' + esc(r[1]) + '</strong><small>' + esc(r[2]) + '</small></div>' +
+      return '<div class="finance-report"><div><strong>' + esc(r[1]) + '</strong></div>' +
         '<button type="button" class="btn btn--primary" data-finance-excel="' + r[0] + '">Excel</button></div>';
     }).join('') + '</div>';
   }
@@ -464,8 +450,8 @@
   function render() {
     var host = $('finance-content');
     if (!host) return;
-    if (state.loading) { host.innerHTML = '<div class="finance-empty">Carregando o dinheiro do evento…</div>'; return; }
-    if (!state.data) { host.innerHTML = '<div class="finance-empty">Toque em Financeiro para carregar.</div>'; return; }
+    if (state.loading) { host.innerHTML = '<div class="finance-empty">Carregando…</div>'; return; }
+    if (!state.data) { host.innerHTML = '<div class="finance-empty">Financeiro</div>'; return; }
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
       hospedagem: renderLodging, terceiros: renderThirdParties, repasses: renderRepasses, custos: renderCosts,
@@ -671,7 +657,7 @@
     }, 'O que está pagando');
     var ob = selectedObligation();
     $('finance-repasse-balance').textContent = !ob ? '' :
-      ob.total == null ? 'Total ainda sem custo informado. O pagamento fica registrado e abate quando o custo entrar.' :
+      ob.total == null ? 'Total sem custo.' :
       'Total ' + money(ob.total) + ' · já pagou ' + money(ob.paid) + ' · falta ' + money(ob.pending) + '.';
     mountSelect($('finance-repasse-method'), [
       { value: 'pix', label: 'Pix' }, { value: 'transfer', label: 'Transferência' },
@@ -741,7 +727,7 @@
       ? await global.AdminNav.confirmAction({
           title: 'Tem certeza?',
           description: 'Excluir o repasse de ' + money(repasse && repasse.amount) +
-            ' para ' + (repasse ? repasse.supplier_name : '') + '? O saldo volta a faltar.',
+            ' para ' + (repasse ? repasse.supplier_name : '') + '?',
           confirmLabel: 'Sim, excluir'
         }) : false;
     if (!ok) return;

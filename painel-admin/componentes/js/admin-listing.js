@@ -82,7 +82,7 @@
     var warn = $('listing-boarding-warning');
     if (state.withoutBoarding > 0) {
       warn.hidden = false;
-      warn.textContent = state.withoutBoarding + ' com ônibus ainda sem embarque SP/RJ no resumo.';
+      warn.textContent = state.withoutBoarding + ' sem embarque SP/RJ.';
     } else warn.hidden = true;
     var tbody = $('listing-tbody');
     if (state.loading) {

@@ -1308,7 +1308,7 @@
               </div>
               <input type="text" id="listing-manual-doc" class="form-input" autocomplete="off" aria-label="Número do documento">
               <label class="form-label" for="listing-manual-detail">Detalhe</label>
-              <input type="text" id="listing-manual-detail" class="form-input" autocomplete="off" placeholder="Ex.: Sexta · Almoço">
+              <input type="text" id="listing-manual-detail" class="form-input" autocomplete="off" >
               <div class="comm-modal-actions">
                 <button type="button" id="listing-manual-cancel" class="btn btn--secondary">Cancelar</button>
                 <button type="submit" id="listing-manual-save" class="btn btn--primary">Salvar</button>
@@ -1334,25 +1334,25 @@
 
           <div id="finance-feedback" class="customer-feedback" hidden></div>
           <div id="finance-content" class="finance-content" aria-live="polite">
-            <div class="finance-empty">Carregando o dinheiro do evento…</div>
+            <div class="finance-empty">Carregando…</div>
           </div>
 
           <div id="finance-cost-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-cost-title">
             <form id="finance-cost-form" class="comm-modal-box finance-modal-box">
               <h4 id="finance-cost-title">Novo custo</h4>
-              <label class="form-label" for="finance-cost-description">O que é?</label>
-              <input type="text" id="finance-cost-description" class="form-input" required autocomplete="off" placeholder="Ex.: Ônibus RJ">
-              <span class="form-label">É de qual parte?</span>
+              <label class="form-label" for="finance-cost-description">Custo</label>
+              <input type="text" id="finance-cost-description" class="form-input" required autocomplete="off">
+              <span class="form-label">Parte</span>
               <div id="finance-cost-category"></div>
-              <label class="form-label" for="finance-cost-supplier">Quem vai receber?</label>
-              <input type="text" id="finance-cost-supplier" class="form-input" autocomplete="off" placeholder="Nome da empresa ou pessoa">
-              <label class="form-label" for="finance-cost-amount">Quanto custa? (R$)</label>
+              <label class="form-label" for="finance-cost-supplier">Quem recebe</label>
+              <input type="text" id="finance-cost-supplier" class="form-input" autocomplete="off">
+              <label class="form-label" for="finance-cost-amount">Valor (R$)</label>
               <input type="number" id="finance-cost-amount" class="form-input" required min="0.01" step="0.01" inputmode="decimal">
-              <span class="form-label">Já pagou?</span>
+              <span class="form-label">Situação</span>
               <div id="finance-cost-status"></div>
-              <label class="form-label" for="finance-cost-due">Vence quando?</label>
+              <label class="form-label" for="finance-cost-due">Vencimento</label>
               <input type="date" id="finance-cost-due" class="form-input">
-              <label class="form-label" for="finance-cost-notes">Quer lembrar de algo?</label>
+              <label class="form-label" for="finance-cost-notes">Observação</label>
               <input type="text" id="finance-cost-notes" class="form-input" autocomplete="off">
               <div class="comm-modal-actions">
                 <button type="button" id="finance-cost-cancel" class="btn btn--secondary">Cancelar</button>
@@ -1366,11 +1366,11 @@
             <form id="finance-item-cost-form" class="comm-modal-box finance-modal-box">
               <h4 id="finance-item-cost-title">Custo de repasse</h4>
               <p id="finance-item-cost-who" class="finance-modal-note"></p>
-              <label class="form-label" for="finance-item-cost-amount">Quanto você repassa por pessoa? (R$)</label>
-              <input type="number" id="finance-item-cost-amount" class="form-input" min="0" step="0.01" inputmode="decimal" placeholder="Deixe vazio se ainda não sabe">
-              <label class="form-label" for="finance-item-cost-supplier">Quem recebe normalmente?</label>
-              <input type="text" id="finance-item-cost-supplier" class="form-input" autocomplete="off" placeholder="Empresa ou pessoa">
-              <label class="form-label" for="finance-item-cost-notes">Quer lembrar de algo?</label>
+              <label class="form-label" for="finance-item-cost-amount">Valor por pessoa (R$)</label>
+              <input type="number" id="finance-item-cost-amount" class="form-input" min="0" step="0.01" inputmode="decimal">
+              <label class="form-label" for="finance-item-cost-supplier">Quem recebe</label>
+              <input type="text" id="finance-item-cost-supplier" class="form-input" autocomplete="off">
+              <label class="form-label" for="finance-item-cost-notes">Observação</label>
               <input type="text" id="finance-item-cost-notes" class="form-input" autocomplete="off">
               <div class="comm-modal-actions">
                 <button type="button" id="finance-item-cost-cancel" class="btn btn--secondary">Cancelar</button>
@@ -1382,19 +1382,19 @@
           <div id="finance-repasse-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-repasse-title">
             <form id="finance-repasse-form" class="comm-modal-box finance-modal-box">
               <h4 id="finance-repasse-title">Registrar repasse</h4>
-              <span class="form-label">O que este pagamento está pagando?</span>
+              <span class="form-label">O que está pagando</span>
               <div id="finance-repasse-obligation"></div>
               <p id="finance-repasse-balance" class="finance-modal-note"></p>
-              <label class="form-label" for="finance-repasse-supplier">Quem recebeu?</label>
-              <input type="text" id="finance-repasse-supplier" class="form-input" required autocomplete="off" placeholder="Pousada, restaurante, empresa ou pessoa">
-              <label class="form-label" for="finance-repasse-amount">Quanto você pagou agora? (R$)</label>
+              <label class="form-label" for="finance-repasse-supplier">Quem recebeu</label>
+              <input type="text" id="finance-repasse-supplier" class="form-input" required autocomplete="off">
+              <label class="form-label" for="finance-repasse-amount">Valor pago (R$)</label>
               <input type="number" id="finance-repasse-amount" class="form-input" required min="0.01" step="0.01" inputmode="decimal">
-              <label class="form-label" for="finance-repasse-date">Pagou em que dia?</label>
+              <label class="form-label" for="finance-repasse-date">Data</label>
               <input type="date" id="finance-repasse-date" class="form-input" required>
-              <span class="form-label">Como pagou?</span>
+              <span class="form-label">Como pagou</span>
               <div id="finance-repasse-method"></div>
               <label class="form-label" for="finance-repasse-notes">Detalhe do pagamento</label>
-              <input type="text" id="finance-repasse-notes" class="form-input" autocomplete="off" placeholder="Ex.: primeira parte, restante no evento">
+              <input type="text" id="finance-repasse-notes" class="form-input" autocomplete="off">
               <div class="comm-modal-actions">
                 <button type="button" id="finance-repasse-cancel" class="btn btn--secondary">Cancelar</button>
                 <button type="submit" id="finance-repasse-save" class="btn btn--primary">Salvar repasse</button>
@@ -1412,7 +1412,7 @@
               <input type="date" id="finance-adjust-due" class="form-input">
               <span class="form-label">Situação</span>
               <div id="finance-adjust-status"></div>
-              <label class="form-label" for="finance-adjust-reason">Por que está corrigindo?</label>
+              <label class="form-label" for="finance-adjust-reason">Motivo</label>
               <input type="text" id="finance-adjust-reason" class="form-input" required autocomplete="off">
               <div class="comm-modal-actions">
                 <button type="button" id="finance-adjust-cancel" class="btn btn--secondary">Cancelar</button>
