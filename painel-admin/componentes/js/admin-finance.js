@@ -97,9 +97,10 @@
       '<span>' + esc(label) + '</span><strong>' + esc(value) + '</strong>' +
       (note ? '<small>' + esc(note) + '</small>' : '') + '</div>';
   }
-  function table(headers, rows, emptyText) {
+  function table(headers, rows, emptyText, tableClass) {
     if (!rows.length) return '<div class="finance-empty">' + esc(emptyText || 'Nada aqui ainda.') + '</div>';
-    return '<div class="finance-table-wrap"><table class="finance-table"><thead><tr>' +
+    return '<div class="finance-table-wrap"><table class="finance-table' +
+      (tableClass ? ' ' + esc(tableClass) : '') + '"><thead><tr>' +
       headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
       '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
   }
@@ -445,7 +446,7 @@
   }
   function sortableTable(list, headers, rows, emptyText) {
     if (!rows.length) return '<div class="finance-empty">' + esc(emptyText || 'Nada aqui ainda.') + '</div>';
-    return '<div class="finance-table-wrap"><table class="finance-table finance-sortable" data-finance-sort-list="' +
+    return '<div class="finance-table-wrap"><table class="finance-table finance-sortable finance-repasses-table" data-finance-sort-list="' +
       esc(list) + '"><thead><tr>' +
       headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
       '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
@@ -468,8 +469,8 @@
         ['onibus_rj', 'onibus_sp', 'onibus_sem_embarque'].indexOf(o.service_key) !== -1;
       return '<tr data-finance-sort-key="' + esc(o.key) + '"><td class="finance-name"><div class="finance-sort-name">' +
         dragHandle('items', o.key, o.label) + '<div>' + esc(o.label) +
-        '<small>' + esc(o.supplier_name || 'Quem recebe ainda não informado') + '</small>' +
-        '<small>' + esc(costModeAmountLabel(o.cost_mode, o.cost_amount, o.per_person_value, o.fixed_total_value)) + '</small></div></div></td>' +
+        (o.supplier_name ? '<small>' + esc(o.supplier_name) + '</small>' : '') +
+        '</div></div></td>' +
         '<td>' + (o.people_count == null ? '—' : num(o.people_count)) + '</td>' +
         '<td>' + (o.cost_per_person == null ? '—' : money(o.cost_per_person)) + '</td>' +
         '<td>' + (o.total == null ? 'Falta custo' : money(o.total)) + '</td>' +
@@ -522,7 +523,7 @@
         innRows, 'Nenhuma pousada enviada para análise.') +
       '<h3 class="finance-section-title">Pagamentos registrados</h3>' +
       table(['Quem recebeu', 'Pagou', 'Dia', 'Como/detalhe', ''], historyRows,
-        'Nenhum repasse registrado.');
+        'Nenhum repasse registrado.', 'finance-repasses-table');
   }
 
   function renderLodging() {
