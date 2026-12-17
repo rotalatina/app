@@ -113,6 +113,7 @@
         return;
       }
       var previousFocus = document.activeElement;
+      var previousOverflow = document.body.style.overflow;
       title.textContent = options.title || 'Tem certeza?';
       desc.textContent = options.description || '';
       ok.textContent = options.confirmLabel || 'Sim, excluir';
@@ -121,7 +122,7 @@
 
       function cleanup(value) {
         modal.hidden = true;
-        document.body.style.overflow = '';
+        document.body.style.overflow = previousOverflow;
         ok.removeEventListener('click', onOk);
         cancel.removeEventListener('click', onCancel);
         modal.removeEventListener('click', onBackdrop);
@@ -135,6 +136,8 @@
       function onKey(e) {
         if (e.key === 'Escape') {
           e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
           cleanup(false);
         }
       }

@@ -481,12 +481,11 @@
         (isBusLine ? '<button type="button" class="btn btn--secondary btn--sm" data-finance-line-cost="' +
           esc(o.key) + '">Custo</button>'
           : costItem ? '<button type="button" class="btn btn--secondary btn--sm" data-finance-item-cost="' +
-          esc(costItem.source + ':' + costItem.entity_id) + '">Custo</button>' : '') +
+          esc(costItem.source + ':' + costItem.entity_id) + '" data-finance-cost-line-key="' +
+          esc(o.key) + '">Custo</button>' : '') +
         (o.kind === 'cost' && o.finance_cost_id
           ? '<button type="button" class="btn btn--secondary btn--sm" data-finance-edit-cost="' + esc(o.finance_cost_id) + '">Editar</button>'
-          : '') +
-        '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-repasse-line="' +
-        esc(o.key) + '">Excluir</button></td></tr>';
+          : '') + '</td></tr>';
     });
     var innRows = inns.map(function (o) {
       return '<tr data-finance-sort-key="' + esc(o.key) + '"><td class="finance-name"><div class="finance-sort-name">' +
@@ -497,9 +496,7 @@
         '<td>' + money(o.total) + '</td><td>' + money(o.paid) + '</td>' +
         '<td>' + money(o.pending) + '</td><td>' + repasseStatus(o) + '</td>' +
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="' +
-        esc(o.key) + '">Registrar pagamento</button>' +
-        '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-repasse-line="' +
-        esc(o.key) + '">Excluir</button></td></tr>';
+        esc(o.key) + '">Registrar pagamento</button></td></tr>';
     });
     var allObligations = items.concat(inns).concat(state.data.obligations || []);
     var historyRows = (state.data.repasses || []).map(function (r) {
@@ -643,13 +640,15 @@
   }
 
   async function load() {
-    if (state.loading) return;
+    if (state.loading) return false;
     state.loading = true; render();
     try {
       state.data = await rpc('bdc2027_admin_finance_dashboard');
       feedback('');
+      return true;
     } catch (e) {
       feedback((e && e.message) || 'Não foi possível carregar o Financeiro.', true);
+      return false;
     } finally {
       state.loading = false; render();
     }
@@ -675,6 +674,17 @@
     if (!state.data) load(); else render();
   }
 
+  function repasseRow(key) {
+    return ((state.data && state.data.repasse_items) || [])
+      .concat((state.data && state.data.repasse_inns) || [])
+      .filter(function (o) { return o.key === key; })[0] || null;
+  }
+  function modalError(id, msg) {
+    var el = $(id);
+    if (!el) return;
+    el.hidden = !msg;
+    el.textContent = msg || '';
+  }
   function mountCostSelects() {
     mountSelect($('finance-cost-category'), CATEGORY_OPTIONS, state.costCategory,
       function (v) { state.costCategory = v; mountCostSelects(); }, 'Parte do custo');
@@ -704,6 +714,8 @@
     $('finance-cost-people').value = people > 0 ? people : '';
     $('finance-cost-due').value = cost && cost.due_date ? String(cost.due_date).slice(0, 10) : '';
     $('finance-cost-notes').value = cost && cost.notes ? cost.notes : '';
+    modalError('finance-cost-error', '');
+    $('finance-cost-delete').hidden = !cost;
     mountCostSelects();
     updateCostPreview();
     $('finance-cost-modal').hidden = false;
@@ -740,27 +752,9 @@
       closeCost();
       await load();
     } catch (e) {
-      feedback((e && e.message) || 'Não foi possível salvar o custo.', true);
+      modalError('finance-cost-error', (e && e.message) || 'Não foi possível salvar o custo.');
     } finally { btn.disabled = false; }
   }
-  async function deleteCost(id) {
-    var cost = (state.data.costs || []).filter(function (c) { return String(c.id) === String(id); })[0];
-    var ok = global.AdminNav && global.AdminNav.confirmAction
-      ? await global.AdminNav.confirmAction({
-          title: 'Tem certeza?',
-          description: 'Excluir o lançamento "' + (cost ? cost.description : '') + '" de vez?',
-          confirmLabel: 'Sim, excluir'
-        }) : false;
-    if (!ok) return;
-    try {
-      await rpc('bdc2027_admin_finance_cost_delete', { p_id: id });
-      await load();
-    } catch (e) {
-      feedback((e && e.message) || 'Não foi possível excluir o custo.', true);
-    }
-  }
-
-
   function findCatalogItem(key) {
     return catalogItems().filter(function (i) { return i.source + ':' + i.entity_id === key; })[0];
   }
@@ -785,16 +779,27 @@
       roundedMoneyInput(target.fixed_total_value);
     $('finance-item-cost-supplier').value = target.supplier_name || '';
     $('finance-item-cost-notes').value = target.notes || '';
+    modalError('finance-item-cost-error', '');
+    $('finance-item-cost-delete').hidden = !target.line_key;
     updateItemCostPreview();
     $('finance-item-cost-modal').hidden = false;
     document.body.style.overflow = 'hidden';
     $('finance-item-cost-per-person').focus();
   }
-  function openItemCost(key) {
+  function openItemCost(key, lineKey) {
     var item = findCatalogItem(key);
     if (!item) return;
+    var serviceKey = {
+      flexboat: 'service:flexboat', refeicoes: 'service:refeicao',
+      escuna: 'service:escuna', agua: 'service:water_bike'
+    }[item.item_key];
+    var derivedLineKey = lineKey ||
+      (repasseRow('item:' + item.source + ':' + item.entity_id)
+        ? 'item:' + item.source + ':' + item.entity_id
+        : serviceKey && repasseRow(serviceKey) ? serviceKey : null);
     openCostTarget({
       type: 'item', item: item, label: item.name, people_count: item.people_count,
+      line_key: derivedLineKey,
       cost_mode: item.cost_mode, per_person_value: item.repasse_cost,
       fixed_total_value: item.fixed_total, supplier_name: item.cost_supplier_name,
       notes: item.cost_notes
@@ -804,7 +809,7 @@
     var row = (state.data.repasse_items || []).filter(function (o) { return o.key === key; })[0];
     if (!row) return;
     openCostTarget({
-      type: 'line', key: row.key, label: row.label, people_count: row.people_count,
+      type: 'line', key: row.key, line_key: row.key, label: row.label, people_count: row.people_count,
       cost_mode: row.cost_mode,
       per_person_value: row.per_person_value,
       fixed_total_value: row.fixed_total_value,
@@ -851,7 +856,7 @@
       closeItemCost();
       await load();
     } catch (e) {
-      feedback((e && e.message) || 'Não foi possível salvar o custo.', true);
+      modalError('finance-item-cost-error', (e && e.message) || 'Não foi possível salvar o custo.');
     } finally { btn.disabled = false; }
   }
 
@@ -883,6 +888,7 @@
     });
     mountSelect($('finance-repasse-obligation'), options, state.repasseObligation, function (v) {
       state.repasseObligation = v;
+      modalError('finance-repasse-error', '');
       var ob = selectedObligation();
       if (ob && ob.supplier_name && !$('finance-repasse-supplier').value) {
         $('finance-repasse-supplier').value = ob.supplier_name;
@@ -890,6 +896,8 @@
       mountRepasseSelects();
     }, 'O que está pagando');
     var ob = selectedObligation();
+    $('finance-repasse-delete').hidden =
+      !!state.editingRepasseId || !ob || !repasseRow(ob.key);
     $('finance-repasse-balance').textContent = !ob ? '' :
       ob.total == null ? 'Total sem custo.' :
       'Total ' + money(ob.total) + ' · já pagou ' + money(ob.paid) + ' · falta ' + money(ob.pending) + '.';
@@ -917,6 +925,7 @@
     $('finance-repasse-date').value = repasse && repasse.paid_date ?
       String(repasse.paid_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
     $('finance-repasse-notes').value = repasse && repasse.notes ? repasse.notes : '';
+    modalError('finance-repasse-error', '');
     mountRepasseSelects();
     $('finance-repasse-modal').hidden = false;
     document.body.style.overflow = 'hidden';
@@ -952,7 +961,7 @@
       closeRepasse();
       await load();
     } catch (e) {
-      feedback((e && e.message) || 'Não foi possível salvar o repasse.', true);
+      modalError('finance-repasse-error', (e && e.message) || 'Não foi possível salvar o repasse.');
     } finally { btn.disabled = false; }
   }
   async function deleteRepasse(id) {
@@ -973,37 +982,47 @@
     }
   }
 
-  async function deleteRepasseLine(key) {
-    var row = (state.data.repasse_items || []).concat(state.data.repasse_inns || [])
-      .filter(function (o) { return o.key === key; })[0];
-    if (!row) return;
-    if (num(row.paid) > 0) {
-      feedback('Não dá para excluir "' + row.label + '": já tem pagamento registrado. Exclua o pagamento primeiro.', true);
+  async function deleteRepasseLine(key, origin) {
+    origin = origin || {};
+    var row = repasseRow(key);
+    if (!row) {
+      modalError(origin.errorId, 'Esta linha não está mais em Repasses.');
       return;
     }
-    if (num(row.reservations_count) > 0) {
-      feedback('Não dá para excluir "' + row.label + '": já tem reserva vinculada.', true);
+    if (!global.AdminNav || !global.AdminNav.confirmAction) {
+      modalError(origin.errorId, 'Não foi possível abrir a confirmação. Recarregue a página.');
       return;
     }
-    if (num(row.people_count) > 0) {
-      feedback('Não dá para excluir "' + row.label + '": já tem venda/pessoa vinculada.', true);
-      return;
-    }
-    var ok = global.AdminNav && global.AdminNav.confirmAction
-      ? await global.AdminNav.confirmAction({
-          title: 'Tem certeza?',
-          description: 'Excluir "' + row.label + '" de Repasses de vez?',
-          confirmLabel: 'Sim, excluir'
-        }) : false;
+    var ok = await global.AdminNav.confirmAction({
+      title: 'Tem certeza?',
+      description: 'Excluir "' + row.label + '" de Repasses de vez?',
+      confirmLabel: 'Sim, excluir'
+    });
     if (!ok) return;
+    var btn = origin.buttonId ? $(origin.buttonId) : null;
+    if (btn) btn.disabled = true;
+    modalError(origin.errorId, '');
     try {
-      await rpc('bdc2027_admin_finance_repasse_line_delete', { p_key: key });
-      await load();
+      var result = await rpc('bdc2027_admin_finance_repasse_line_delete', { p_key: key });
+      if (!result || result.deleted !== true) {
+        throw new Error('O servidor não confirmou a exclusão.');
+      }
+      var loaded = await load();
+      if (!loaded) {
+        throw new Error('Excluiu, mas não foi possível atualizar a lista. Toque em Atualizar.');
+      }
+      if (repasseRow(key)) {
+        throw new Error('"' + row.label + '" continua em Repasses. Não foi excluído.');
+      }
+      if (origin.close) origin.close();
+      feedback('');
     } catch (e) {
-      feedback((e && e.message) || 'Não foi possível excluir a linha.', true);
+      modalError(origin.errorId,
+        (e && e.message) || 'Não foi possível excluir esta linha.');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   }
-
   async function openDetails(orderId) {
     state.detailsOrderId = orderId;
     feedback('');
@@ -1333,14 +1352,12 @@
       var adjust = e.target.closest('[data-finance-adjust]');
       var newCost = e.target.closest('[data-finance-new-cost]');
       var editCost = e.target.closest('[data-finance-edit-cost]');
-      var deleteBtn = e.target.closest('[data-finance-delete-cost]');
       var excel = e.target.closest('[data-finance-excel]');
       var itemCost = e.target.closest('[data-finance-item-cost]');
       var lineCost = e.target.closest('[data-finance-line-cost]');
       var newRepasse = e.target.closest('[data-finance-new-repasse]');
       var editRepasse = e.target.closest('[data-finance-edit-repasse]');
       var deleteRepasseBtn = e.target.closest('[data-finance-delete-repasse]');
-      var deleteLineBtn = e.target.closest('[data-finance-delete-repasse-line]');
       if (details) openDetails(details.dataset.financeDetails);
       if (adjust) openAdjust(adjust.dataset.financeAdjust);
       if (newCost) openCost(null);
@@ -1350,9 +1367,9 @@
         })[0];
         if (cost) openCost(cost);
       }
-      if (deleteBtn) deleteCost(deleteBtn.dataset.financeDeleteCost);
       if (excel) exportExcel(excel.dataset.financeExcel);
-      if (itemCost) openItemCost(itemCost.dataset.financeItemCost);
+      if (itemCost) openItemCost(itemCost.dataset.financeItemCost,
+        itemCost.dataset.financeCostLineKey);
       if (lineCost) openLineCost(lineCost.dataset.financeLineCost);
       if (newRepasse) openRepasse(newRepasse.dataset.financeNewRepasse, null);
       if (editRepasse) {
@@ -1362,7 +1379,6 @@
         if (repasse) openRepasse(repasse.obligation_key, repasse);
       }
       if (deleteRepasseBtn) deleteRepasse(deleteRepasseBtn.dataset.financeDeleteRepasse);
-      if (deleteLineBtn) deleteRepasseLine(deleteLineBtn.dataset.financeDeleteRepasseLine);
       if (e.target.closest('[data-finance-refresh]')) load();
       if (e.target.closest('[data-finance-close-details]')) {
         state.details = null; state.detailsOrderId = null; render();
@@ -1370,9 +1386,23 @@
     });
     $('finance-cost-form').addEventListener('submit', saveCost);
     $('finance-cost-cancel').addEventListener('click', closeCost);
+    $('finance-cost-delete').addEventListener('click', function () {
+      if (!state.editingCostId) return;
+      deleteRepasseLine('cost:' + state.editingCostId, {
+        errorId: 'finance-cost-error', buttonId: 'finance-cost-delete', close: closeCost
+      });
+    });
     $('finance-cost-modal').addEventListener('click', function (e) { if (e.target === this) closeCost(); });
     $('finance-item-cost-form').addEventListener('submit', saveItemCost);
     $('finance-item-cost-cancel').addEventListener('click', closeItemCost);
+    $('finance-item-cost-delete').addEventListener('click', function () {
+      var target = state.editingCostTarget;
+      if (!target || !target.line_key) return;
+      deleteRepasseLine(target.line_key, {
+        errorId: 'finance-item-cost-error', buttonId: 'finance-item-cost-delete',
+        close: closeItemCost
+      });
+    });
     $('finance-item-cost-modal').addEventListener('click', function (e) { if (e.target === this) closeItemCost(); });
     $('finance-cost-per-person').addEventListener('input', updateCostPreview);
     $('finance-cost-fixed-total').addEventListener('input', updateCostPreview);
@@ -1381,6 +1411,12 @@
     $('finance-item-cost-fixed-total').addEventListener('input', updateItemCostPreview);
     $('finance-repasse-form').addEventListener('submit', saveRepasse);
     $('finance-repasse-cancel').addEventListener('click', closeRepasse);
+    $('finance-repasse-delete').addEventListener('click', function () {
+      deleteRepasseLine(state.repasseObligation, {
+        errorId: 'finance-repasse-error', buttonId: 'finance-repasse-delete',
+        close: closeRepasse
+      });
+    });
     $('finance-repasse-modal').addEventListener('click', function (e) { if (e.target === this) closeRepasse(); });
     $('finance-adjust-form').addEventListener('submit', saveAdjust);
     $('finance-adjust-cancel').addEventListener('click', closeAdjust);

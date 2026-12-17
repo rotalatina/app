@@ -1363,7 +1363,9 @@
               <input type="date" id="finance-cost-due" class="form-input">
               <label class="form-label" for="finance-cost-notes">Observação</label>
               <input type="text" id="finance-cost-notes" class="form-input" autocomplete="off">
+              <p id="finance-cost-error" class="finance-modal-error" role="alert" hidden></p>
               <div class="comm-modal-actions">
+                <button type="button" id="finance-cost-delete" class="btn btn--danger finance-delete-line" hidden>Excluir</button>
                 <button type="button" id="finance-cost-cancel" class="btn btn--secondary">Cancelar</button>
                 <button type="submit" id="finance-cost-save" class="btn btn--primary">Salvar lançamento</button>
               </div>
@@ -1390,7 +1392,9 @@
               <input type="text" id="finance-item-cost-supplier" class="form-input" autocomplete="off">
               <label class="form-label" for="finance-item-cost-notes">Observação</label>
               <input type="text" id="finance-item-cost-notes" class="form-input" autocomplete="off">
+              <p id="finance-item-cost-error" class="finance-modal-error" role="alert" hidden></p>
               <div class="comm-modal-actions">
+                <button type="button" id="finance-item-cost-delete" class="btn btn--danger finance-delete-line" hidden>Excluir</button>
                 <button type="button" id="finance-item-cost-cancel" class="btn btn--secondary">Cancelar</button>
                 <button type="submit" id="finance-item-cost-save" class="btn btn--primary">Salvar custo</button>
               </div>
@@ -1413,7 +1417,9 @@
               <div id="finance-repasse-method"></div>
               <label class="form-label" for="finance-repasse-notes">Detalhe do pagamento</label>
               <input type="text" id="finance-repasse-notes" class="form-input" autocomplete="off">
+              <p id="finance-repasse-error" class="finance-modal-error" role="alert" hidden></p>
               <div class="comm-modal-actions">
+                <button type="button" id="finance-repasse-delete" class="btn btn--danger finance-delete-line" hidden>Excluir</button>
                 <button type="button" id="finance-repasse-cancel" class="btn btn--secondary">Cancelar</button>
                 <button type="submit" id="finance-repasse-save" class="btn btn--primary">Salvar repasse</button>
               </div>
