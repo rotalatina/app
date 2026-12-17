@@ -2085,6 +2085,7 @@
     if (state.ordersLoaded) renderOrdersList(state.orders);
     if (state.vouchersLoaded) renderVouchers(state.voucherCreds, state.voucherReady);
     if (state.reservations && state.reservations.length) renderReservationsList(state.reservations);
+    renderItinerary();
   }
 
   function roomShareForOrder(order) {
@@ -2432,6 +2433,7 @@
       if (badgeCount) badgeCount.textContent = state.reservations.length;
       if (badgeLodging) badgeLodging.textContent = state.reservations.length;
       renderReservationsList(state.reservations);
+      renderItinerary();
     } catch (err) {
       console.error('Erro ao carregar reservas:', err);
       if (listContainer) {
@@ -2949,6 +2951,7 @@
       renderParticipantRole();
       updateRegistrationBadge();
       renderVouchers(list, isReady);
+      renderItinerary();
     } catch (err) {
       console.warn('Consulta à credencial oficial:', err);
       state.voucherError = true;
@@ -2956,6 +2959,7 @@
       state.voucherReady = false;
       state.vouchersLoaded = true;
       renderVouchers([], false);
+      renderItinerary();
     }
   }
 
@@ -3354,6 +3358,108 @@
     window.print();
     /* afterprint nem sempre dispara (ex.: PDF no mobile) */
     setTimeout(cleanup, 60000);
+  }
+
+  /* Roteiro do fim de semana (17/12/2026): só créditos reais da
+     pessoa, embarque e hospedagem já carregados. Horário só onde
+     já foi decidido: check-in a partir das 11h e check-out até
+     as 16h, ou o horário gravado na reserva. */
+  function itineraryCreditOrder(c) {
+    var code = String((c && (c.code || c.service_code)) || '');
+    var key = String((c && c.item_key) || '');
+    var label = String((c && c.label) || '').toLowerCase();
+    var order = {
+      onibus_ida: 10, flexboat_ida: 20, hospedagem_checkin: 30,
+      refeicao_sexta_almoco: 40, refeicao_sexta_jantar: 60, festa_sexta: 70,
+      refeicao_sabado_almoco: 40, refeicao_sabado_jantar: 60, festa_sabado: 70,
+      escuna: 10, refeicao_domingo_almoco: 20, hospedagem_checkout: 30,
+      flexboat_volta: 40, onibus_volta: 50, aula: 10, agua: 20
+    };
+    if (order[code] != null) return order[code];
+    if (key === 'onibus') return label.indexOf('volta') !== -1 ? 50 : 10;
+    if (key === 'flexboat') return label.indexOf('volta') !== -1 ? 40 : 20;
+    if (key === 'hospedagem') return label.indexOf('out') !== -1 ? 30 : 30;
+    if (key === 'refeicoes') return label.indexOf('jantar') !== -1 ? 60 : 40;
+    if (key === 'festas') return 70;
+    if (key === 'escuna') return 10;
+    if (key === 'aulas') return 10;
+    if (key === 'agua') return 20;
+    return 90;
+  }
+
+  function itineraryCreditDetail(cred, c) {
+    var code = String((c && (c.code || c.service_code)) || '');
+    var key = String((c && c.item_key) || '');
+    var label = String((c && c.label) || '').toLowerCase();
+    if (key === 'onibus' && (cred.bus_boarding === 'SP' || cred.bus_boarding === 'RJ')) {
+      return 'Embarque ' + cred.bus_boarding;
+    }
+    if (key === 'hospedagem') {
+      var lodging = voucherLodging(cred);
+      var isOut = code.indexOf('checkout') !== -1 || label.indexOf('out') !== -1;
+      var bits = [];
+      if (lodging && lodging.inn) bits.push(lodging.inn);
+      if (lodging && (lodging.unit || lodging.room)) bits.push(lodging.unit || lodging.room);
+      bits.push(isOut ? 'até as 16h' : 'a partir das 11h');
+      return bits.join(' · ');
+    }
+    return '';
+  }
+
+  function renderItinerary() {
+    var c = document.getElementById('ca-itinerary-list');
+    if (!c) return;
+    var list = (state.voucherCreds || []).filter(function (cred) {
+      return cred && cred.credential_state !== 'cancelled';
+    });
+    if (state.voucherError) {
+      c.innerHTML = '<section class="ca-itin-state"><p class="ca-itin-status is-cancel"><i aria-hidden="true"></i>Não foi possível carregar</p>' +
+        '<h3>Seu roteiro não abriu agora.</h3><button type="button" class="ca-itin-retry" id="ca-itinerary-retry">Tentar novamente</button></section>';
+      var retry = document.getElementById('ca-itinerary-retry');
+      if (retry) retry.addEventListener('click', function () { loadVouchers(); loadReservations(); });
+      return;
+    }
+    if (!list.length) {
+      c.innerHTML = state.orders.length
+        ? '<section class="ca-itin-state"><p class="ca-itin-status is-wait"><i aria-hidden="true"></i>Aguardando quitação</p><h3>Seu roteiro libera na quitação.</h3></section>'
+        : emptyPhotoHtml(['../img-videos/BC/fotos/2026/domingo/20260517_101537.jpg', '../img-videos/BC/fotos/2025/escuna/Bachatas%20do%20Caribe-830%20%28convert.io%29.jpg', '../img-videos/BC/fotos/2026/domingo/20260517_103113.jpg']);
+      return;
+    }
+    var days = [
+      { key: 'sexta', name: 'Sexta', date: '14/05' },
+      { key: 'sabado', name: 'Sábado', date: '15/05' },
+      { key: 'domingo', name: 'Domingo', date: '16/05' },
+      { key: 'flexivel', name: 'Sexta ou sábado', date: 'Você escolhe' }
+    ];
+    c.innerHTML = list.map(function (cred) {
+      var credits = Array.isArray(cred.credits) ? cred.credits.slice() : [];
+      var pending = cred.credential_state !== 'ready';
+      var head = list.length > 1 || pending
+        ? '<div class="ca-itin-person"><h3>' + escapeHtml(cred.participant_name || cred.full_name || 'Participante') + '</h3>' +
+          (pending ? '<p class="ca-itin-status is-wait"><i aria-hidden="true"></i>Aguardando quitação</p>' : '') + '</div>'
+        : '';
+      if (!credits.length) {
+        return '<section class="ca-itin-entry">' + head +
+          '<div class="ca-itin-state"><p class="ca-itin-status is-wait"><i aria-hidden="true"></i>Aguardando quitação</p><h3>Seu roteiro libera na quitação.</h3></div></section>';
+      }
+      var cards = days.map(function (day) {
+        var items = credits.filter(function (cr) { return ((cr && cr.day) || 'flexivel') === day.key; })
+          .sort(function (a, b) { return itineraryCreditOrder(a) - itineraryCreditOrder(b); });
+        if (!items.length) return '';
+        return '<article class="ca-itin-day' + (day.key === 'flexivel' ? ' is-flex' : '') + '">' +
+          '<header><span>' + escapeHtml(day.date) + '</span><h3>' + escapeHtml(day.name) + '</h3></header>' +
+          '<ol class="ca-itin-list">' + items.map(function (cr) {
+            var used = cr && cr.status === 'usado';
+            var detail = itineraryCreditDetail(cred, cr);
+            return '<li class="ca-itin-item' + (used ? ' is-used' : '') + '">' +
+              '<span class="ca-itin-dot" aria-hidden="true"></span>' +
+              '<span class="ca-itin-copy"><strong>' + (used ? '<s>' + escapeHtml(cr.label || '') + '</s>' : escapeHtml(cr.label || '')) + '</strong>' +
+              (detail ? '<small>' + escapeHtml(detail) + '</small>' : '') + '</span>' +
+              '<span class="ca-itin-state-label"><i aria-hidden="true"></i>' + (used ? 'Usado' : 'Disponível') + '</span></li>';
+          }).join('') + '</ol></article>';
+      }).join('');
+      return '<section class="ca-itin-entry">' + head + '<div class="ca-itin-grid">' + cards + '</div></section>';
+    }).join('');
   }
 
   function renderVouchers(creds, isReady) {
