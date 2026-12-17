@@ -234,6 +234,36 @@
   }
 
   function catalogItems() { return state.data.catalog_items || []; }
+  function shortItemName(i) {
+    var name = String((i && i.name) || (i && i.code) || 'Item').trim();
+    var first = name.split(/\s+/).filter(Boolean)[0] || 'Item';
+    return first.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || first;
+  }
+  function personSold(p) {
+    return p.sold_total == null
+      ? num(p.package_sold) + num(p.extra_sold) - num(p.discount_allocated)
+      : num(p.sold_total);
+  }
+  function personRepasse(p) {
+    return p.repasse_total == null ? num(p.known_cost) : num(p.repasse_total);
+  }
+  function personProfit(p) {
+    return p.profit == null ? personSold(p) - personRepasse(p) : num(p.profit);
+  }
+  function personProfitPartial(p) {
+    if (p.profit_partial != null) return !!p.profit_partial;
+    if (num(p.missing_cost_count) > 0) return true;
+    return catalogItems().some(function (i) {
+      var c = (p.cells || {})[i.source + ':' + i.entity_id];
+      return !!c && c.cost_amount == null;
+    });
+  }
+  function profitCell(p) {
+    var profit = personProfit(p);
+    return '<td class="finance-profit' + (profit < 0 ? ' is-negative' : '') + '"><strong>' +
+      money(profit) + '</strong>' +
+      (personProfitPartial(p) ? '<small>Parcial</small>' : '') + '</td>';
+  }
   function itemCostLabel(i) {
     if (i.item_key === 'hospedagem') return 'Pela reserva';
     return i.repasse_cost == null ? 'Falta informar' : money(i.repasse_cost) + ' / pessoa';
@@ -278,29 +308,38 @@
       var action = i.item_key === 'hospedagem' ? '' :
         '<button type="button" class="finance-matrix-cost" data-finance-item-cost="' +
         esc(i.source + ':' + i.entity_id) + '">' + esc(cost) + '</button>';
-      return '<th class="finance-matrix-item"><span>' + esc(i.name) + '</span>' +
+      return '<th class="finance-matrix-item" title="' + esc(i.name || '') + '"><span>' +
+        esc(shortItemName(i)) + '</span>' +
         '<small>' + (i.sale_price == null ? 'Incluso/sem avulso' : 'Vende ' + money(i.sale_price)) + '</small>' +
         (action || '<small>' + esc(cost) + '</small>') + '</th>';
-    }).join('') + '<th>Vendeu</th><th>Custo conhecido</th></tr>';
+    }).join('') + '<th>Vendeu</th><th>Repasse</th><th>Lucro</th></tr>';
     var rows = people.map(function (p) {
       var cells = items.map(function (i) {
         var c = (p.cells || {})[i.source + ':' + i.entity_id];
         if (!c) return '<td class="finance-matrix-empty">—</td>';
         var main = c.manual && !c.included && !c.avulso ? 'Manual' : c.included && !c.avulso ? 'Incluso' : money(c.sold_amount);
-        var sub = c.included && c.avulso ? 'Incluso + avulso' :
-          c.cost_amount == null ? (i.item_key === 'hospedagem' ? 'Pela reserva' : 'Falta custo') :
-          'Custo ' + money(c.cost_amount);
+        var sub = c.cost_amount == null ? 'Falta custo' :
+          'Custo ' + money(c.cost_amount) + (c.included && c.avulso ? ' · incluso + avulso' : '');
         return '<td><strong>' + esc(main) + '</strong><small>' + esc(sub) + '</small></td>';
       }).join('');
       return '<tr><td class="finance-name">' + esc(p.full_name) +
         '<small>' + esc(p.order_codes || '') + (p.has_extra_purchase ? ' · compra extra' : '') + '</small></td>' +
         '<td>' + esc(p.package_names || '—') + '<small>' + money(p.package_sold) + '</small></td>' + cells +
-        '<td>' + money(num(p.package_sold) + num(p.extra_sold)) + '</td><td>' + money(p.known_cost) + '</td></tr>';
+        '<td>' + money(personSold(p)) + '</td><td>' + money(personRepasse(p)) + '</td>' +
+        profitCell(p) + '</tr>';
     }).join('');
+    var allPeople = state.data.people_matrix || [];
+    var totalSold = allPeople.reduce(function (sum, p) { return sum + personSold(p); }, 0);
+    var totalRepasse = allPeople.reduce(function (sum, p) { return sum + personRepasse(p); }, 0);
+    var totalProfit = allPeople.reduce(function (sum, p) { return sum + personProfit(p); }, 0);
+    var totalPartial = allPeople.some(personProfitPartial);
     var foot = '<tr class="finance-matrix-total"><td class="finance-name">Total</td><td></td>' + items.map(function (i) {
       return '<td><strong>' + num(i.people_count) + ' pessoa(s)</strong><small>Avulso ' + money(i.sold_amount) +
         ' · Custo ' + (i.cost_total == null ? 'falta informar' : money(i.cost_total)) + '</small></td>';
-    }).join('') + '<td></td><td></td></tr>';
+    }).join('') + '<td><strong>' + money(totalSold) + '</strong></td>' +
+      '<td><strong>' + money(totalRepasse) + '</strong></td>' +
+      '<td class="finance-profit' + (totalProfit < 0 ? ' is-negative' : '') + '"><strong>' +
+      money(totalProfit) + '</strong>' + (totalPartial ? '<small>Parcial</small>' : '') + '</td></tr>';
     return warnings() +
       '<div class="finance-tools"><input type="search" id="finance-person-search" class="form-input" placeholder="Buscar pessoa…" value="' +
       esc(state.personSearch) + '" aria-label="Buscar pessoa">' +
@@ -839,11 +878,13 @@
       return {
         sheet: 'Por pessoa',
         columns: [{ key: 'name', label: 'Nome' }, { key: 'package', label: 'Pacote' }]
-          .concat(items.map(function (i) { return { key: i.source + ':' + i.entity_id, label: i.name }; }))
-          .concat([{ key: 'sold', label: 'Vendeu' }, { key: 'cost', label: 'Custo conhecido' }]),
+          .concat(items.map(function (i) { return { key: i.source + ':' + i.entity_id, label: shortItemName(i) }; }))
+          .concat([{ key: 'sold', label: 'Vendeu' }, { key: 'cost', label: 'Repasse' },
+            { key: 'profit', label: 'Lucro' }]),
         rows: (d.people_matrix || []).map(function (person) {
           var row = { name: person.full_name, package: person.package_names || '',
-            sold: money(num(person.package_sold) + num(person.extra_sold)), cost: money(person.known_cost) };
+            sold: money(personSold(person)), cost: money(personRepasse(person)),
+            profit: money(personProfit(person)) + (personProfitPartial(person) ? ' · parcial' : '') };
           items.forEach(function (i) {
             var c = (person.cells || {})[i.source + ':' + i.entity_id];
             row[i.source + ':' + i.entity_id] = !c ? '' :
@@ -851,7 +892,13 @@
               (c.cost_amount == null ? '' : ' · custo ' + money(c.cost_amount));
           });
           return row;
-        })
+        }).concat([{
+          name: 'Total', package: '',
+          sold: money((d.people_matrix || []).reduce(function (sum, p) { return sum + personSold(p); }, 0)),
+          cost: money((d.people_matrix || []).reduce(function (sum, p) { return sum + personRepasse(p); }, 0)),
+          profit: money((d.people_matrix || []).reduce(function (sum, p) { return sum + personProfit(p); }, 0)) +
+            ((d.people_matrix || []).some(personProfitPartial) ? ' · parcial' : '')
+        }])
       };
     }
     if (kind === 'repasses') return {
