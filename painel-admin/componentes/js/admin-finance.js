@@ -160,7 +160,7 @@
         metric('Falta entrar', money(s.receivable)) +
         metric('Atrasado', money(s.overdue), '', num(s.overdue) > 0 ? 'bad' : '') +
         metric('Custo dos itens', money(s.item_costs)) +
-        metric('Custos lançados', money(s.manual_costs)) +
+        metric('Outros lançamentos', money(s.manual_costs)) +
         metric('Pousadas a pagar', money(s.lodging_due), 'Pagar em ' + dateLabel(d.event && d.event.inn_payment_date) + '.') +
         metric('Já repassou', money(s.repasse_paid)) +
         metric('Ainda vai sair', money(s.still_to_pay)) +
@@ -403,7 +403,11 @@
         '<td>' + money(o.paid) + '</td><td>' + (o.pending == null ? '—' : money(o.pending)) + '</td>' +
         '<td>' + status + '</td>' +
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="' +
-        esc(o.key) + '">Registrar pagamento</button></td></tr>';
+        esc(o.key) + '">Registrar pagamento</button>' +
+        (o.kind === 'cost' && o.finance_cost_id
+          ? '<button type="button" class="btn btn--secondary btn--sm" data-finance-edit-cost="' + esc(o.finance_cost_id) + '">Editar</button>' +
+            '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-cost="' + esc(o.finance_cost_id) + '">Excluir</button>'
+          : '') + '</td></tr>';
     });
     var historyRows = (state.data.repasses || []).map(function (r) {
       var ob = obligations.filter(function (o) { return o.key === r.obligation_key; })[0];
@@ -414,7 +418,9 @@
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-edit-repasse="' + esc(r.id) + '">Editar</button>' +
         '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-repasse="' + esc(r.id) + '">Excluir</button></td></tr>';
     });
-    return '<div class="finance-tools finance-tools--end"><button type="button" class="btn btn--primary" data-finance-new-repasse="">Novo repasse</button></div>' +
+    return '<div class="finance-tools finance-tools--end">' +
+      '<button type="button" class="btn btn--secondary" data-finance-new-cost>Novo lançamento</button>' +
+      '<button type="button" class="btn btn--primary" data-finance-new-repasse="">Novo repasse</button></div>' +
       '<h3 class="finance-section-title">Quanto falta pagar</h3>' +
       table(['O que é', 'Total devido', 'Já pagou', 'Falta', 'Situação', ''], balanceRows,
         'Nada devido.') +
@@ -458,28 +464,7 @@
         '<td class="finance-actions"><button type="button" class="btn btn--primary btn--sm" data-finance-new-repasse="service:' + esc(r.service_key) + '">Registrar repasse</button></td></tr>';
     });
     return table(['Serviço', 'Pessoas', 'Custo total', 'Já pagou', 'Falta pagar', 'Custo por pessoa', ''],
-        rows, 'Nenhum serviço.') +
-      '<div class="finance-tools finance-tools--end"><button type="button" class="btn btn--primary" data-finance-new-cost>Novo custo</button></div>';
-  }
-
-  function renderCosts() {
-    var rows = (state.data.costs || []).map(function (c) {
-      var paid = num(c.pending_amount) <= 0 && num(c.paid_amount) > 0; var partial = num(c.paid_amount) > 0 && num(c.pending_amount) > 0;
-      return '<tr><td class="finance-name">' + esc(c.description) +
-        '<small>' + esc(SERVICE_LABELS[c.category] || c.category || 'Outro') +
-        (c.supplier_name ? ' · ' + esc(c.supplier_name) : '') + '</small></td>' +
-        '<td>' + money(c.amount) + '</td>' +
-         '<td>' + statusDot(paid ? 'Já pagou' : partial ? 'Pagou uma parte' : 'Ainda vai pagar', paid ? 'ok' : 'warn') +
-        '<small>Pagou ' + money(c.paid_amount) + ' · falta ' + money(c.pending_amount) + '</small></td>' +
-        '<td>' + dateLabel(c.due_date) + '</td>' +
-         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="cost:' + esc(c.id) + '">Registrar pagamento</button>' +
-        '<button type="button" class="btn btn--secondary btn--sm" data-finance-edit-cost="' + esc(c.id) + '">Editar</button>' +
-        '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-cost="' + esc(c.id) + '">Excluir</button></td></tr>';
-    });
-    return '<div class="finance-tools finance-tools--end">' +
-      '<button type="button" class="btn btn--primary" data-finance-new-cost>Novo custo</button></div>' +
-      table(['Custo', 'Valor', 'Situação', 'Vence', ''], rows,
-        'Nenhum custo lançado.');
+        rows, 'Nenhum serviço.');
   }
 
   function projectionPackage() {
@@ -516,7 +501,7 @@
     var reports = [
       ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Por pessoa'],
       ['pacotes', 'Pacotes e itens'], ['repasses', 'Repasses'], ['hospedagem', 'Hospedagem'],
-      ['terceiros', 'Terceiros'], ['custos', 'Custos']
+      ['terceiros', 'Terceiros']
     ];
     return '<div class="finance-reports">' + reports.map(function (r) {
       return '<div class="finance-report"><div><strong>' + esc(r[1]) + '</strong></div>' +
@@ -531,7 +516,7 @@
     if (!state.data) { host.innerHTML = '<div class="finance-empty">Financeiro</div>'; return; }
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
-      hospedagem: renderLodging, terceiros: renderThirdParties, repasses: renderRepasses, custos: renderCosts,
+      hospedagem: renderLodging, terceiros: renderThirdParties, repasses: renderRepasses,
       projecao: renderProjection, relatorios: renderReports
     };
     host.innerHTML = (views[state.view] || renderSummary)();
@@ -618,7 +603,7 @@
     state.editingCostId = cost ? cost.id : null;
     state.costCategory = cost ? (cost.category || 'outro') : 'outro';
     state.costStatus = cost ? cost.status : 'previsto';
-    $('finance-cost-title').textContent = cost ? 'Editar custo' : 'Novo custo';
+    $('finance-cost-title').textContent = cost ? 'Editar lançamento' : 'Novo lançamento';
     $('finance-cost-description').value = cost ? cost.description : '';
     $('finance-cost-supplier').value = cost && cost.supplier_name ? cost.supplier_name : '';
     $('finance-cost-amount').value = cost ? cost.amount : '';
@@ -661,7 +646,7 @@
     var ok = global.AdminNav && global.AdminNav.confirmAction
       ? await global.AdminNav.confirmAction({
           title: 'Tem certeza?',
-          description: 'Excluir o custo "' + (cost ? cost.description : '') + '" de vez?',
+          description: 'Excluir o lançamento "' + (cost ? cost.description : '') + '" de vez?',
           confirmLabel: 'Sim, excluir'
         }) : false;
     if (!ok) return;
@@ -905,7 +890,7 @@
       columns: [{ key: 'item', label: 'Item' }, { key: 'value', label: 'Valor' }],
       rows: [
         ['Já vendeu', s.sold], ['Já entrou', s.received], ['Falta entrar', s.receivable],
-        ['Atrasado', s.overdue], ['Custos lançados', s.manual_costs],
+        ['Atrasado', s.overdue], ['Outros lançamentos', s.manual_costs],
         ['Pousadas a pagar', s.lodging_due], ['Caixa hoje', s.cash_today],
         ['Sobra prevista', s.expected_left], ['Falta vender', s.need_to_sell]
       ].map(function (r) { return { item: r[0], value: money(r[1]) }; })
@@ -1028,17 +1013,7 @@
           per_person: r.cost_per_person == null ? '' : money(r.cost_per_person) };
       })
     };
-    return {
-      sheet: 'Custos',
-      columns: [{ key: 'description', label: 'Custo' }, { key: 'category', label: 'Parte' },
-        { key: 'supplier', label: 'Quem recebe' }, { key: 'amount', label: 'Valor' },
-        { key: 'status', label: 'Situação' }, { key: 'due', label: 'Vence' }],
-      rows: (d.costs || []).map(function (c) {
-        return { description: c.description, category: SERVICE_LABELS[c.category] || c.category,
-          supplier: c.supplier_name || '', amount: money(c.amount),
-          status: c.status === 'realizado' ? 'Já pagou' : 'Ainda vai pagar', due: dateLabel(c.due_date) };
-      })
-    };
+    return excelRows('resumo');
   }
   function exportExcel(kind) {
     if (!global.BC_XLSX_LITE) { feedback('Excel indisponível nesta tela.', true); return; }
