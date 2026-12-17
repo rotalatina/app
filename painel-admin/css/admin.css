@@ -5205,3 +5205,147 @@ input:checked + .slider:before {
 #tab-finance .finance-modal .comm-modal-actions{display:flex;gap:.7rem;margin-top:.4rem}
 #tab-finance .finance-modal .comm-modal-actions .btn{flex:1;min-height:52px}
 @media(max-width:640px){#tab-finance .finance-modal{align-items:flex-end;padding:.75rem}#tab-finance .finance-modal .comm-modal-actions{flex-direction:column-reverse}}
+
+/* SUBABAS — uma linha inteligente (Max, 17/12/2026)
+   Listagem/Financeiro entram no mesmo padrão das outras abas:
+   nunca quebram em fileiras; rolam na horizontal, ativa com
+   sublinhado amarelo e alvo de toque de 52px. Camada final
+   vence o CSS genérico de Parceiros carregado depois. */
+#tab-packages .subtabs-bar,
+#tab-partners .partners-subtabs,
+#tab-customers .partners-subtabs,
+#tab-lodging .lodging-subtabs,
+#tab-listing .listing-subtabs,
+#tab-finance .finance-subtabs {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: nowrap !important;
+  gap: 1.45rem;
+  margin: 0 0 1.15rem;
+  padding: 0 .1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: .35rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(232,220,196,.16);
+  border-radius: 0;
+  box-shadow: none;
+}
+#tab-packages .subtabs-bar::-webkit-scrollbar,
+#tab-partners .partners-subtabs::-webkit-scrollbar,
+#tab-customers .partners-subtabs::-webkit-scrollbar,
+#tab-lodging .lodging-subtabs::-webkit-scrollbar,
+#tab-listing .listing-subtabs::-webkit-scrollbar,
+#tab-finance .finance-subtabs::-webkit-scrollbar { display: none; }
+#tab-packages .subtab-btn,
+#tab-partners .partners-subtab-btn,
+#tab-customers .partners-subtab-btn,
+#tab-lodging .lodging-subtab-btn,
+#tab-listing .listing-subtab-btn,
+#tab-finance .finance-subtab-btn {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 52px;
+  margin: 0 0 -1px;
+  padding: .68rem .05rem .82rem;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  color: #A8B6C3;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-size: .97rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .18s ease, border-color .18s ease;
+}
+#tab-listing .listing-subtab-count {
+  margin-left: .38rem;
+  color: #E8DCC4;
+  font-size: .82rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#tab-packages .subtab-btn:hover,
+#tab-partners .partners-subtab-btn:hover,
+#tab-customers .partners-subtab-btn:hover,
+#tab-lodging .lodging-subtab-btn:hover,
+#tab-listing .listing-subtab-btn:hover,
+#tab-finance .finance-subtab-btn:hover {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  color: #FFF;
+}
+#tab-packages .subtab-btn.active,
+#tab-partners .partners-subtab-btn.active,
+#tab-customers .partners-subtab-btn.active,
+#tab-lodging .lodging-subtab-btn.active,
+#tab-listing .listing-subtab-btn.active,
+#tab-finance .finance-subtab-btn.active {
+  background: none;
+  border-color: transparent;
+  border-bottom-color: #F4C400;
+  box-shadow: none;
+  transform: none;
+  color: #FFF;
+}
+#tab-listing .listing-subtab-btn.active .listing-subtab-count { color: #F4C400; }
+#tab-packages .subtab-btn:focus-visible,
+#tab-partners .partners-subtab-btn:focus-visible,
+#tab-customers .partners-subtab-btn:focus-visible,
+#tab-lodging .lodging-subtab-btn:focus-visible,
+#tab-listing .listing-subtab-btn:focus-visible,
+#tab-finance .finance-subtab-btn:focus-visible {
+  outline: 2px solid #F4C400;
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  #tab-packages .subtabs-bar,
+  #tab-partners .partners-subtabs,
+  #tab-customers .partners-subtabs,
+  #tab-lodging .lodging-subtabs,
+  #tab-listing .listing-subtabs,
+  #tab-finance .finance-subtabs {
+    gap: 1.18rem;
+    margin-bottom: .95rem;
+    padding-inline: .05rem;
+  }
+  #tab-packages .subtab-btn,
+  #tab-partners .partners-subtab-btn,
+  #tab-customers .partners-subtab-btn,
+  #tab-lodging .lodging-subtab-btn,
+  #tab-listing .listing-subtab-btn,
+  #tab-finance .finance-subtab-btn {
+    min-height: 52px;
+    padding: .62rem .05rem .78rem;
+    font-size: .93rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tab-packages .subtab-btn,
+  #tab-partners .partners-subtab-btn,
+  #tab-customers .partners-subtab-btn,
+  #tab-lodging .lodging-subtab-btn,
+  #tab-listing .listing-subtab-btn,
+  #tab-finance .finance-subtab-btn { transition: none; }
+}
+#tab-packages .subtabs-bar::after,
+#tab-partners .partners-subtabs::after,
+#tab-customers .partners-subtabs::after,
+#tab-lodging .lodging-subtabs::after,
+#tab-listing .listing-subtabs::after,
+#tab-finance .finance-subtabs::after {
+  content: "";
+  flex: 0 0 .85rem;
+}

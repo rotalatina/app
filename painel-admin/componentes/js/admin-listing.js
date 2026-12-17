@@ -53,7 +53,7 @@
     document.querySelectorAll('.listing-subtab-btn').forEach(function (b) {
       var key = b.dataset.listingService;
       var count = state.counts[key];
-      b.textContent = SERVICES[key] + (count == null ? '' : ' · ' + count);
+      b.innerHTML = esc(SERVICES[key]) + (count == null ? '' : '<span class="listing-subtab-count" aria-hidden="true">' + esc(count) + '</span>');
       b.setAttribute('aria-label', SERVICES[key] + (count == null ? '' : ', ' + count + ' pessoas'));
     });
   }
@@ -128,6 +128,17 @@
       b.classList.toggle('active', active);
       b.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    var activeBtn = document.querySelector('.listing-subtab-btn.active');
+    if (activeBtn && activeBtn.parentElement) {
+      var bar = activeBtn.parentElement;
+      var btnRect = activeBtn.getBoundingClientRect();
+      var barRect = bar.getBoundingClientRect();
+      if (btnRect.left < barRect.left + 16) {
+        bar.scrollTo({ left: Math.max(0, bar.scrollLeft + btnRect.left - barRect.left - 16), behavior: 'auto' });
+      } else if (btnRect.right > barRect.right - 16) {
+        bar.scrollTo({ left: bar.scrollLeft + btnRect.right - barRect.right + 16, behavior: 'auto' });
+      }
+    }
     load();
   }
   function openModal(row) {
@@ -205,8 +216,14 @@
   }
   function init() {
     if (!$('tab-listing')) return;
-    document.querySelectorAll('.listing-subtab-btn').forEach(function (b) {
+    document.querySelectorAll('.listing-subtab-btn').forEach(function (b, i, all) {
       b.addEventListener('click', function () { setService(b.dataset.listingService); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        var next = all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
+        next.focus(); setService(next.dataset.listingService);
+      });
     });
     $('listing-search').addEventListener('input', render);
     $('listing-refresh').addEventListener('click', load);

@@ -592,6 +592,17 @@
       b.classList.toggle('active', active);
       b.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    var activeBtn = document.querySelector('.finance-subtab-btn.active');
+    if (activeBtn && activeBtn.parentElement) {
+      var bar = activeBtn.parentElement;
+      var btnRect = activeBtn.getBoundingClientRect();
+      var barRect = bar.getBoundingClientRect();
+      if (btnRect.left < barRect.left + 16) {
+        bar.scrollTo({ left: Math.max(0, bar.scrollLeft + btnRect.left - barRect.left - 16), behavior: 'auto' });
+      } else if (btnRect.right > barRect.right - 16) {
+        bar.scrollTo({ left: bar.scrollLeft + btnRect.right - barRect.right + 16, behavior: 'auto' });
+      }
+    }
     if (!state.data) load(); else render();
   }
 
@@ -828,7 +839,7 @@
       state.history = Array.isArray(results[1]) ? results[1] : [];
       render();
       var detail = document.querySelector('.finance-detail');
-      if (detail) detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (detail) detail.scrollIntoView({ behavior: 'auto', block: 'start' });
     } catch (e) {
       feedback((e && e.message) || 'Não foi possível abrir as parcelas.', true);
     }
@@ -1039,8 +1050,14 @@
 
   function init() {
     if (!$('tab-finance')) return;
-    document.querySelectorAll('.finance-subtab-btn').forEach(function (b) {
+    document.querySelectorAll('.finance-subtab-btn').forEach(function (b, i, all) {
       b.addEventListener('click', function () { setView(b.dataset.financeView); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        var next = all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
+        next.focus(); setView(next.dataset.financeView);
+      });
     });
     var nav = document.querySelector('.nav-tab[data-tab="tab-finance"]');
     if (nav) nav.addEventListener('click', function () { if (!state.data) load(); });
