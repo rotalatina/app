@@ -1320,7 +1320,7 @@
     } catch (err) {
       console.error('Erro ao carregar compras:', err);
       if (listContainer) {
-        listContainer.innerHTML = '<div class="ca-empty-box"><p style="color:#ef4444;">Erro ao consultar histórico de compras: ' + escapeHtml(err.message) + '</p></div>';
+        listContainer.innerHTML = '<div class="ca-mc-orders-error" role="alert"><span class="ca-mc-status is-cancel"><i></i>Compras</span><h3>Não foi possível carregar.</h3><button type="button" onclick="window.CUSTOMER_AREA.retryOrders()">Tentar de novo</button></div>';
       }
     }
   }
@@ -1526,88 +1526,168 @@
     return null;
   }
 
+  function paymentMethodLabel(plan, installments) {
+    var method = String((plan && plan.plan && plan.plan.method) || '').toLowerCase();
+    var count = installments.length || Number(plan && plan.plan && plan.plan.installments) || 1;
+    if (method === 'card') return 'Cartão' + (count > 1 ? ' em ' + count + 'x' : '');
+    if (method === 'pix') return count > 1 ? 'Pix parcelado' : 'Pix à vista';
+    return count > 1 ? 'Parcelado' : 'Pagamento único';
+  }
+
+  function mergedInstallments(order, plan) {
+    var bySequence = {};
+    [order && order.installments, plan && plan.installments].forEach(function (list) {
+      (Array.isArray(list) ? list : []).forEach(function (inst) {
+        if (!inst) return;
+        var sequence = Number(inst.sequence || 1);
+        bySequence[sequence] = Object.assign({}, bySequence[sequence] || {}, inst, { sequence: sequence });
+      });
+    });
+    return Object.keys(bySequence).map(function (key) { return bySequence[key]; })
+      .sort(function (a, b) { return a.sequence - b.sequence; });
+  }
+
+  function paymentTimelineHtml(order, plan, installments) {
+    if (!installments.length) return '';
+    var nextSequence = null;
+    installments.forEach(function (inst) {
+      var status = String(inst.status || '').toLowerCase();
+      if (nextSequence === null && (status === 'pending' || status === 'overdue')) nextSequence = inst.sequence;
+    });
+    var rows = installments.map(function (inst) {
+      var status = String(inst.status || '').toLowerCase();
+      var isPaid = status === 'paid';
+      var isNext = inst.sequence === nextSequence;
+      var stateClass = isPaid ? 'is-done' : (status === 'overdue' ? 'is-overdue' : (isNext ? 'is-now' : (status === 'cancelled' || status === 'refunded' ? 'is-muted' : '')));
+      var suffix = isPaid ? ' · paga' : (status === 'overdue' ? ' · em atraso' : (isNext ? ' · próxima' : (status === 'cancelled' ? ' · cancelada' : (status === 'refunded' ? ' · estornada' : ''))));
+      var paidDate = inst.paid_at || inst.paid_date || inst.payment_date;
+      var detail = isPaid
+        ? (paidDate ? formatDateBR(paidDate) : 'Pago')
+        : (inst.due_date ? 'Vence ' + formatDateBR(inst.due_date) : statusLabel(inst.status));
+      return '<div class="ca-mc-step ' + stateClass + '">' +
+        '<span class="ca-mc-step-dot" aria-hidden="true"></span>' +
+        '<div><b>Parcela ' + inst.sequence + ' de ' + installments.length + suffix + '</b>' +
+        '<small>' + escapeHtml(detail) + '</small></div>' +
+        '<span class="ca-mc-price">' + formatBRL(inst.amount) + '</span></div>';
+    }).join('');
+    return '<section class="ca-mc-timeline" aria-label="Pagamento"><h4>Pagamento</h4>' + rows + '</section>';
+  }
+
+  function togglePayQuantity(orderId, forceOpen) {
+    var root = document.querySelector('[data-pay-qty-root="' + String(orderId) + '"]');
+    if (!root) return false;
+    var trigger = root.querySelector('.ca-mc-pay-qty-trigger');
+    var list = root.querySelector('.ca-mc-pay-qty-list');
+    var open = typeof forceOpen === 'boolean' ? forceOpen : list.hidden;
+    list.hidden = !open;
+    trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    root.classList.toggle('is-open', open);
+    if (open) {
+      var selected = list.querySelector('[aria-selected="true"]') || list.querySelector('.ca-mc-pay-qty-option');
+      if (selected) selected.focus();
+    }
+    return open;
+  }
+
+  function choosePayQuantity(orderId, quantity, amount) {
+    var root = document.querySelector('[data-pay-qty-root="' + String(orderId) + '"]');
+    if (!root) return;
+    var input = document.getElementById('ca-pay-qty-' + String(orderId));
+    if (input) input.value = String(quantity);
+    var label = root.querySelector('.ca-mc-pay-qty-value');
+    if (label) label.textContent = quantity + (quantity === 1 ? ' parcela' : ' parcelas');
+    root.querySelectorAll('.ca-mc-pay-qty-option').forEach(function (option) {
+      var selected = Number(option.getAttribute('data-qty')) === Number(quantity);
+      option.setAttribute('aria-selected', selected ? 'true' : 'false');
+      option.classList.toggle('is-selected', selected);
+    });
+    var payButton = document.querySelector('[data-pay-selected="' + String(orderId) + '"]');
+    if (payButton) payButton.textContent = 'Pagar ' + formatBRL(amount);
+    togglePayQuantity(orderId, false);
+    var trigger = root.querySelector('.ca-mc-pay-qty-trigger');
+    if (trigger) trigger.focus();
+  }
+
+  function payQuantityKeydown(event, orderId) {
+    var root = document.querySelector('[data-pay-qty-root="' + String(orderId) + '"]');
+    if (!root) return;
+    var options = Array.prototype.slice.call(root.querySelectorAll('.ca-mc-pay-qty-option'));
+    var current = options.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      togglePayQuantity(orderId, false);
+      root.querySelector('.ca-mc-pay-qty-trigger').focus();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      var next = current < 0 ? 0 : (current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+      if (options[next]) options[next].focus();
+    }
+  }
+
   function paymentPlanBlock(order) {
     var plan = state.paymentPlans[order.order_id];
+    var installments = mergedInstallments(order, plan && !plan.error ? plan : null);
     if (!plan) {
-      return '<div style="margin-top:1rem;font-size:0.8rem;color:var(--muted);">Consultando plano de pagamento…</div>';
+      return '<div class="ca-mc-payment">' + paymentTimelineHtml(order, null, installments) +
+        '<p class="ca-mc-payment-state" role="status">Consultando pagamento…</p></div>';
     }
     if (plan.error) {
-      return '<div style="margin-top:1rem;padding:0.75rem;border-radius:10px;background:rgba(239,68,68,0.08);color:#FCA5A5;font-size:0.8rem;">' + escapeHtml(plan.error) + '</div>';
+      return '<div class="ca-mc-payment">' + paymentTimelineHtml(order, null, installments) +
+        '<div class="ca-mc-payment-error" role="alert"><span>Não foi possível consultar o pagamento.</span>' +
+        '<button type="button" onclick="window.CUSTOMER_AREA.retryOrders()">Tentar de novo</button></div></div>';
     }
 
-    var elig = plan.eligibility || {};
-    var configured = plan.plan || {};
-    var installments = Array.isArray(plan.installments) ? plan.installments : [];
-    var pendingCount = pendingInstallmentSequences(plan).length;
-    var rows = installments.map(function (inst) {
-      var descriptor = chargeDescriptor(plan, inst);
-      var chargeLabel = descriptor.method === 'card'
-        ? 'Cartão • ' + descriptor.installments + 'x (contrato do servidor)'
-        : 'Pix • parcela ' + (descriptor.sequences && descriptor.sequences[0] ? descriptor.sequences[0] : Number(inst.sequence || 1));
-      return (
-        '<div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;flex-wrap:wrap;padding:0.55rem 0;border-bottom:1px solid var(--border-subtle);">' +
-          '<div style="font-size:0.8rem;color:var(--muted);">' +
-            '<strong style="color:#FFF;">Parcela ' + Number(inst.sequence || 1) + '</strong> • ' + formatBRL(inst.amount) +
-            ' • ' + escapeHtml(statusLabel(inst.status)) +
-            ' • venc. ' + formatDateBR(inst.due_date) +
-            '<br><span style="font-size:0.72rem;">' + chargeLabel +
-            (inst.gateway_reference ? ' • ref. ' + escapeHtml(inst.gateway_reference) : '') + '</span>' +
-          '</div>' +
-        '</div>'
-      );
-    }).join('');
+    var pending = installments.filter(function (inst) {
+      return String(inst.status || '').toLowerCase() === 'pending' && inst.payable !== false;
+    });
+    var paidTotal = plan.paid_total != null ? Number(plan.paid_total)
+      : installments.filter(function (i) { return i.status === 'paid'; })
+          .reduce(function (sum, i) { return sum + Number(i.amount || 0); }, 0);
+    var balance = plan.balance != null ? Number(plan.balance)
+      : pending.reduce(function (sum, i) { return sum + Number(i.amount || 0); }, 0);
+    var deadline = plan.deadline || (pending.length ? pending[pending.length - 1].due_date : null);
+    var fourthFact = balance > 0
+      ? '<div class="ca-mc-fact"><span>Quitar até</span><strong>' + (deadline ? formatDateBR(deadline) : '—') + '</strong></div>'
+      : '<div class="ca-mc-fact"><span>Voucher</span><strong>Liberado</strong></div>';
+    var facts = '<div class="ca-mc-facts">' +
+      '<div class="ca-mc-fact"><span>Forma</span><strong>' + escapeHtml(paymentMethodLabel(plan, installments)) + '</strong></div>' +
+      '<div class="ca-mc-fact"><span>Pago</span><strong>' + formatBRL(paidTotal) + '</strong></div>' +
+      '<div class="ca-mc-fact"><span>Falta</span><strong' + (balance > 0 ? ' class="is-gold"' : '') + '>' + formatBRL(balance) + '</strong></div>' +
+      fourthFact + '</div>';
 
-    /* Seletor de quantidade (Decisão 79/82): em vez de um botão "Pagar
-       parcela" por parcela, o cliente escolhe quantas pagar de uma vez
-       (1, 2, 3... até as que faltam) e o sistema gera UM link com a
-       soma dessas parcelas. "Quitar saldo integral" = todas as que
-       faltam.
-       Correção 11/12/2026: pagar NÃO depende de elig.eligible — a
-       elegibilidade é sobre LIBERAR O VOUCHER/entrada (só depois de
-       quitar tudo), não sobre poder pagar. Antes, com parcelas
-       pendentes, elig.eligible era false e os botões de pagar sumiam:
-       o cliente não conseguia pagar justamente porque ainda devia. */
-    var quantityOptions = '';
-    for (var qi = 1; qi <= pendingCount; qi++) {
-      quantityOptions += '<option value="' + qi + '">' + qi + (qi === 1 ? ' parcela' : ' parcelas') + '</option>';
+    var actions = '';
+    if (pending.length) {
+      var running = 0;
+      var amounts = pending.map(function (inst) { running += Number(inst.amount || 0); return running; });
+      var options = amounts.map(function (amount, index) {
+        var quantity = index + 1;
+        return '<button type="button" role="option" aria-selected="' + (quantity === 1 ? 'true' : 'false') + '"' +
+          ' class="ca-mc-pay-qty-option' + (quantity === 1 ? ' is-selected' : '') + '" data-qty="' + quantity + '"' +
+          ' onclick="window.CUSTOMER_AREA.choosePayQuantity(\'' + order.order_id + '\',' + quantity + ',' + amount + ')"' +
+          ' onkeydown="window.CUSTOMER_AREA.payQuantityKeydown(event,\'' + order.order_id + '\')">' +
+          '<span>' + quantity + (quantity === 1 ? ' parcela' : ' parcelas') + '</span><strong>' + formatBRL(amount) + '</strong></button>';
+      }).join('');
+      actions = '<div class="ca-mc-pay-actions">' +
+        '<div class="ca-mc-pay-field"><span id="ca-pay-qty-label-' + escapeHtml(String(order.order_id)) + '">Pagar agora</span>' +
+          '<div class="ca-mc-pay-qty" data-pay-qty-root="' + escapeHtml(String(order.order_id)) + '">' +
+            '<input type="hidden" id="ca-pay-qty-' + escapeHtml(String(order.order_id)) + '" value="1">' +
+            '<button type="button" class="ca-mc-pay-qty-trigger" aria-haspopup="listbox" aria-expanded="false"' +
+              ' aria-labelledby="ca-pay-qty-label-' + escapeHtml(String(order.order_id)) + '"' +
+              ' onclick="window.CUSTOMER_AREA.togglePayQuantity(\'' + order.order_id + '\')"' +
+              ' onkeydown="if(event.key===\'ArrowDown\'){event.preventDefault();window.CUSTOMER_AREA.togglePayQuantity(\'' + order.order_id + '\',true);}' +
+              'else if(event.key===\'Escape\'){window.CUSTOMER_AREA.togglePayQuantity(\'' + order.order_id + '\',false);}"> ' +
+              '<span class="ca-mc-pay-qty-value">1 parcela</span><span aria-hidden="true">⌄</span></button>' +
+            '<div class="ca-mc-pay-qty-list" role="listbox" hidden>' + options + '</div>' +
+          '</div></div>' +
+        '<button type="button" class="ca-mc-pay-btn ca-pay-action" data-pay-selected="' + escapeHtml(String(order.order_id)) + '"' +
+          ' onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', Number(document.getElementById(\'ca-pay-qty-' + escapeHtml(String(order.order_id)) + '\').value), false)">Pagar ' + formatBRL(amounts[0]) + '</button>' +
+        (pending.length > 1
+          ? '<button type="button" class="ca-mc-pay-text ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', null, true)">Quitar tudo · ' + formatBRL(balance) + '</button>'
+          : '') +
+      '</div>';
     }
-    var quantityBlock = (pendingCount > 0) ? (
-      '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-top:0.9rem;">' +
-        '<label for="ca-pay-qty-' + escapeHtml(String(order.order_id)) + '" style="font-size:0.82rem;color:var(--muted);">Quantas parcelas pagar agora?</label>' +
-        '<select id="ca-pay-qty-' + escapeHtml(String(order.order_id)) + '" style="background:#040915;color:#FFF;border:1px solid rgba(63,184,176,0.4);border-radius:8px;padding:0.4rem 0.5rem;">' + quantityOptions + '</select>' +
-        '<button type="button" class="btn-ca btn-ca-turq btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', Number(document.getElementById(\'ca-pay-qty-' + escapeHtml(String(order.order_id)) + '\').value), false)">Pagar parcelas selecionadas</button>' +
-      '</div>'
-    ) : '';
 
-    return (
-      '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
-        '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Acompanhamento de Pagamento</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0.75rem;margin:0.6rem 0 1rem;">' +
-          '<div><small style="color:var(--muted);">Situação</small><br><strong style="color:#FFF;font-size:0.9rem;">' + escapeHtml(plan.order_status || '—') + '</strong></div>' +
-          '<div><small style="color:var(--muted);">Valor original</small><br><strong style="color:#FFF;font-size:0.9rem;">' + formatBRL(plan.base_total) + '</strong></div>' +
-          '<div><small style="color:var(--muted);">Total pago</small><br><strong style="color:#FFF;font-size:0.9rem;">' + formatBRL(plan.paid_total) + '</strong></div>' +
-          '<div><small style="color:var(--muted);">Saldo pendente</small><br><strong style="color:var(--gold);font-size:0.9rem;">' + formatBRL(plan.balance) + '</strong></div>' +
-        '</div>' +
-        '<div style="font-size:0.78rem;color:var(--muted);line-height:1.7;margin-bottom:0.75rem;">' +
-          'Modalidade: <strong style="color:#FFF;">' + escapeHtml(configured.method || 'pix') + '</strong>' +
-          (configured.installments ? ' • ' + Number(configured.installments) + ' parcela(s)' : '') +
-          ' • Prazo: ' + formatDateBR(plan.deadline) +
-          ' • Dias restantes: ' + (plan.days_remaining == null ? '—' : Number(plan.days_remaining)) +
-          '<br>Elegibilidade: ' + (elig.eligible ? 'disponível' : 'indisponível') +
-          (elig.reason ? ' — ' + escapeHtml(elig.reason) : '') +
-          (Array.isArray(elig.open_installments) && elig.open_installments.length
-            ? ' • Parcelas em aberto: ' + elig.open_installments.map(function (n) { return Number(n); }).join(', ')
-            : '') +
-        '</div>' +
-        (rows || '<div style="font-size:0.8rem;color:var(--muted);">Nenhuma parcela pendente.</div>') +
-        quantityBlock +
-        (pendingCount > 0 ? (
-          '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem;">' +
-            '<button type="button" class="btn-ca btn-ca-danger-outline btn-ca-sm ca-pay-action" onclick="window.CUSTOMER_AREA.requestInstallmentPayment(\'' + order.order_id + '\', null, true)">Quitar saldo integral</button>' +
-          '</div>'
-        ) : '') +
-      '</div>'
-    );
+    return '<div class="ca-mc-payment">' + facts + paymentTimelineHtml(order, plan, installments) + actions + '</div>';
   }
 
   /* Cobra as próximas parcelas de um pedido existente (Decisão 77).
@@ -1785,17 +1865,13 @@
 
   function gatewayReturnBannerHtml() {
     var ret = state.gatewayReturn;
-    if (!ret) return '';
-    if (ret.status === 'paid') return '';
+    if (!ret || ret.status === 'paid') return '';
     var message = ret.status === 'failed'
-      ? 'O pagamento não foi confirmado pelo gateway. Você pode tentar novamente a partir do resumo da compra.'
-      : (ret.status === 'timeout'
-        ? 'Ainda estamos aguardando a confirmação do pagamento. A confirmação pode levar alguns minutos — recarregue a página para consultar novamente.'
-        : 'Aguardando confirmação do pagamento. Estamos consultando o gateway — assim que o pagamento for confirmado, seu pedido e seu voucher aparecem aqui.');
-    return '<div class="ca-card" style="border:1px solid rgba(244,196,0,0.45);margin-bottom:1.25rem;" role="status" aria-live="polite">' +
-      '<div class="ca-eyebrow">PAGAMENTO EM ANDAMENTO</div>' +
-      '<p style="font-size:0.9rem;color:#FFF;line-height:1.5;margin:0.5rem 0 0;">' + escapeHtml(message) + '</p>' +
-    '</div>';
+      ? 'Pagamento não confirmado. Tente de novo pelo resumo.'
+      : (ret.status === 'timeout' ? 'Ainda aguardando confirmação.' : 'Aguardando confirmação do pagamento.');
+    return '<div class="ca-card ca-mc-banner" role="status" aria-live="polite">' +
+      '<span class="ca-mc-status is-wait"><i></i>Pagamento</span>' +
+      '<p>' + escapeHtml(message) + '</p></div>';
   }
 
   function clearGatewayReturnParams() {
@@ -1960,16 +2036,6 @@
         );
       }).join('');
 
-      var installmentsHtml = (order.installments || []).map(function (inst) {
-        var isPaid = inst.status === 'paid';
-        return (
-          '<div class="ca-inst-pill ca-inst-pill--' + (isPaid ? 'paid' : 'pending') + '">' +
-            '<span>' + (isPaid ? '✓' : '⏱') + '</span>' +
-            '<span>Parcela ' + (inst.sequence || 1) + ': ' + formatBRL(inst.amount) + ' (' + (isPaid ? 'Paga' : 'Pendente') + ')</span>' +
-          '</div>'
-        );
-      }).join('');
-
       return (
         '<article class="ca-card ca-mc-card">' +
           '<div class="ca-mc-order-top">' +
@@ -1981,12 +2047,6 @@
             '<div class="ca-mc-total"><span>Total</span><strong>' + formatBRL(order.total) + '</strong></div>' +
           '</div>' +
           (itemsHtml ? '<div class="ca-mc-items">' + itemsHtml + '</div>' : '') +
-          (installmentsHtml ? (
-            '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">' +
-              '<div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Plano de Pagamento</div>' +
-              '<div class="ca-installments-pill-list">' + installmentsHtml + '</div>' +
-            '</div>'
-          ) : '') +
           paymentPlanBlock(order) +
           roomShareSummaryHtml(order) +
           (isExtraOrder ? '' : continueBuyingHtml(order)) +
@@ -6116,6 +6176,10 @@
     logout: doLogout,
     loadPaymentPlans: loadPaymentPlans,
     requestInstallmentPayment: requestInstallmentPayment,
+    togglePayQuantity: togglePayQuantity,
+    choosePayQuantity: choosePayQuantity,
+    payQuantityKeydown: payQuantityKeydown,
+    retryOrders: loadOrders,
     continueBuying: continueBuying,
     closeExtraTargetModal: closeExtraTargetModal,
     loadMessages: loadMessages,

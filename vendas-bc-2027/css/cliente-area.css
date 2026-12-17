@@ -9801,3 +9801,62 @@ body.customer-area-body #tab-pane-orders .ca-mc-continue-btn:focus-visible {
 .ca-extra-choice:hover .ca-extra-radio, .ca-extra-choice:focus-visible .ca-extra-radio {
   border-color: #F4C400; box-shadow: inset 0 0 0 4px #071F2B, inset 0 0 0 10px #F4C400;
 }
+
+/* Compras micros 2-5 (17/12/2026): pagamento unico em linha do
+   tempo, acoes padrao, resumo do quarto e vazio/erro/banner. */
+body.customer-area-body #tab-pane-orders .ca-mc-payment{margin-top:1.7rem}
+body.customer-area-body #tab-pane-orders .ca-mc-facts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(232,220,196,.14);padding-top:1.4rem}
+body.customer-area-body #tab-pane-orders .ca-mc-fact{padding:0 1.2rem;border-left:1px solid rgba(232,220,196,.14);min-width:0}
+body.customer-area-body #tab-pane-orders .ca-mc-fact:first-child{border-left:0;padding-left:0}
+body.customer-area-body #tab-pane-orders .ca-mc-fact span{display:block;font-size:.68rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#94A3B8;margin-bottom:.35rem}
+body.customer-area-body #tab-pane-orders .ca-mc-fact strong{font-family:'Bricolage Grotesque','Outfit',sans-serif;font-weight:800;font-size:1.2rem;color:#FFF;overflow-wrap:anywhere}
+body.customer-area-body #tab-pane-orders .ca-mc-fact strong.is-gold{color:#F4C400}
+body.customer-area-body #tab-pane-orders .ca-mc-timeline{margin-top:2rem;border-top:1px solid rgba(232,220,196,.14);padding-top:1.6rem}
+body.customer-area-body #tab-pane-orders .ca-mc-timeline h4{font-size:.72rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#E8DCC4;margin:0 0 1.3rem}
+body.customer-area-body #tab-pane-orders .ca-mc-step{display:grid;grid-template-columns:22px 1fr auto;gap:1rem;position:relative;padding:0 0 1.5rem;align-items:start}
+body.customer-area-body #tab-pane-orders .ca-mc-step:before{content:"";position:absolute;left:10px;top:22px;bottom:0;width:2px;background:repeating-linear-gradient(180deg,rgba(232,220,196,.5) 0 6px,transparent 6px 12px)}
+body.customer-area-body #tab-pane-orders .ca-mc-step:last-child{padding-bottom:.2rem}
+body.customer-area-body #tab-pane-orders .ca-mc-step:last-child:before{display:none}
+body.customer-area-body #tab-pane-orders .ca-mc-step-dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(232,220,196,.45);background:#071F2B;z-index:1;box-sizing:border-box}
+body.customer-area-body #tab-pane-orders .ca-mc-step.is-done .ca-mc-step-dot{background:#3FB8B0;border-color:#3FB8B0}
+body.customer-area-body #tab-pane-orders .ca-mc-step.is-now .ca-mc-step-dot{background:#F4C400;border-color:#F4C400;box-shadow:0 0 0 6px rgba(244,196,0,.15)}
+body.customer-area-body #tab-pane-orders .ca-mc-step.is-overdue .ca-mc-step-dot{background:#F87171;border-color:#F87171}
+body.customer-area-body #tab-pane-orders .ca-mc-step b{color:#FFF;font-size:1rem}
+body.customer-area-body #tab-pane-orders .ca-mc-step small{display:block;color:#94A3B8;margin-top:.25rem}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-actions{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;margin-top:1.4rem}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-field>span{display:block;font-size:.8rem;color:#94A3B8;margin-bottom:.45rem}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty{position:relative;min-width:230px}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty-trigger{width:100%;min-height:56px;display:flex;justify-content:space-between;align-items:center;gap:1rem;background:#040915;color:#FFF;border:1px solid rgba(232,220,196,.35);border-radius:12px;padding:.8rem 1rem;font:800 1rem 'Outfit',sans-serif;cursor:pointer}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty.is-open .ca-mc-pay-qty-trigger,
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty-trigger:focus-visible{border-color:#F4C400;outline:none}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty-list{position:absolute;left:0;right:0;top:calc(100% + .45rem);z-index:30;background:#0A2636;border:1px solid rgba(232,220,196,.22);border-radius:14px;padding:.4rem;box-shadow:0 22px 50px rgba(0,0,0,.42)}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty-option{width:100%;min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:1rem;background:transparent;border:0;border-radius:10px;color:#FFF;padding:.75rem .85rem;font:700 .95rem 'Outfit',sans-serif;cursor:pointer;text-align:left}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty-option:hover,
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty-option:focus-visible{background:rgba(244,196,0,.1);outline:none}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-qty-option.is-selected{color:#F4C400}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-btn{min-height:56px;border:0;border-radius:12px;background:#F4C400;color:#040915;font:800 1rem 'Outfit',sans-serif;padding:.85rem 1.5rem;cursor:pointer}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-btn:hover{background:#FFD52E}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-btn:disabled{opacity:.6;cursor:wait}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-text{min-height:56px;border:0;background:transparent;color:#E8DCC4;font:800 1rem 'Outfit',sans-serif;padding:.85rem 0;cursor:pointer}
+body.customer-area-body #tab-pane-orders .ca-mc-pay-text:hover,
+body.customer-area-body #tab-pane-orders .ca-mc-pay-text:focus-visible{color:#F4C400;outline:none}
+body.customer-area-body #tab-pane-orders .ca-mc-payment-state{color:#94A3B8;margin:1rem 0 0}
+body.customer-area-body #tab-pane-orders .ca-mc-payment-error{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1.2rem;padding-top:1.1rem;border-top:1px solid rgba(248,113,113,.35);color:#FCA5A5}
+body.customer-area-body #tab-pane-orders .ca-mc-payment-error button,
+body.customer-area-body #tab-pane-orders .ca-mc-orders-error button{min-height:52px;border:0;background:transparent;color:#F6F1E6;font:800 1rem 'Outfit',sans-serif;padding:.8rem 0;cursor:pointer}
+body.customer-area-body #tab-pane-orders .ca-mc-banner{background:linear-gradient(160deg,#0A2636,#071F2B 60%);border:1px solid rgba(244,196,0,.45);border-radius:20px;padding:1.4rem clamp(1.5rem,4vw,2.2rem);margin-bottom:1.5rem;box-shadow:none}
+body.customer-area-body #tab-pane-orders .ca-mc-banner p{color:#FFF;font-size:1rem;line-height:1.5;margin:.65rem 0 0}
+body.customer-area-body #tab-pane-orders .ca-mc-orders-error{background:linear-gradient(160deg,#0A2636,#071F2B 60%);border:1px solid rgba(232,220,196,.14);border-radius:20px;padding:clamp(2rem,6vw,3rem) clamp(1.5rem,4vw,2.2rem)}
+body.customer-area-body #tab-pane-orders .ca-mc-orders-error h3{font-family:'Bricolage Grotesque','Outfit',sans-serif;font-weight:800;font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.02;color:#FFF;margin:.8rem 0 .6rem}
+@media(max-width:768px){
+ body.customer-area-body #tab-pane-orders .ca-mc-facts{grid-template-columns:1fr 1fr;gap:1.4rem 0}
+ body.customer-area-body #tab-pane-orders .ca-mc-fact{padding:0 1rem}
+ body.customer-area-body #tab-pane-orders .ca-mc-fact:nth-child(odd){border-left:0;padding-left:0}
+ body.customer-area-body #tab-pane-orders .ca-mc-fact:nth-child(n+3){border-top:1px solid rgba(232,220,196,.14);padding-top:1.2rem}
+ body.customer-area-body #tab-pane-orders .ca-mc-pay-actions{flex-direction:column;align-items:stretch}
+ body.customer-area-body #tab-pane-orders .ca-mc-pay-qty,
+ body.customer-area-body #tab-pane-orders .ca-mc-pay-btn{width:100%}
+ body.customer-area-body #tab-pane-orders .ca-mc-pay-text{text-align:left}
+ body.customer-area-body #tab-pane-orders .ca-mc-pay-qty-list{position:static;margin-top:.45rem}
+ body.customer-area-body #tab-pane-orders .ca-mc-step{gap:.8rem}
+}
