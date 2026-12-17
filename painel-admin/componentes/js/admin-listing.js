@@ -7,7 +7,7 @@
     onibus_rj: 'Ônibus RJ', onibus_sp: 'Ônibus SP', flexboat: 'Flexboat',
     refeicao: 'Refeição', escuna: 'Escuna', water_bike: 'Water Bike', equipe: 'Equipe'
   };
-  var state = { service: 'onibus_rj', rows: [], withoutBoarding: 0, loading: false, editingId: null };
+  var state = { service: 'onibus_rj', rows: [], counts: {}, withoutBoarding: 0, loading: false, editingId: null };
   function $(id) { return document.getElementById(id); }
   function esc(v) {
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -49,6 +49,21 @@
       return [r.full_name, r.document_number, r.detail].join(' ').toLowerCase().indexOf(q) !== -1;
     });
   }
+  function renderCounts() {
+    document.querySelectorAll('.listing-subtab-btn').forEach(function (b) {
+      var key = b.dataset.listingService;
+      var count = state.counts[key];
+      b.textContent = SERVICES[key] + (count == null ? '' : ' · ' + count);
+      b.setAttribute('aria-label', SERVICES[key] + (count == null ? '' : ', ' + count + ' pessoas'));
+    });
+  }
+  async function loadCounts() {
+    try {
+      var data = await rpc('bdc2027_admin_listing_counts');
+      if (data && typeof data === 'object') state.counts = data;
+    } catch (e) { /* a lista aberta continua mostrando o total dela */ }
+    renderCounts();
+  }
   function render() {
     var isTeam = state.service === 'equipe';
     $('listing-tools').hidden = isTeam;
@@ -59,6 +74,7 @@
     var rows = filteredRows();
     var manual = state.rows.filter(function (r) { return r.origin === 'manual'; }).length;
     var noDoc = state.rows.filter(function (r) { return !r.document_number; }).length;
+    state.counts[state.service] = state.rows.length; renderCounts();
     $('listing-metric-total').textContent = state.rows.length;
     $('listing-metric-auto').textContent = state.rows.length - manual;
     $('listing-metric-manual').textContent = manual;
@@ -145,7 +161,7 @@
         p_detail: $('listing-manual-detail').value
       });
       closeModal();
-      await load();
+      await load(); loadCounts();
     } catch (e) {
       feedback((e && e.message) || 'Não foi possível salvar.', true);
     } finally { btn.disabled = false; }
@@ -162,7 +178,7 @@
     if (!ok) return;
     try {
       await rpc('bdc2027_admin_listing_manual_delete', { p_id: id });
-      await load();
+      await load(); loadCounts();
     } catch (e) {
       feedback((e && e.message) || 'Não foi possível excluir.', true);
     }
@@ -212,9 +228,10 @@
       if (del) deleteManual(del.dataset.listingDelete);
     });
     var nav = document.querySelector('.nav-tab[data-tab="tab-listing"]');
-    if (nav) nav.addEventListener('click', load);
+    if (nav) nav.addEventListener('click', function () { load(); loadCounts(); });
+    loadCounts();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  global.AdminListing = { load: load, setService: setService, _state: state, _exportExcel: exportExcel };
+  global.AdminListing = { load: load, loadCounts: loadCounts, setService: setService, _state: state, _exportExcel: exportExcel };
 })(window);

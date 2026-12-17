@@ -17,7 +17,8 @@
   });
   var state = {
     view: 'resumo', data: null, loading: false,
-    search: '', receivableFilter: 'todos',
+    search: '', personSearch: '', receivableFilter: 'todos',
+    editingItem: null, editingRepasseId: null, repasseObligation: '', repasseMethod: 'pix',
     editingCostId: null, costCategory: 'outro', costStatus: 'previsto',
     adjust: null, adjustStatus: '',
     projectionPackage: 'confort', projectionQty: 10,
@@ -76,6 +77,9 @@
     if (d.test_prices) out.push('Os pacotes ainda estão com preço de teste. Não use a Projeção para decidir preço de verdade.');
     if (num(s.orders_without_gateway) > 0) {
       out.push(num(s.orders_without_gateway) + ' pedido(s) confirmado(s) sem pagamento confirmado pelo gateway ficaram fora das contas.');
+    }
+    if (num(s.missing_item_costs) > 0) {
+      out.push(num(s.missing_item_costs) + ' item(ns) vendido(s) ainda sem custo de repasse informado. A sobra ainda não é final.');
     }
     if (num(s.lodging_missing_due) > 0) {
       out.push(num(s.lodging_missing_due) + ' hospedagem(ns) ainda sem valor para pagar à pousada. A sobra pode mudar.');
@@ -155,9 +159,11 @@
         metric('Já entrou', money(s.received), 'Dinheiro confirmado.') +
         metric('Falta entrar', money(s.receivable), 'Parcelas que ainda vão vencer.') +
         metric('Atrasado', money(s.overdue), 'Parcela vencida e não paga.', num(s.overdue) > 0 ? 'bad' : '') +
-        metric('Custos lançados', money(s.manual_costs), money(s.manual_costs_paid) + ' já pago.') +
+        metric('Custo dos itens', money(s.item_costs), 'Repasse por pessoa × pessoas.') +
+        metric('Custos lançados', money(s.manual_costs), 'Outros custos fora dos itens.') +
         metric('Pousadas a pagar', money(s.lodging_due), 'Pagar em ' + dateLabel(d.event && d.event.inn_payment_date) + '.') +
-        metric('Ainda vai sair', money(s.still_to_pay), 'Custos pendentes + pousadas.') +
+        metric('Já repassou', money(s.repasse_paid), 'Pagamentos registrados em Repasses.') +
+        metric('Ainda vai sair', money(s.still_to_pay), 'Itens + custos + pousadas, menos o já pago.') +
         metric('Falta vender', money(s.need_to_sell), 'Para custos e pousadas se pagarem.', leftKind) +
       '</div>' +
       '<div class="finance-note">Conta simples: vendeu − custos lançados − pousadas a pagar = sobra prevista.</div>';
@@ -228,20 +234,120 @@
       (events ? '<h4>O que aconteceu</h4><ul class="finance-events">' + events + '</ul>' : '') + '</section>';
   }
 
+  function catalogItems() { return state.data.catalog_items || []; }
+  function itemCostLabel(i) {
+    if (i.item_key === 'hospedagem') return 'Pela reserva';
+    return i.repasse_cost == null ? 'Falta informar' : money(i.repasse_cost) + ' / pessoa';
+  }
   function renderPackages() {
     var pkgRows = (state.data.packages || []).map(function (p) {
       return '<tr><td class="finance-name">' + esc(p.name) + '<small>Hoje: ' + money(p.base_price) + '</small></td>' +
         '<td>' + num(p.quantity) + '</td><td>' + num(p.orders_count) + '</td><td>' + money(p.sold_amount) + '</td></tr>';
     });
-    var itemRows = (state.data.items || []).map(function (i) {
-      var kind = i.item_type === 'addon' ? 'Adicional' : i.item_type === 'lodging' ? 'Hospedagem' : 'Taxa';
-      return '<tr><td class="finance-name">' + esc(i.name) + '<small>' + kind + '</small></td>' +
-        '<td>' + num(i.quantity) + '</td><td>' + num(i.orders_count) + '</td><td>' + money(i.sold_amount) + '</td></tr>';
+    var itemRows = catalogItems().map(function (i) {
+      var sobra = i.cost_total == null ? '—' : money(num(i.sold_amount) - num(i.cost_total));
+      var edit = i.item_key === 'hospedagem' ? '<span class="finance-origin-note">Devido da reserva</span>'
+        : '<button type="button" class="btn btn--secondary btn--sm" data-finance-item-cost="' +
+          esc(i.source + ':' + i.entity_id) + '">Custo</button>';
+      return '<tr><td class="finance-name">' + esc(i.name) +
+        '<small>' + (i.sale_price == null ? 'Sem preço avulso' : 'Vende por ' + money(i.sale_price)) +
+        (i.is_active ? '' : ' · Desativado') + '</small></td>' +
+        '<td>' + num(i.people_count) + '<small>' + num(i.included_count) + ' incluso · ' + num(i.avulso_count) + ' avulso</small></td>' +
+        '<td>' + money(i.sold_amount) + '<small>Avulso; incluso está no pacote</small></td>' +
+        '<td>' + esc(itemCostLabel(i)) + '</td>' +
+        '<td>' + (i.cost_total == null ? statusDot('Falta custo', 'warn') : money(i.cost_total)) + '</td>' +
+        '<td>' + money(i.paid_amount) + '</td>' +
+        '<td>' + (i.pending_amount == null ? '—' : money(i.pending_amount)) + '</td>' +
+        '<td>' + sobra + '<small>Só avulso − custo total</small></td>' +
+        '<td class="finance-actions">' + edit + '</td></tr>';
     });
     return warnings() + '<h3 class="finance-section-title">Pacotes vendidos</h3>' +
       table(['Pacote', 'Pessoas', 'Pedidos', 'Vendeu'], pkgRows, 'Nenhum pacote vendido com pagamento confirmado.') +
-      '<h3 class="finance-section-title">Itens vendidos fora do pacote</h3>' +
-      table(['Item', 'Quantidade', 'Pedidos', 'Vendeu'], itemRows, 'Nenhum item vendido fora do pacote ainda.');
+      '<h3 class="finance-section-title">Itens e custo de repasse</h3>' +
+      '<div class="finance-note">Item novo criado em Itens e Serviços nasce aqui e na tabela Por pessoa. Informe o custo real por pessoa; sem custo, a sobra não fecha.</div>' +
+      table(['Item', 'Pessoas', 'Vendeu avulso', 'Custo de repasse', 'Custo total', 'Já repassou', 'Falta repassar', 'Sobra avulso', ''],
+        itemRows, 'Nenhum item no catálogo.');
+  }
+
+  function renderPeople() {
+    var items = catalogItems();
+    var q = state.personSearch.trim().toLowerCase();
+    var people = (state.data.people_matrix || []).filter(function (p) {
+      return !q || [p.full_name, p.email, p.order_codes, p.package_names].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+    var head = '<tr><th>Nome</th><th>Pacote</th>' + items.map(function (i) {
+      var cost = i.item_key === 'hospedagem' ? 'devido pela reserva' : itemCostLabel(i);
+      var action = i.item_key === 'hospedagem' ? '' :
+        '<button type="button" class="finance-matrix-cost" data-finance-item-cost="' +
+        esc(i.source + ':' + i.entity_id) + '">' + esc(cost) + '</button>';
+      return '<th class="finance-matrix-item"><span>' + esc(i.name) + '</span>' +
+        '<small>' + (i.sale_price == null ? 'Incluso/sem avulso' : 'Vende ' + money(i.sale_price)) + '</small>' +
+        (action || '<small>' + esc(cost) + '</small>') + '</th>';
+    }).join('') + '<th>Vendeu</th><th>Custo conhecido</th></tr>';
+    var rows = people.map(function (p) {
+      var cells = items.map(function (i) {
+        var c = (p.cells || {})[i.source + ':' + i.entity_id];
+        if (!c) return '<td class="finance-matrix-empty">—</td>';
+        var main = c.manual && !c.included && !c.avulso ? 'Manual' : c.included && !c.avulso ? 'Incluso' : money(c.sold_amount);
+        var sub = c.included && c.avulso ? 'Incluso + avulso' :
+          c.cost_amount == null ? (i.item_key === 'hospedagem' ? 'Pela reserva' : 'Falta custo') :
+          'Custo ' + money(c.cost_amount);
+        return '<td><strong>' + esc(main) + '</strong><small>' + esc(sub) + '</small></td>';
+      }).join('');
+      return '<tr><td class="finance-name">' + esc(p.full_name) +
+        '<small>' + esc(p.order_codes || '') + (p.has_extra_purchase ? ' · compra extra' : '') + '</small></td>' +
+        '<td>' + esc(p.package_names || '—') + '<small>' + money(p.package_sold) + '</small></td>' + cells +
+        '<td>' + money(num(p.package_sold) + num(p.extra_sold)) + '</td><td>' + money(p.known_cost) + '</td></tr>';
+    }).join('');
+    var foot = '<tr class="finance-matrix-total"><td class="finance-name">Total</td><td></td>' + items.map(function (i) {
+      return '<td><strong>' + num(i.people_count) + ' pessoa(s)</strong><small>Avulso ' + money(i.sold_amount) +
+        ' · Custo ' + (i.cost_total == null ? 'falta informar' : money(i.cost_total)) + '</small></td>';
+    }).join('') + '<td></td><td></td></tr>';
+    return warnings() +
+      '<div class="finance-tools"><input type="search" id="finance-person-search" class="form-input" placeholder="Buscar pessoa…" value="' +
+      esc(state.personSearch) + '" aria-label="Buscar pessoa">' +
+      '<button type="button" class="btn btn--secondary" data-finance-refresh>Atualizar</button></div>' +
+      '<div class="finance-note">Nome fica fixo. Cada item do catálogo vira uma coluna. Toque no custo embaixo do item para informar quanto você repassa por pessoa. Refeição é uma coluna só; empresas diferentes se detalham em Repasses.</div>' +
+      (people.length ? '<div class="finance-table-wrap"><table class="finance-table finance-matrix"><thead>' + head +
+        '</thead><tbody>' + rows + '</tbody><tfoot>' + foot + '</tfoot></table></div>'
+        : '<div class="finance-empty">Ninguém com compra confirmada nesta busca.</div>');
+  }
+
+  function obligationLabel(o) {
+    var pending = o.pending == null ? 'falta custo' : 'falta ' + money(o.pending);
+    return o.label + ' · ' + pending;
+  }
+  function renderRepasses() {
+    var obligations = state.data.obligations || [];
+    var balanceRows = obligations.map(function (o) {
+      var status = o.pending == null ? statusDot('Falta custo', 'warn')
+        : num(o.pending) <= 0 ? statusDot('Quitado', 'ok')
+        : num(o.paid) > 0 ? statusDot('Pagou uma parte', 'warn') : statusDot('Não pagou', 'bad');
+      return '<tr><td class="finance-name">' + esc(o.label) +
+        '<small>' + esc(o.supplier_name || 'Quem recebe ainda não informado') + '</small></td>' +
+        '<td>' + (o.total == null ? 'Falta custo' : money(o.total)) + '</td>' +
+        '<td>' + money(o.paid) + '</td><td>' + (o.pending == null ? '—' : money(o.pending)) + '</td>' +
+        '<td>' + status + '</td>' +
+        '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="' +
+        esc(o.key) + '">Registrar pagamento</button></td></tr>';
+    });
+    var historyRows = (state.data.repasses || []).map(function (r) {
+      var ob = obligations.filter(function (o) { return o.key === r.obligation_key; })[0];
+      return '<tr><td class="finance-name">' + esc(r.supplier_name) +
+        '<small>' + esc(ob ? ob.label : (r.description || r.obligation_key || '')) + '</small></td>' +
+        '<td>' + money(r.amount) + '</td><td>' + dateLabel(r.paid_date) + '</td>' +
+        '<td>' + esc(methodLabel(r.payment_method)) + '<small>' + esc(r.notes || '') + '</small></td>' +
+        '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-edit-repasse="' + esc(r.id) + '">Editar</button>' +
+        '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-repasse="' + esc(r.id) + '">Excluir</button></td></tr>';
+    });
+    return '<div class="finance-note">Pagou uma parte? Registre só essa parte. O sistema soma os pagamentos e mostra quanto ainda falta para cada item, pousada, restaurante, comércio ou custo.</div>' +
+      '<div class="finance-tools finance-tools--end"><button type="button" class="btn btn--primary" data-finance-new-repasse="">Novo repasse</button></div>' +
+      '<h3 class="finance-section-title">Quanto falta pagar</h3>' +
+      table(['O que é', 'Total devido', 'Já pagou', 'Falta', 'Situação', ''], balanceRows,
+        'Nada devido ainda. Informe o custo dos itens ou lance um custo.') +
+      '<h3 class="finance-section-title">Pagamentos registrados</h3>' +
+      table(['Quem recebeu', 'Pagou', 'Dia', 'Como/detalhe', ''], historyRows,
+        'Nenhum repasse registrado ainda.');
   }
 
   function renderLodging() {
@@ -249,7 +355,9 @@
       return '<tr><td class="finance-name">' + esc(r.inn_name) + '<small>' + num(r.reservations_count) + ' reserva(s)</small></td>' +
         '<td>' + money(r.extra_paid_by_customer) + '</td><td>' + money(r.internal_credit) + '</td>' +
         '<td>' + (r.amount_due_to_inn == null ? 'Falta valor' : money(r.amount_due_to_inn)) + '</td>' +
-        '<td>' + (r.lodging_margin == null ? '—' : money(r.lodging_margin)) + '</td></tr>';
+         '<td>' + (r.lodging_margin == null ? '—' : money(r.lodging_margin)) + '</td>' +
+        '<td>' + money(r.paid_amount) + '</td><td>' + money(r.pending_amount) + '</td>' +
+        '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="' + esc(r.obligation_key) + '">Registrar pagamento</button></td></tr>';
     });
     var rows = (state.data.lodging || []).map(function (r) {
       return '<tr><td class="finance-name">' + esc(r.inn_name || 'Pousada') +
@@ -263,7 +371,7 @@
       '<div class="finance-note">Pagar às pousadas em <strong>' + dateLabel(state.data.event && state.data.event.inn_payment_date) +
       '</strong>, um dia antes do evento. Esta tela só mostra a lista; ela não paga ninguém.</div>' +
       '<h3 class="finance-section-title">Quanto cada pousada recebe</h3>' +
-      table(['Pousada', 'Cliente pagou a mais', 'Parte interna', 'Pagar à pousada', 'Sobra da hospedagem'],
+      table(['Pousada', 'Cliente pagou a mais', 'Parte interna', 'Pagar à pousada', 'Sobra da hospedagem', 'Já pagou', 'Falta', ''],
         byInn, 'Nenhuma hospedagem vendida com pagamento confirmado.') +
       '<h3 class="finance-section-title">Reserva por reserva</h3>' +
       table(['Pousada e quarto', 'Comprador', 'Tipo', 'Cliente pagou a mais', 'Parte interna', 'Pagar à pousada'],
@@ -276,24 +384,27 @@
       return '<tr><td class="finance-name">' + esc(SERVICE_LABELS[r.service_key] || r.service_key) + '</td>' +
         '<td>' + num(r.people_count) + '</td><td>' + money(r.cost_total) + '</td>' +
         '<td>' + money(r.cost_paid) + '</td><td>' + money(r.cost_pending) + '</td>' +
-        '<td>' + (r.cost_per_person == null ? '—' : money(r.cost_per_person)) + '</td></tr>';
+         '<td>' + (r.cost_per_person == null ? '—' : money(r.cost_per_person)) + '</td>' +
+        '<td class="finance-actions"><button type="button" class="btn btn--primary btn--sm" data-finance-new-repasse="service:' + esc(r.service_key) + '">Registrar repasse</button></td></tr>';
     });
-    return '<div class="finance-note">As pessoas vêm da aba Listagem. O custo vem dos custos que você lança aqui no Financeiro.</div>' +
-      table(['Serviço', 'Pessoas', 'Custo total', 'Já pagou', 'Falta pagar', 'Custo por pessoa'],
+    return '<div class="finance-note">Pessoas vêm da Listagem. Custo vem do custo de repasse do item, mais custo manual do serviço. Repasse parcial entra em Repasses e abate aqui.</div>' +
+      table(['Serviço', 'Pessoas', 'Custo total', 'Já pagou', 'Falta pagar', 'Custo por pessoa', ''],
         rows, 'Nenhum serviço aqui ainda.') +
       '<div class="finance-tools finance-tools--end"><button type="button" class="btn btn--primary" data-finance-new-cost>Novo custo</button></div>';
   }
 
   function renderCosts() {
     var rows = (state.data.costs || []).map(function (c) {
-      var paid = c.status === 'realizado';
+      var paid = num(c.pending_amount) <= 0 && num(c.paid_amount) > 0; var partial = num(c.paid_amount) > 0 && num(c.pending_amount) > 0;
       return '<tr><td class="finance-name">' + esc(c.description) +
         '<small>' + esc(SERVICE_LABELS[c.category] || c.category || 'Outro') +
         (c.supplier_name ? ' · ' + esc(c.supplier_name) : '') + '</small></td>' +
         '<td>' + money(c.amount) + '</td>' +
-        '<td>' + statusDot(paid ? 'Já pagou' : 'Ainda vai pagar', paid ? 'ok' : 'warn') + '</td>' +
+         '<td>' + statusDot(paid ? 'Já pagou' : partial ? 'Pagou uma parte' : 'Ainda vai pagar', paid ? 'ok' : 'warn') +
+        '<small>Pagou ' + money(c.paid_amount) + ' · falta ' + money(c.pending_amount) + '</small></td>' +
         '<td>' + dateLabel(c.due_date) + '</td>' +
-        '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-edit-cost="' + esc(c.id) + '">Editar</button>' +
+         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="cost:' + esc(c.id) + '">Registrar pagamento</button>' +
+        '<button type="button" class="btn btn--secondary btn--sm" data-finance-edit-cost="' + esc(c.id) + '">Editar</button>' +
         '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-cost="' + esc(c.id) + '">Excluir</button></td></tr>';
     });
     return '<div class="finance-tools finance-tools--end">' +
@@ -337,7 +448,9 @@
     var reports = [
       ['resumo', 'Resumo', 'Vendeu, entrou, custos, pousadas e sobra.'],
       ['recebimentos', 'Recebimentos', 'Pessoa por pessoa, total, pago e falta.'],
-      ['pacotes', 'Pacotes e itens', 'O que vendeu e quanto entrou.'],
+      ['pessoa', 'Por pessoa', 'Nome, pacote, itens, vendido e custo conhecido.'],
+      ['pacotes', 'Pacotes e itens', 'O que vendeu, custo de repasse e falta.'],
+      ['repasses', 'Repasses', 'Quem recebeu, quanto, quando e o que pagou.'],
       ['hospedagem', 'Hospedagem', 'Quanto pagar para cada pousada.'],
       ['terceiros', 'Terceiros', 'Pessoas e custo de cada serviço.'],
       ['custos', 'Custos', 'Tudo que você lançou para pagar.']
@@ -354,8 +467,8 @@
     if (state.loading) { host.innerHTML = '<div class="finance-empty">Carregando o dinheiro do evento…</div>'; return; }
     if (!state.data) { host.innerHTML = '<div class="finance-empty">Toque em Financeiro para carregar.</div>'; return; }
     var views = {
-      resumo: renderSummary, recebimentos: renderReceivables, pacotes: renderPackages,
-      hospedagem: renderLodging, terceiros: renderThirdParties, custos: renderCosts,
+      resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
+      hospedagem: renderLodging, terceiros: renderThirdParties, repasses: renderRepasses, custos: renderCosts,
       projecao: renderProjection, relatorios: renderReports
     };
     host.innerHTML = (views[state.view] || renderSummary)();
@@ -368,6 +481,14 @@
       var pos = search.selectionStart;
       render();
       var next = $('finance-search');
+      if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+    });
+    var personSearch = $('finance-person-search');
+    if (personSearch) personSearch.addEventListener('input', function () {
+      state.personSearch = personSearch.value;
+      var pos = personSearch.selectionStart;
+      render();
+      var next = $('finance-person-search');
       if (next) { next.focus(); next.setSelectionRange(pos, pos); }
     });
     mountSelect($('finance-receivable-filter'), [
@@ -478,6 +599,160 @@
     }
   }
 
+
+  function findCatalogItem(key) {
+    return catalogItems().filter(function (i) { return i.source + ':' + i.entity_id === key; })[0];
+  }
+  function openItemCost(key) {
+    var item = findCatalogItem(key);
+    if (!item) return;
+    state.editingItem = item;
+    $('finance-item-cost-who').textContent = item.name + ' · ' + num(item.people_count) + ' pessoa(s) com este item';
+    $('finance-item-cost-amount').value = item.repasse_cost == null ? '' : item.repasse_cost;
+    $('finance-item-cost-supplier').value = item.cost_supplier_name || '';
+    $('finance-item-cost-notes').value = item.cost_notes || '';
+    $('finance-item-cost-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('finance-item-cost-amount').focus();
+  }
+  function closeItemCost() {
+    $('finance-item-cost-modal').hidden = true;
+    document.body.style.overflow = '';
+    state.editingItem = null;
+  }
+  async function saveItemCost(event) {
+    event.preventDefault();
+    if (!state.editingItem) return;
+    var btn = $('finance-item-cost-save');
+    btn.disabled = true;
+    try {
+      var raw = $('finance-item-cost-amount').value;
+      await rpc('bdc2027_admin_finance_item_cost_save', {
+        p_source: state.editingItem.source,
+        p_entity_id: state.editingItem.entity_id,
+        p_repasse_cost: raw === '' ? null : Number(raw),
+        p_supplier_name: $('finance-item-cost-supplier').value,
+        p_notes: $('finance-item-cost-notes').value
+      });
+      closeItemCost();
+      await load();
+    } catch (e) {
+      feedback((e && e.message) || 'Não foi possível salvar o custo do item.', true);
+    } finally { btn.disabled = false; }
+  }
+
+  function repasseObligations() {
+    var list = (state.data.obligations || []).slice();
+    ['onibus_rj','onibus_sp','flexboat','refeicao','escuna','water_bike'].forEach(function (key) {
+      if (!list.some(function (o) { return o.key === 'service:' + key; })) {
+        list.push({ key: 'service:' + key, label: SERVICE_LABELS[key], kind: 'service',
+          category: key, service_key: key, supplier_name: '', total: null, paid: 0, pending: null });
+      }
+    });
+    list.push({ key: 'outro:comercio', label: 'Outro comércio ou serviço', kind: 'other',
+      category: 'outro', service_key: null, supplier_name: '', total: null, paid: 0, pending: null });
+    return list;
+  }
+  function selectedObligation() {
+    return repasseObligations().filter(function (o) { return o.key === state.repasseObligation; })[0] ||
+      repasseObligations()[0];
+  }
+  function mountRepasseSelects() {
+    var options = repasseObligations().map(function (o) {
+      return { value: o.key, label: obligationLabel(o) };
+    });
+    mountSelect($('finance-repasse-obligation'), options, state.repasseObligation, function (v) {
+      state.repasseObligation = v;
+      var ob = selectedObligation();
+      if (ob && ob.supplier_name && !$('finance-repasse-supplier').value) {
+        $('finance-repasse-supplier').value = ob.supplier_name;
+      }
+      mountRepasseSelects();
+    }, 'O que está pagando');
+    var ob = selectedObligation();
+    $('finance-repasse-balance').textContent = !ob ? '' :
+      ob.total == null ? 'Total ainda sem custo informado. O pagamento fica registrado e abate quando o custo entrar.' :
+      'Total ' + money(ob.total) + ' · já pagou ' + money(ob.paid) + ' · falta ' + money(ob.pending) + '.';
+    mountSelect($('finance-repasse-method'), [
+      { value: 'pix', label: 'Pix' }, { value: 'transfer', label: 'Transferência' },
+      { value: 'cash', label: 'Dinheiro' }, { value: 'card', label: 'Cartão' },
+      { value: 'other', label: 'Outro' }
+    ], state.repasseMethod, function (v) { state.repasseMethod = v; mountRepasseSelects(); }, 'Como pagou');
+  }
+  function openRepasse(obligationKey, repasse) {
+    state.editingRepasseId = repasse ? repasse.id : null;
+    var options = repasseObligations();
+    state.repasseObligation = repasse ? repasse.obligation_key :
+      (obligationKey || (options[0] && options[0].key) || 'outro:comercio');
+    if (!options.some(function (o) { return o.key === state.repasseObligation; })) {
+      state.repasseObligation = options[0] ? options[0].key : 'outro:comercio';
+    }
+    state.repasseMethod = repasse && repasse.payment_method ? repasse.payment_method : 'pix';
+    var ob = selectedObligation();
+    $('finance-repasse-title').textContent = repasse ? 'Editar repasse' : 'Registrar repasse';
+    $('finance-repasse-supplier').value = repasse ? repasse.supplier_name :
+      (ob && ob.supplier_name ? ob.supplier_name : '');
+    $('finance-repasse-amount').value = repasse ? repasse.amount :
+      (ob && ob.pending != null && num(ob.pending) > 0 ? ob.pending : '');
+    $('finance-repasse-date').value = repasse && repasse.paid_date ?
+      String(repasse.paid_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+    $('finance-repasse-notes').value = repasse && repasse.notes ? repasse.notes : '';
+    mountRepasseSelects();
+    $('finance-repasse-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('finance-repasse-supplier').focus();
+  }
+  function closeRepasse() {
+    $('finance-repasse-modal').hidden = true;
+    document.body.style.overflow = '';
+    state.editingRepasseId = null;
+  }
+  async function saveRepasse(event) {
+    event.preventDefault();
+    var ob = selectedObligation();
+    if (!ob) return;
+    var btn = $('finance-repasse-save');
+    btn.disabled = true;
+    try {
+      await rpc('bdc2027_admin_finance_repasse_save', {
+        p_id: state.editingRepasseId,
+        p_obligation_key: ob.key,
+        p_category: ob.category || 'outro',
+        p_service_key: ob.service_key || null,
+        p_item_source: ob.item_source || null,
+        p_item_entity_id: ob.item_entity_id || null,
+        p_finance_cost_id: ob.finance_cost_id || null,
+        p_description: ob.label,
+        p_supplier_name: $('finance-repasse-supplier').value,
+        p_amount: Number($('finance-repasse-amount').value),
+        p_paid_date: $('finance-repasse-date').value || null,
+        p_payment_method: state.repasseMethod,
+        p_notes: $('finance-repasse-notes').value
+      });
+      closeRepasse();
+      await load();
+    } catch (e) {
+      feedback((e && e.message) || 'Não foi possível salvar o repasse.', true);
+    } finally { btn.disabled = false; }
+  }
+  async function deleteRepasse(id) {
+    var repasse = (state.data.repasses || []).filter(function (r) { return String(r.id) === String(id); })[0];
+    var ok = global.AdminNav && global.AdminNav.confirmAction
+      ? await global.AdminNav.confirmAction({
+          title: 'Tem certeza?',
+          description: 'Excluir o repasse de ' + money(repasse && repasse.amount) +
+            ' para ' + (repasse ? repasse.supplier_name : '') + '? O saldo volta a faltar.',
+          confirmLabel: 'Sim, excluir'
+        }) : false;
+    if (!ok) return;
+    try {
+      await rpc('bdc2027_admin_finance_repasse_delete', { p_id: id });
+      await load();
+    } catch (e) {
+      feedback((e && e.message) || 'Não foi possível excluir o repasse.', true);
+    }
+  }
+
   async function openDetails(orderId) {
     state.detailsOrderId = orderId;
     feedback('');
@@ -573,14 +848,51 @@
           received: money(r.received), balance: money(r.balance), next_due_date: dateLabel(r.next_due_date) };
       })
     };
+    if (kind === 'pessoa') {
+      var items = catalogItems();
+      return {
+        sheet: 'Por pessoa',
+        columns: [{ key: 'name', label: 'Nome' }, { key: 'package', label: 'Pacote' }]
+          .concat(items.map(function (i) { return { key: i.source + ':' + i.entity_id, label: i.name }; }))
+          .concat([{ key: 'sold', label: 'Vendeu' }, { key: 'cost', label: 'Custo conhecido' }]),
+        rows: (d.people_matrix || []).map(function (person) {
+          var row = { name: person.full_name, package: person.package_names || '',
+            sold: money(num(person.package_sold) + num(person.extra_sold)), cost: money(person.known_cost) };
+          items.forEach(function (i) {
+            var c = (person.cells || {})[i.source + ':' + i.entity_id];
+            row[i.source + ':' + i.entity_id] = !c ? '' :
+              (c.included && !c.avulso ? 'Incluso' : money(c.sold_amount)) +
+              (c.cost_amount == null ? '' : ' · custo ' + money(c.cost_amount));
+          });
+          return row;
+        })
+      };
+    }
+    if (kind === 'repasses') return {
+      sheet: 'Repasses',
+      columns: [{ key: 'supplier', label: 'Quem recebeu' }, { key: 'what', label: 'O que pagou' },
+        { key: 'amount', label: 'Pagou' }, { key: 'date', label: 'Dia' },
+        { key: 'method', label: 'Como pagou' }, { key: 'notes', label: 'Detalhe' }],
+      rows: (d.repasses || []).map(function (r) {
+        var ob = (d.obligations || []).filter(function (o) { return o.key === r.obligation_key; })[0];
+        return { supplier: r.supplier_name, what: ob ? ob.label : (r.description || ''),
+          amount: money(r.amount), date: dateLabel(r.paid_date),
+          method: methodLabel(r.payment_method), notes: r.notes || '' };
+      })
+    };
     if (kind === 'pacotes') return {
       sheet: 'Pacotes e itens',
-      columns: [{ key: 'name', label: 'Nome' }, { key: 'quantity', label: 'Quantidade' },
-        { key: 'orders', label: 'Pedidos' }, { key: 'sold', label: 'Vendeu' }],
+      columns: [{ key: 'name', label: 'Nome' }, { key: 'quantity', label: 'Pessoas/quantidade' },
+        { key: 'orders', label: 'Pedidos' }, { key: 'sold', label: 'Vendeu' },
+        { key: 'repasse_cost', label: 'Custo repasse/pessoa' }, { key: 'cost_total', label: 'Custo total' },
+        { key: 'paid', label: 'Já repassou' }, { key: 'pending', label: 'Falta repassar' }],
       rows: (d.packages || []).map(function (p) {
         return { name: p.name, quantity: p.quantity, orders: p.orders_count, sold: money(p.sold_amount) };
-      }).concat((d.items || []).map(function (i) {
-        return { name: i.name, quantity: i.quantity, orders: i.orders_count, sold: money(i.sold_amount) };
+      }).concat(catalogItems().map(function (i) {
+        return { name: i.name, quantity: i.people_count, orders: '', sold: money(i.sold_amount),
+          repasse_cost: i.repasse_cost == null ? 'Falta informar' : money(i.repasse_cost),
+          cost_total: i.cost_total == null ? '' : money(i.cost_total),
+          paid: money(i.paid_amount), pending: i.pending_amount == null ? '' : money(i.pending_amount) };
       }))
     };
     if (kind === 'hospedagem') return {
@@ -641,6 +953,10 @@
       var editCost = e.target.closest('[data-finance-edit-cost]');
       var deleteBtn = e.target.closest('[data-finance-delete-cost]');
       var excel = e.target.closest('[data-finance-excel]');
+      var itemCost = e.target.closest('[data-finance-item-cost]');
+      var newRepasse = e.target.closest('[data-finance-new-repasse]');
+      var editRepasse = e.target.closest('[data-finance-edit-repasse]');
+      var deleteRepasseBtn = e.target.closest('[data-finance-delete-repasse]');
       if (details) openDetails(details.dataset.financeDetails);
       if (adjust) openAdjust(adjust.dataset.financeAdjust);
       if (newCost) openCost(null);
@@ -652,6 +968,15 @@
       }
       if (deleteBtn) deleteCost(deleteBtn.dataset.financeDeleteCost);
       if (excel) exportExcel(excel.dataset.financeExcel);
+      if (itemCost) openItemCost(itemCost.dataset.financeItemCost);
+      if (newRepasse) openRepasse(newRepasse.dataset.financeNewRepasse, null);
+      if (editRepasse) {
+        var repasse = (state.data.repasses || []).filter(function (r) {
+          return String(r.id) === editRepasse.dataset.financeEditRepasse;
+        })[0];
+        if (repasse) openRepasse(repasse.obligation_key, repasse);
+      }
+      if (deleteRepasseBtn) deleteRepasse(deleteRepasseBtn.dataset.financeDeleteRepasse);
       if (e.target.closest('[data-finance-refresh]')) load();
       if (e.target.closest('[data-finance-close-details]')) {
         state.details = null; state.detailsOrderId = null; render();
@@ -660,12 +985,20 @@
     $('finance-cost-form').addEventListener('submit', saveCost);
     $('finance-cost-cancel').addEventListener('click', closeCost);
     $('finance-cost-modal').addEventListener('click', function (e) { if (e.target === this) closeCost(); });
+    $('finance-item-cost-form').addEventListener('submit', saveItemCost);
+    $('finance-item-cost-cancel').addEventListener('click', closeItemCost);
+    $('finance-item-cost-modal').addEventListener('click', function (e) { if (e.target === this) closeItemCost(); });
+    $('finance-repasse-form').addEventListener('submit', saveRepasse);
+    $('finance-repasse-cancel').addEventListener('click', closeRepasse);
+    $('finance-repasse-modal').addEventListener('click', function (e) { if (e.target === this) closeRepasse(); });
     $('finance-adjust-form').addEventListener('submit', saveAdjust);
     $('finance-adjust-cancel').addEventListener('click', closeAdjust);
     $('finance-adjust-modal').addEventListener('click', function (e) { if (e.target === this) closeAdjust(); });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (!$('finance-cost-modal').hidden) closeCost();
+      if (!$('finance-item-cost-modal').hidden) closeItemCost();
+      if (!$('finance-repasse-modal').hidden) closeRepasse();
       if (!$('finance-adjust-modal').hidden) closeAdjust();
       document.querySelectorAll('.finance-select-panel').forEach(function (p) { p.hidden = true; });
     });

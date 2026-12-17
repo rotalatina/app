@@ -1322,9 +1322,11 @@
           <div class="partners-subtabs finance-subtabs" role="tablist" aria-label="Financeiro">
             <button type="button" class="partners-subtab-btn finance-subtab-btn active" role="tab" aria-selected="true" data-finance-view="resumo">Resumo</button>
             <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="recebimentos">Recebimentos</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="pessoa">Por pessoa</button>
             <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="pacotes">Pacotes e itens</button>
             <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="hospedagem">Hospedagem</button>
             <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="terceiros">Terceiros</button>
+            <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="repasses">Repasses</button>
             <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="custos">Custos</button>
             <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="projecao">Projeção</button>
             <button type="button" class="partners-subtab-btn finance-subtab-btn" role="tab" aria-selected="false" data-finance-view="relatorios">Relatórios</button>
@@ -1355,6 +1357,47 @@
               <div class="comm-modal-actions">
                 <button type="button" id="finance-cost-cancel" class="btn btn--secondary">Cancelar</button>
                 <button type="submit" id="finance-cost-save" class="btn btn--primary">Salvar custo</button>
+              </div>
+            </form>
+          </div>
+
+
+          <div id="finance-item-cost-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-item-cost-title">
+            <form id="finance-item-cost-form" class="comm-modal-box finance-modal-box">
+              <h4 id="finance-item-cost-title">Custo de repasse</h4>
+              <p id="finance-item-cost-who" class="finance-modal-note"></p>
+              <label class="form-label" for="finance-item-cost-amount">Quanto você repassa por pessoa? (R$)</label>
+              <input type="number" id="finance-item-cost-amount" class="form-input" min="0" step="0.01" inputmode="decimal" placeholder="Deixe vazio se ainda não sabe">
+              <label class="form-label" for="finance-item-cost-supplier">Quem recebe normalmente?</label>
+              <input type="text" id="finance-item-cost-supplier" class="form-input" autocomplete="off" placeholder="Empresa ou pessoa">
+              <label class="form-label" for="finance-item-cost-notes">Quer lembrar de algo?</label>
+              <input type="text" id="finance-item-cost-notes" class="form-input" autocomplete="off">
+              <div class="comm-modal-actions">
+                <button type="button" id="finance-item-cost-cancel" class="btn btn--secondary">Cancelar</button>
+                <button type="submit" id="finance-item-cost-save" class="btn btn--primary">Salvar custo</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="finance-repasse-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-repasse-title">
+            <form id="finance-repasse-form" class="comm-modal-box finance-modal-box">
+              <h4 id="finance-repasse-title">Registrar repasse</h4>
+              <span class="form-label">O que este pagamento está pagando?</span>
+              <div id="finance-repasse-obligation"></div>
+              <p id="finance-repasse-balance" class="finance-modal-note"></p>
+              <label class="form-label" for="finance-repasse-supplier">Quem recebeu?</label>
+              <input type="text" id="finance-repasse-supplier" class="form-input" required autocomplete="off" placeholder="Pousada, restaurante, empresa ou pessoa">
+              <label class="form-label" for="finance-repasse-amount">Quanto você pagou agora? (R$)</label>
+              <input type="number" id="finance-repasse-amount" class="form-input" required min="0.01" step="0.01" inputmode="decimal">
+              <label class="form-label" for="finance-repasse-date">Pagou em que dia?</label>
+              <input type="date" id="finance-repasse-date" class="form-input" required>
+              <span class="form-label">Como pagou?</span>
+              <div id="finance-repasse-method"></div>
+              <label class="form-label" for="finance-repasse-notes">Detalhe do pagamento</label>
+              <input type="text" id="finance-repasse-notes" class="form-input" autocomplete="off" placeholder="Ex.: primeira parte, restante no evento">
+              <div class="comm-modal-actions">
+                <button type="button" id="finance-repasse-cancel" class="btn btn--secondary">Cancelar</button>
+                <button type="submit" id="finance-repasse-save" class="btn btn--primary">Salvar repasse</button>
               </div>
             </form>
           </div>
