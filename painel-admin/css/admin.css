@@ -5120,6 +5120,8 @@ input:checked + .slider:before {
 #tab-finance .finance-status--bad i{background:#F87171}
 #tab-finance .finance-actions{text-align:right;white-space:nowrap}
 #tab-finance .finance-actions .btn{min-height:44px;margin-left:.45rem}
+#tab-finance .btn--primary{background:#F4C400;border-color:#F4C400;color:#071F2B;box-shadow:none}
+#tab-finance .btn--primary:hover{background:#FFD23F;border-color:#FFD23F;color:#071F2B}
 #tab-finance .finance-empty{padding:2.5rem 1rem;text-align:center;color:#A8B6C3;background:#071F2B;border:1px solid rgba(232,220,196,.14);border-radius:20px}
 #tab-finance .finance-section-title{margin:1.4rem 0 .8rem;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.35rem}
 #tab-finance .finance-detail{margin-top:1rem;padding:1.2rem;background:#071F2B;border:1px solid rgba(232,220,196,.16);border-radius:20px}
@@ -5368,16 +5370,63 @@ input:checked + .slider:before {
   div[style*="overflow-x"] {
     cursor: grab;
   }
-  .subtabs-bar button,
-  .partners-subtabs button,
-  .lodging-subtabs button,
-  .listing-subtabs button,
-  .finance-subtabs button,
-  .partners-table-wrap button,
-  .allocations-table-wrap button,
-  .finance-table-wrap button,
-  .listing-table-wrap button {
+  /* Qualquer ponto da tabela arrasta: célula, linha e botão inclusive.
+     A barra cinza some no desktop; teclado e toque seguem rolando. */
+  .subtabs-bar,
+  .partners-subtabs,
+  .lodging-subtabs,
+  .listing-subtabs,
+  .finance-subtabs,
+  .matrix-container,
+  .partners-table-wrap,
+  .allocations-table-wrap,
+  .sold-table-wrap,
+  .allocation-table-wrap,
+  .listing-table-wrap,
+  .finance-table-wrap,
+  .lodging-receipt-table-wrap {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .subtabs-bar::-webkit-scrollbar,
+  .partners-subtabs::-webkit-scrollbar,
+  .lodging-subtabs::-webkit-scrollbar,
+  .listing-subtabs::-webkit-scrollbar,
+  .finance-subtabs::-webkit-scrollbar,
+  .matrix-container::-webkit-scrollbar,
+  .partners-table-wrap::-webkit-scrollbar,
+  .allocations-table-wrap::-webkit-scrollbar,
+  .sold-table-wrap::-webkit-scrollbar,
+  .allocation-table-wrap::-webkit-scrollbar,
+  .listing-table-wrap::-webkit-scrollbar,
+  .finance-table-wrap::-webkit-scrollbar,
+  .lodging-receipt-table-wrap::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .subtabs-bar *,
+  .partners-subtabs *,
+  .lodging-subtabs *,
+  .listing-subtabs *,
+  .finance-subtabs *,
+  .matrix-container *,
+  .partners-table-wrap *,
+  .allocations-table-wrap *,
+  .sold-table-wrap *,
+  .allocation-table-wrap *,
+  .listing-table-wrap *,
+  .finance-table-wrap *,
+  .lodging-receipt-table-wrap * {
     cursor: grab;
+  }
+  .subtabs-bar input,
+  .partners-table-wrap input,
+  .finance-table-wrap input,
+  .listing-table-wrap input,
+  .finance-table-wrap select,
+  .finance-table-wrap textarea {
+    cursor: auto;
   }
   .adm-drag-scroll--dragging,
   .adm-drag-scroll--dragging *,

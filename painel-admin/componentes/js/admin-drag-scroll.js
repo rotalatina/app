@@ -33,8 +33,21 @@
   function scrollAreaFrom(target) {
     if (!target || target.nodeType !== 1) return null;
     var area = target.closest(SELECTOR);
-    if (!area || area.scrollWidth <= area.clientWidth + 1) return null;
-    return area;
+    while (area && area.scrollWidth <= area.clientWidth + 1) {
+      area = area.parentElement && area.parentElement.closest(SELECTOR);
+    }
+    if (area) return area;
+    /* Rede de segurança: qualquer ancestral que realmente role na
+       horizontal, mesmo se uma tabela nova nascer sem a classe da casa. */
+    var node = target;
+    while (node && node !== document.body) {
+      if (node.scrollWidth > node.clientWidth + 1) {
+        var overflowX = window.getComputedStyle(node).overflowX;
+        if (overflowX === 'auto' || overflowX === 'scroll') return node;
+      }
+      node = node.parentElement;
+    }
+    return null;
   }
 
   function isFormControl(target) {
@@ -69,10 +82,15 @@
     if (!drag || event.pointerId !== drag.pointerId || !isFinePointer(event)) return;
 
     var dx = event.clientX - drag.startX;
-    if (!drag.moved && Math.abs(dx) < 6) return;
+    if (!drag.moved && Math.abs(dx) < 3) return;
 
     if (!drag.moved) {
       drag.moved = true;
+      /* Capturar só depois que virou arrasto: capturar no clique simples
+         desviaria o clique do botão para a área da tabela. */
+      if (drag.area.setPointerCapture) {
+        try { drag.area.setPointerCapture(event.pointerId); } catch (e) {}
+      }
       drag.area.classList.add('adm-drag-scroll--dragging');
       document.documentElement.classList.add('adm-drag-scroll--active');
       if (window.getSelection) window.getSelection().removeAllRanges();
@@ -92,6 +110,11 @@
     }
     finishDrag();
   }
+
+  /* Arrastar a tabela nunca vira arrastar texto, imagem ou botão. */
+  document.addEventListener('dragstart', function (event) {
+    if (drag && drag.moved) event.preventDefault();
+  }, true);
 
   document.addEventListener('pointerup', endPointer, true);
   document.addEventListener('pointercancel', endPointer, true);

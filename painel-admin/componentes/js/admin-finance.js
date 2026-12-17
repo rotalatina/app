@@ -462,7 +462,7 @@
         '<td>' + num(r.people_count) + '</td><td>' + money(r.cost_total) + '</td>' +
         '<td>' + money(r.cost_paid) + '</td><td>' + money(r.cost_pending) + '</td>' +
          '<td>' + (r.cost_per_person == null ? '—' : money(r.cost_per_person)) + '</td>' +
-        '<td class="finance-actions"><button type="button" class="btn btn--primary btn--sm" data-finance-new-repasse="service:' + esc(r.service_key) + '">Registrar pagamento</button></td></tr>';
+        '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="service:' + esc(r.service_key) + '">Registrar pagamento</button></td></tr>';
     });
     return table(['Serviço', 'Pessoas', 'Custo total', 'Já pagou', 'Falta pagar', 'Custo por pessoa', ''],
         rows, 'Nenhum serviço.');
