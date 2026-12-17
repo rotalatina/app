@@ -39,11 +39,31 @@
     return num(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
   function costModeLabel(mode) { return mode === 'fixed_total' ? 'Total fixo' : 'Por pessoa'; }
-  function costModeAmountLabel(mode, amount) {
+  function costModeAmountLabel(mode, amount, perPerson, fixedTotal) {
+    var parts = [];
+    if (perPerson != null) parts.push('Por pessoa ' + money(perPerson));
+    if (fixedTotal != null) parts.push('Total fixo ' + money(fixedTotal));
+    if (parts.length) return parts.join(' · ');
     return amount == null ? costModeLabel(mode) : costModeLabel(mode) + ' · ' + money(amount);
   }
   function roundedMoneyInput(v) {
     return v == null || !isFinite(Number(v)) ? '' : String(Math.round(Number(v) * 100) / 100);
+  }
+  function inputAmount(id) {
+    var raw = $(id).value;
+    return raw === '' ? null : Number(raw);
+  }
+  function derivedCostMode(perPerson, fixedTotal) {
+    return fixedTotal != null ? 'fixed_total' : 'per_person';
+  }
+  function costPreviewText(perPerson, fixedTotal, people) {
+    if (perPerson == null && fixedTotal == null) return '';
+    if (fixedTotal != null) {
+      return 'Total devido ' + money(fixedTotal) +
+        (perPerson == null ? '' : ' · Custo por pessoa ' + money(perPerson));
+    }
+    return people + (people === 1 ? ' pessoa' : ' pessoas') +
+      ' · Total devido ' + money(perPerson * people);
   }
   function dateLabel(v) {
     if (!v) return '—';
@@ -449,7 +469,7 @@
       return '<tr data-finance-sort-key="' + esc(o.key) + '"><td class="finance-name"><div class="finance-sort-name">' +
         dragHandle('items', o.key, o.label) + '<div>' + esc(o.label) +
         '<small>' + esc(o.supplier_name || 'Quem recebe ainda não informado') + '</small>' +
-        '<small>' + esc(costModeAmountLabel(o.cost_mode, o.cost_amount)) + '</small></div></div></td>' +
+        '<small>' + esc(costModeAmountLabel(o.cost_mode, o.cost_amount, o.per_person_value, o.fixed_total_value)) + '</small></div></div></td>' +
         '<td>' + (o.people_count == null ? '—' : num(o.people_count)) + '</td>' +
         '<td>' + (o.cost_per_person == null ? '—' : money(o.cost_per_person)) + '</td>' +
         '<td>' + (o.total == null ? 'Falta custo' : money(o.total)) + '</td>' +
@@ -659,57 +679,29 @@
       { value: 'realizado', label: 'Já paguei' }
     ], state.costStatus, function (v) { state.costStatus = v; mountCostSelects(); }, 'Já pagou?');
   }
-  function syncCostMode() {
-    document.querySelectorAll('[data-finance-cost-mode]').forEach(function (btn) {
-      btn.setAttribute('aria-checked', btn.dataset.financeCostMode === state.costMode ? 'true' : 'false');
-    });
-    $('finance-cost-amount-label').textContent =
-      state.costMode === 'fixed_total' ? 'Valor total devido (R$)' : 'Valor por pessoa (R$)';
-    updateCostPreview();
-  }
   function updateCostPreview() {
-    var raw = $('finance-cost-amount').value;
-    var amount = raw === '' ? null : Number(raw);
     var people = Math.max(0, Math.floor(num($('finance-cost-people').value)));
-    var preview = $('finance-cost-preview');
-    if (amount == null || !isFinite(amount)) { preview.textContent = ''; return; }
-    if (state.costMode === 'per_person') {
-      preview.textContent = people + (people === 1 ? ' pessoa' : ' pessoas') +
-        ' · Total devido ' + money(amount * people);
-    } else {
-      preview.textContent = 'Total devido ' + money(amount) +
-        ' · Custo por pessoa ' + (people > 0 ? money(amount / people) : '—');
-    }
-  }
-  function setCostMode(mode) {
-    if (mode === state.costMode) return;
-    var raw = $('finance-cost-amount').value;
-    state.costValues[state.costMode] = raw === '' ? null : Number(raw);
-    state.costMode = mode;
-    $('finance-cost-amount').value = roundedMoneyInput(state.costValues[mode]);
-    syncCostMode();
-    $('finance-cost-amount').focus();
+    $('finance-cost-preview').textContent = costPreviewText(
+      inputAmount('finance-cost-per-person'),
+      inputAmount('finance-cost-fixed-total'), people);
   }
   function openCost(cost) {
     state.editingCostId = cost ? cost.id : null;
     state.costCategory = cost ? (cost.category || 'outro') : 'outro';
     state.costStatus = cost ? cost.status : 'previsto';
-    state.costMode = cost && cost.cost_mode ? cost.cost_mode : 'fixed_total';
     var people = cost && cost.cost_people_count != null ? num(cost.cost_people_count) : 0;
-    var unit = cost ? (cost.cost_unit_amount == null ? cost.amount : cost.cost_unit_amount) : null;
-    state.costValues = { per_person: null, fixed_total: null };
-    if (cost) {
-      state.costValues[state.costMode] = unit;
-    }
+    var perPerson = cost ? cost.cost_unit_amount : null;
+    var fixedTotal = cost ? cost.fixed_total_amount : null;
     $('finance-cost-title').textContent = cost ? 'Editar lançamento' : 'Novo lançamento';
     $('finance-cost-description').value = cost ? cost.description : '';
     $('finance-cost-supplier').value = cost && cost.supplier_name ? cost.supplier_name : '';
-    $('finance-cost-amount').value = cost ? roundedMoneyInput(unit) : '';
+    $('finance-cost-per-person').value = roundedMoneyInput(perPerson);
+    $('finance-cost-fixed-total').value = roundedMoneyInput(fixedTotal);
     $('finance-cost-people').value = people > 0 ? people : '';
     $('finance-cost-due').value = cost && cost.due_date ? String(cost.due_date).slice(0, 10) : '';
     $('finance-cost-notes').value = cost && cost.notes ? cost.notes : '';
     mountCostSelects();
-    syncCostMode();
+    updateCostPreview();
     $('finance-cost-modal').hidden = false;
     document.body.style.overflow = 'hidden';
     $('finance-cost-description').focus();
@@ -730,13 +722,16 @@
         p_service_key: state.costCategory,
         p_description: $('finance-cost-description').value,
         p_supplier_name: $('finance-cost-supplier').value,
-        p_amount: Number($('finance-cost-amount').value),
+        p_amount: inputAmount('finance-cost-fixed-total'),
         p_status: state.costStatus,
         p_due_date: $('finance-cost-due').value || null,
         p_notes: $('finance-cost-notes').value,
-        p_cost_mode: state.costMode,
+        p_cost_mode: derivedCostMode(inputAmount('finance-cost-per-person'),
+          inputAmount('finance-cost-fixed-total')),
         p_cost_people_count: $('finance-cost-people').value === ''
-          ? null : Math.max(0, Math.floor(num($('finance-cost-people').value)))
+          ? null : Math.max(0, Math.floor(num($('finance-cost-people').value))),
+        p_per_person_amount: inputAmount('finance-cost-per-person'),
+        p_fixed_total_amount: inputAmount('finance-cost-fixed-total')
       });
       closeCost();
       await load();
@@ -765,61 +760,31 @@
   function findCatalogItem(key) {
     return catalogItems().filter(function (i) { return i.source + ':' + i.entity_id === key; })[0];
   }
-  function syncItemCostMode() {
-    document.querySelectorAll('[data-finance-item-cost-mode]').forEach(function (btn) {
-      btn.setAttribute('aria-checked',
-        btn.dataset.financeItemCostMode === state.editingCostMode ? 'true' : 'false');
-    });
-    $('finance-item-cost-amount-label').textContent =
-      state.editingCostMode === 'fixed_total' ? 'Valor total devido (R$)' : 'Valor por pessoa (R$)';
-    updateItemCostPreview();
-  }
   function updateItemCostPreview() {
     var target = state.editingCostTarget;
     var preview = $('finance-item-cost-preview');
     if (!target) { preview.textContent = ''; return; }
-    var raw = $('finance-item-cost-amount').value;
-    var amount = raw === '' ? null : Number(raw);
-    var people = num(target.people_count);
-    if (amount == null || !isFinite(amount)) { preview.textContent = ''; return; }
-    if (state.editingCostMode === 'per_person') {
-      preview.textContent = people + (people === 1 ? ' pessoa' : ' pessoas') +
-        ' · Total devido ' + money(amount * people);
-    } else {
-      preview.textContent = 'Total devido ' + money(amount) +
-        ' · Custo por pessoa ' + (people > 0 ? money(amount / people) : '—');
-    }
-  }
-  function setItemCostMode(mode) {
-    if (mode === state.editingCostMode || !state.editingCostTarget) return;
-    var raw = $('finance-item-cost-amount').value;
-    state.editingCostValues[state.editingCostMode] = raw === '' ? null : Number(raw);
-    state.editingCostMode = mode;
-    $('finance-item-cost-amount').value = roundedMoneyInput(state.editingCostValues[mode]);
-    syncItemCostMode();
-    $('finance-item-cost-amount').focus();
+    preview.textContent = costPreviewText(
+      inputAmount('finance-item-cost-per-person'),
+      inputAmount('finance-item-cost-fixed-total'), num(target.people_count));
   }
   function openCostTarget(target) {
     state.editingCostTarget = target;
     state.editingItem = target.item || null;
-    state.editingCostMode = target.cost_mode === 'fixed_total' ? 'fixed_total' : 'per_person';
-    state.editingCostValues = {
-      per_person: target.per_person_value == null ? null : num(target.per_person_value),
-      fixed_total: target.fixed_total_value == null ? null : num(target.fixed_total_value)
-    };
     var people = num(target.people_count);
-    state.editingCostValues[state.editingCostMode === 'fixed_total' ? 'per_person' : 'fixed_total'] = null;
     $('finance-item-cost-title').textContent = target.label;
     $('finance-item-cost-who').textContent =
       people + (people === 1 ? ' pessoa' : ' pessoas');
-    $('finance-item-cost-amount').value =
-      roundedMoneyInput(state.editingCostValues[state.editingCostMode]);
+    $('finance-item-cost-per-person').value =
+      roundedMoneyInput(target.per_person_value);
+    $('finance-item-cost-fixed-total').value =
+      roundedMoneyInput(target.fixed_total_value);
     $('finance-item-cost-supplier').value = target.supplier_name || '';
     $('finance-item-cost-notes').value = target.notes || '';
-    syncItemCostMode();
+    updateItemCostPreview();
     $('finance-item-cost-modal').hidden = false;
     document.body.style.overflow = 'hidden';
-    $('finance-item-cost-amount').focus();
+    $('finance-item-cost-per-person').focus();
   }
   function openItemCost(key) {
     var item = findCatalogItem(key);
@@ -837,8 +802,8 @@
     openCostTarget({
       type: 'line', key: row.key, label: row.label, people_count: row.people_count,
       cost_mode: row.cost_mode,
-      per_person_value: row.cost_mode === 'fixed_total' ? null : row.cost_amount,
-      fixed_total_value: row.cost_mode === 'fixed_total' ? row.cost_amount : null,
+      per_person_value: row.per_person_value,
+      fixed_total_value: row.fixed_total_value,
       supplier_name: row.supplier_name, notes: row.cost_notes
     });
   }
@@ -855,24 +820,26 @@
     var btn = $('finance-item-cost-save');
     btn.disabled = true;
     try {
-      var raw = $('finance-item-cost-amount').value;
-      var amount = raw === '' ? null : Number(raw);
-      state.editingCostValues[state.editingCostMode] = amount;
+      var perPerson = inputAmount('finance-item-cost-per-person');
+      var fixedTotal = inputAmount('finance-item-cost-fixed-total');
+      var mode = derivedCostMode(perPerson, fixedTotal);
       if (target.type === 'line') {
         await rpc('bdc2027_admin_finance_line_cost_save', {
           p_obligation_key: target.key,
-          p_cost_mode: state.editingCostMode,
-          p_amount: amount,
+          p_cost_mode: mode,
+          p_amount: fixedTotal != null ? fixedTotal : perPerson,
           p_supplier_name: $('finance-item-cost-supplier').value,
-          p_notes: $('finance-item-cost-notes').value
+          p_notes: $('finance-item-cost-notes').value,
+          p_per_person_amount: perPerson,
+          p_fixed_total_amount: fixedTotal
         });
       } else {
         await rpc('bdc2027_admin_finance_item_cost_save', {
           p_source: target.item.source,
           p_entity_id: target.item.entity_id,
-          p_cost_mode: state.editingCostMode,
-          p_repasse_cost: state.editingCostMode === 'per_person' ? amount : null,
-          p_fixed_total: state.editingCostMode === 'fixed_total' ? amount : null,
+          p_cost_mode: mode,
+          p_repasse_cost: perPerson,
+          p_fixed_total: fixedTotal,
           p_supplier_name: $('finance-item-cost-supplier').value,
           p_notes: $('finance-item-cost-notes').value
         });
@@ -1370,15 +1337,11 @@
     $('finance-item-cost-form').addEventListener('submit', saveItemCost);
     $('finance-item-cost-cancel').addEventListener('click', closeItemCost);
     $('finance-item-cost-modal').addEventListener('click', function (e) { if (e.target === this) closeItemCost(); });
-    document.querySelectorAll('[data-finance-cost-mode]').forEach(function (btn) {
-      btn.addEventListener('click', function () { setCostMode(btn.dataset.financeCostMode); });
-    });
-    document.querySelectorAll('[data-finance-item-cost-mode]').forEach(function (btn) {
-      btn.addEventListener('click', function () { setItemCostMode(btn.dataset.financeItemCostMode); });
-    });
-    $('finance-cost-amount').addEventListener('input', updateCostPreview);
+    $('finance-cost-per-person').addEventListener('input', updateCostPreview);
+    $('finance-cost-fixed-total').addEventListener('input', updateCostPreview);
     $('finance-cost-people').addEventListener('input', updateCostPreview);
-    $('finance-item-cost-amount').addEventListener('input', updateItemCostPreview);
+    $('finance-item-cost-per-person').addEventListener('input', updateItemCostPreview);
+    $('finance-item-cost-fixed-total').addEventListener('input', updateItemCostPreview);
     $('finance-repasse-form').addEventListener('submit', saveRepasse);
     $('finance-repasse-cancel').addEventListener('click', closeRepasse);
     $('finance-repasse-modal').addEventListener('click', function (e) { if (e.target === this) closeRepasse(); });
