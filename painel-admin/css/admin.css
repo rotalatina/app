@@ -5146,6 +5146,10 @@ input:checked + .slider:before {
 #tab-finance .finance-modal-box{display:grid;gap:.65rem;width:min(100%,560px);max-height:calc(100vh - 2rem);overflow-y:auto}
 #tab-finance .finance-modal-box .form-input{min-height:52px}
 #tab-finance .finance-modal-note{margin:0;color:#C7D3DD}
+#tab-finance .finance-mode-choice{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;padding:.35rem;background:#040915;border:1px solid rgba(232,220,196,.2);border-radius:14px}
+#tab-finance .finance-mode-choice button{min-height:52px;padding:.65rem .8rem;background:transparent;border:1px solid transparent;border-radius:10px;color:#C7D3DD;font:inherit;font-weight:800;cursor:pointer}
+#tab-finance .finance-mode-choice button[aria-checked="true"]{background:#F4C400;color:#071F2B;border-color:#F4C400}
+#tab-finance .finance-mode-choice button:focus-visible{outline:2px solid #F4C400;outline-offset:2px}
 #tab-finance .finance-select{position:relative;min-width:0;width:100%}
 #tab-finance .finance-select-btn{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem .95rem;background:#040915;border:1px solid rgba(232,220,196,.2);border-radius:12px;color:#FFF;font:inherit;text-align:left;cursor:pointer}
 #tab-finance .finance-select-btn:focus-visible,#tab-finance .finance-select-option:focus-visible{outline:2px solid #F4C400;outline-offset:2px}
