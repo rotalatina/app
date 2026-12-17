@@ -27,6 +27,8 @@
     adjust: null, adjustStatus: '',
     projectionPackage: 'confort', projectionQty: 10,
     profitGoal: 10000, margins: null, marginsLoading: false, marginsError: '',
+    scenarioSlot: 'A', scenarios: null, savedScenarios: null,
+    savedScenariosLoading: false, savedScenariosError: '', scenarioSaving: false,
     detailsOrderId: null, details: null, history: []
   };
 
@@ -736,7 +738,7 @@
      pessoa nova (preço − repasse que cresce com a venda), não pelo
      preço bruto. Custo fixo já está na conta e não multiplica. */
   function isSimulatorView(view) {
-    return view === 'mapa' || view === 'falta' || view === 'projecao';
+    return view === 'mapa' || view === 'falta' || view === 'cenarios' || view === 'projecao';
   }
   function needPeople(amount, margin) {
     if (amount <= 0) return 0;
@@ -758,7 +760,7 @@
       state.marginsError = (e && e.message) || 'Não foi possível carregar.';
     } finally {
       state.marginsLoading = false;
-      if (state.view === 'falta') render();
+      if (state.view === 'falta' || state.view === 'cenarios') render();
     }
   }
   function renderNeed() {
@@ -876,6 +878,489 @@
         rows, 'Sem pacotes.');
   }
 
+  /* Cenários A/B/C: premissa por cima do real já vendido. Custo fixo
+     preenchido trava a conta; só por pessoa multiplica pelas pessoas
+     novas da linha. Salvar não mexe no Financeiro real. */
+  function scenarioAddonItems() {
+    return catalogItems().filter(function (i) {
+      return i.sale_price != null && num(i.sale_price) > 0 && i.is_active !== false;
+    });
+  }
+  function scenarioCostLines() {
+    var lines = catalogItems().filter(function (i) {
+      return i.item_key !== 'hospedagem' && i.item_key !== 'onibus';
+    }).map(function (i) {
+      return {
+        key: 'item:' + i.source + ':' + i.entity_id, label: i.name,
+        kind: 'item', source: i.source, entity_id: i.entity_id,
+        item_key: i.item_key, current_people: num(i.quantity),
+        current_total: i.cost_total == null ? null : num(i.cost_total),
+        per_person: i.repasse_cost == null ? null : num(i.repasse_cost),
+        fixed_total: i.fixed_total == null ? null : num(i.fixed_total),
+        missing: !!i.missing_cost
+      };
+    });
+    (state.data.repasse_items || []).filter(function (o) {
+      return o.kind === 'service' &&
+        ['onibus_rj', 'onibus_sp', 'onibus_sem_embarque'].indexOf(o.service_key) !== -1;
+    }).forEach(function (o) {
+      lines.push({
+        key: o.key, label: o.label, kind: 'bus', service_key: o.service_key,
+        current_people: num(o.people_count),
+        current_total: o.total == null ? null : num(o.total),
+        per_person: o.per_person_value == null ? null : num(o.per_person_value),
+        fixed_total: o.fixed_total_value == null ? null : num(o.fixed_total_value),
+        missing: !!o.missing_cost
+      });
+    });
+    (state.data.repasse_items || []).filter(function (o) {
+      return o.kind === 'cost';
+    }).forEach(function (o) {
+      lines.push({
+        key: o.key, label: o.label, kind: 'manual',
+        current_people: num(o.people_count),
+        current_total: o.total == null ? null : num(o.total),
+        per_person: o.per_person_value == null ? null : num(o.per_person_value),
+        fixed_total: o.fixed_total_value == null ? null : num(o.fixed_total_value),
+        missing: !!o.missing_cost
+      });
+    });
+    return lines;
+  }
+  function scenarioDefaultTariff() {
+    var due = 0, people = 0;
+    (state.data.lodging || []).forEach(function (r) {
+      if (r.amount_due_to_inn != null && num(r.credit_persons) > 0) {
+        due += num(r.amount_due_to_inn);
+        people += num(r.credit_persons);
+      }
+    });
+    return people > 0 ? Math.round(due / people * 100) / 100 : 350;
+  }
+  function scenarioDefaultBusRj() {
+    var rj = 0, sp = 0;
+    (state.data.repasse_items || []).forEach(function (o) {
+      if (o.service_key === 'onibus_rj') rj = num(o.people_count);
+      if (o.service_key === 'onibus_sp') sp = num(o.people_count);
+    });
+    return rj + sp > 0 ? Math.round(rj / (rj + sp) * 100) : 50;
+  }
+  function blankScenario(name) {
+    var sc = {
+      id: null, name: name, discount: 0, lodging_occupancy: 100,
+      lodging_tariff: scenarioDefaultTariff(), bus_rj_percent: scenarioDefaultBusRj(),
+      packages: {}, package_prices: {}, addons: {}, addon_prices: {}, costs: {}
+    };
+    (state.data.packages || []).forEach(function (p) {
+      sc.packages[p.code] = 0;
+      sc.package_prices[p.code] = num(p.base_price);
+    });
+    scenarioAddonItems().forEach(function (i) {
+      var key = i.source + ':' + i.entity_id;
+      sc.addons[key] = 0;
+      sc.addon_prices[key] = num(i.sale_price);
+    });
+    scenarioCostLines().forEach(function (line) {
+      sc.costs[line.key] = {
+        per_person: line.per_person, fixed_total: line.fixed_total
+      };
+    });
+    return sc;
+  }
+  function normalizeScenario(payload, name) {
+    var sc = blankScenario(name || (payload && payload.name) || 'Cenário');
+    if (!payload || typeof payload !== 'object') return sc;
+    sc.id = payload.id || null;
+    sc.name = String(payload.name || sc.name).slice(0, 80);
+    ['discount', 'lodging_occupancy', 'lodging_tariff', 'bus_rj_percent'].forEach(function (k) {
+      if (payload[k] != null && isFinite(Number(payload[k]))) sc[k] = Number(payload[k]);
+    });
+    ['packages', 'package_prices', 'addons', 'addon_prices'].forEach(function (group) {
+      Object.keys(sc[group]).forEach(function (key) {
+        var v = payload[group] && payload[group][key];
+        if (v != null && isFinite(Number(v))) sc[group][key] = Number(v);
+      });
+    });
+    Object.keys(sc.costs).forEach(function (key) {
+      var v = payload.costs && payload.costs[key];
+      if (!v) return;
+      sc.costs[key] = {
+        per_person: v.per_person == null || !isFinite(Number(v.per_person))
+          ? null : Number(v.per_person),
+        fixed_total: v.fixed_total == null || !isFinite(Number(v.fixed_total))
+          ? null : Number(v.fixed_total)
+      };
+    });
+    return sc;
+  }
+  function scenarioPresetTarget(kind) {
+    var s = state.data.summary || {};
+    var sold = {};
+    (state.data.packages || []).forEach(function (p) { sold[p.code] = num(p.quantity); });
+    var peopleSold = Object.keys(sold).reduce(function (sum, k) { return sum + sold[k]; }, 0);
+    var margins = (state.margins && state.margins.packages) || [];
+    var mixMargin = peopleSold > 0
+      ? margins.reduce(function (sum, p) {
+          return sum + (num(p.base_price) - num(p.variable_cost_per_person)) * num(sold[p.code]);
+        }, 0) / peopleSold
+      : (margins.length
+        ? margins.reduce(function (sum, p) {
+            return sum + num(p.base_price) - num(p.variable_cost_per_person);
+          }, 0) / margins.length : 0);
+    var breakPeople = needPeople(num(s.need_to_sell), mixMargin);
+    var base = breakPeople == null || breakPeople <= 0 ? 30 : breakPeople;
+    if (kind === 'pessimista') return Math.max(1, Math.ceil(base / 2));
+    if (kind === 'otimista') return Math.ceil(base * 1.5);
+    if (kind === 'lotado') {
+      var capacity = state.margins && state.margins.lodging_capacity;
+      return capacity == null ? null : Math.max(0, num(capacity) - peopleSold);
+    }
+    return base;
+  }
+  function applyScenarioPreset(sc, kind) {
+    var target = scenarioPresetTarget(kind);
+    if (target == null) return false;
+    var packages = state.data.packages || [];
+    var soldTotal = packages.reduce(function (sum, p) { return sum + num(p.quantity); }, 0);
+    var weights = packages.map(function (p) {
+      return soldTotal > 0 ? num(p.quantity) / soldTotal : 1 / Math.max(1, packages.length);
+    });
+    var assigned = 0;
+    var quantities = packages.map(function (p, idx) {
+      var q = idx === packages.length - 1 ? target - assigned
+        : Math.round(target * weights[idx]);
+      q = Math.max(0, q);
+      assigned += q;
+      return q;
+    });
+    packages.forEach(function (p, idx) { sc.packages[p.code] = quantities[idx]; });
+    sc.name = { pessimista: 'Pessimista', base: 'Base',
+      otimista: 'Otimista', lotado: 'Lotado' }[kind] || sc.name;
+    return true;
+  }
+  function ensureScenarios() {
+    if (state.scenarios || !state.data || !state.margins) return;
+    state.scenarios = {
+      A: blankScenario('Pessimista'),
+      B: blankScenario('Base'),
+      C: blankScenario('Otimista')
+    };
+    applyScenarioPreset(state.scenarios.A, 'pessimista');
+    applyScenarioPreset(state.scenarios.B, 'base');
+    applyScenarioPreset(state.scenarios.C, 'otimista');
+  }
+  async function loadSavedScenarios() {
+    if (state.savedScenarios || state.savedScenariosLoading) return;
+    state.savedScenariosLoading = true;
+    try {
+      state.savedScenarios = await rpc('bdc2027_admin_simulator_scenarios') || [];
+      state.savedScenariosError = '';
+    } catch (e) {
+      state.savedScenarios = [];
+      state.savedScenariosError = (e && e.message) || 'Não foi possível carregar os cenários salvos.';
+    } finally {
+      state.savedScenariosLoading = false;
+      if (state.view === 'cenarios') render();
+    }
+  }
+  function scenarioPeople(sc) {
+    return Object.keys(sc.packages).reduce(function (sum, code) {
+      return sum + Math.max(0, Math.floor(num(sc.packages[code])));
+    }, 0);
+  }
+  function scenarioRelevantPeople(sc, line, busPeople) {
+    if (line.kind === 'manual') return scenarioPeople(sc);
+    if (line.kind === 'bus') {
+      if (line.service_key === 'onibus_rj') {
+        return busPeople * Math.min(100, Math.max(0, num(sc.bus_rj_percent))) / 100;
+      }
+      if (line.service_key === 'onibus_sp') {
+        return busPeople * (100 - Math.min(100, Math.max(0, num(sc.bus_rj_percent)))) / 100;
+      }
+      return 0;
+    }
+    var people = 0;
+    ((state.margins && state.margins.packages) || []).forEach(function (p) {
+      var included = (p.items || []).some(function (item) {
+        return item.source && item.entity_id
+          ? item.source === line.source && String(item.entity_id) === String(line.entity_id)
+          : item.item_key === line.item_key;
+      });
+      if (included) people += Math.max(0, Math.floor(num(sc.packages[p.code])));
+    });
+    people += Math.max(0, Math.floor(num(sc.addons[line.source + ':' + line.entity_id])));
+    return people;
+  }
+  function calcScenario(sc) {
+    var s = state.data.summary || {};
+    var discount = Math.min(100, Math.max(0, num(sc.discount))) / 100;
+    var packageRevenue = 0;
+    (state.data.packages || []).forEach(function (p) {
+      packageRevenue += Math.max(0, Math.floor(num(sc.packages[p.code]))) *
+        Math.max(0, num(sc.package_prices[p.code]));
+    });
+    var addonRevenue = 0, lodgingAddonPeople = 0, busAddonPeople = 0;
+    scenarioAddonItems().forEach(function (i) {
+      var key = i.source + ':' + i.entity_id;
+      var qty = Math.max(0, Math.floor(num(sc.addons[key])));
+      addonRevenue += qty * Math.max(0, num(sc.addon_prices[key]));
+      if (i.item_key === 'hospedagem') lodgingAddonPeople += qty;
+      if (i.item_key === 'onibus') busAddonPeople += qty;
+    });
+    var lodgingPeople = lodgingAddonPeople;
+    var busPeople = busAddonPeople;
+    ((state.margins && state.margins.packages) || []).forEach(function (p) {
+      var qty = Math.max(0, Math.floor(num(sc.packages[p.code])));
+      if (p.includes_lodging) lodgingPeople += qty;
+      if ((p.items || []).some(function (item) { return item.item_key === 'onibus'; })) {
+        busPeople += qty;
+      }
+    });
+    var occupancy = Math.min(100, Math.max(0, num(sc.lodging_occupancy))) / 100;
+    var occupied = lodgingPeople * occupancy;
+    var tariff = Math.max(0, num(sc.lodging_tariff));
+    var lodgingDue = occupied * tariff;
+    var lodgingExtra = occupied * Math.max(0, tariff - 350);
+    var revenue = (packageRevenue + addonRevenue) * (1 - discount) + lodgingExtra;
+    var costAdjustment = lodgingDue;
+    var partial = num(s.missing_item_costs) > 0 || num(s.lodging_missing_due) > 0;
+    var lineResults = {};
+    scenarioCostLines().forEach(function (line) {
+      var values = sc.costs[line.key] || { per_person: line.per_person, fixed_total: line.fixed_total };
+      var people = scenarioRelevantPeople(sc, line, busPeople);
+      var currentTotal = line.current_total == null ? 0 : line.current_total;
+      var total;
+      if (values.fixed_total != null) total = Math.max(0, num(values.fixed_total));
+      else if (values.per_person != null) {
+        total = Math.max(0, num(values.per_person)) * (line.current_people + people);
+      } else {
+        total = currentTotal;
+        if (people > 0) partial = true;
+      }
+      if (line.missing && people > 0 && values.fixed_total == null &&
+          values.per_person == null) partial = true;
+      lineResults[line.key] = { people: people, total: total };
+      costAdjustment += total - currentTotal;
+    });
+    var people = scenarioPeople(sc);
+    var currentPeople = (state.data.packages || []).reduce(function (sum, p) {
+      return sum + num(p.quantity);
+    }, 0);
+    var capacity = state.margins && state.margins.lodging_capacity != null
+      ? num(state.margins.lodging_capacity) : null;
+    var sold = num(s.sold) + revenue;
+    var repasse = num(s.total_out) + costAdjustment;
+    return {
+      people: people, total_people: currentPeople + people,
+      revenue: revenue, sold: sold, repasse: repasse,
+      profit: sold - repasse,
+      cash: num(s.received) + revenue - num(s.paid_out),
+      lodging_people: lodgingPeople, occupied: occupied,
+      lodging_due: lodgingDue, capacity: capacity,
+      occupancy_percent: capacity ? (currentPeople + people) / capacity * 100 : null,
+      partial: partial, lines: lineResults
+    };
+  }
+  function scenarioInput(field, value, label, step) {
+    return '<input type="number" class="form-input sim-scenario-input" min="0" step="' +
+      esc(step || '1') + '" value="' + (value == null ? '' : esc(value)) +
+      '" data-scenario-field="' + esc(field) + '" aria-label="' + esc(label) + '">';
+  }
+  function renderScenarios() {
+    if (state.marginsError) {
+      return warnings() + '<div class="finance-empty">' + esc(state.marginsError) + '</div>';
+    }
+    if (!state.margins) return warnings() + '<div class="finance-empty">Carregando…</div>';
+    ensureScenarios();
+    var slots = ['A', 'B', 'C'];
+    var results = {};
+    slots.forEach(function (slot) { results[slot] = calcScenario(state.scenarios[slot]); });
+    var compareRows = [
+      ['Pessoas novas', function (r) { return String(r.people); }],
+      ['Pessoas no total', function (r) { return String(r.total_people); }],
+      ['Vendeu', function (r) { return money(r.sold); }],
+      ['Repasse', function (r) { return money(r.repasse); }],
+      ['Lucro', function (r) { return money(r.profit) + (r.partial ? ' · Parcial' : ''); }],
+      ['Caixa se entrar tudo', function (r) { return money(r.cash); }],
+      ['Lotação', function (r) {
+        return r.capacity == null ? 'Falta capacidade'
+          : r.total_people + ' de ' + r.capacity + ' · ' +
+            r.occupancy_percent.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + '%';
+      }]
+    ].map(function (row) {
+      return '<tr><td class="finance-name">' + esc(row[0]) + '</td>' + slots.map(function (slot) {
+        var r = results[slot];
+        var cls = row[0] === 'Lucro' && r.profit < 0 ? ' class="finance-profit is-negative"'
+          : row[0] === 'Lucro' ? ' class="finance-profit"' : '';
+        return '<td' + cls + '><strong>' + esc(row[1](r)) + '</strong></td>';
+      }).join('') + '</tr>';
+    });
+    var sc = state.scenarios[state.scenarioSlot];
+    var result = results[state.scenarioSlot];
+    var packageRows = (state.data.packages || []).map(function (p) {
+      return '<tr><td class="finance-name">' + esc(p.name) +
+        '<small>Hoje ' + money(p.base_price) + '</small></td>' +
+        '<td>' + scenarioInput('packages.' + p.code, sc.packages[p.code],
+          'Pessoas novas ' + p.name) + '</td>' +
+        '<td>' + scenarioInput('package_prices.' + p.code, sc.package_prices[p.code],
+          'Preço ' + p.name, '0.01') + '</td></tr>';
+    });
+    var addonRows = scenarioAddonItems().map(function (i) {
+      var key = i.source + ':' + i.entity_id;
+      return '<tr><td class="finance-name">' + esc(i.name) +
+        '<small>Hoje ' + money(i.sale_price) + '</small></td>' +
+        '<td>' + scenarioInput('addons.' + key, sc.addons[key],
+          'Quantidade ' + i.name) + '</td>' +
+        '<td>' + scenarioInput('addon_prices.' + key, sc.addon_prices[key],
+          'Preço ' + i.name, '0.01') + '</td></tr>';
+    });
+    var costRows = scenarioCostLines().map(function (line) {
+      var values = sc.costs[line.key] || {};
+      var lineResult = result.lines[line.key] || { people: 0, total: 0 };
+      return '<tr><td class="finance-name">' + esc(line.label) +
+        '<small>' + lineResult.people.toLocaleString('pt-BR',
+          { maximumFractionDigits: 1 }) + ' pessoa(s) nova(s)</small></td>' +
+        '<td>' + scenarioInput('costs.' + line.key + '.per_person', values.per_person,
+          'Custo por pessoa ' + line.label, '0.01') + '</td>' +
+        '<td>' + scenarioInput('costs.' + line.key + '.fixed_total', values.fixed_total,
+          'Total fixo ' + line.label, '0.01') + '</td>' +
+        '<td><strong>' + money(lineResult.total) + '</strong></td></tr>';
+    });
+    var saved = state.savedScenarios || [];
+    var savedHtml = state.savedScenariosError
+      ? '<div class="finance-warning">' + esc(state.savedScenariosError) + '</div>'
+      : saved.length
+        ? '<div class="sim-saved-list">' + saved.map(function (item) {
+            return '<div class="sim-saved"><strong>' + esc(item.name) + '</strong>' +
+              '<span><button type="button" class="btn btn--secondary btn--sm" data-scenario-open="' +
+              esc(item.id) + '">Abrir em ' + esc(state.scenarioSlot) + '</button>' +
+              '<button type="button" class="btn btn--secondary btn--sm" data-scenario-delete="' +
+              esc(item.id) + '">Excluir</button></span></div>';
+          }).join('') + '</div>'
+        : '<div class="finance-empty">Nenhum cenário salvo.</div>';
+    var capacity = state.margins.lodging_capacity;
+    return warnings() +
+      '<div class="sim-scenario-compare">' +
+        table(['', 'A · ' + state.scenarios.A.name, 'B · ' + state.scenarios.B.name,
+          'C · ' + state.scenarios.C.name], compareRows, 'Sem cenários.') +
+      '</div>' +
+      '<div class="sim-scenario-slots" role="tablist" aria-label="Cenário">' +
+        slots.map(function (slot) {
+          return '<button type="button" role="tab" aria-selected="' +
+            (slot === state.scenarioSlot) + '" class="sim-scenario-slot' +
+            (slot === state.scenarioSlot ? ' active' : '') +
+            '" data-scenario-slot="' + slot + '"><strong>' + slot + '</strong><span>' +
+            esc(state.scenarios[slot].name) + '</span></button>';
+        }).join('') + '</div>' +
+      '<section class="sim-scenario-editor">' +
+        '<div class="sim-scenario-head">' +
+          '<label class="form-label">Nome<input type="text" id="sim-scenario-name" ' +
+            'class="form-input" maxlength="80" value="' + esc(sc.name) + '"></label>' +
+          '<div class="sim-scenario-actions">' +
+            '<button type="button" class="btn btn--secondary" data-scenario-duplicate>Duplicar</button>' +
+            '<button type="button" class="btn btn--primary" data-scenario-save' +
+              (state.scenarioSaving ? ' disabled' : '') + '>Salvar cenário</button>' +
+          '</div></div>' +
+        '<div class="sim-presets" aria-label="Presets">' +
+          ['pessimista', 'base', 'otimista', 'lotado'].map(function (kind) {
+            var disabled = kind === 'lotado' && capacity == null;
+            return '<button type="button" class="btn btn--secondary btn--sm" data-scenario-preset="' +
+              kind + '"' + (disabled ? ' disabled' : '') + '>' +
+              esc(kind.charAt(0).toUpperCase() + kind.slice(1)) + '</button>';
+          }).join('') +
+          (capacity == null ? statusDot('Lotado · Falta capacidade', 'warn') : '') +
+        '</div>' +
+        '<div class="sim-scenario-fields">' +
+          '<label class="form-label">Desconto %' +
+            scenarioInput('discount', sc.discount, 'Desconto %', '0.1') + '</label>' +
+          '<label class="form-label">Ocupação pousadas %' +
+            scenarioInput('lodging_occupancy', sc.lodging_occupancy,
+              'Ocupação pousadas %', '1') + '</label>' +
+          '<label class="form-label">Tarifa média por pessoa (R$)' +
+            scenarioInput('lodging_tariff', sc.lodging_tariff,
+              'Tarifa média por pessoa', '0.01') + '</label>' +
+          '<label class="form-label">Ônibus RJ %' +
+            scenarioInput('bus_rj_percent', sc.bus_rj_percent, 'Ônibus RJ %', '1') + '</label>' +
+        '</div>' +
+        '<div class="sim-scenario-result">' +
+          metric('Entra no cenário', money(result.revenue)) +
+          metric('Pousadas no cenário', money(result.lodging_due),
+            result.occupied.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) +
+              ' pessoa(s) ocupada(s)') +
+          metric('Lucro', money(result.profit) + (result.partial ? ' · Parcial' : ''),
+            '', result.profit < 0 ? 'bad' : 'good') +
+          metric('Caixa se entrar tudo', money(result.cash)) +
+        '</div>' +
+        '<h3 class="finance-section-title">Pacotes · pessoas novas</h3>' +
+        table(['Pacote', 'Pessoas novas', 'Preço (R$)'], packageRows, 'Sem pacotes.') +
+        '<h3 class="finance-section-title">Adicionais</h3>' +
+        table(['Adicional', 'Quantidade', 'Preço (R$)'], addonRows, 'Sem adicionais.') +
+        '<h3 class="finance-section-title">Custos de repasse</h3>' +
+        table(['O que é', 'Por pessoa (R$)', 'Total fixo (R$)', 'Total no cenário'],
+          costRows, 'Sem custos.') +
+      '</section>' +
+      '<h3 class="finance-section-title">Salvos</h3>' + savedHtml;
+  }
+  function setScenarioField(sc, field, raw) {
+    var parts = field.split('.');
+    var value = raw === '' ? null : Number(raw);
+    if (parts.length === 1) { sc[parts[0]] = value == null ? 0 : value; return; }
+    if (parts[0] === 'costs') {
+      var key = parts.slice(1, -1).join('.');
+      if (!sc.costs[key]) sc.costs[key] = { per_person: null, fixed_total: null };
+      sc.costs[key][parts[parts.length - 1]] = value;
+      return;
+    }
+    var groupKey = parts.slice(1).join('.');
+    sc[parts[0]][groupKey] = value == null ? 0 : value;
+  }
+  async function saveScenario() {
+    ensureScenarios();
+    var sc = state.scenarios[state.scenarioSlot];
+    if (!String(sc.name || '').trim()) { feedback('Dê um nome ao cenário.', true); return; }
+    state.scenarioSaving = true; render();
+    try {
+      var payload = JSON.parse(JSON.stringify(sc));
+      var saved = await rpc('bdc2027_admin_simulator_scenario_save', {
+        p_id: sc.id || null, p_name: sc.name.trim(), p_payload: payload
+      });
+      sc.id = saved.id;
+      state.savedScenarios = null;
+      await loadSavedScenarios();
+      feedback('Cenário salvo.');
+    } catch (e) {
+      feedback((e && e.message) || 'Não foi possível salvar o cenário.', true);
+    } finally {
+      state.scenarioSaving = false; render();
+    }
+  }
+  async function deleteSavedScenario(id) {
+    var item = (state.savedScenarios || []).filter(function (x) {
+      return String(x.id) === String(id);
+    })[0];
+    if (!item) return;
+    var ok = global.AdminNav && global.AdminNav.confirmAction
+      ? await global.AdminNav.confirmAction({
+          title: 'Excluir cenário?',
+          message: 'Excluir “' + item.name + '” de vez?',
+          confirmLabel: 'Sim, excluir'
+        }) : false;
+    if (!ok) return;
+    try {
+      await rpc('bdc2027_admin_simulator_scenario_delete', { p_id: id });
+      Object.keys(state.scenarios || {}).forEach(function (slot) {
+        if (String(state.scenarios[slot].id) === String(id)) {
+          state.scenarios[slot].id = null;
+        }
+      });
+      state.savedScenarios = null;
+      await loadSavedScenarios();
+      feedback('Cenário excluído.');
+    } catch (e) {
+      feedback((e && e.message) || 'Não foi possível excluir o cenário.', true);
+    }
+  }
+
   function renderReports() {
     var reports = [
       ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Por pessoa'],
@@ -899,9 +1384,10 @@
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
       hospedagem: renderLodging, repasses: renderRepasses,
-      mapa: renderMap, falta: renderNeed, projecao: renderProjection, relatorios: renderReports
+      mapa: renderMap, falta: renderNeed, cenarios: renderScenarios, projecao: renderProjection, relatorios: renderReports
     };
-    if (state.view === 'falta' && !state.margins && !state.marginsError) loadMargins();
+    if ((state.view === 'falta' || state.view === 'cenarios') && !state.margins && !state.marginsError) loadMargins();
+    if (state.view === 'cenarios') loadSavedScenarios();
     host.innerHTML = (views[state.view] || renderSummary)();
     bindViewControls();
   }
@@ -913,6 +1399,70 @@
         var financeNav = document.querySelector('.nav-tab[data-tab="tab-finance"]');
         if (financeNav) financeNav.click();
         setView(target);
+      });
+    });
+    document.querySelectorAll('[data-scenario-slot]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.scenarioSlot = btn.dataset.scenarioSlot; render();
+      });
+    });
+    document.querySelectorAll('[data-scenario-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        ensureScenarios();
+        if (applyScenarioPreset(state.scenarios[state.scenarioSlot],
+            btn.dataset.scenarioPreset)) render();
+      });
+    });
+    var scenarioName = $('sim-scenario-name');
+    if (scenarioName) scenarioName.addEventListener('input', function () {
+      ensureScenarios();
+      state.scenarios[state.scenarioSlot].name = scenarioName.value;
+      var pos = scenarioName.selectionStart;
+      render();
+      var next = $('sim-scenario-name');
+      if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+    });
+    document.querySelectorAll('[data-scenario-field]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        ensureScenarios();
+        setScenarioField(state.scenarios[state.scenarioSlot],
+          input.dataset.scenarioField, input.value);
+        var field = input.dataset.scenarioField;
+        var pos = input.selectionStart;
+        render();
+        var next = document.querySelector('[data-scenario-field="' + field + '"]');
+        if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+      });
+    });
+    var scenarioSave = document.querySelector('[data-scenario-save]');
+    if (scenarioSave) scenarioSave.addEventListener('click', saveScenario);
+    var scenarioDuplicate = document.querySelector('[data-scenario-duplicate]');
+    if (scenarioDuplicate) scenarioDuplicate.addEventListener('click', function () {
+      ensureScenarios();
+      var order = ['A', 'B', 'C'];
+      var nextSlot = order[(order.indexOf(state.scenarioSlot) + 1) % order.length];
+      var copy = JSON.parse(JSON.stringify(state.scenarios[state.scenarioSlot]));
+      copy.id = null;
+      copy.name = (copy.name + ' cópia').slice(0, 80);
+      state.scenarios[nextSlot] = normalizeScenario(copy, copy.name);
+      state.scenarioSlot = nextSlot;
+      render();
+    });
+    document.querySelectorAll('[data-scenario-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var item = (state.savedScenarios || []).filter(function (x) {
+          return String(x.id) === btn.dataset.scenarioOpen;
+        })[0];
+        if (!item) return;
+        var payload = JSON.parse(JSON.stringify(item.payload || {}));
+        payload.id = item.id; payload.name = item.name;
+        state.scenarios[state.scenarioSlot] = normalizeScenario(payload, item.name);
+        render();
+      });
+    });
+    document.querySelectorAll('[data-scenario-delete]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        deleteSavedScenario(btn.dataset.scenarioDelete);
       });
     });
     var search = $('finance-search');
@@ -1775,6 +2325,7 @@
     load: load, setView: setView, _state: state, _excelRows: excelRows,
     _setData: function (data) { state.data = data; render(); },
     _setMargins: function (margins) { state.margins = margins; render(); },
-    _needPeople: needPeople
+    _needPeople: needPeople, _calcScenario: calcScenario,
+    _ensureScenarios: ensureScenarios
   };
 })(window);
