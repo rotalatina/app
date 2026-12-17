@@ -304,53 +304,77 @@
     var people = (state.data.people_matrix || []).filter(function (p) {
       return !q || [p.full_name, p.email, p.order_codes, p.package_names].join(' ').toLowerCase().indexOf(q) !== -1;
     });
-    var head = '<tr><th>Nome</th><th>Pacote</th>' + items.map(function (i) {
-      var cost = i.item_key === 'hospedagem' ? 'devido pela reserva' : itemCostLabel(i);
-      var action = i.item_key === 'hospedagem' ? '' :
+    var head = '<tr><th>Nome</th>' + items.map(function (i) {
+      var lodging = i.item_key === 'hospedagem';
+      var cost = lodging ? 'Pela reserva' : itemCostLabel(i);
+      var action = lodging ? '' :
         '<button type="button" class="finance-matrix-cost" data-finance-item-cost="' +
         esc(i.source + ':' + i.entity_id) + '">' + esc(cost) + '</button>';
-      return '<th class="finance-matrix-item" title="' + esc(i.name || '') + '"><span>' +
-        esc(shortItemName(i)) + '</span>' +
+      return '<th class="finance-matrix-item' + (lodging ? ' finance-matrix-lodging' : '') +
+        '" title="' + esc(i.name || '') + '"><span>' + esc(shortItemName(i)) + '</span>' +
         '<small>' + (i.sale_price == null ? 'Sem avulso' : 'Avulso ' + money(i.sale_price)) + '</small>' +
         (action || '<small>' + esc(cost) + '</small>') + '</th>';
-    }).join('') + '<th>Avulsos</th><th>Vendeu</th><th>Repasse</th><th>Lucro</th></tr>';
+    }).join('') + '<th>Pacote</th><th>Avulsos</th><th>Repasse</th><th>Lucro</th></tr>';
     var rows = people.map(function (p) {
       var cells = items.map(function (i) {
         var c = (p.cells || {})[i.source + ':' + i.entity_id];
         if (!c) return '<td class="finance-matrix-empty">—</td>';
-        var avulsoSold = c.avulso_sold_amount == null ? c.sold_amount : c.avulso_sold_amount;
-        var main = c.manual && !c.included && !c.avulso ? 'Manual' :
-          c.included && !c.avulso ? 'Incluso' : 'Avulso ' + money(avulsoSold);
-        var sub = (c.cost_amount == null ? 'Falta custo' : 'Custo ' + money(c.cost_amount)) +
-          (c.included && c.avulso ? ' · incluso + avulso' : '');
-        return '<td><strong>' + esc(main) + '</strong><small>' + esc(sub) + '</small></td>';
+        var main, sub;
+        if (i.item_key === 'hospedagem') {
+          var addonSold = num(c.lodging_addon_sold_amount);
+          var extra = num(c.lodging_extra_amount);
+          var subsidy = num(c.lodging_subsidy_amount);
+          var tariff = c.lodging_tariff_amount == null ? c.cost_amount : num(c.lodging_tariff_amount);
+          main = c.included && addonSold > 0 ? 'Incluso + avulso ' + money(addonSold)
+            : c.included ? 'Incluso'
+            : addonSold > 0 ? 'Avulso ' + money(addonSold)
+            : extra > 0 ? 'Avulso ' + money(extra)
+            : c.manual ? 'Manual' : 'Incluso';
+          sub = c.cost_amount == null ? 'Falta custo' : 'Custo ' + money(c.cost_amount);
+          if (!c.included && addonSold > 0 && extra > 0) sub += '<small>Extra ' + money(extra) + '</small>';
+          if (subsidy > 0 && extra > 0 && tariff != null) {
+            sub += '<small>' + money(subsidy) + ' + ' + money(extra) + '</small>';
+          }
+        } else {
+          var avulsoSold = c.avulso_sold_amount == null ? c.sold_amount : c.avulso_sold_amount;
+          main = c.manual && !c.included && !c.avulso ? 'Manual' :
+            c.included && !c.avulso ? 'Incluso' : 'Avulso ' + money(avulsoSold);
+          sub = (c.cost_amount == null ? 'Falta custo' : 'Custo ' + money(c.cost_amount)) +
+            (c.included && c.avulso ? ' · incluso + avulso' : '');
+        }
+        return '<td' + (i.item_key === 'hospedagem' ? ' class="finance-matrix-lodging"' : '') +
+          '><strong>' + esc(main) + '</strong><small>' + sub + '</small></td>';
       }).join('');
+      var adjustment = (num(p.discount_allocated) || num(p.order_adjustment_allocated))
+        ? '<small>' + (num(p.discount_allocated) ? '− ' + money(p.discount_allocated) + ' desconto' : '') +
+          (num(p.discount_allocated) && num(p.order_adjustment_allocated) ? ' · ' : '') +
+          (num(p.order_adjustment_allocated) ? '+ ' + money(p.order_adjustment_allocated) + ' acréscimo' : '') + '</small>' : '';
       return '<tr><td class="finance-name">' + esc(p.full_name) +
         '<small>' + esc(p.order_codes || '') + (p.has_extra_purchase ? ' · compra extra' : '') + '</small></td>' +
-        '<td>' + esc(p.package_names || '—') + '<small>Vendido ' + money(p.package_sold) + '</small></td>' + cells +
+        cells +
+        '<td><strong>' + money(p.package_sold) + '</strong><small>' +
+        esc(p.package_names || '—') + '</small>' + adjustment + '</td>' +
         '<td>' + money(p.avulso_sold == null ? p.extra_sold : p.avulso_sold) + '</td>' +
-        '<td>' + money(personSold(p)) +
-        (num(p.discount_allocated) || num(p.order_adjustment_allocated)
-          ? '<small>' + (num(p.discount_allocated) ? '− ' + money(p.discount_allocated) + ' desconto' : '') +
-            (num(p.discount_allocated) && num(p.order_adjustment_allocated) ? ' · ' : '') +
-            (num(p.order_adjustment_allocated) ? '+ ' + money(p.order_adjustment_allocated) + ' acréscimo' : '') + '</small>' : '') +
-        '</td><td>' + money(personRepasse(p)) + '</td>' +
+        '<td>' + money(personRepasse(p)) + '</td>' +
         profitCell(p) + '</tr>';
     }).join('');
     var allPeople = state.data.people_matrix || [];
+    var totalPackage = allPeople.reduce(function (sum, p) { return sum + num(p.package_sold); }, 0);
     var totalAvulso = allPeople.reduce(function (sum, p) {
       return sum + num(p.avulso_sold == null ? p.extra_sold : p.avulso_sold);
     }, 0);
-    var totalSold = allPeople.reduce(function (sum, p) { return sum + personSold(p); }, 0);
     var totalRepasse = allPeople.reduce(function (sum, p) { return sum + personRepasse(p); }, 0);
     var totalProfit = allPeople.reduce(function (sum, p) { return sum + personProfit(p); }, 0);
     var totalPartial = allPeople.some(personProfitPartial);
-    var foot = '<tr class="finance-matrix-total"><td class="finance-name">Total</td><td></td>' + items.map(function (i) {
-      return '<td><strong>' + num(i.people_count) + ' pessoa(s)</strong><small>Vendeu avulso ' +
+    var foot = '<tr class="finance-matrix-total"><td class="finance-name">Total</td>' + items.map(function (i) {
+      return '<td' + (i.item_key === 'hospedagem' ? ' class="finance-matrix-lodging"' : '') +
+        '><strong>' + num(i.people_count) + (num(i.people_count) === 1 ? ' pessoa' : ' pessoas') +
+        '</strong><small>Avulso ' +
         money(i.avulso_sold_amount == null ? i.sold_amount : i.avulso_sold_amount) +
-        ' · Custo ' + (i.cost_total == null ? 'falta informar' : money(i.cost_total)) + '</small></td>';
-    }).join('') + '<td><strong>' + money(totalAvulso) + '</strong></td>' +
-      '<td><strong>' + money(totalSold) + '</strong></td>' +
+        '</small><small>Custo ' + (i.cost_total == null ? 'falta informar' : money(i.cost_total)) +
+        '</small></td>';
+    }).join('') + '<td><strong>' + money(totalPackage) + '</strong></td>' +
+      '<td><strong>' + money(totalAvulso) + '</strong></td>' +
       '<td><strong>' + money(totalRepasse) + '</strong></td>' +
       '<td class="finance-profit' + (totalProfit < 0 ? ' is-negative' : '') + '"><strong>' +
       money(totalProfit) + '</strong>' + (totalPartial ? '<small>Parcial</small>' : '') + '</td></tr>';
@@ -891,34 +915,46 @@
       var items = catalogItems();
       return {
         sheet: 'Por pessoa',
-        columns: [{ key: 'name', label: 'Nome' }, { key: 'package', label: 'Pacote' }]
+        columns: [{ key: 'name', label: 'Nome' }]
           .concat(items.map(function (i) { return { key: i.source + ':' + i.entity_id, label: shortItemName(i) }; }))
-          .concat([{ key: 'package_sold', label: 'Pacote vendido' },
+          .concat([{ key: 'package', label: 'Pacote' },
             { key: 'avulso_sold', label: 'Avulsos' }, { key: 'discount', label: 'Desconto' },
-            { key: 'adjustment', label: 'Acréscimo' }, { key: 'sold', label: 'Vendeu' },
+            { key: 'adjustment', label: 'Acréscimo' },
             { key: 'cost', label: 'Repasse' }, { key: 'profit', label: 'Lucro' }]),
         rows: (d.people_matrix || []).map(function (person) {
-          var row = { name: person.full_name, package: person.package_names || '',
-            package_sold: money(person.package_sold),
+          var row = { name: person.full_name,
+            package: (person.package_names || '') + ' · ' + money(person.package_sold),
             avulso_sold: money(person.avulso_sold == null ? person.extra_sold : person.avulso_sold),
             discount: money(person.discount_allocated), adjustment: money(person.order_adjustment_allocated),
-            sold: money(personSold(person)), cost: money(personRepasse(person)),
+            cost: money(personRepasse(person)),
             profit: money(personProfit(person)) + (personProfitPartial(person) ? ' · parcial' : '') };
           items.forEach(function (i) {
             var c = (person.cells || {})[i.source + ':' + i.entity_id];
-            row[i.source + ':' + i.entity_id] = !c ? '' :
-              (c.included && !c.avulso ? 'Incluso' : 'Avulso ' + money(c.avulso_sold_amount == null ? c.sold_amount : c.avulso_sold_amount)) +
+            if (!c) { row[i.source + ':' + i.entity_id] = ''; return; }
+            var label;
+            if (i.item_key === 'hospedagem') {
+              label = c.included ? 'Incluso'
+                : num(c.lodging_addon_sold_amount) > 0 ? 'Avulso ' + money(c.lodging_addon_sold_amount)
+                : 'Avulso ' + money(c.lodging_extra_amount);
+              if (num(c.lodging_extra_amount) > 0) label += ' · extra ' + money(c.lodging_extra_amount);
+              if (num(c.lodging_subsidy_amount) > 0 && num(c.lodging_extra_amount) > 0) {
+                label += ' · ' + money(c.lodging_subsidy_amount) + ' + ' + money(c.lodging_extra_amount);
+              }
+            } else {
+              label = c.included && !c.avulso ? 'Incluso'
+                : 'Avulso ' + money(c.avulso_sold_amount == null ? c.sold_amount : c.avulso_sold_amount);
+            }
+            row[i.source + ':' + i.entity_id] = label +
               (c.cost_amount == null ? '' : ' · custo ' + money(c.cost_amount));
           });
           return row;
         }).concat([{
-          name: 'Total', package: '',
-          package_sold: money((d.people_matrix || []).reduce(function (sum, p) { return sum + num(p.package_sold); }, 0)),
+          name: 'Total',
+          package: money((d.people_matrix || []).reduce(function (sum, p) { return sum + num(p.package_sold); }, 0)),
           avulso_sold: money((d.people_matrix || []).reduce(function (sum, p) {
             return sum + num(p.avulso_sold == null ? p.extra_sold : p.avulso_sold); }, 0)),
           discount: money((d.people_matrix || []).reduce(function (sum, p) { return sum + num(p.discount_allocated); }, 0)),
           adjustment: money((d.people_matrix || []).reduce(function (sum, p) { return sum + num(p.order_adjustment_allocated); }, 0)),
-          sold: money((d.people_matrix || []).reduce(function (sum, p) { return sum + personSold(p); }, 0)),
           cost: money((d.people_matrix || []).reduce(function (sum, p) { return sum + personRepasse(p); }, 0)),
           profit: money((d.people_matrix || []).reduce(function (sum, p) { return sum + personProfit(p); }, 0)) +
             ((d.people_matrix || []).some(personProfitPartial) ? ' · parcial' : '')
