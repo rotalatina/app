@@ -482,9 +482,10 @@
           : costItem ? '<button type="button" class="btn btn--secondary btn--sm" data-finance-item-cost="' +
           esc(costItem.source + ':' + costItem.entity_id) + '">Custo</button>' : '') +
         (o.kind === 'cost' && o.finance_cost_id
-          ? '<button type="button" class="btn btn--secondary btn--sm" data-finance-edit-cost="' + esc(o.finance_cost_id) + '">Editar</button>' +
-            '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-cost="' + esc(o.finance_cost_id) + '">Excluir</button>'
-          : '') + '</td></tr>';
+          ? '<button type="button" class="btn btn--secondary btn--sm" data-finance-edit-cost="' + esc(o.finance_cost_id) + '">Editar</button>'
+          : '') +
+        '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-repasse-line="' +
+        esc(o.key) + '">Excluir</button></td></tr>';
     });
     var innRows = inns.map(function (o) {
       return '<tr data-finance-sort-key="' + esc(o.key) + '"><td class="finance-name"><div class="finance-sort-name">' +
@@ -495,7 +496,9 @@
         '<td>' + money(o.total) + '</td><td>' + money(o.paid) + '</td>' +
         '<td>' + money(o.pending) + '</td><td>' + repasseStatus(o) + '</td>' +
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="' +
-        esc(o.key) + '">Registrar pagamento</button></td></tr>';
+        esc(o.key) + '">Registrar pagamento</button>' +
+        '<button type="button" class="btn btn--secondary btn--sm" data-finance-delete-repasse-line="' +
+        esc(o.key) + '">Excluir</button></td></tr>';
     });
     var allObligations = items.concat(inns).concat(state.data.obligations || []);
     var historyRows = (state.data.repasses || []).map(function (r) {
@@ -969,6 +972,37 @@
     }
   }
 
+  async function deleteRepasseLine(key) {
+    var row = (state.data.repasse_items || []).concat(state.data.repasse_inns || [])
+      .filter(function (o) { return o.key === key; })[0];
+    if (!row) return;
+    if (num(row.paid) > 0) {
+      feedback('Não dá para excluir "' + row.label + '": já tem pagamento registrado. Exclua o pagamento primeiro.', true);
+      return;
+    }
+    if (num(row.reservations_count) > 0) {
+      feedback('Não dá para excluir "' + row.label + '": já tem reserva vinculada.', true);
+      return;
+    }
+    if (num(row.people_count) > 0) {
+      feedback('Não dá para excluir "' + row.label + '": já tem venda/pessoa vinculada.', true);
+      return;
+    }
+    var ok = global.AdminNav && global.AdminNav.confirmAction
+      ? await global.AdminNav.confirmAction({
+          title: 'Tem certeza?',
+          description: 'Excluir "' + row.label + '" de Repasses de vez?',
+          confirmLabel: 'Sim, excluir'
+        }) : false;
+    if (!ok) return;
+    try {
+      await rpc('bdc2027_admin_finance_repasse_line_delete', { p_key: key });
+      await load();
+    } catch (e) {
+      feedback((e && e.message) || 'Não foi possível excluir a linha.', true);
+    }
+  }
+
   async function openDetails(orderId) {
     state.detailsOrderId = orderId;
     feedback('');
@@ -1305,6 +1339,7 @@
       var newRepasse = e.target.closest('[data-finance-new-repasse]');
       var editRepasse = e.target.closest('[data-finance-edit-repasse]');
       var deleteRepasseBtn = e.target.closest('[data-finance-delete-repasse]');
+      var deleteLineBtn = e.target.closest('[data-finance-delete-repasse-line]');
       if (details) openDetails(details.dataset.financeDetails);
       if (adjust) openAdjust(adjust.dataset.financeAdjust);
       if (newCost) openCost(null);
@@ -1326,6 +1361,7 @@
         if (repasse) openRepasse(repasse.obligation_key, repasse);
       }
       if (deleteRepasseBtn) deleteRepasse(deleteRepasseBtn.dataset.financeDeleteRepasse);
+      if (deleteLineBtn) deleteRepasseLine(deleteLineBtn.dataset.financeDeleteRepasseLine);
       if (e.target.closest('[data-finance-refresh]')) load();
       if (e.target.closest('[data-finance-close-details]')) {
         state.details = null; state.detailsOrderId = null; render();
