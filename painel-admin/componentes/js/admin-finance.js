@@ -30,6 +30,9 @@
     scenarioSlot: 'A', scenarios: null, savedScenarios: null,
     savedScenariosLoading: false, savedScenariosError: '', scenarioSaving: false,
     occupancy: null, occupancyLoading: false, occupancyError: '', occupancySaving: '',
+    cashflow: null, cashflowLoading: false, cashflowError: '',
+    cashDelayDays: 0, cashDefaultPct: 0, cashCancelPct: 0, cashPixDiscountPct: 0,
+    cashSupplierDate: '',
     detailsOrderId: null, details: null, history: []
   };
 
@@ -739,7 +742,7 @@
      pessoa nova (preço − repasse que cresce com a venda), não pelo
      preço bruto. Custo fixo já está na conta e não multiplica. */
   function isSimulatorView(view) {
-    return view === 'mapa' || view === 'falta' || view === 'cenarios' || view === 'lotacao' || view === 'projecao';
+    return view === 'mapa' || view === 'falta' || view === 'cenarios' || view === 'lotacao' || view === 'caixa' || view === 'projecao';
   }
   function needPeople(amount, margin) {
     if (amount <= 0) return 0;
@@ -1508,6 +1511,202 @@
     }
   }
 
+  /* Caixa por data: entradas das parcelas reais por método, saídas
+     de fornecedores e pousadas (13/05/2027), saldo mês a mês.
+     Atraso, inadimplência, cancelamento e desconto no Pix são
+     premissa editável da simulação; nada muda no real. Sem taxa ou
+     prazo de gateway inventado: o que falta dado marca Parcial. */
+  async function loadCashflow(force) {
+    if ((state.cashflow && !force) || state.cashflowLoading) return;
+    state.cashflowLoading = true;
+    try {
+      state.cashflow = await rpc('bdc2027_admin_simulator_cashflow');
+      state.cashflowError = '';
+    } catch (e) {
+      state.cashflowError = (e && e.message) || 'Não foi possível carregar.';
+    } finally {
+      state.cashflowLoading = false;
+      if (state.view === 'caixa') render();
+    }
+  }
+  function cashMonthKey(dateStr) {
+    return String(dateStr || '').slice(0, 7);
+  }
+  function cashAddDays(dateStr, days) {
+    var parts = String(dateStr || '').slice(0, 10).split('-');
+    if (parts.length !== 3) return dateStr;
+    var d = new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + num(days)));
+    return d.toISOString().slice(0, 10);
+  }
+  function cashMonthLabel(key) {
+    var names = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    var parts = String(key).split('-');
+    return (names[+parts[1] - 1] || parts[1]) + '/' + parts[0];
+  }
+  function calcCashflow() {
+    var d = state.data || {}, s = d.summary || {}, c = state.cashflow || {};
+    var innDate = c.inn_payment_date || (d.event && d.event.inn_payment_date) || '';
+    var supplierDate = state.cashSupplierDate || innDate;
+    var delay = Math.max(0, num(state.cashDelayDays));
+    var lossPct = Math.min(100, Math.max(0, num(state.cashDefaultPct)) +
+      Math.max(0, num(state.cashCancelPct)));
+    var pixDiscount = Math.min(100, Math.max(0, num(state.cashPixDiscountPct)));
+    var months = {}, order = [];
+    function bucket(key) {
+      if (!key || key.length !== 7) key = 'sem-data';
+      if (!months[key]) {
+        months[key] = { key: key, pixVista: 0, pixParcelado: 0, cartao: 0, outros: 0,
+          entra: 0, saiFornecedor: 0, saiPousada: 0 };
+        order.push(key);
+      }
+      return months[key];
+    }
+    var partial = false, futureIn = 0, lostIn = 0;
+    (c.installments || []).forEach(function (i) {
+      var kind = i.method === 'card' ? 'cartao'
+        : i.method === 'pix' ? (num(i.installments_count) > 1 ? 'pixParcelado' : 'pixVista')
+        : 'outros';
+      if (i.status === 'paid') {
+        var paidDate = String(i.paid_at || i.due_date || '').slice(0, 10);
+        var paidAmount = i.paid_amount == null ? num(i.amount) : num(i.paid_amount);
+        var b = bucket(cashMonthKey(paidDate));
+        b[kind] += paidAmount; b.entra += paidAmount;
+      } else if (i.status === 'pending' || i.status === 'failed') {
+        var amount = num(i.amount);
+        var kept = amount * (1 - lossPct / 100);
+        if (kind === 'pixVista') kept = kept * (1 - pixDiscount / 100);
+        lostIn += amount - kept;
+        futureIn += kept;
+        var due = cashAddDays(i.due_date, delay);
+        var fb = bucket(cashMonthKey(due));
+        fb[kind] += kept; fb.entra += kept;
+        if (!i.due_date) partial = true;
+      } else if (i.status === 'refunded') {
+        partial = true;
+      }
+    });
+    (c.paid_out || []).forEach(function (r) {
+      var b = bucket(cashMonthKey(r.paid_date));
+      if (r.kind === 'pousada') b.saiPousada += num(r.amount);
+      else b.saiFornecedor += num(r.amount);
+    });
+    var manualDue = {};
+    (c.manual_costs || []).forEach(function (m) {
+      if (m.due_date) manualDue[String(m.id)] = m.due_date;
+    });
+    var missingCost = false;
+    (d.repasse_items || []).forEach(function (o) {
+      if (o.pending == null) { missingCost = true; return; }
+      if (num(o.pending) <= 0) return;
+      var date = (o.finance_cost_id && manualDue[String(o.finance_cost_id)]) || supplierDate;
+      if (!date) partial = true;
+      bucket(cashMonthKey(date)).saiFornecedor += num(o.pending);
+    });
+    (d.repasse_inns || []).forEach(function (o) {
+      if (num(o.missing_due_count) > 0) missingCost = true;
+      if (num(o.pending) <= 0) return;
+      if (!innDate) partial = true;
+      bucket(cashMonthKey(innDate)).saiPousada += num(o.pending);
+    });
+    if (num(s.missing_item_costs) > 0 || num(s.lodging_missing_due) > 0) missingCost = true;
+    order.sort(function (a, b) {
+      if (a === 'sem-data') return 1;
+      if (b === 'sem-data') return -1;
+      return a < b ? -1 : 1;
+    });
+    var balance = 0, lowest = null, lowestKey = '', totalIn = 0, totalOut = 0;
+    var rows = order.map(function (key) {
+      var m = months[key];
+      m.sai = m.saiFornecedor + m.saiPousada;
+      m.saldoMes = m.entra - m.sai;
+      balance += m.saldoMes;
+      m.acumulado = balance;
+      totalIn += m.entra; totalOut += m.sai;
+      if (lowest == null || balance < lowest) { lowest = balance; lowestKey = key; }
+      return m;
+    });
+    return {
+      rows: rows, lowest: lowest == null ? 0 : lowest, lowestKey: lowestKey,
+      finalBalance: balance, totalIn: totalIn, totalOut: totalOut,
+      futureIn: futureIn, lostIn: lostIn,
+      partial: partial || missingCost, missingCost: missingCost,
+      innDate: innDate, supplierDate: supplierDate,
+      cashToday: num(s.cash_today)
+    };
+  }
+  function cashInput(field, label, value, step, type) {
+    return '<label class="form-label">' + esc(label) +
+      '<input type="' + (type || 'number') + '" class="form-input" min="0" step="' +
+      esc(step || '1') + '" value="' + esc(value == null ? '' : value) +
+      '" data-cash-field="' + esc(field) + '" aria-label="' + esc(label) + '"></label>';
+  }
+  function renderCashflow() {
+    if (state.cashflowError) {
+      return warnings() + '<div class="finance-empty">' + esc(state.cashflowError) + '</div>';
+    }
+    if (!state.cashflow) return warnings() + '<div class="finance-empty">Carregando…</div>';
+    var r = calcCashflow();
+    var negative = r.lowest < 0;
+    var maxAbs = r.rows.reduce(function (m, row) {
+      return Math.max(m, Math.abs(row.acumulado), row.entra, row.sai);
+    }, 0);
+    var chart = r.rows.map(function (row) {
+      var label = row.key === 'sem-data' ? 'Sem data' : cashMonthLabel(row.key);
+      return mapBar(label + ' · entra', row.entra, money(row.entra), maxAbs, 'sold') +
+        mapBar(label + ' · sai', row.sai, money(row.sai), maxAbs, 'need') +
+        mapBar(label + ' · saldo', row.acumulado, money(row.acumulado), maxAbs,
+          row.acumulado < 0 ? 'bad' : 'good');
+    }).join('');
+    var hasOutros = r.rows.some(function (row) { return row.outros > 0; });
+    var headers = ['Mês', 'Pix à vista', 'Pix parcelado', 'Cartão']
+      .concat(hasOutros ? ['Outros'] : [])
+      .concat(['Entra', 'Sai fornecedores', 'Sai pousadas', 'Saldo do mês', 'Saldo acumulado']);
+    var rows = r.rows.map(function (row) {
+      var label = row.key === 'sem-data' ? 'Sem data' : cashMonthLabel(row.key);
+      return '<tr><td class="finance-name">' + esc(label) + '</td>' +
+        '<td>' + money(row.pixVista) + '</td><td>' + money(row.pixParcelado) + '</td>' +
+        '<td>' + money(row.cartao) + '</td>' +
+        (hasOutros ? '<td>' + money(row.outros) + '</td>' : '') +
+        '<td><strong>' + money(row.entra) + '</strong></td>' +
+        '<td>' + money(row.saiFornecedor) + '</td><td>' + money(row.saiPousada) + '</td>' +
+        '<td class="finance-profit' + (row.saldoMes < 0 ? ' is-negative' : '') + '"><strong>' +
+        money(row.saldoMes) + '</strong></td>' +
+        '<td class="finance-profit' + (row.acumulado < 0 ? ' is-negative' : '') + '"><strong>' +
+        money(row.acumulado) + '</strong></td></tr>';
+    });
+    return warnings() +
+      '<div class="sim-need-hero"><div><span>Menor saldo</span>' +
+        '<strong class="' + (negative ? 'is-negative' : '') + '">' + money(r.lowest) + '</strong>' +
+        '<small>' + esc(r.lowestKey && r.lowestKey !== 'sem-data'
+          ? cashMonthLabel(r.lowestKey) : '—') +
+        (r.partial ? ' · Parcial' : '') + '</small></div>' +
+        '<div class="sim-need-hero-side"><span>Saldo final</span>' +
+        '<strong class="' + (r.finalBalance < 0 ? 'is-negative' : '') + '">' +
+        money(r.finalBalance) + '</strong>' +
+        '<small>Pousadas em ' + esc(dateLabel(r.innDate)) + '</small></div></div>' +
+      (negative ? '<div class="finance-warning">Caixa negativo em ' +
+        esc(r.lowestKey === 'sem-data' ? 'mês sem data' : cashMonthLabel(r.lowestKey)) + '.</div>' : '') +
+      '<div class="sim-cash-metrics">' +
+        metric('Caixa hoje', money(r.cashToday), '', r.cashToday < 0 ? 'bad' : 'good') +
+        metric('Ainda entra', money(r.futureIn)) +
+        metric('Perde na simulação', money(r.lostIn), '', r.lostIn > 0 ? 'bad' : '') +
+        metric('Total que sai', money(r.totalOut)) +
+        metric('Situação', r.partial ? 'Parcial' : 'Completo', '',
+          r.partial ? 'bad' : 'good') +
+      '</div>' +
+      '<section class="sim-cash-editor"><div class="sim-cash-fields">' +
+        cashInput('cashDelayDays', 'Atraso (dias)', state.cashDelayDays) +
+        cashInput('cashDefaultPct', 'Inadimplência (%)', state.cashDefaultPct, '0.1') +
+        cashInput('cashCancelPct', 'Cancelamento (%)', state.cashCancelPct, '0.1') +
+        cashInput('cashPixDiscountPct', 'Desconto Pix à vista (%)', state.cashPixDiscountPct, '0.1') +
+        cashInput('supplierDate', 'Fornecedores em', r.supplierDate, null, 'date') +
+      '</div></section>' +
+      '<section class="sim-chart-card sim-chart-card--wide sim-cash-chart"><h3>Caixa mês a mês</h3>' +
+        (chart || '<div class="finance-empty">Sem movimento.</div>') + '</section>' +
+      '<div class="sim-cash-table">' +
+        table(headers, rows, 'Sem movimento.') + '</div>';
+  }
+
   function renderReports() {
     var reports = [
       ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Por pessoa'],
@@ -1531,11 +1730,12 @@
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
       hospedagem: renderLodging, repasses: renderRepasses,
-      mapa: renderMap, falta: renderNeed, cenarios: renderScenarios, lotacao: renderOccupancy, projecao: renderProjection, relatorios: renderReports
+      mapa: renderMap, falta: renderNeed, cenarios: renderScenarios, lotacao: renderOccupancy, caixa: renderCashflow, projecao: renderProjection, relatorios: renderReports
     };
     if ((state.view === 'falta' || state.view === 'cenarios') && !state.margins && !state.marginsError) loadMargins();
     if (state.view === 'cenarios') loadSavedScenarios();
     if (state.view === 'lotacao') loadOccupancy();
+    if (state.view === 'caixa') loadCashflow();
     host.innerHTML = (views[state.view] || renderSummary)();
     bindViewControls();
   }
@@ -1616,6 +1816,22 @@
     document.querySelectorAll('[data-scenario-delete]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         deleteSavedScenario(btn.dataset.scenarioDelete);
+      });
+    });
+    document.querySelectorAll('[data-cash-field]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var field = input.dataset.cashField;
+        if (field === 'supplierDate') state.cashSupplierDate = input.value;
+        else state[field] = input.value;
+        var pos = input.selectionStart;
+        render();
+        var next = document.querySelector('[data-cash-field="' + field + '"]');
+        if (next) {
+          next.focus();
+          if (pos != null && next.setSelectionRange) {
+            try { next.setSelectionRange(pos, pos); } catch (e) {}
+          }
+        }
       });
     });
     var search = $('finance-search');
@@ -2479,6 +2695,7 @@
     _setData: function (data) { state.data = data; render(); },
     _setMargins: function (margins) { state.margins = margins; render(); },
     _needPeople: needPeople, _calcScenario: calcScenario,
-    _ensureScenarios: ensureScenarios
+    _ensureScenarios: ensureScenarios, _calcCashflow: calcCashflow,
+    _setCashflow: function (c) { state.cashflow = c; render(); }
   };
 })(window);
