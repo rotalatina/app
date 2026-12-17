@@ -26,6 +26,7 @@
     costValues: { per_person: null, fixed_total: null },
     adjust: null, adjustStatus: '',
     projectionPackage: 'confort', projectionQty: 10,
+    profitGoal: 10000, margins: null, marginsLoading: false, marginsError: '',
     detailsOrderId: null, details: null, history: []
   };
 
@@ -731,6 +732,150 @@
       table(['Pacote', 'Pessoas', 'Entra'], rows, 'Sem pacotes.');
   }
 
+  /* Falta vender de verdade: ponto de equilíbrio pela sobra de cada
+     pessoa nova (preço − repasse que cresce com a venda), não pelo
+     preço bruto. Custo fixo já está na conta e não multiplica. */
+  function isSimulatorView(view) {
+    return view === 'mapa' || view === 'falta' || view === 'projecao';
+  }
+  function needPeople(amount, margin) {
+    if (amount <= 0) return 0;
+    if (!(margin > 0)) return null;
+    return Math.ceil(amount / margin);
+  }
+  function rateLabel(people, weeks) {
+    if (people == null || !(weeks > 0)) return '—';
+    var rate = people / weeks;
+    return rate.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  }
+  async function loadMargins() {
+    if (state.margins || state.marginsLoading) return;
+    state.marginsLoading = true;
+    try {
+      state.margins = await rpc('bdc2027_admin_simulator_margins');
+      state.marginsError = '';
+    } catch (e) {
+      state.marginsError = (e && e.message) || 'Não foi possível carregar.';
+    } finally {
+      state.marginsLoading = false;
+      if (state.view === 'falta') render();
+    }
+  }
+  function renderNeed() {
+    if (state.marginsError) {
+      return warnings() + '<div class="finance-empty">' + esc(state.marginsError) + '</div>';
+    }
+    if (!state.margins) return warnings() + '<div class="finance-empty">Carregando…</div>';
+    var d = state.data, s = d.summary || {};
+    var need = num(s.need_to_sell);
+    var goal = Math.max(0, num(state.profitGoal));
+    var soldPackages = d.packages || [];
+    var marginPackages = (state.margins.packages || []).map(function (p) {
+      var sold = soldPackages.filter(function (x) { return x.code === p.code; })[0] || {};
+      return {
+        code: p.code, name: p.name, price: num(p.base_price),
+        variable: num(p.variable_cost_per_person),
+        margin: num(p.base_price) - num(p.variable_cost_per_person),
+        missing: num(p.missing_cost_count), quantity: num(sold.quantity)
+      };
+    });
+    var peopleSold = marginPackages.reduce(function (sum, p) { return sum + p.quantity; }, 0);
+    var mixMargin = peopleSold > 0
+      ? marginPackages.reduce(function (sum, p) { return sum + p.margin * p.quantity; }, 0) / peopleSold
+      : (marginPackages.length
+        ? marginPackages.reduce(function (sum, p) { return sum + p.margin; }, 0) / marginPackages.length
+        : 0);
+    var mixMissing = marginPackages.some(function (p) {
+      return p.missing > 0 && (peopleSold === 0 || p.quantity > 0);
+    });
+    var startRaw = (d.event && d.event.start_date) || state.margins.event_start;
+    var start = startRaw ? new Date(String(startRaw).slice(0, 10) + 'T12:00:00') : null;
+    var daysLeft = start ? Math.max(0, Math.ceil((start - new Date()) / 86400000)) : 0;
+    var weeksLeft = daysLeft / 7;
+    var monthsLeft = weeksLeft / 4.345;
+    var breakPeople = needPeople(need, mixMargin);
+    var goalPeople = needPeople(need + goal, mixMargin);
+    var capacity = state.margins.lodging_capacity == null
+      ? null : num(state.margins.lodging_capacity);
+    var fullPeople = capacity == null ? null : Math.max(0, capacity - peopleSold);
+    var fullLeft = fullPeople == null ? null : num(s.expected_left) + fullPeople * mixMargin;
+    var firstSale = (d.receivables || []).reduce(function (min, r) {
+      var t = r.created_at ? new Date(r.created_at).getTime() : 0;
+      return t && (!min || t < min) ? t : min;
+    }, 0);
+    var weeksSelling = firstSale ? Math.max(1, (Date.now() - firstSale) / 604800000) : 0;
+    var currentRate = weeksSelling > 0 && peopleSold > 0 ? peopleSold / weeksSelling : null;
+    var soldPeopleRows = (d.people_matrix || []).filter(function (p) {
+      return num(p.orders_count) > 0;
+    });
+    var profitPerSold = soldPeopleRows.length
+      ? soldPeopleRows.reduce(function (sum, p) { return sum + personProfit(p); }, 0) /
+        soldPeopleRows.length
+      : null;
+    var partial = mixMissing || num(s.missing_item_costs) > 0 ||
+      num(s.lodging_missing_due) > 0;
+    function goalCard(title, people, extra) {
+      return '<div class="sim-goal"><span>' + esc(title) + '</span>' +
+        '<strong>' + (people == null ? 'Não fecha' : people === '—' ? '—' : people + (people === 1 ? ' pessoa' : ' pessoas')) +
+        '</strong>' + (extra || '') + '</div>';
+    }
+    var rows = marginPackages.map(function (p) {
+      var people = needPeople(need, p.margin);
+      return '<tr><td class="finance-name">' + esc(p.name) +
+        '<small>' + p.quantity + ' vendida(s)' + (p.missing ? ' · Parcial' : '') + '</small></td>' +
+        '<td>' + money(p.price) + '</td><td>' + money(p.variable) + '</td>' +
+        '<td class="finance-profit' + (p.margin < 0 ? ' is-negative' : '') + '"><strong>' +
+        money(p.margin) + '</strong></td>' +
+        '<td>' + (people == null ? statusDot('Não fecha', 'bad') : people) + '</td>' +
+        '<td>' + rateLabel(people, weeksLeft) + '</td></tr>';
+    });
+    rows.push('<tr class="finance-matrix-total"><td class="finance-name">' +
+      (peopleSold > 0 ? 'Mix atual' : 'Média dos pacotes') +
+      (partial ? '<small>Parcial</small>' : '') + '</td>' +
+      '<td>—</td><td>—</td>' +
+      '<td class="finance-profit' + (mixMargin < 0 ? ' is-negative' : '') + '"><strong>' +
+      money(mixMargin) + '</strong></td>' +
+      '<td>' + (breakPeople == null ? statusDot('Não fecha', 'bad') : breakPeople) + '</td>' +
+      '<td>' + rateLabel(breakPeople, weeksLeft) + '</td></tr>');
+    return warnings() +
+      '<div class="sim-need-hero">' +
+        '<div><span>Falta vender</span><strong>' + money(need) + '</strong>' +
+        '<small>Sobra prevista ' + money(s.expected_left) + (partial ? ' · Parcial' : '') + '</small></div>' +
+        '<div class="sim-need-hero-side"><span>Sobra por pessoa nova</span><strong class="' +
+        (mixMargin < 0 ? 'is-negative' : '') + '">' + money(mixMargin) + '</strong>' +
+        '<small>' + (peopleSold > 0 ? 'Mix atual' : 'Média dos pacotes') + '</small></div></div>' +
+      '<div class="sim-goals">' +
+        goalCard('Empatar', breakPeople,
+          '<small>' + rateLabel(breakPeople, weeksLeft) + '/semana · ' +
+          rateLabel(breakPeople, monthsLeft) + '/mês</small>') +
+        '<div class="sim-goal"><label for="sim-profit-goal">Lucrar (R$)</label>' +
+          '<input type="number" id="sim-profit-goal" class="form-input" min="0" step="100" value="' +
+          esc(state.profitGoal) + '">' +
+          '<strong>' + (goalPeople == null ? 'Não fecha'
+            : goalPeople + (goalPeople === 1 ? ' pessoa' : ' pessoas')) + '</strong>' +
+          '<small>' + rateLabel(goalPeople, weeksLeft) + '/semana · ' +
+          rateLabel(goalPeople, monthsLeft) + '/mês</small></div>' +
+        goalCard('Lotar', capacity == null ? '—' : fullPeople,
+          capacity == null
+            ? '<small>' + statusDot('Falta capacidade', 'warn') + '</small>'
+            : '<small>' + capacity + ' vagas · sobra ' + money(fullLeft) + '</small>') +
+      '</div>' +
+      '<div class="sim-need-metrics">' +
+        metric('Pessoas vendidas', String(peopleSold)) +
+        metric('Lucro por pessoa vendida', profitPerSold == null ? '—' : money(profitPerSold)) +
+        metric('Ritmo atual', currentRate == null ? '—'
+          : currentRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '/semana') +
+        metric('Ritmo p/ empatar', breakPeople == null ? 'Não fecha'
+          : rateLabel(breakPeople, weeksLeft) + '/semana') +
+        metric('Semanas até o evento', weeksLeft.toLocaleString('pt-BR',
+          { maximumFractionDigits: 1 })) +
+        metric('Dias até o evento', String(daysLeft)) +
+      '</div>' +
+      '<h3 class="finance-section-title">Por pacote</h3>' +
+      table(['Pacote', 'Preço', 'Repasse por pessoa', 'Sobra por pessoa', 'Pessoas p/ empatar', 'Por semana'],
+        rows, 'Sem pacotes.');
+  }
+
   function renderReports() {
     var reports = [
       ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Por pessoa'],
@@ -743,19 +888,20 @@
   }
 
   function render() {
-    var host = $(state.view === 'mapa' || state.view === 'projecao' ? 'simulator-content' : 'finance-content');
+    var host = $(isSimulatorView(state.view) ? 'simulator-content' : 'finance-content');
     if (!host) return;
     if (state.loading) { host.innerHTML = '<div class="finance-empty">Carregando…</div>'; return; }
     if (!state.data) {
       host.innerHTML = '<div class="finance-empty">' +
-        (state.view === 'mapa' || state.view === 'projecao' ? 'Simulador' : 'Financeiro') + '</div>';
+        (isSimulatorView(state.view) ? 'Simulador' : 'Financeiro') + '</div>';
       return;
     }
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
       hospedagem: renderLodging, repasses: renderRepasses,
-      mapa: renderMap, projecao: renderProjection, relatorios: renderReports
+      mapa: renderMap, falta: renderNeed, projecao: renderProjection, relatorios: renderReports
     };
+    if (state.view === 'falta' && !state.margins && !state.marginsError) loadMargins();
     host.innerHTML = (views[state.view] || renderSummary)();
     bindViewControls();
   }
@@ -794,6 +940,14 @@
     });
     mountSelect($('finance-projection-package'), packages, state.projectionPackage,
       function (v) { state.projectionPackage = v; render(); }, 'Escolher pacote');
+    var goal = $('sim-profit-goal');
+    if (goal) goal.addEventListener('input', function () {
+      state.profitGoal = goal.value;
+      var pos = goal.selectionStart;
+      render();
+      var next = $('sim-profit-goal');
+      if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+    });
     var qty = $('finance-projection-qty');
     if (qty) qty.addEventListener('input', function () {
       state.projectionQty = qty.value;
@@ -1517,7 +1671,7 @@
     });
     var nav = document.querySelector('.nav-tab[data-tab="tab-finance"]');
     if (nav) nav.addEventListener('click', function () {
-      if (state.view === 'mapa' || state.view === 'projecao') setView('resumo');
+      if (isSimulatorView(state.view)) setView('resumo');
       else if (!state.data) load();
     });
     var simulatorNav = document.querySelector('.nav-tab[data-tab="tab-simulator"]');
@@ -1619,6 +1773,8 @@
 
   global.AdminFinance = {
     load: load, setView: setView, _state: state, _excelRows: excelRows,
-    _setData: function (data) { state.data = data; render(); }
+    _setData: function (data) { state.data = data; render(); },
+    _setMargins: function (margins) { state.margins = margins; render(); },
+    _needPeople: needPeople
   };
 })(window);
