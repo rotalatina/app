@@ -29,6 +29,7 @@
     profitGoal: 10000, margins: null, marginsLoading: false, marginsError: '',
     scenarioSlot: 'A', scenarios: null, savedScenarios: null,
     savedScenariosLoading: false, savedScenariosError: '', scenarioSaving: false,
+    occupancy: null, occupancyLoading: false, occupancyError: '', occupancySaving: '',
     detailsOrderId: null, details: null, history: []
   };
 
@@ -738,7 +739,7 @@
      pessoa nova (preço − repasse que cresce com a venda), não pelo
      preço bruto. Custo fixo já está na conta e não multiplica. */
   function isSimulatorView(view) {
-    return view === 'mapa' || view === 'falta' || view === 'cenarios' || view === 'projecao';
+    return view === 'mapa' || view === 'falta' || view === 'cenarios' || view === 'lotacao' || view === 'projecao';
   }
   function needPeople(amount, margin) {
     if (amount <= 0) return 0;
@@ -1361,6 +1362,152 @@
     }
   }
 
+
+  /* Lotação e gargalos: pousadas do cadastro enviado/aprovado e
+     serviços da Listagem/créditos. Capacidade que falta o admin
+     informa; degrau é premissa dele. Sem capacidade, Falta dado. */
+  async function loadOccupancy(force) {
+    if ((state.occupancy && !force) || state.occupancyLoading) return;
+    state.occupancyLoading = true;
+    try {
+      state.occupancy = await rpc('bdc2027_admin_simulator_occupancy');
+      state.occupancyError = '';
+    } catch (e) {
+      state.occupancyError = (e && e.message) || 'Não foi possível carregar.';
+    } finally {
+      state.occupancyLoading = false;
+      if (state.view === 'lotacao') render();
+    }
+  }
+  function occupancyStatus(people, capacity) {
+    if (capacity == null || !(num(capacity) > 0)) return ['Falta dado', 'warn'];
+    if (num(people) >= num(capacity)) return ['Lotou', 'bad'];
+    if (num(people) / num(capacity) >= 0.8) return ['Apertando', 'warn'];
+    return ['Tem vaga', 'ok'];
+  }
+  function moneyRange(min, max) {
+    if (min == null && max == null) return '—';
+    if (max == null || num(min) === num(max)) return money(min);
+    return money(min) + ' – ' + money(max);
+  }
+  function occupancyInput(serviceKey, field, value, label, step) {
+    return '<input type="number" class="form-input sim-occupancy-input" min="0" step="' +
+      esc(step || '1') + '" value="' + (value == null ? '' : esc(value)) +
+      '" data-occupancy-field="' + esc(serviceKey + ':' + field) +
+      '" aria-label="' + esc(label) + '">';
+  }
+  function renderOccupancy() {
+    if (state.occupancyError) {
+      return warnings() + '<div class="finance-empty">' + esc(state.occupancyError) + '</div>';
+    }
+    if (!state.occupancy) return warnings() + '<div class="finance-empty">Carregando…</div>';
+    var o = state.occupancy;
+    var inns = o.inns || [], services = o.services || [];
+    var hospitalityLabel = { hibrido: 'Híbrido', privativo: 'Privativo', coletivo: 'Coletivo' };
+    var registrationLabel = { approved: 'Aprovada', submitted: 'Enviada', in_review: 'Em análise' };
+    var innRows = inns.map(function (r) {
+      var status = occupancyStatus(num(r.sold) + num(r.blocked), r.capacity);
+      var tariff = [];
+      if (r.collective_tariff != null) tariff.push('Coletivo ' + money(r.collective_tariff));
+      if (r.private_tariff_min != null) {
+        tariff.push('Privativo ' + moneyRange(r.private_tariff_min, r.private_tariff_max));
+      }
+      var extra = [];
+      if (r.collective_extra != null) extra.push('Coletivo ' + money(r.collective_extra));
+      if (r.private_extra_min != null) {
+        extra.push('Privativo ' + moneyRange(r.private_extra_min, r.private_extra_max));
+      }
+      return '<tr><td class="finance-name">' + esc(r.name) + '<small>' +
+        esc(hospitalityLabel[r.hospitality] || '—') + ' · ' +
+        esc(registrationLabel[r.registration_status] || r.registration_status || '') +
+        '</small></td>' +
+        '<td>' + num(r.rooms) + '<small>' + num(r.units) + ' unidade(s)</small></td>' +
+        '<td><strong>' + num(r.capacity) + '</strong></td>' +
+        '<td>' + num(r.sold) + '</td><td>' + num(r.blocked) + '</td>' +
+        '<td><strong>' + num(r.available) + '</strong></td>' +
+        '<td>' + num(r.private_sold) + '</td><td>' + num(r.collective_sold) + '</td>' +
+        '<td>' + (tariff.length ? tariff.map(esc).join('<small>') + (tariff.length > 1 ? '</small>' : '') : '—') + '</td>' +
+        '<td>' + (extra.length ? extra.map(esc).join('<small>') + (extra.length > 1 ? '</small>' : '') : '—') + '</td>' +
+        '<td>' + statusDot(status[0], status[1]) + '</td></tr>';
+    });
+    var serviceRows = services.map(function (r) {
+      var status = occupancyStatus(r.people_count, r.capacity);
+      var missing = r.capacity == null ? null : num(r.capacity) - num(r.people_count);
+      var next = '—';
+      if (r.step_size != null && num(r.step_size) > 0 && r.step_cost != null) {
+        var threshold = Math.floor(num(r.people_count) / num(r.step_size)) * num(r.step_size) + num(r.step_size) + 1;
+        next = 'em ' + (threshold - num(r.people_count)) + ' pessoa(s)<small>' +
+          money(r.step_cost) + '</small>';
+      } else if (r.step_size != null || r.step_cost != null) {
+        next = statusDot('Falta dado', 'warn');
+      }
+      return '<tr><td class="finance-name">' + esc(r.label) +
+        (num(r.without_boarding) > 0
+          ? '<small>' + num(r.without_boarding) + ' sem embarque SP/RJ</small>' : '') +
+        '</td><td><strong>' + num(r.people_count) + '</strong></td>' +
+        '<td>' + occupancyInput(r.service_key, 'capacity', r.capacity,
+          'Capacidade ' + r.label) +
+          '<small>' + (r.capacity_source === 'manual' ? 'Manual'
+            : r.capacity_source === 'cadastro' ? 'Cadastro' : 'Falta dado') + '</small></td>' +
+        '<td>' + (missing == null ? '—' : '<strong>' + missing + '</strong>') + '</td>' +
+        '<td>' + statusDot(status[0], status[1]) + '</td>' +
+        '<td>' + occupancyInput(r.service_key, 'step_size', r.step_size,
+          'Degrau em pessoas ' + r.label) + '</td>' +
+        '<td>' + occupancyInput(r.service_key, 'step_cost', r.step_cost,
+          'Custo do degrau ' + r.label, '0.01') + '</td>' +
+        '<td>' + next + '</td>' +
+        '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" ' +
+          'data-occupancy-save="' + esc(r.service_key) + '"' +
+          (state.occupancySaving === r.service_key ? ' disabled' : '') + '>Salvar</button></td></tr>';
+    });
+    var bottlenecks = services.filter(function (r) {
+      return occupancyStatus(r.people_count, r.capacity)[0] !== 'Tem vaga';
+    }).length;
+    return warnings() +
+      '<div class="sim-occupancy-metrics">' +
+        metric('Vagas nas pousadas', String(num(o.lodging_capacity))) +
+        metric('Vendido', String(num(o.lodging_sold))) +
+        metric('Bloqueado', String(num(o.lodging_blocked))) +
+        metric('Falta nas pousadas', String(num(o.lodging_available))) +
+        metric('Gargalos nos serviços', String(bottlenecks), '', bottlenecks ? 'bad' : 'good') +
+      '</div>' +
+      '<h3 class="finance-section-title">Pousadas</h3>' +
+      '<div class="sim-occupancy-inns">' +
+      table(['Pousada', 'Quartos', 'Vagas', 'Vendido', 'Bloqueado', 'Falta',
+        'Privativo', 'Coletivo', 'Tarifa', 'Extra', 'Situação'],
+        innRows, 'Nenhuma pousada enviada para análise.') + '</div>' +
+      '<h3 class="finance-section-title">Serviços</h3>' +
+      '<div class="sim-occupancy-services">' +
+      table(['Serviço', 'Pessoas', 'Capacidade', 'Falta', 'Situação',
+        'Degrau (pessoas)', 'Custo do degrau (R$)', 'Próximo degrau', ''],
+        serviceRows, 'Sem serviços.') + '</div>';
+  }
+  async function saveOccupancyCapacity(serviceKey) {
+    function value(field) {
+      var el = document.querySelector('[data-occupancy-field="' + serviceKey + ':' + field + '"]');
+      return !el || el.value === '' ? null : Number(el.value);
+    }
+    var values = {
+      capacity: value('capacity'), step_size: value('step_size'),
+      step_cost: value('step_cost')
+    };
+    state.occupancySaving = serviceKey; render();
+    try {
+      await rpc('bdc2027_admin_simulator_capacity_save', {
+        p_service_key: serviceKey,
+        p_capacity: values.capacity,
+        p_step_size: values.step_size,
+        p_step_cost: values.step_cost
+      });
+      await loadOccupancy(true);
+      feedback('Capacidade salva.');
+    } catch (e) {
+      feedback((e && e.message) || 'Não foi possível salvar a capacidade.', true);
+    } finally {
+      state.occupancySaving = ''; render();
+    }
+  }
+
   function renderReports() {
     var reports = [
       ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Por pessoa'],
@@ -1384,10 +1531,11 @@
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
       hospedagem: renderLodging, repasses: renderRepasses,
-      mapa: renderMap, falta: renderNeed, cenarios: renderScenarios, projecao: renderProjection, relatorios: renderReports
+      mapa: renderMap, falta: renderNeed, cenarios: renderScenarios, lotacao: renderOccupancy, projecao: renderProjection, relatorios: renderReports
     };
     if ((state.view === 'falta' || state.view === 'cenarios') && !state.margins && !state.marginsError) loadMargins();
     if (state.view === 'cenarios') loadSavedScenarios();
+    if (state.view === 'lotacao') loadOccupancy();
     host.innerHTML = (views[state.view] || renderSummary)();
     bindViewControls();
   }
@@ -1399,6 +1547,11 @@
         var financeNav = document.querySelector('.nav-tab[data-tab="tab-finance"]');
         if (financeNav) financeNav.click();
         setView(target);
+      });
+    });
+    document.querySelectorAll('[data-occupancy-save]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        saveOccupancyCapacity(btn.dataset.occupancySave);
       });
     });
     document.querySelectorAll('[data-scenario-slot]').forEach(function (btn) {

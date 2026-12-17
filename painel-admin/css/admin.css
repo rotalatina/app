@@ -5667,3 +5667,20 @@ input:checked + .slider:before {
 #tab-simulator .btn--primary:hover{background:#FFD23F;border-color:#FFD23F;color:#071F2B}
 #tab-simulator .sim-scenario-head .form-input,#tab-simulator .sim-scenario-fields .form-input{width:100%;box-sizing:border-box}
 #tab-simulator .sim-scenario-editor .finance-table th:nth-child(2),#tab-simulator .sim-scenario-editor .finance-table td:nth-child(2){width:180px}
+
+/* Simulador — Lotação e gargalos (17/12/2026) */
+#tab-simulator .sim-occupancy-metrics{display:grid;grid-template-columns:repeat(5,1fr);background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;overflow:hidden}
+#tab-simulator .sim-occupancy-metrics .finance-metric{display:flex;flex-direction:column;gap:.3rem;padding:1rem;border-right:1px solid rgba(232,220,196,.12)}
+#tab-simulator .sim-occupancy-metrics .finance-metric:last-child{border-right:0}
+#tab-simulator .sim-occupancy-metrics .finance-metric span{color:#A8B6C3;font-size:.78rem;font-weight:700}
+#tab-simulator .sim-occupancy-metrics .finance-metric strong{color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.35rem}
+#tab-simulator .sim-occupancy-metrics .finance-metric--bad strong{color:#F87171}
+#tab-simulator .sim-occupancy-metrics .finance-metric--good strong{color:#34D399}
+#tab-simulator .sim-occupancy-inns .finance-table{min-width:1040px}
+#tab-simulator .sim-occupancy-services .finance-table{min-width:980px}
+#tab-simulator .sim-occupancy-input{width:118px;max-width:100%;min-height:52px}
+#tab-simulator .sim-occupancy-services .finance-actions .btn{min-height:52px}
+@media(max-width:900px){
+  #tab-simulator .sim-occupancy-metrics{grid-template-columns:repeat(2,1fr)}
+  #tab-simulator .sim-occupancy-metrics .finance-metric{border-bottom:1px solid rgba(232,220,196,.12)}
+}
