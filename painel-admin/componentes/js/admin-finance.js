@@ -1,4 +1,4 @@
-/* Painel admin — Financeiro do evento (Max, 16/12/2026).
+/* Painel admin — Financeiro e Simulador do evento (Max, 16–17/12/2026).
    Linguagem simples: vendeu, entrou, falta entrar, custos e sobra.
    Fonte única: RPC bdc2027_admin_finance_dashboard lê pedidos, itens,
    parcelas, eventos do gateway, reservas, Listagem e custos manuais.
@@ -76,18 +76,20 @@
   }
   async function rpc(name, params) {
     var c = client();
-    if (!c) throw new Error('Entre novamente para ver o Financeiro.');
+    if (!c) throw new Error('Entre novamente para ver o Financeiro e o Simulador.');
     var res = await c.rpc(name, params || {});
     if (res && res.error) throw res.error;
     return res ? res.data : null;
   }
   function feedback(msg, isError) {
-    var el = $('finance-feedback');
-    if (!el) return;
-    el.hidden = !msg;
-    el.textContent = msg || '';
-    el.classList.toggle('customer-feedback--error', !!isError);
-    el.classList.toggle('customer-feedback--ok', !isError);
+    ['finance-feedback', 'simulator-feedback'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.hidden = !msg;
+      el.textContent = msg || '';
+      el.classList.toggle('customer-feedback--error', !!isError);
+      el.classList.toggle('customer-feedback--ok', !isError);
+    });
   }
   function statusDot(label, kind) {
     return '<span class="finance-status finance-status--' + esc(kind || 'ok') + '"><i aria-hidden="true"></i>' + esc(label) + '</span>';
@@ -591,10 +593,14 @@
   }
 
   function render() {
-    var host = $('finance-content');
+    var host = $(state.view === 'projecao' ? 'simulator-content' : 'finance-content');
     if (!host) return;
     if (state.loading) { host.innerHTML = '<div class="finance-empty">Carregando…</div>'; return; }
-    if (!state.data) { host.innerHTML = '<div class="finance-empty">Financeiro</div>'; return; }
+    if (!state.data) {
+      host.innerHTML = '<div class="finance-empty">' +
+        (state.view === 'projecao' ? 'Simulador' : 'Financeiro') + '</div>';
+      return;
+    }
     var views = {
       resumo: renderSummary, recebimentos: renderReceivables, pessoa: renderPeople, pacotes: renderPackages,
       hospedagem: renderLodging, repasses: renderRepasses,
@@ -647,7 +653,7 @@
       feedback('');
       return true;
     } catch (e) {
-      feedback((e && e.message) || 'Não foi possível carregar o Financeiro.', true);
+      feedback((e && e.message) || 'Não foi possível carregar.', true);
       return false;
     } finally {
       state.loading = false; render();
@@ -655,12 +661,12 @@
   }
   function setView(view) {
     state.view = view;
-    document.querySelectorAll('.finance-subtab-btn').forEach(function (b) {
-      var active = b.dataset.financeView === view;
+    document.querySelectorAll('.finance-subtab-btn, .simulator-subtab-btn').forEach(function (b) {
+      var active = (b.dataset.financeView || b.dataset.simulatorView) === view;
       b.classList.toggle('active', active);
       b.setAttribute('aria-selected', active ? 'true' : 'false');
     });
-    var activeBtn = document.querySelector('.finance-subtab-btn.active');
+    var activeBtn = document.querySelector('.finance-subtab-btn.active, .simulator-subtab-btn.active');
     if (activeBtn && activeBtn.parentElement) {
       var bar = activeBtn.parentElement;
       var btnRect = activeBtn.getBoundingClientRect();
@@ -1336,17 +1342,27 @@
   function init() {
     if (!$('tab-finance')) return;
     bindRowDrag();
-    document.querySelectorAll('.finance-subtab-btn').forEach(function (b, i, all) {
-      b.addEventListener('click', function () { setView(b.dataset.financeView); });
+    document.querySelectorAll('.finance-subtab-btn, .simulator-subtab-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        setView(b.dataset.financeView || b.dataset.simulatorView);
+      });
       b.addEventListener('keydown', function (e) {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var all = Array.prototype.slice.call(
+          b.parentElement.querySelectorAll('.finance-subtab-btn, .simulator-subtab-btn'));
+        var i = all.indexOf(b);
         e.preventDefault();
         var next = all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
-        next.focus(); setView(next.dataset.financeView);
+        next.focus(); setView(next.dataset.financeView || next.dataset.simulatorView);
       });
     });
     var nav = document.querySelector('.nav-tab[data-tab="tab-finance"]');
-    if (nav) nav.addEventListener('click', function () { if (!state.data) load(); });
+    if (nav) nav.addEventListener('click', function () {
+      if (state.view === 'projecao') setView('resumo');
+      else if (!state.data) load();
+    });
+    var simulatorNav = document.querySelector('.nav-tab[data-tab="tab-simulator"]');
+    if (simulatorNav) simulatorNav.addEventListener('click', function () { setView('projecao'); });
     $('finance-content').addEventListener('click', function (e) {
       var details = e.target.closest('[data-finance-details]');
       var adjust = e.target.closest('[data-finance-adjust]');
@@ -1435,7 +1451,8 @@
       }
     });
     setTimeout(function () {
-      if ($('tab-finance').classList.contains('active') && !state.data) load();
+      if (($('tab-finance').classList.contains('active') ||
+          ($('tab-simulator') && $('tab-simulator').classList.contains('active'))) && !state.data) load();
     }, 0);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

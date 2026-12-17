@@ -10,6 +10,7 @@
     '.lodging-subtabs',
     '.listing-subtabs',
     '.finance-subtabs',
+    '.simulator-subtabs',
     '.matrix-container',
     '.partners-table-wrap',
     '.allocations-table-wrap',

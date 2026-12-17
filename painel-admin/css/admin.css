@@ -5472,3 +5472,43 @@ input:checked + .slider:before {
   #tab-finance .finance-repasses-table td small{font-size:.7rem}
   #tab-finance .finance-repasses-table .finance-actions .btn{font-size:.75rem}
 }
+
+/* Simulador — Projeção fora do Financeiro, mesma fonte (17/12/2026) */
+#tab-simulator .simulator-subtabs{display:flex;gap:1.45rem;overflow-x:auto;overflow-y:hidden;padding:0 .1rem;margin:0 0 1.15rem;border-bottom:1px solid rgba(232,220,196,.16);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tab-simulator .simulator-subtabs::-webkit-scrollbar{display:none}
+#tab-simulator .simulator-subtab-btn{position:relative;flex:0 0 auto;min-height:52px;margin:0 0 -1px;padding:.68rem .05rem .82rem;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;box-shadow:none;color:#A8B6C3;font-family:'Outfit',system-ui,sans-serif;font-size:.97rem;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
+#tab-simulator .simulator-subtab-btn:hover{color:#FFF}
+#tab-simulator .simulator-subtab-btn.active{border-bottom-color:#F4C400;color:#FFF}
+#tab-simulator .simulator-subtab-btn:focus-visible{outline:2px solid #F4C400;outline-offset:3px}
+#tab-simulator .finance-warning{margin:0 0 1rem;padding:1rem 1.1rem;background:#2A2107;border:1px solid rgba(244,196,0,.45);border-radius:16px;color:#FFE9A8;line-height:1.45}
+#tab-simulator .finance-projection{display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding:1.4rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.18);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28)}
+#tab-simulator .finance-projection>div:first-child span{color:#E8DCC4;font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+#tab-simulator .finance-projection>div:first-child strong{display:block;margin:.4rem 0;color:#F4C400;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:clamp(2rem,6vw,3.2rem);line-height:1}
+#tab-simulator .finance-projection-controls{display:grid;gap:.65rem}
+#tab-simulator .finance-projection-controls .form-input{min-height:52px}
+#tab-simulator .finance-projection-result{display:flex;justify-content:space-between;gap:1rem;padding:1rem;background:#071F2B;border:1px solid rgba(232,220,196,.14);border-radius:14px;color:#DCE6EE}
+#tab-simulator .finance-projection-result strong{color:#FFF}
+#tab-simulator .finance-section-title{margin:1.4rem 0 .8rem;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.35rem}
+#tab-simulator .finance-table-wrap{overflow-x:auto;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28);scrollbar-width:none}
+#tab-simulator .finance-table-wrap::-webkit-scrollbar{display:none}
+#tab-simulator .finance-table{width:100%;border-collapse:separate;border-spacing:0;min-width:620px}
+#tab-simulator .finance-table th{padding:.9rem 1rem .7rem;text-align:left;color:#E8DCC4;font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;border-bottom:1px solid rgba(232,220,196,.16);white-space:nowrap}
+#tab-simulator .finance-table td{padding:.85rem 1rem;color:#DCE6EE;border-bottom:1px solid rgba(232,220,196,.09);vertical-align:middle;white-space:nowrap}
+#tab-simulator .finance-table th:first-child,#tab-simulator .finance-table td:first-child{position:sticky;left:0;width:230px;min-width:230px;max-width:230px;background:#0A2636!important;background-image:none!important;opacity:1;border-right:1px solid rgba(232,220,196,.16);box-shadow:12px 0 18px -14px rgba(0,0,0,.75);white-space:normal}
+#tab-simulator .finance-table th:first-child{z-index:3}
+#tab-simulator .finance-table td:first-child{z-index:2}
+#tab-simulator .finance-name{color:#FFF!important;font-weight:800}
+#tab-simulator .finance-name small,#tab-simulator td small{display:block;margin-top:.2rem;color:#A8B6C3;font-weight:500}
+#tab-simulator .finance-empty{padding:2.5rem 1rem;text-align:center;color:#A8B6C3;background:#071F2B;border:1px solid rgba(232,220,196,.14);border-radius:20px}
+#tab-simulator .finance-select{position:relative;min-width:0;width:100%}
+#tab-simulator .finance-select-btn{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem .95rem;background:#040915;border:1px solid rgba(232,220,196,.2);border-radius:12px;color:#FFF;font:inherit;text-align:left;cursor:pointer}
+#tab-simulator .finance-select-btn:focus-visible,#tab-simulator .finance-select-option:focus-visible{outline:2px solid #F4C400;outline-offset:2px}
+#tab-simulator .finance-select-panel{position:absolute;z-index:90;top:calc(100% + 6px);left:0;right:0;max-height:300px;overflow-y:auto;padding:.4rem;background:#071F2B;border:1px solid rgba(232,220,196,.22);border-radius:14px;box-shadow:0 20px 46px rgba(0,0,0,.55)}
+#tab-simulator .finance-select-panel[hidden]{display:none}
+#tab-simulator .finance-select-option{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.65rem .8rem;background:none;border:0;border-radius:10px;color:#E7EEF3;font:inherit;text-align:left;cursor:pointer}
+#tab-simulator .finance-select-option:hover,#tab-simulator .finance-select-option:focus-visible{background:#0A2636;color:#FFF}
+#tab-simulator .finance-select-option.is-selected{color:#F4C400;font-weight:800}
+@media(max-width:900px){#tab-simulator .finance-projection{grid-template-columns:1fr}}
+@media(max-width:720px){#tab-simulator .simulator-subtabs{gap:1.18rem;margin-bottom:.95rem;padding-inline:.05rem}#tab-simulator .simulator-subtab-btn{padding:.62rem .05rem .78rem;font-size:.93rem}}
+@media(max-width:640px){#tab-simulator .finance-projection{padding:1.1rem}#tab-simulator .finance-table th:first-child,#tab-simulator .finance-table td:first-child{width:158px;min-width:158px;max-width:158px}#tab-simulator .finance-table th,#tab-simulator .finance-table td{padding:.75rem .7rem}}
+@media(hover:hover) and (pointer:fine){#tab-simulator .simulator-subtabs,#tab-simulator .simulator-subtabs *,#tab-simulator .finance-table-wrap,#tab-simulator .finance-table-wrap *{cursor:grab}}
