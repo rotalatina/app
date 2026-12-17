@@ -43,11 +43,13 @@
     'tab-listing': 'Listagem',
     'tab-finance': 'Financeiro',
     'tab-simulator': 'Simulador',
+    'tab-team': 'Equipe',
     'tab-communications': 'Painel admin'
   };
   var ADMIN_HEADER_TITLES = {
     'tab-status': 'Status & Contrato',
-    'tab-communications': 'Comunicações'
+    'tab-communications': 'Comunicações',
+    'tab-team': 'Equipe'
   };
 
   function cleanHeaderLabel(el) {
@@ -1407,7 +1409,7 @@ Editar
     // 1. Navegação por abas principais
     document.querySelectorAll('.nav-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        if (this.classList.contains('nav-tab--disabled') || this.getAttribute('aria-disabled') === 'true') {
+        if (this.hidden || this.classList.contains('nav-tab--disabled') || this.getAttribute('aria-disabled') === 'true') {
           return;
         }
 

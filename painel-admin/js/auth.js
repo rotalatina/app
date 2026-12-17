@@ -195,6 +195,8 @@
         id: 'demo-admin-uid'
       };
       this.isDemo = true;
+      this.isAuthorizedAdmin = true;
+      this.adminAccess = { authenticated: true, authorized: true, is_admin: true, roles: ['admin'], modules: ['pacotes','status','parceiros','hospedagem','clientes','listagem','financeiro','simulador','comunicacoes','equipe'], permissions: {} };
       this.unauthorizedMessage = null;
       localStorage.setItem(window.ADMIN_CONFIG.STORAGE_KEY_SESSION, JSON.stringify({
         email: 'rotalatina86@gmail.com (Modo Preview)',
@@ -255,10 +257,13 @@
           if (userBadge) {
             userBadge.textContent = (this.user && this.user.email) ? this.user.email : 'rotalatina86@gmail.com';
           }
-          if (window.AdminStore && window.AdminStore.loadData) {
+          if (window.AdminTeam && window.AdminTeam.applyAccess) {
+            window.AdminTeam.applyAccess(this.adminAccess);
+          }
+          if (window.AdminStore && window.AdminStore.loadData && (this.isDemo || !this.adminAccess || this.adminAccess.is_admin || (this.adminAccess.modules || []).indexOf('pacotes') >= 0)) {
             window.AdminStore.loadData();
           }
-          if (window.AdminPartners && window.AdminPartners.loadFromSupabase) {
+          if (window.AdminPartners && window.AdminPartners.loadFromSupabase && (this.isDemo || !this.adminAccess || this.adminAccess.is_admin || (this.adminAccess.modules || []).indexOf('parceiros') >= 0)) {
             window.AdminPartners.loadFromSupabase();
           }
         } else {
