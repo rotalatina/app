@@ -2400,17 +2400,17 @@ input:checked + .slider:before {
 #view-login #btn-login-submit:hover { filter: brightness(1.06); }
 #view-login #btn-login-submit:disabled { opacity: 0.6; cursor: wait; }
 #view-login #btn-login-submit:focus-visible,
-#view-login .login-demo-btn:focus-visible {
+#view-login .login-secondary-btn:focus-visible {
   outline: 2px solid #F4C400; outline-offset: 3px;
 }
-#view-login .login-demo-btn {
+#view-login .login-secondary-btn {
   width: 100%; min-height: 52px; margin-top: 0.75rem; background: transparent;
   border: 1px solid rgba(232, 220, 196, 0.3); border-radius: 14px;
   color: rgba(255, 255, 255, 0.85); font-family: 'Outfit', sans-serif;
   font-size: 0.92rem; font-weight: 600; cursor: pointer;
   transition: border-color 0.18s ease, color 0.18s ease;
 }
-#view-login .login-demo-btn:hover { border-color: rgba(232, 220, 196, 0.6); color: #FFFFFF; }
+#view-login .login-secondary-btn:hover { border-color: rgba(232, 220, 196, 0.6); color: #FFFFFF; }
 #view-login .login-unauthorized {
   margin-top: 1rem; padding: 1rem; border-radius: 14px;
   border: 1px solid rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1);
@@ -2468,7 +2468,7 @@ input:checked + .slider:before {
 @media (prefers-reduced-motion: reduce) {
   .admin-main > .admin-header .btn-admin-bell,
   #view-login #btn-login-submit,
-  #view-login .login-demo-btn { transition: none !important; }
+  #view-login .login-secondary-btn { transition: none !important; }
 }
 
 /* ============================================================
@@ -5828,3 +5828,36 @@ input:checked + .slider:before {
 /* Pix parcelado no Financeiro: ações do detalhe, sem pílula. */
 .finance-pix-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1rem}
 .finance-pix-actions .btn{min-height:48px}
+
+/* Segurança do admin: MFA, sessões e auditoria (17/12/2026). */
+#view-login .login-mfa-code,.admin-security-box .login-mfa-code{text-align:center;font-size:1.35rem;font-weight:800;letter-spacing:.28em}
+#view-login #btn-login-mfa-submit{width:100%;min-height:56px;margin-top:.6rem;border:none;border-radius:14px;background:#F4C400;color:#071F2B;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:800;cursor:pointer}
+#view-login #btn-login-mfa-submit:disabled{opacity:.6;cursor:wait}
+#btn-admin-security{margin-bottom:.55rem}
+.admin-security-modal{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(2,10,16,.8);backdrop-filter:blur(4px)}
+.admin-security-modal[hidden]{display:none!important}
+.admin-security-box{width:min(100%,720px);max-height:92vh;overflow:auto;padding:1.35rem;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.18);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55);color:#DCE6EE}
+.admin-security-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.admin-security-head h2{margin:.25rem 0 0;color:#FFF;font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:1.55rem}
+.admin-security-section{padding:1rem 0;border-top:1px solid rgba(232,220,196,.13)}
+.admin-security-section:first-of-type{border-top:0}
+.admin-security-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.admin-security-row strong{display:block;color:#FFF;margin-top:.2rem;word-break:break-all}
+.admin-security-help{color:#A8B6C3;line-height:1.45}
+.admin-security-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin-top:1rem}
+.admin-security-actions .btn{min-height:52px;flex:1}
+.admin-security-actions .btn--primary{background:#F4C400;border-color:#F4C400;color:#071F2B;font-weight:800}
+.admin-security-enroll{display:grid;gap:.9rem;margin-top:1rem}
+.admin-security-enroll p{margin:0;color:#DCE6EE;line-height:1.5}
+.admin-security-enroll code{color:#F4C400;word-break:break-all}
+.admin-security-qr{width:min(100%,280px);aspect-ratio:1;object-fit:contain;background:#FFF;border-radius:16px;padding:.75rem;box-sizing:border-box}
+.admin-security-enroll .form-label{display:grid;gap:.45rem;color:#E8DCC4;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.admin-security-enroll .form-input{width:100%;min-height:56px;box-sizing:border-box}
+.admin-security-list{display:grid;margin-top:.7rem}
+.admin-security-item{padding:.75rem 0;border-bottom:1px solid rgba(232,220,196,.09)}
+.admin-security-item:last-child{border-bottom:0}
+.admin-security-item strong{display:block;color:#FFF}
+.admin-security-item small{display:block;margin-top:.2rem;color:#A8B6C3;line-height:1.4}
+#admin-security-feedback{margin-bottom:1rem;color:#DCE6EE}
+#admin-security-feedback.is-error{color:#F87171}
+@media(max-width:640px){.admin-security-modal{align-items:flex-end;padding:.65rem}.admin-security-box{padding:1.05rem .9rem}.admin-security-actions{flex-direction:column}.admin-security-actions .btn{width:100%}}

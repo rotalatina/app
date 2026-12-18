@@ -684,9 +684,7 @@ Editar
     }
     if (originNote) {
       var origin = window.AdminStore.backendStatus;
-      originNote.textContent = origin === 'preview'
-        ? 'Modo Preview: itens e preços exibidos vêm de dados locais, não do catálogo ao vivo.'
-        : (origin === 'supabase-somente-leitura'
+      originNote.textContent = (origin === 'supabase-somente-leitura'
           ? 'Fonte: catálogo oficial ao vivo (somente leitura).'
           : (origin === 'supabase-leitura-escrita' ? 'Fonte: catálogo oficial ao vivo (leitura e escrita).' : ''));
     }
@@ -1432,14 +1430,7 @@ Editar
     restoreNavigationState();
     updateAdminHeader();
 
-    // 2. Login Demo e Supabase
-    var btnDemo = document.getElementById('btn-login-demo');
-    if (btnDemo) {
-      btnDemo.addEventListener('click', function () {
-        window.AdminAuth.loginDemo();
-        showToast('Acesso em modo de demonstração ativado.', 'info');
-      });
-    }
+    // 2. Login Supabase + MFA
 
     var formLogin = document.getElementById('form-login');
     if (formLogin) {
@@ -1452,14 +1443,38 @@ Editar
         try {
           submitBtn.disabled = true;
           submitBtn.textContent = 'Autenticando...';
-          await window.AdminAuth.login(email, password);
-          showToast('Login realizado com sucesso!', 'success');
+          var loginResult = await window.AdminAuth.login(email, password);
+          if (!loginResult.mfaRequired) showToast('Login realizado com sucesso!', 'success');
         } catch (err) {
           showToast(err.message || 'Erro ao realizar login.', 'error');
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Acessar Painel';
         }
+      });
+    }
+
+    var formLoginMfa = document.getElementById('form-login-mfa');
+    if (formLoginMfa) {
+      formLoginMfa.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var code = document.getElementById('login-mfa-code').value;
+        var submitBtn = document.getElementById('btn-login-mfa-submit');
+        try {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Confirmando...';
+          await window.AdminAuth.verifyMfa(code);
+          document.getElementById('login-mfa-code').value = '';
+          showToast('Login realizado com sucesso!', 'success');
+        } catch (err) {
+          showToast(err.message || 'Código incorreto.', 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Confirmar código';
+        }
+      });
+      document.getElementById('btn-login-mfa-cancel').addEventListener('click', function () {
+        window.AdminAuth.logout();
       });
     }
 

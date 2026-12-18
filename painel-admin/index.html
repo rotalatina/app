@@ -60,7 +60,7 @@
       <form id="form-login">
         <div class="form-group">
           <label class="form-label" for="login-email">E-mail Administrativo</label>
-          <input type="email" id="login-email" class="form-input" value="rotalatina86@gmail.com" required placeholder="admin@rotalatina.com.br" autocomplete="username">
+          <input type="email" id="login-email" class="form-input" required placeholder="admin@rotalatina.com.br" autocomplete="username">
         </div>
 
         <div class="form-group">
@@ -71,9 +71,15 @@
         <button type="submit" id="btn-login-submit" class="btn btn--primary btn--block">
           Acessar Painel
         </button>
-        <button type="button" id="btn-login-demo" class="btn btn--secondary btn--block login-demo-btn">
-          Acessar Modo Preview (Dados Mockados)
-        </button>
+      </form>
+
+      <form id="form-login-mfa" hidden>
+        <div class="form-group">
+          <label class="form-label" for="login-mfa-code">Código de verificação</label>
+          <input type="text" id="login-mfa-code" class="form-input login-mfa-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="000000">
+        </div>
+        <button type="submit" id="btn-login-mfa-submit" class="btn btn--primary btn--block">Confirmar código</button>
+        <button type="button" id="btn-login-mfa-cancel" class="btn btn--secondary btn--block login-secondary-btn">Usar outra conta</button>
       </form>
 
       <div id="admin-unauthorized-notice" class="login-security-notice login-unauthorized" hidden>
@@ -204,9 +210,12 @@
           <div class="user-avatar">A</div>
           <div class="user-info">
             <span class="user-role">Administrador</span>
-            <p id="header-user-email" class="user-email-text">rotalatina86@gmail.com</p>
+            <p id="header-user-email" class="user-email-text">Administrador</p>
           </div>
         </div>
+        <button id="btn-admin-security" class="btn btn--secondary btn--sm btn--block" type="button">
+          Segurança
+        </button>
         <button id="btn-logout" class="btn btn--secondary btn--sm btn--block">
           Encerrar Sessão
         </button>
@@ -347,7 +356,7 @@
               </div>
               <div class="status-item">
                 <div class="status-item__label">Administrador autorizado</div>
-                <div class="status-item__val">rotalatina86@gmail.com</div>
+                <div class="status-item__val">Equipe autorizada</div>
               </div>
               <div class="status-item">
                 <div class="status-item__label">Políticas RLS ativas</div>
@@ -1919,6 +1928,17 @@
   <div id="toast-container" class="toast-container"></div>
 
   <!-- Scripts da Aplicação -->
+  <div id="admin-security-modal" class="admin-security-modal" hidden role="dialog" aria-modal="true" aria-labelledby="admin-security-title">
+    <div class="admin-security-box">
+      <div class="admin-security-head">
+        <div><span class="team-eyebrow">Painel admin</span><h2 id="admin-security-title">Segurança</h2></div>
+        <button type="button" id="btn-admin-security-close" class="btn-drawer-close" aria-label="Fechar segurança"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div id="admin-security-feedback" class="customer-feedback" hidden></div>
+      <div id="admin-security-content"><div class="finance-empty">Carregando…</div></div>
+    </div>
+  </div>
+
   <script src="js/config.js"></script>
   <script src="js/auth.js?v=e904eb8"></script>
   <script src="js/store.js?v=2327570"></script>
@@ -1940,6 +1960,7 @@
   <script src="componentes/js/admin-finance.js?v=172749f"></script>
   <script src="componentes/js/admin-communications.js?v=172749f"></script>
   <script src="componentes/js/admin-team.js?v=e904eb8"></script>
+  <script src="componentes/js/admin-security.js?v=seguranca1"></script>
   <script src="componentes/js/admin-drag-scroll.js?v=6dc6c22"></script>
   <script src="js/app.js?v=e904eb8"></script>
 

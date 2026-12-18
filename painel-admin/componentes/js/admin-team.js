@@ -22,7 +22,6 @@
     });
   }
   function client() { return global.AdminAuth && global.AdminAuth.getClient && global.AdminAuth.getClient(); }
-  function isDemo() { return !!(global.AdminAuth && global.AdminAuth.isDemo); }
   function feedback(message, error) {
     var el = document.getElementById('team-feedback');
     if (!el) return;
@@ -40,7 +39,7 @@
 
   function applyAccess(access) {
     var modules = access && Array.isArray(access.modules) ? access.modules : [];
-    if (isDemo() || (access && access.is_admin)) modules = MODULES.map(function (m) { return m[0]; });
+    if (access && access.is_admin) modules = MODULES.map(function (m) { return m[0]; });
     document.querySelectorAll('.nav-tab[data-module]').forEach(function (btn) {
       var allowed = modules.indexOf(btn.dataset.module) >= 0;
       btn.hidden = !allowed;
@@ -172,7 +171,6 @@
   }
 
   async function rpc(name, params) {
-    if (isDemo()) throw new Error('Preview sem gravar.');
     var sb = client();
     if (!sb) throw new Error('Entre novamente para continuar.');
     var result = await sb.rpc(name, params || {});
@@ -183,16 +181,8 @@
     if (state.loading) return;
     state.loading = true;
     try {
-      if (isDemo()) {
-        state.items = [{
-          id: null, full_name: 'Max', email: 'rotalatina86@gmail.com', role: 'admin',
-          role_label: 'Administrador', modules: MODULES.map(function (m) { return m[0]; }),
-          status: 'active', is_owner: true, is_self: true
-        }];
-      } else {
-        var data = await rpc('bdc2027_admin_team_list');
-        state.items = (data && data.items) || [];
-      }
+      var data = await rpc('bdc2027_admin_team_list');
+      state.items = (data && data.items) || [];
       state.loaded = true;
       if (!keepFeedback) feedback('');
       render();
