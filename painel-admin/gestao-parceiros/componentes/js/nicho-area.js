@@ -333,13 +333,11 @@
     var alertBox = document.getElementById('est-curation-alert-box');
     var curList = document.getElementById('niche-curation-list');
     var notes = est.corrections_message || est.review_notes || est.suspension_reason || '';
-    if (alertBox && notes && (est.status === 'needs_correction' || est.status === 'rejected' || est.status === 'suspended')) {
-      alertBox.hidden = false;
-      alertBox.innerHTML =
-        '<div class="gp-vg-alert gp-vg-alert--corrections">' +
-          '<strong>Curadoria</strong>' +
-          '<div class="gp-vg-alert-msg">' + escapeHtml(notes) + '</div>' +
-        '</div>';
+    if (/\[\d{4}-\d{2}-\d{2}[^\]]*\]|auditoria automatizada|homologação|\bOS\s*\d+|restaurado para|pós-teste|transição interna|auto-curation/i.test(notes)) notes = '';
+    // Status só no cabeçalho; mensagem mora na Caixa de entrada.
+    if (alertBox) {
+      alertBox.hidden = true;
+      alertBox.innerHTML = '';
     }
     if (curList) {
       curList.innerHTML = notes

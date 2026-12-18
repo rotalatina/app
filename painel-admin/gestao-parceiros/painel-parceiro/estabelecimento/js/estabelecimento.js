@@ -1060,6 +1060,20 @@
     wrap.hidden = false;
   }
 
+  function isTechnicalCurationLog(str) {
+    if (!str || typeof str !== 'string') return true;
+    var t = str.trim();
+    if (!t) return true;
+    return /\[\d{4}-\d{2}-\d{2}[^\]]*\]/.test(t) ||
+      /auditoria automatizada/i.test(t) ||
+      /homologação/i.test(t) ||
+      /\bOS\s*\d+/i.test(t) ||
+      /restaurado para/i.test(t) ||
+      /pós-teste/i.test(t) ||
+      /transição interna/i.test(t) ||
+      /auto-curation/i.test(t);
+  }
+
   function renderEstablishmentFullData(est) {
     currentEstablishmentData = est;
     renderEstablishmentHeroPhoto(est);
@@ -1071,63 +1085,13 @@
     var curation = op.curation || {};
     var rawStatus = String(est.status || 'submitted').toLowerCase();
 
-    // 1. Alerta da Curadoria (se houver parecer ou ação necessária)
+    // Status fica só no cabeçalho. Mensagem/parecer mora na Caixa de
+    // entrada e no Histórico de pareceres — sem card duplicado aqui e
+    // sem vazar log interno de auditoria (review_notes) na Visão Geral.
     var alertBox = document.getElementById('est-curation-alert-box');
     if (alertBox) {
-      var decisionReason = est.corrections_message || curation.corrections_message || est.review_notes || curation.decision_reason || '';
-      var decisionDate = curation.decided_at || est.updated_at
-        ? new Date(curation.decided_at || est.updated_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-        : '';
-
-      if (rawStatus === 'awaiting_corrections') {
-        alertBox.hidden = false;
-        alertBox.innerHTML =
-          '<div class="gp-curation-alert gp-vg-alert gp-vg-alert--corrections">' +
-            '<div class="gp-vg-alert-head">' +
-              '<strong>Correções solicitadas</strong>' +
-              (decisionDate ? '<span class="gp-vg-alert-date">' + gpEscapeHtml(decisionDate) + '</span>' : '') +
-            '</div>' +
-            (est.corrections_message || curation.corrections_message
-              ? '<div class="gp-vg-alert-msg">' + gpEscapeHtml(est.corrections_message || curation.corrections_message) + '</div>'
-              : ''
-            ) +
-            (est.review_notes && est.review_notes !== (est.corrections_message || curation.corrections_message)
-              ? '<div class="gp-vg-alert-note"><strong>Parecer:</strong> ' + gpEscapeHtml(est.review_notes) + '</div>'
-              : ''
-            ) +
-            '<div class="gp-vg-alert-actions">' +
-              '<a href="../../cadastro-estabelecimento/index.html?id=' + encodeURIComponent(est.id) + '" class="gp-btn gp-btn-primary">' +
-                'Abrir formulário e reenviar' +
-              '</a>' +
-            '</div>' +
-          '</div>';
-      } else if (rawStatus === 'approved') {
-        alertBox.hidden = false;
-        alertBox.innerHTML =
-          '<div class="gp-curation-alert gp-vg-alert gp-vg-alert--approved">' +
-            '<div class="gp-vg-alert-head">' +
-              '<strong>Cadastro aprovado</strong>' +
-              (decisionDate ? '<span class="gp-vg-alert-date">' + gpEscapeHtml(decisionDate) + '</span>' : '') +
-            '</div>' +
-            (decisionReason ? '<div class="gp-vg-alert-note">' + gpEscapeHtml(decisionReason) + '</div>' : '') +
-          '</div>';
-      } else if (rawStatus === 'rejected') {
-        alertBox.hidden = false;
-        alertBox.innerHTML =
-          '<div class="gp-curation-alert gp-vg-alert gp-vg-alert--rejected">' +
-            '<strong>Proposta recusada</strong>' +
-            (decisionReason ? '<div class="gp-vg-alert-note"><strong>Motivo:</strong> ' + gpEscapeHtml(decisionReason) + '</div>' : '') +
-          '</div>';
-      } else if (rawStatus === 'suspended') {
-        alertBox.hidden = false;
-        alertBox.innerHTML =
-          '<div class="gp-curation-alert gp-vg-alert gp-vg-alert--suspended">' +
-            '<strong>Cadastro suspenso</strong>' +
-            (decisionReason ? '<div class="gp-vg-alert-note"><strong>Motivo:</strong> ' + gpEscapeHtml(decisionReason) + '</div>' : '') +
-          '</div>';
-      } else {
-        alertBox.hidden = true;
-      }
+      alertBox.hidden = true;
+      alertBox.innerHTML = '';
     }
 
     // 1.1 Fotos do estabelecimento (a primeira e a capa)
@@ -1272,7 +1236,9 @@
             ? new Date(item.decided_at || item.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
             : '—';
           var msgBody = item.text || item.corrections_message || item.message || '';
+          if (isTechnicalCurationLog(msgBody)) msgBody = '';
           var notesBody = item.review_notes || item.reason || '';
+          if (isTechnicalCurationLog(notesBody)) notesBody = '';
 
           return (
             '<div class="gp-curation-item">' +
