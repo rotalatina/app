@@ -34,7 +34,7 @@ var css=document.createElement('style');css.textContent=
 document.head.appendChild(css);
 var btn=document.createElement('button');btn.id='lek-btn';btn.type='button';btn.setAttribute('aria-label','Falar com o Lek, Poucas Penas');btn.innerHTML=avatar;
 var panel=document.createElement('section');panel.id='lek-panel';panel.setAttribute('aria-label','Chat com o Lek');
-var quick=context==='partner'?['Como cadastro?','Tarifas','Minhas reservas','Check-in','Quando recebo?','Equipe','Termos']:['Rádio e ritmos','Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar','Pousada para 4'];
+var quick=context==='partner'?['Aceitar convite','Como cadastro?','Tarifas','Minhas reservas','Check-in','Quando recebo?','Equipe','Termos']:['Rádio e ritmos','Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar','Pousada para 4'];
 panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas dos mares do Caribe · 24h</small></div><button id="lek-close" type="button" aria-label="Fechar">×</button></div><div id="lek-msgs" aria-live="polite"></div><div id="lek-quick"><button id="lek-quick-toggle" type="button" aria-expanded="false" aria-controls="lek-quick-list"><span>Dúvidas rápidas</span><small>toque para abrir</small><span class="lek-chev" aria-hidden="true">⌄</span></button><div id="lek-quick-list"><div id="lek-quick-inner"><div id="lek-quick-grid">'+quick.map(function(q){return '<button type="button">'+q+'</button>'}).join('')+'</div></div></div></div><form id="lek-form"><input id="lek-input" maxlength="600" autocomplete="off" placeholder="Pergunta aí, marujo..."><button id="lek-send" type="submit">Enviar</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
 var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[],personName='',helpAttempts=0,askedName=false,queue=[],processing=false,seq=0;
@@ -167,8 +167,9 @@ function withName(answer){
 }
 function refreshGreeting(){
  var name=knownName();
- if(name){greetingEl.innerHTML=linkify(context==='partner'?'Arrr, '+name+'! Sou o Lek. Te ajudo com cadastro, tarifas, aprovação, equipe e check-in. Por onde começamos?':'Arrr, '+name+'! Sou o Lek. Te guio nos pacotes, hospedagem, pagamento e voucher. Por onde quer começar?');}
- else{askedName=true;greetingEl.innerHTML=linkify(context==='partner'?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer entrar, criar conta ou recuperar senha?':'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: pacote, hospedagem, pagamento ou voucher?');}
+ var onInvite=context==='partner'&&/aceitar-convite/.test(location.pathname);
+ if(name){greetingEl.innerHTML=linkify(onInvite?'Arrr, '+name+'! Sou o Lek. Você está no convite de colaborador: confere o resumo e me diz o que a tela mostra que eu te guio no aceite.':context==='partner'?'Arrr, '+name+'! Sou o Lek. Te ajudo com cadastro, tarifas, aprovação, equipe e check-in. Por onde começamos?':'Arrr, '+name+'! Sou o Lek. Te guio nos pacotes, hospedagem, pagamento e voucher. Por onde quer começar?');}
+ else{askedName=true;greetingEl.innerHTML=linkify(onInvite?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: a tela do convite mostra criar senha, entrar ou Aceitar convite?':context==='partner'?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer entrar, criar conta ou recuperar senha?':'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: pacote, hospedagem, pagamento ou voucher?');}
 }
 refreshGreeting();
 
@@ -243,6 +244,15 @@ function localAnswer(text){
   if(/cadastro|cadastrar|estabelecimento/.test(t))return{answer:'Passo a passo: complete o cadastro, preencha quartos, tarifas e fotos, aceite os Termos do Parceiro e envie para análise.',actions:gestao};
   if(/tarifa|preco|privativo|coletivo/.test(t))return{answer:'Privativo é preço do quarto inteiro pela capacidade. Coletivo é preço por pessoa.',actions:gestao};
   if(/check in|checkin|check out|hospede|reserva|leitor|qr|voucher/.test(t))return{answer:'Na gestão, abra o check-in e leia o QR ou digite o código curto de cada hóspede, um por um. Hóspedes e reservas ficam em Hóspedes & Reservas.',actions:gestao};
+  if(/aceitar convite|recebi um convite|recebi convite|convite de colaborador|convite indisponivel|convite invalido|convite vencido|link incompleto|outro email no convite|validador de voucher|funcao gerente|encaminhar meu convite|perdi o link do convite/.test(t)){
+   if(/link incompleto/.test(t))return{answer:'Isso quer dizer que o endereço veio sem o código do convite, parceiro. Abre o link original inteiro que você recebeu; se perdeu o e-mail, pede para quem convidou reenviar para o mesmo e-mail.',actions:gestao};
+   if(/convite indisponivel|convite invalido|convite vencido/.test(t))return{answer:'Convite indisponível costuma ser vencido, já usado ou cancelado — ou link aberto pela metade. Confere o link inteiro e a validade; se venceu ou foi usado, só quem convidou resolve enviando um novo.',actions:gestao};
+   if(/outro email/.test(t))return{answer:'Para este convite, não: o acesso nasce ligado ao e-mail convidado. Se o e-mail está errado, quem convidou corrige e envia um novo convite.',actions:gestao};
+   if(/validador de voucher/.test(t))return{answer:'Validador de voucher lê e valida voucher/código de hóspede no check-in, check-out e atendimentos, sem mandar no cadastro.',actions:gestao};
+   if(/gerente/.test(t))return{answer:'Gerente ajuda na operação do estabelecimento na gestão, no que o dono liberou. A função certa é a do resumo do convite.',actions:gestao};
+   if(/encaminhar/.test(t))return{answer:'Não encaminha: o convite é pessoal, ligado ao seu nome e e-mail. Outra pessoa precisa do convite dela.',actions:gestao};
+   return{answer:'Abre o link inteiro do convite, confere estabelecimento, função, seu nome, e-mail e validade no resumo, e segue o passo da tela: criar senha e Salvar e aceitar, entrar/criar conta com o e-mail do convite, ou Aceitar convite. O que sua tela mostra agora?',actions:gestao};
+  }
   if(/equipe|convite|funcionario|recepcao/.test(t))return{answer:'O dono convida a equipe por nome e e-mail na gestão. A pessoa cria a conta com o e-mail convidado e o acesso libera no primeiro login.',actions:gestao};
   if(/repasse|receber|quando recebo|pagamento/.test(t))return{answer:'O pagamento à pousada é feito faltando 1 dia para o evento, conforme os Termos do Parceiro.',actions:gestao};
   if(/termos|contrato|comissao|privacidade/.test(t))return{answer:'Os Termos do Parceiro ficam na gestão e o aceite é obrigatório antes de enviar para análise. Não há comissão sobre a pousada ou comércio.',actions:gestao};
@@ -284,6 +294,7 @@ function pageContext(){
   profile:q.get('profile')||(st.lodging&&st.lodging.profile)||'',
   innId:q.get('inn')||(st.lodging&&(st.lodging.innId||st.lodging.publicLodgingId))||'',
   establishmentId:context==='partner'?(q.get('id')||''):'' ,
+  inviteState:(function(){function vis(id){var e=document.getElementById(id);return !!(e&&!e.hidden);}if(vis('accept-loading'))return 'loading';if(vis('accept-invalid'))return 'invalid';if(vis('form-set-password'))return 'set-password';if(vis('accept-confirm-box'))return 'confirm';if(vis('accept-auth-box'))return vis('form-accept-signup')?'auth-signup':'auth-login';return '';})(),
   step:st.step||'',
   lodgingAddon:addons.some(function(a){return /hospedagem/.test(String(a&&(a.code||a.key||a.label||a.name)||'').toLowerCase());})
  };
