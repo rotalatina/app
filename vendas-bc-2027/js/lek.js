@@ -138,6 +138,62 @@ function token(){
  }catch(e){}
  return null;
 }
+function localFieldReason(t){
+ var why=/por que|porque|pra que|para que|precisa|preciso|obrigatorio|obrigatoria|opcional|posso deixar|deixar em branco|sem preencher|nao tenho|nao possuo|o que coloco|o que ponho|o que escrevo|como preencho|como preencher|serve pra|serve para|necessario|tem que|posso pular|posso nao|e se eu nao|se eu nao tiver|mei serve|serve o mei|posso usar|posso colocar|como funciona|como e/.test(t);
+ if(!why&&t.split(/\s+/).length>6)return null;
+ if(context==='partner'){
+  var gestao=[{label:'Abrir gestão',url:'https://parceiros.rotalatina.com.br/painel-parceiro/'},{label:'Cadastrar estabelecimento',url:'https://parceiros.rotalatina.com.br/cadastro-estabelecimento/'}];
+  var wa=[{label:'Chamar no WhatsApp',url:WA}];
+  if(/cnpj|mei|cpf no lugar|colocar cpf|usar cpf/.test(t))return{answer:'Porque o CNPJ/MEI identifica qual estabelecimento está assumindo a parceria, parceiro. Ele entra no cadastro que os Termos de Compromisso usam para identificar o Parceiro e ajuda a organizar o pagamento e o recibo ou documento fiscal, quando ele for aplicável. É o campo obrigatório deste cadastro e precisa ser o CNPJ/MEI do próprio estabelecimento. Se você só tem MEI, coloca o CNPJ do MEI. Se não tem CNPJ/MEI, não coloca o de outra pessoa nem um número inventado — chama no WhatsApp para ver seu caso: '+WA,actions:gestao.concat(wa)};
+  if(/cadastur/.test(t))return{answer:'O CADASTUR é o registro no Ministério do Turismo. Se tem, informe os 14 números e a situação; se não tem, marque “Não possuo CADASTUR”.',actions:gestao};
+  if(/segmento|categoria|tipo de estabelecimento/.test(t))return{answer:'O segmento diz se você é pousada, restaurante/bar, transporte marítimo ou outro serviço, para a gestão abrir os campos certos de cada tipo.',actions:gestao};
+  if(/nome do estabelecimento|nome da pousada/.test(t))return{answer:'O nome identifica seu estabelecimento no cadastro e na gestão. Coloque o nome que você usa no atendimento.',actions:gestao};
+  if(/responsavel|telefone pessoal/.test(t))return{answer:'Responsável e telefone pessoal mostram quem responde pela conta. Não é o WhatsApp comercial de atendimento.',actions:gestao};
+  if(/apresentacao|descricao/.test(t))return{answer:'A apresentação conta ambiente, diferenciais e capacidade do estabelecimento. É obrigatória para o cadastro não ficar só preço e foto.',actions:gestao};
+  if(/whatsapp comercial|telefone comercial/.test(t))return{answer:'O WhatsApp comercial é o contato de atendimento do estabelecimento e é obrigatório. Use um número com DDD que realmente seja atendido.',actions:gestao};
+  if(/email comercial|e mail comercial/.test(t))return{answer:'O e-mail comercial é opcional neste formulário, mas, se preencher, precisa ser válido e lido de verdade.',actions:gestao};
+  if(/google maps|link do maps/.test(t))return{answer:'O link do Google Maps é opcional e ajuda a localizar o estabelecimento. Sem o link certo, pode deixar em branco.',actions:gestao};
+  if(/instagram|facebook|tiktok|site oficial|rede social/.test(t))return{answer:'Redes sociais e site são opcionais: completam identificação e canais do estabelecimento. Preencha só os seus de verdade.',actions:gestao};
+  if(/endereco|cep|logradouro|bairro|localidade|cidade|estado/.test(t))return{answer:'O endereço identifica onde o estabelecimento fica e entra nos dados da parceria. Para pousada, CEP, logradouro, bairro/localidade, cidade e estado são obrigatórios.',actions:gestao};
+  if(/forma de reservas|modalidade|hibrido|privativo|coletivo/.test(t))return{answer:'A forma de reservas diz como os quartos podem ser vendidos: híbrido vende vaga coletiva e quarto inteiro; somente privativo vende o quarto fechado; somente coletivo vende por pessoa. Isso muda tarifa, vagas e capacidade.',actions:gestao};
+  if(/horario.*check|check in|check out/.test(t))return{answer:'Os horários dizem quando o hóspede pode entrar e até quando precisa sair. No evento, o recomendado é check-in a partir das 11h e check-out até as 16h; coloque o que sua pousada cumpre.',actions:gestao};
+  if(/tarifa coletiva|preco coletivo/.test(t))return{answer:'A tarifa coletiva é o preço por pessoa na vaga compartilhada e entra na reserva de cada hóspede do coletivo.',actions:gestao};
+  if(/tarifa privativa|preco privativo|quarto para [1-6]|tabela privativa/.test(t))return{answer:'Na tabela privativa, o preço é do quarto inteiro conforme a capacidade. Linha em branco quer dizer que quartos daquele tamanho não entram na venda privativa.',actions:gestao};
+  if(/comodidade/.test(t))return{answer:'Comodidades contam o que o lugar realmente oferece. Só coloque o que existe de verdade.',actions:gestao};
+  if(/foto|imagem/.test(t))return{answer:'As fotos mostram estabelecimento e quartos como eles são. Use foto real, clara e atual.',actions:gestao};
+  if(/motivo da alteracao/.test(t))return{answer:'O motivo da alteração registra o que mudou e por quê, para o histórico do cadastro ficar claro.',actions:gestao};
+  if(/aceite dos termos|aceitar os termos|caixinha|termos de compromisso/.test(t))return{answer:'A caixinha é o aceite eletrônico dos Termos de Compromisso: você declara que leu, concorda e pode representar o estabelecimento. Sem marcar, não envia para análise.',actions:gestao};
+  if(/equipe|pessoa autorizada|funcionario|recepcao/.test(t))return{answer:'Nome e e-mail da equipe liberam o acesso da pessoa certa, na função certa. Ela entra com o e-mail convidado.',actions:gestao};
+  if(/senha/.test(t))return{answer:'A senha protege sua conta da gestão. Confirmar evita travar sua entrada por erro de digitação. Não passe sua senha para ninguém.',actions:gestao};
+  if(/especialidade|culinaria|lugares sentados|turnos|embarcacao|passageiros|pier|rotas|travessias|passeios|tipo de servico|disponibilidade/.test(t))return{answer:'Esses campos dizem exatamente o que seu serviço consegue entregar: especialidade/capacidade/horários, embarcação/rotas ou tipo de serviço e disponibilidade. Coloque só o que consegue cumprir.',actions:gestao};
+  if(/tantos dados|tanta informacao|esse campo|esse dado|isso no cadastro/.test(t))return{answer:'Cada campo tem um trabalho, parceiro: identificar estabelecimento e responsável, registrar contato e endereço, montar quartos/tarifas ou o serviço e deixar o aceite provado. Asterisco é obrigatório; opcional pode ficar vazio. Me diz o nome do campo que eu explico aquele.',actions:gestao};
+  return null;
+ }
+ var conta=[{label:'Abrir Minha Conta',url:'https://rotalatina.com.br/vendas-bc-2027/minha-conta.html'}];
+ var field=localFieldReason(t);if(field)return field;
+ var pac=[{label:'Ver pacotes',url:'https://rotalatina.com.br/vendas-bc-2027/#formatos'}];
+ if(/cpf|passaporte|documento/.test(t))return{answer:'O documento identifica você na ficha e ajuda a equipe a conferir sua inscrição nas listas, sem confundir com outra pessoa de mesmo nome. Pode ser CPF ou passaporte; não mande o número aqui no chat.',actions:conta};
+ if(/nascimento|idade/.test(t))return{answer:'A data de nascimento confirma sua idade na ficha: é necessário ter 18 anos ou mais na data do evento/inscrição.',actions:conta};
+ if(/emergencia|parentesco/.test(t))return{answer:'O contato de emergência é quem a equipe procura se algo acontecer com você. Nome, relação e telefone precisam ser de uma pessoa real e alcançável.',actions:conta};
+ if(/nome completo|meu nome/.test(t))return{answer:'O nome completo identifica você na compra, no voucher e nas listas. Coloque como está no documento.',actions:conta};
+ if(/email|e mail/.test(t))return{answer:'O e-mail é a chave da sua conta: compra, convite, voucher e código ficam ligados a ele. Cada participante precisa do próprio e-mail.',actions:conta};
+ if(/whatsapp|telefone|celular/.test(t))return{answer:'WhatsApp/telefone é o contato rápido sobre compra e evento. Use um número que você realmente atende.',actions:conta};
+ if(/senha|criar conta|preciso de conta/.test(t))return{answer:'A conta com senha protege sua compra: nela ficam pedidos, hospedagem e voucher, ligados ao e-mail da compra.',actions:conta};
+ if(/cidade|estado|provincia|pais/.test(t))return{answer:'Cidade, estado e país completam sua identificação na ficha. A cidade pode aparecer para quem divide a pousada, junto do nível e das participações anteriores.',actions:conta};
+ if(/nivel de danca|meu nivel/.test(t))return{answer:'O nível de dança mostra seu momento: iniciante, intermediário, avançado ou profissional/instrutor. Não é prova; marque o nível real.',actions:conta};
+ if(/participacoes anteriores|ja participei|primeira edicao/.test(t))return{answer:'Participações anteriores contam se é sua primeira edição ou se você já veio antes.',actions:conta};
+ if(/indicacao|quem indicou/.test(t))return{answer:'A indicação só registra como você chegou ao evento. Não muda pacote nem preço.',actions:conta};
+ if(/ja comprei|ja comprou|comprou o ingresso/.test(t))return{answer:'Essa pergunta situa sua ficha como participante. Compra própria confirmada marca o “sim” automaticamente.',actions:conta};
+ if(/autorizacao de imagem|uso de imagem/.test(t))return{answer:'Autorização de imagem é opcional. Se não quiser, deixe desmarcado — não trava sua ficha.',actions:conta};
+ if(/termos|aceitar os termos|caixinha/.test(t))return{answer:'Aceitar os termos é obrigatório na ficha: eles trazem regras de pagamento, desistência, hospedagem, embarque e conduta.',actions:conta};
+ if(/embarque|onibus sp|onibus rj/.test(t))return{answer:'O embarque diz em qual ônibus seu nome entra: São Paulo ou Rio de Janeiro, ida e volta do mesmo destino.',actions:pac};
+ if(/codigo do quarto|codigo compartilhado/.test(t))return{answer:'O código do quarto liga você ao quarto privativo que outra pessoa comprou, só para quem ela cadastrou com nome, celular e e-mail.',actions:conta};
+ if(/perfil do quarto|feminino|masculino|misto/.test(t))return{answer:'O perfil do coletivo é sua preferência de quarto compartilhado: feminino, masculino ou misto, respeitada na alocação.',actions:pac};
+ if(/acompanhante|participante/.test(t))return{answer:'Nome, celular e e-mail de cada participante servem para cada um receber o próprio convite/voucher e entrar com a própria conta.',actions:pac};
+ if(/foto de perfil|apelido|capa/.test(t))return{answer:'Foto, apelido e capa são para te reconhecer na Minha Conta e entre participantes. Não mudam compra nem voucher.',actions:conta};
+ if(/tantos dados|tanta informacao|esse campo|esse dado|isso na ficha/.test(t))return{answer:'Cada campo tem um trabalho, marujo: identificar você, ligar compra e voucher à conta, montar listas e deixar contato de emergência. Asterisco é obrigatório; imagem é opcional. Me diz o nome do campo que eu explico aquele.',actions:conta};
+ return null;
+}
 function localAnswer(text){
  var t=String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
  var pac=[{label:'Ver pacotes',url:'https://rotalatina.com.br/vendas-bc-2027/#formatos'}];
