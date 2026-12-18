@@ -9714,3 +9714,6 @@ body.gp-cselect-mobile-open {
 #panel-checkin-list .gp-checkin-guest.is-blocked-row .gp-checkin-guest-name {
   color: var(--rl-muted, #94a3b8);
 }
+
+/* Modal operacional: cabeçalho/fechar sempre visível rolando. */
+.gp-op-modal .gp-op-modal-head{position:sticky;top:-2.2rem;z-index:5;padding-top:1rem;background:#0B2E3D}

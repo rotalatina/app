@@ -25,6 +25,12 @@
         document.body.style.overflow = '';
       }
 
+      document.addEventListener('click', function (e) {
+        var closeTop = e.target.closest('[data-modal-close-cancel]');
+        if (!closeTop) return;
+        var cancel = document.getElementById(closeTop.getAttribute('data-modal-close-cancel'));
+        if (cancel) cancel.click();
+      });
       if (toggleBtn) toggleBtn.addEventListener('click', openDrawer);
       if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
       if (backdrop) backdrop.addEventListener('click', closeDrawer);

@@ -6241,3 +6241,8 @@ body[data-page="resumo"] .rm-route-track { min-width: 0; }
   body[data-page="resumo"] .review-addon-price,
   body[data-page="resumo"] .review-total-value { max-width: 100%; }
 }
+
+/* Modal fluxo: teto de tela e fechar sempre visível. */
+.flow-modal-backdrop{overflow-y:auto}
+.flow-modal-card{max-height:calc(100dvh - 2rem);overflow-y:auto;box-sizing:border-box}
+.flow-modal-close{position:sticky;top:0;float:right;z-index:5;width:52px;height:52px;margin:-.75rem -.75rem .5rem .75rem;font-size:1.35rem}

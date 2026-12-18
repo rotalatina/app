@@ -33,7 +33,7 @@
   
   <!-- Estilos do Painel -->
   <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=2327570">
-  <link rel="stylesheet" href="css/admin.css?v=982d7d8">
+  <link rel="stylesheet" href="css/admin.css?v=leitor18dez">
   <link rel="stylesheet" href="componentes/css/admin-partners.css?v=1913a70">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
@@ -861,6 +861,7 @@
           <!-- Modal de exclusão da ficha -->
           <div id="customer-form-delete-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-form-delete-modal-title">
             <div class="customer-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="btn-customer-form-delete-cancel" aria-label="Fechar">×</button>
               <h4 id="customer-form-delete-modal-title">Excluir ficha?</h4>
               <p id="customer-form-delete-modal-desc">A ficha sai do sistema de vez. Se estiver ligada a ingresso/pedido, a exclusão é recusada.</p>
               <div class="form-group">
@@ -988,6 +989,7 @@
             <!-- MODAL DE AÇÃO (motivo + crédito, para Reemitir / Revogar / Marcar como usado) -->
             <div id="customer-ticket-action-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-ticket-action-modal-title">
               <div class="customer-modal-box">
+                <button type="button" class="modal-close-top" data-modal-close-cancel="btn-customer-ticket-action-cancel" aria-label="Fechar">×</button>
                 <h4 id="customer-ticket-action-modal-title">Confirmar ação</h4>
                 <p id="customer-ticket-action-modal-desc"></p>
                 <div class="form-group" id="customer-ticket-action-credit-wrap" hidden>
@@ -1101,6 +1103,7 @@
           <!-- MODAL: Confirmação de Exclusão Lógica -->
           <div id="customer-delete-modal" class="customer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="customer-delete-modal-title">
             <div class="customer-modal-card">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="btn-customer-delete-cancel" aria-label="Fechar">×</button>
               <h4 id="customer-delete-modal-title">Excluir conta?</h4>
               <p><strong id="customer-delete-name">Este cliente</strong> sai do sistema de vez e o e-mail fica livre. Se tiver pedido/ingresso vinculado, a exclusão é recusada.</p>
               <label class="form-label" for="customer-delete-reason">Motivo da exclusão</label>
@@ -1408,6 +1411,7 @@
 
           <div id="listing-reader-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-reader-title">
             <div class="comm-modal-box listing-modal-box listing-reader-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="listing-reader-cancel" aria-label="Fechar">×</button>
               <h4 id="listing-reader-title">Leitor</h4>
               <span class="form-label">Serviço</span>
               <div id="listing-reader-services" class="listing-reader-services" role="radiogroup" aria-label="Serviço"></div>
@@ -1429,6 +1433,7 @@
 
           <div id="listing-links-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-links-title">
             <div class="comm-modal-box listing-modal-box listing-links-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="listing-links-cancel" aria-label="Fechar">×</button>
               <h4 id="listing-links-title">Vínculos</h4>
               <div id="listing-links-feedback" class="customer-feedback" hidden></div>
               <div id="listing-links-list" class="listing-links-list"></div>
@@ -1440,6 +1445,7 @@
 
           <div id="listing-void-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-void-title">
             <form id="listing-void-form" class="comm-modal-box listing-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="listing-void-cancel" aria-label="Fechar">×</button>
               <h4 id="listing-void-title">Desmarcar presença</h4>
               <p id="listing-void-who" class="listing-void-who"></p>
               <label class="form-label" for="listing-void-reason">Motivo</label>
@@ -1453,6 +1459,7 @@
           </div>
           <div id="listing-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-modal-title">
             <form id="listing-manual-form" class="comm-modal-box listing-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="listing-manual-cancel" aria-label="Fechar">×</button>
               <h4 id="listing-modal-title">Adicionar pessoa</h4>
               <label class="form-label" for="listing-manual-name">Nome completo</label>
               <input type="text" id="listing-manual-name" class="form-input" required autocomplete="off">
@@ -1491,6 +1498,7 @@
 
           <div id="finance-cost-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-cost-title">
             <form id="finance-cost-form" class="comm-modal-box finance-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="finance-cost-cancel" aria-label="Fechar">×</button>
               <h4 id="finance-cost-title">Novo lançamento</h4>
               <label class="form-label" for="finance-cost-description">Lançamento</label>
               <input type="text" id="finance-cost-description" class="form-input" required autocomplete="off">
@@ -1529,6 +1537,7 @@
 
           <div id="finance-item-cost-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-item-cost-title">
             <form id="finance-item-cost-form" class="comm-modal-box finance-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="finance-item-cost-cancel" aria-label="Fechar">×</button>
               <h4 id="finance-item-cost-title">Custo de repasse</h4>
               <p id="finance-item-cost-who" class="finance-modal-note"></p>
               <div class="finance-cost-fields">
@@ -1557,6 +1566,7 @@
 
           <div id="finance-repasse-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-repasse-title">
             <form id="finance-repasse-form" class="comm-modal-box finance-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="finance-repasse-cancel" aria-label="Fechar">×</button>
               <h4 id="finance-repasse-title">Registrar repasse</h4>
               <span class="form-label">O que está pagando</span>
               <div id="finance-repasse-obligation"></div>
@@ -1582,6 +1592,7 @@
 
           <div id="finance-adjust-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-adjust-title">
             <form id="finance-adjust-form" class="comm-modal-box finance-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="finance-adjust-cancel" aria-label="Fechar">×</button>
               <h4 id="finance-adjust-title">Corrigir parcela</h4>
               <p id="finance-adjust-who" class="finance-modal-note"></p>
               <label class="form-label" for="finance-adjust-amount">Novo valor (R$)</label>
@@ -1600,6 +1611,7 @@
           </div>
           <div id="finance-pix-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-pix-title">
             <form id="finance-pix-form" class="comm-modal-box finance-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="finance-pix-cancel" aria-label="Fechar">×</button>
               <h4 id="finance-pix-title">Pix parcelado</h4>
               <p id="finance-pix-who" class="finance-modal-note"></p>
               <div id="finance-pix-date-wrap">
@@ -1786,6 +1798,7 @@
 
           <div id="comm-retry-modal" class="comm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="comm-retry-title">
             <div class="comm-modal-box">
+              <button type="button" class="modal-close-top" data-modal-close-cancel="btn-comm-retry-cancel" aria-label="Fechar">×</button>
               <h4 id="comm-retry-title">Reprocessar e-mail?</h4>
               <p id="comm-retry-text">Ele volta para a fila.</p>
               <div class="comm-modal-actions">
@@ -2018,6 +2031,7 @@
 
   <div id="admin-confirm-modal" class="admin-confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-desc">
     <div class="admin-confirm-card">
+      <button type="button" class="modal-close-top" data-modal-close-cancel="admin-confirm-cancel" aria-label="Fechar">×</button>
       <h4 id="admin-confirm-title">Tem certeza?</h4>
       <p id="admin-confirm-desc"></p>
       <div class="admin-confirm-actions">
@@ -2045,7 +2059,7 @@
   <script src="js/config.js"></script>
   <script src="js/auth.js?v=6389108"></script>
   <script src="js/store.js?v=2327570"></script>
-  <script src="componentes/js/admin-nav.js?v=672ff43"></script>
+  <script src="componentes/js/admin-nav.js?v=leitor18dez"></script>
   <!-- Formulário Único e Compartilhado de Estabelecimentos (OS Nº 26 / OS 84758) -->
   <script src="componentes/js/form-field-contract.js?v=1913a70"></script>
   <script src="gestao-parceiros/componentes/js/room-inventory.js?v=6ef50de"></script>

@@ -9982,3 +9982,8 @@ body.customer-area-body .ca-drawer-footer{margin-top:auto}
 body.customer-area-body #tab-pane-orders .ca-mc-payment-state.is-suspended{
   color:#F4C400;font-weight:800;margin:0 0 1rem;
 }
+
+/* Modal Minha Conta: teto de tela e fechar sempre visível. */
+.ca-modal-backdrop,.ca-modal-overlay{overflow-y:auto}
+.ca-modal-card{max-height:calc(100dvh - 2.5rem);overflow-y:auto}
+.ca-modal-close{position:sticky;top:0;float:right;z-index:5;width:52px;height:52px;margin:-.5rem -.5rem .5rem .75rem;font-size:1.35rem}

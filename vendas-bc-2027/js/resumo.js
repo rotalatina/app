@@ -104,13 +104,12 @@
     if (!extraResumo) await autoValidateRoomShareCode();
 
     // 4. Modal de confirmação
-    var closePayModal = document.getElementById('btn-close-pay-modal');
-    if (closePayModal) {
+    document.querySelectorAll('#btn-close-pay-modal,#btn-close-pay-modal-top').forEach(function (closePayModal) {
       closePayModal.addEventListener('click', function () {
         var modal = document.getElementById('payment-redirect-modal');
         if (modal) { modal.style.display = 'none'; modal.classList.add('is-hidden'); }
       });
-    }
+    });
 
     // 5. Contagem do resumo (Decisão 94): segue o tempo restante da trava
     // do quarto quando há uma; sem trava, 10 min e volta ao index zerando.
