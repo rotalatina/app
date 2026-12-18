@@ -90,10 +90,20 @@ startIdle();
 if('requestIdleCallback' in window)requestIdleCallback(function(){preloadScene('espreguica');preloadScene('danca');},{timeout:4000});else setTimeout(function(){preloadScene('espreguica');preloadScene('danca');},2500);
 ['mouseenter','focus'].forEach(function(ev){btn.addEventListener(ev,function(){preloadScene('aceno');preloadScene('luneta');preloadScene('lupa');preloadScene('digitando');});});
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function siteUrl(u){
+ try{
+  var x=new URL(u,location.href);
+  if(!/(^|\.)rotalatina\.com\.br$/.test(x.hostname))return u;
+  var root=script&&script.src?new URL('../../',script.src):new URL('/',location.href);
+  var path=x.pathname.replace(/^\//,'');
+  if(x.hostname.indexOf('parceiros.')===0&&location.hostname.indexOf('parceiros.')!==0)path='painel-admin/gestao-parceiros/'+path;
+  return new URL(path+x.search+x.hash,root).href;
+ }catch(e){return u;}
+}
 function linkify(s){
  return esc(s)
-  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
-  .replace(/(https:\/\/(?:wa\.me\/5511994098125|rotalatina\.com\.br[^\s<]*|parceiros\.rotalatina\.com\.br[^\s<]*))/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+(u===WA?'WhatsApp':'abrir link')+'</a>';});
+  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,function(m,label,u){return '<a href="'+siteUrl(u)+'" target="_blank" rel="noopener">'+label+'</a>';})
+  .replace(/(https:\/\/(?:wa\.me\/5511994098125|rotalatina\.com\.br[^\s<]*|parceiros\.rotalatina\.com\.br[^\s<]*))/g,function(u){return '<a href="'+siteUrl(u)+'" target="_blank" rel="noopener">'+(u===WA?'WhatsApp':'abrir link')+'</a>';});
 }
 function add(text,who,actions){
  var d=document.createElement('div');d.className='lek-msg '+who;d.innerHTML=linkify(text);
@@ -101,7 +111,7 @@ function add(text,who,actions){
   var box=document.createElement('div');box.className='lek-actions';
   actions.slice(0,3).forEach(function(a,i){
    if(!a||!/^https:\/\//.test(a.url||''))return;
-   var link=document.createElement('a');link.href=a.url;link.target='_blank';link.rel='noopener';link.textContent=a.label||'Abrir';
+   var link=document.createElement('a');link.href=siteUrl(a.url);link.target='_blank';link.rel='noopener';link.textContent=a.label||'Abrir';
    if(i>0)link.className='secondary';box.appendChild(link);
   });
   if(box.children.length)d.appendChild(box);
