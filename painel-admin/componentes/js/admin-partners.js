@@ -1370,7 +1370,7 @@
         // Navega diretamente para a auditoria do estabelecimento na subaba Estabelecimentos
         var partTab = document.querySelector('[data-tab="tab-partners"]');
         if (partTab && !partTab.classList.contains('active')) partTab.click();
-        var estSub = document.querySelector('[data-partner-subtab="subtab-partner-establishments"]');
+        var estSub = document.querySelector('.nav-subtab[data-nav-target*="subtab-partner-establishments"]');
         if (estSub) estSub.click();
         openEstablishmentModal(estId);
       };

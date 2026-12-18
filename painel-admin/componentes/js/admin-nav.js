@@ -34,7 +34,21 @@
         if (e.key === 'Escape') closeDrawer();
       });
 
-      // Acordeão de Abas com Subabas no Mobile
+      // Acordeão do menu: setinha abre as subabas ali mesmo
+      // (desktop e mobile). Clicar numa opção abre a aba pai e a
+      // subaba certa no conteúdo, pelo botão real da tela.
+      function setOpen(accItem, open) {
+        accItem.classList.toggle('is-open', open);
+        var t = accItem.querySelector('.nav-accordion-toggle');
+        if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      function syncSubtab(navBtn) {
+        var accItem = navBtn.closest('.nav-accordion-item');
+        if (!accItem) return;
+        accItem.querySelectorAll('.nav-subtab').forEach(function (b) {
+          b.classList.toggle('active', b === navBtn);
+        });
+      }
       document.querySelectorAll('.nav-accordion-item').forEach(function (accItem) {
         var toggle = accItem.querySelector('.nav-accordion-toggle');
         var mainTab = accItem.querySelector('.nav-tab');
@@ -42,42 +56,42 @@
         if (toggle) {
           toggle.addEventListener('click', function (e) {
             e.stopPropagation();
-            accItem.classList.toggle('is-open');
+            setOpen(accItem, !accItem.classList.contains('is-open'));
+          });
+        }
+        if (mainTab) {
+          mainTab.addEventListener('click', function () {
+            setOpen(accItem, true);
+            if (window.innerWidth <= 900) closeDrawer();
           });
         }
 
-        // Subabas dentro do acordeão
         accItem.querySelectorAll('.nav-subtab').forEach(function (subBtn) {
           subBtn.addEventListener('click', function (e) {
             e.stopPropagation();
-
-            // Ativa visualmente a subaba no drawer
-            accItem.querySelectorAll('.nav-subtab').forEach(function (b) { b.classList.remove('active'); });
-            subBtn.classList.add('active');
-
-            // 1. Ativa a aba pai principal se não estiver ativa
+            syncSubtab(subBtn);
             if (mainTab && !mainTab.classList.contains('active')) {
               mainTab.click();
             }
-
-            // 2. Dispara a subaba correspondente no conteúdo
-            var targetId = subBtn.getAttribute('data-subtab-target');
-            if (targetId) {
-              var btnEl = document.getElementById(targetId);
-              if (btnEl) btnEl.click();
+            var selector = subBtn.getAttribute('data-nav-target');
+            if (selector) {
+              var target = document.querySelector(selector);
+              if (target) target.click();
             }
-
-            var partnerSub = subBtn.getAttribute('data-partner-subtab');
-            if (partnerSub) {
-              var pBtn = document.querySelector('.partners-subtab-btn[data-subtab="' + partnerSub + '"]');
-              if (pBtn) pBtn.click();
-            }
-
-            // No mobile fecha o drawer após a seleção
-            if (window.innerWidth <= 900) {
-              closeDrawer();
-            }
+            if (window.innerWidth <= 900) closeDrawer();
           });
+        });
+      });
+
+      // Subaba trocada dentro da tela reflete no menu.
+      document.addEventListener('click', function (e) {
+        var contentBtn = e.target.closest(
+          '.subtab-btn, .partners-subtab-btn, .lodging-subtab-btn');
+        if (!contentBtn || contentBtn.closest('.sidebar-nav')) return;
+        document.querySelectorAll('.nav-subtab[data-nav-target]').forEach(function (navBtn) {
+          var target = null;
+          try { target = document.querySelector(navBtn.getAttribute('data-nav-target')); } catch (err) {}
+          if (target === contentBtn) syncSubtab(navBtn);
         });
       });
 
