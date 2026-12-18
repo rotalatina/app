@@ -1076,6 +1076,11 @@
         var parts = partsByOrder[r.order_id] || [];
         var fmt = function (v) {
           if (!v) return '—';
+          // Data só com dia (YYYY-MM-DD) não pode passar por new Date():
+          // meia-noite UTC vira o dia anterior em America/Sao_Paulo
+          // (check-in 2027-05-14 aparecia 13/05). Exibir como está.
+          var dayOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v).trim());
+          if (dayOnly) return dayOnly[3] + '/' + dayOnly[2] + '/' + dayOnly[1];
           var d = new Date(v);
           return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
         };

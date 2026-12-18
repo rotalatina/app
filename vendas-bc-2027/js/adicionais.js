@@ -539,6 +539,22 @@
           '</div>' +
         '</article>';
       }
+      /* Continuar comprando: item incluso no pacote ou ja comprado
+         para este participante nao se vende de novo (sem credito
+         novo no mesmo voucher). */
+      var isExtraFlow = !!(window.BC_SALE_STATE && typeof window.BC_SALE_STATE.isExtraPurchase === 'function' &&
+        window.BC_SALE_STATE.isExtraPurchase(state));
+      var alreadyOwned = isExtraFlow && window.BC_SALE_STATE &&
+        typeof window.BC_SALE_STATE.extraAlreadyOwned === 'function' &&
+        window.BC_SALE_STATE.extraAlreadyOwned(state, item);
+      if (isExtraFlow && (alreadyOwned || isIncludedInPkg)) {
+        return '<article class="flow-addon-card addon-included-card" id="card-addon-' + safeCode + '">' +
+          renderAddonMediaHtml(item) +
+          '<span class="addon-included-status">' + (alreadyOwned && !isIncludedInPkg ? 'Já na sua compra' : 'Incluso no pacote') + '</span>' +
+          '<h3 class="flow-addon-title" title="' + safeName + '">' + safeName + '</h3>' +
+          descricaoHtml +
+        '</article>';
+      }
       var cardClass = 'flow-addon-card addon-item-card' + (currentQty > 0 ? ' has-extra' : '');
       var inclusionHtml = isIncludedInPkg
         ? '<p class="addon-inclusion-note">Já incluso no pacote · Comprar extra?</p>'

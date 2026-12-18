@@ -20,7 +20,7 @@
     hospedagem: 'hospedagem', refeicoes: 'refeicoes',
     'almoco-e-jantar': 'refeicoes',
     'passeio-escuna': 'escuna', escuna: 'escuna',
-    agua: 'agua'
+    aquaticas: 'agua', 'water-bike-ou-caiaque': 'agua', agua: 'agua'
   };
 
   function normalizeKey(value) {
@@ -89,6 +89,12 @@
         changed = true;
         return;
       }
+      /* Compra adicional (18/12/2026): item que o alvo ja tem nao
+         volta ao carrinho por estado antigo, e quantidade e 1. */
+      if (isExtraPurchase(parsed) && extraAlreadyOwned(parsed, item)) {
+        changed = true;
+        return;
+      }
       var normalized = Object.assign({}, item);
       var key = canonicalKey(item);
       if (normalized.key !== key) {
@@ -103,6 +109,11 @@
       var quantity = Number(normalized.quantity || 1);
       if (!Number.isFinite(quantity) || quantity < 1) {
         quantity = 1;
+        changed = true;
+      }
+      if (isExtraPurchase(parsed) && quantity !== 1) {
+        quantity = 1;
+        normalized.quantity = quantity;
         changed = true;
       }
       if (isPerPersonAddonKey(key)) {
@@ -257,6 +268,20 @@
   function isExtraPurchase(state) {
     var st = state || getState();
     return st.purchaseKind === 'extra' && !!(st.extraContext && st.extraContext.parentOrderId && st.extraContext.targetParticipantId);
+  }
+
+  /* Item ja na compra do participante alvo (contexto do servidor:
+     pacote + principal + extras anteriores). No extra nao se vende
+     de novo: cobraria sem credito novo no mesmo voucher. */
+  function extraAlreadyOwned(state, addon) {
+    if (!isExtraPurchase(state) || !addon) return false;
+    var ctx = state.extraContext || {};
+    var codes = Array.isArray(ctx.ownedAddonCodes) ? ctx.ownedAddonCodes : [];
+    var keys = Array.isArray(ctx.ownedItemKeys) ? ctx.ownedItemKeys : [];
+    var code = normalizeKey(addon.code || addon.key || '');
+    if (code && codes.some(function (c) { return normalizeKey(c) === code; })) return true;
+    var key = canonicalKey(addon);
+    return !!key && keys.some(function (k) { return normalizeKey(k) === key; });
   }
 
   function perPersonAddonIncluded(state, key) {
@@ -469,6 +494,10 @@
       packageName: fresh.packageName,
       hasLodging: !!(c.has_lodging || c.hasLodging),
       hasBus: !!(c.has_bus || c.hasBus),
+      ownedAddonCodes: Array.isArray(c.owned_addon_codes) ? c.owned_addon_codes.slice()
+        : (Array.isArray(c.ownedAddonCodes) ? c.ownedAddonCodes.slice() : []),
+      ownedItemKeys: Array.isArray(c.owned_item_keys) ? c.owned_item_keys.slice()
+        : (Array.isArray(c.ownedItemKeys) ? c.ownedItemKeys.slice() : []),
       busBoarding: c.bus_boarding || c.busBoarding || null
     };
     fresh.customer = current.customer || null;
@@ -685,10 +714,12 @@
          (Hospedagem no Experience/Confort; Ônibus no
          Experience/Confort/Essencial). */
       if (isPerPersonAddonKey(canonicalKey(saved)) && perPersonAddonIncluded(current, canonicalKey(saved))) return;
+      if (extraAlreadyOwned(current, saved)) return;
       var official = (saved.id && byId[String(saved.id)]) || byKey[canonicalKey(saved)];
       if (!official) return;
       var savedForRecord = isPerPersonAddonKey(canonicalKey(saved))
-        ? Object.assign({}, saved, { quantity: ticketCount(current) }) : saved;
+        ? Object.assign({}, saved, { quantity: ticketCount(current) })
+        : (isExtraPurchase(current) ? Object.assign({}, saved, { quantity: 1 }) : saved);
       next.push(normalizeAddonRecord(savedForRecord, official));
     });
 
@@ -748,11 +779,13 @@
     }
 
     var current = getState();
+    if (extraAlreadyOwned(current, addon)) return current;
     var list = Array.isArray(current.addons) ? current.addons.slice() : [];
     var incoming = normalizeAddonRecord(addon);
     var index = list.findIndex(function (item) { return sameAddon(item, incoming); });
     var existing = index > -1 ? list[index] : null;
     var nextQty = Number(existing ? (existing.quantity || 1) : 0) + step;
+    if (isExtraPurchase(current) && nextQty > 1) nextQty = 1;
 
     if (nextQty <= 0) {
       if (index > -1) list.splice(index, 1);
@@ -805,8 +838,10 @@
       return saveState({ addons: list });
     }
 
+    if (extraAlreadyOwned(current, addon)) return current;
     var record = normalizeAddonRecord(Object.assign({}, existing || incoming, {
-      quantity: (existing ? Number(existing.quantity || 0) : 0) + step,
+      quantity: isExtraPurchase(current) ? 1
+        : (existing ? Number(existing.quantity || 0) : 0) + step,
       isExtra: incoming.isExtra,
       includedInPackage: incoming.includedInPackage
     }));
@@ -1605,6 +1640,7 @@
     removeAddonByCode: removeAddonByCode,
     setPackage: setPackage,
     isExtraPurchase: isExtraPurchase,
+    extraAlreadyOwned: extraAlreadyOwned,
     startExtraPurchase: startExtraPurchase,
     setLodging: setLodging,
     removeLodging: removeLodging,

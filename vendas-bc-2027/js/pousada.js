@@ -912,15 +912,18 @@
     return false;
   }
   /* Consulta do embed, a partir do link válido + do cadastro. As
-     COORDENADAS são a consulta mais precisa e vêm primeiro: @lat,lng no
-     caminho, ?ll=lat,lng, ou 3d<lat>/4d<lng> no bloco /data= (formato do
-     link de compartilhamento do Maps, ex.: .../place/Villa+Ar%C3%A1.../
-     @-23.1527395,-44.3237099,17z/data=!3m1!...!3d-23.1527395!4d-44.3237099...).
-     Sem coordenadas: /maps/place/<Nome>/... → o nome do lugar, decodificado
-     (Villa+Ar%C3%A1 → "Villa Ará"); /maps/search/<consulta> → a consulta;
-     maps.google.com/maps?q=... → o parâmetro q; link curto
+     COORDENADAS DO DESTINO são a consulta mais precisa e vêm primeiro:
+     o ÚLTIMO par 3d<lat>/4d<lng> do bloco /data= (formato do link de
+     compartilhamento do Maps). O @lat,lng do caminho é só o CENTRO DA
+     TELA de quem copiou o link — nos cadastros reais ele aponta para
+     outra pousada (ex.: o link da Praia do Sol traz o @ da Villa Ará e
+     o destino no último 3d/4d) — por isso o @ só vale sem 3d/4d e sem
+     ?ll=. Sem coordenadas: /maps/place/<Nome>/... → o nome do lugar,
+     decodificado (Villa+Ar%C3%A1 → "Villa Ará"); /maps/search/<consulta>
+     → a consulta; maps.google.com/maps?q=... → o parâmetro q; link curto
      (maps.app.goo.gl / goo.gl/maps, que não dá para resolver no navegador
-     por CORS) ou nada extraível → nome + endereço da pousada do cadastro. */
+     por CORS) ou nada extraível → nome da pousada + Araçatiba. Endereço
+     em texto nunca entra na página nem na consulta. */
   function mapsFallbackQuery(inn) {
     var parts = [];
     if (inn && inn.name) parts.push(String(inn.name));
@@ -937,16 +940,22 @@
     try { u = new URL(s); } catch (e) { return ''; }
     var host = u.hostname.toLowerCase();
     if (host === 'maps.app.goo.gl' || host === 'goo.gl') return mapsFallbackQuery(inn);
-    /* Coordenadas primeiro (mais preciso que o nome): @lat,lng no caminho. */
-    var atMatch = u.pathname.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-    if (atMatch) return atMatch[1] + ',' + atMatch[2];
+    /* Destino primeiro: o ÚLTIMO par 3d<lat>!4d<lng> do /data= é o lugar
+       do link; pares anteriores são lugares de onde a navegação veio. */
+    var pairs = [];
+    var pairRe = /3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g;
+    var pairMatch;
+    while ((pairMatch = pairRe.exec(u.pathname)) !== null) pairs.push(pairMatch);
+    if (pairs.length) {
+      var last = pairs[pairs.length - 1];
+      return last[1] + ',' + last[2];
+    }
     var ll = null;
     try { ll = u.searchParams.get('ll'); } catch (e) { ll = null; }
     if (ll) return ll;
-    /* Bloco /data= do link de compartilhamento: 3d<lat> e 4d<lng>. */
-    var d3 = u.pathname.match(/3d(-?\d+(?:\.\d+)?)/);
-    var d4 = u.pathname.match(/4d(-?\d+(?:\.\d+)?)/);
-    if (d3 && d4) return d3[1] + ',' + d4[1];
+    /* Sem destino no /data=: @lat,lng (centro da tela) é o que resta. */
+    var atMatch = u.pathname.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    if (atMatch) return atMatch[1] + ',' + atMatch[2];
     /* Sem coordenadas: o nome do lugar, decodificado. */
     var placeMatch = u.pathname.match(/\/maps\/place\/([^\/]+)/);
     if (placeMatch && placeMatch[1]) return decodeMapsSegment(placeMatch[1]);
@@ -961,7 +970,52 @@
     if (!isValidMapsLink(link)) return '';
     var query = mapsQueryFromLink(link, inn);
     if (!query) return '';
-    return 'https://maps.google.com/maps?q=' + encodeURIComponent(query) + '&output=embed';
+    var isCoords = /^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(query);
+    return 'https://maps.google.com/maps?q=' + encodeURIComponent(query) +
+      (isCoords ? '&z=16' : '') + '&output=embed';
+  }
+
+  /* Quadro inteiro (18/12/2026, print de Max): o iframe nascia com src
+     dentro do container ainda is-hidden (display:none) e o Google
+     desenhava o mapa no tamanho padrão de iframe escondido — ao exibir,
+     só um quadradinho no canto e o resto do quadro escuro. Por isso o
+     iframe nasce SEM src (só data-map-src) e o src só entra depois que
+     o quadro está visível e com o tamanho final (dois rAF), no card e
+     no modal grande. Sem loading=lazy: lazy + escondido era o gatilho. */
+  function activateInnMapFrames(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    var frames = root.querySelectorAll('iframe.flow-inn-map-frame[data-map-src]');
+    if (!frames.length) return;
+    var attempts = 0;
+    var activate = function () {
+      attempts += 1;
+      var pending = false;
+      frames.forEach(function (frame) {
+        if (frame.getAttribute('src')) return;
+        var rect = (typeof frame.getBoundingClientRect === 'function')
+          ? frame.getBoundingClientRect() : null;
+        if (rect && rect.width < 40) { pending = true; return; }
+        frame.setAttribute('src', frame.getAttribute('data-map-src'));
+      });
+      /* Ainda sem tamanho final: tenta de novo até o quadro existir. */
+      if (pending && attempts < 40) setTimeout(activate, 150);
+    };
+    var started = false;
+    var start = function () {
+      if (started) return;
+      started = true;
+      activate();
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(start);
+      });
+      /* rAF pode ficar preso (aba em segundo plano, transição): o mapa
+         não pode depender só dele para nascer. */
+      setTimeout(start, 400);
+    } else {
+      start();
+    }
   }
 
   function innAmenities(inn) {
@@ -1681,7 +1735,7 @@
     var mapCardHtml =
       '<h3 class="flow-detail-section-title">Onde fica</h3>' +
       (embedUrl
-        ? '<iframe class="flow-inn-map-frame" src="' + escHtml(embedUrl) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
+        ? '<iframe class="flow-inn-map-frame" data-map-src="' + escHtml(embedUrl) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
           /* Gatilho do mapa (09/12/2026): o iframe engole o toque (os
              gestos são do próprio mapa), então o botão abaixo dele — e o
              link "visualizar mapa" do topo — abrem o mapa grande num
@@ -1690,8 +1744,20 @@
           '<button type="button" class="btn flow-inn-map-open-btn">Abrir mapa em tamanho grande</button>'
         : '<div class="flow-inn-map-empty">' +
             '<span class="flow-inn-map-empty-title">' + PIN_SVG + '<strong>Localização no mapa em breve</strong></span>' +
-            '<span>O mapa desta pousada ainda não foi cadastrado. Assim que o endereço for confirmado, ele aparece aqui.</span>' +
+            '<span>O mapa desta pousada ainda não foi cadastrado. Assim que a localização for confirmada, ele aparece aqui.</span>' +
           '</div>');
+
+    /* Mapa já carregado e do mesmo destino sobrevive à re-renderização
+       (disponibilidade/toggle): reaproveitar o nó evita recarregar o
+       Google e o quadro voltar ao quadradinho do print. */
+    var previousMapFrame = null;
+    if (embedUrl && typeof containerEl.querySelector === 'function') {
+      var oldFrame = containerEl.querySelector('iframe.flow-inn-map-frame[data-map-src]');
+      if (oldFrame && oldFrame.getAttribute('data-map-src') === embedUrl &&
+          oldFrame.getAttribute('src')) {
+        previousMapFrame = oldFrame;
+      }
+    }
 
     containerEl.innerHTML =
       '<div class="flow-inn-detail">' +
@@ -1734,6 +1800,14 @@
       '</div>';
 
     containerEl.classList.remove('is-hidden');
+    if (previousMapFrame && typeof containerEl.querySelector === 'function') {
+      var freshFrame = containerEl.querySelector('iframe.flow-inn-map-frame[data-map-src]');
+      if (freshFrame && freshFrame.parentNode) {
+        freshFrame.parentNode.replaceChild(previousMapFrame, freshFrame);
+      }
+    }
+    /* Só agora, visível e com tamanho final, o mapa recebe o src. */
+    activateInnMapFrames(containerEl);
     updateSummaryBar();
 
     var backBtn = document.getElementById('btn-detail-back');
@@ -2050,6 +2124,8 @@
       '</div>';
     if (document.body && typeof document.body.appendChild === 'function') document.body.appendChild(el);
     lightboxEl = el;
+    /* Mapa grande: src só com o modal já na tela e no tamanho final. */
+    activateInnMapFrames(el);
     var closeEls = (typeof el.querySelectorAll === 'function') ? el.querySelectorAll('[data-lightbox-close]') : [];
     closeEls.forEach(function (c) { c.addEventListener('click', function () { closeRoomLightbox(); }); });
     if (typeof document.addEventListener === 'function') {
@@ -2069,14 +2145,14 @@
         '<div class="flow-lightbox-caption"><strong>Mapa — ' + escHtml(inn.name || 'Pousada') + '</strong></div>' +
         '<div class="flow-inn-map-empty">' +
           '<span class="flow-inn-map-empty-title">' + PIN_SVG + '<strong>Localização no mapa em breve</strong></span>' +
-          '<span>O mapa desta pousada ainda não foi cadastrado. Assim que o endereço for confirmado, ele aparece aqui.</span>' +
+          '<span>O mapa desta pousada ainda não foi cadastrado. Assim que a localização for confirmada, ele aparece aqui.</span>' +
         '</div>');
       return;
     }
     var mapsLink = innMapsUrl(inn);
     openSiteModal('Mapa — ' + (inn.name || 'Pousada'), 'flow-lightbox-card--map',
       '<div class="flow-lightbox-caption"><strong>Mapa — ' + escHtml(inn.name || 'Pousada') + '</strong></div>' +
-      '<iframe class="flow-inn-map-frame flow-lightbox-map-frame" src="' + escHtml(embed) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
+      '<iframe class="flow-inn-map-frame flow-lightbox-map-frame" data-map-src="' + escHtml(embed) + '" title="Mapa da pousada ' + escHtml(inn.name || '') + '" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
       (mapsLink
         ? '<div class="flow-lightbox-actions"><a class="flow-lightbox-open-link" href="' + escHtml(mapsLink) + '" target="_blank" rel="noopener">Abrir no Google Maps</a></div>'
         : ''));

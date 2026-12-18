@@ -8846,6 +8846,10 @@ body.customer-area-body #tab-pane-registration .ca-reg-radio:has(input:checked),
 body.customer-area-body #tab-pane-registration .ca-reg-radio.is-checked {
   background: rgba(63, 184, 176, 0.12); border-color: #3FB8B0; box-shadow: none;
 }
+body.customer-area-body #tab-pane-registration .ca-reg-radio.is-locked { cursor: default; }
+body.customer-area-body #tab-pane-registration .ca-reg-radio.is-locked:hover { border-color: rgba(232, 220, 196, 0.18); }
+body.customer-area-body #tab-pane-registration .ca-reg-radio.is-locked.is-checked:hover { border-color: #3FB8B0; }
+body.customer-area-body #tab-pane-registration .ca-reg-radio.is-locked input { cursor: default; }
 body.customer-area-body #tab-pane-registration .ca-reg-check {
   min-height: 56px; align-items: center;
   background: none; border: 0; border-radius: 0;
@@ -9903,6 +9907,10 @@ body.customer-area-body .ca-itin-copy small{display:block;color:#A8B8C2;font-siz
 body.customer-area-body .ca-itin-state-label{display:inline-flex;align-items:center;gap:.42rem;color:#3FB8B0;font-size:.76rem;font-weight:800;white-space:nowrap;padding-top:.22rem}
 body.customer-area-body .ca-itin-state-label i{width:7px;height:7px;border-radius:50%;background:currentColor}
 body.customer-area-body .ca-itin-item.is-used .ca-itin-state-label{color:#7C8B96}
+/* Tarde livre do sábado (18/12/2026): tempo livre, não é crédito —
+   ponto vazado, nome em areia, sem Disponível/Usado. */
+body.customer-area-body .ca-itin-item.is-free .ca-itin-dot{background:transparent;border:2px solid rgba(232,220,196,.55);box-shadow:none;box-sizing:border-box}
+body.customer-area-body .ca-itin-item.is-free .ca-itin-copy strong{color:#E8DCC4;font-weight:600}
 body.customer-area-body .ca-itin-state{background:linear-gradient(160deg,#0A2636,#071F2B 62%);border:1px solid rgba(232,220,196,.16);border-radius:20px;padding:clamp(1.6rem,5vw,2.6rem)}
 body.customer-area-body .ca-itin-state h3{font-family:'Bricolage Grotesque','Outfit',sans-serif;font-size:clamp(1.7rem,5vw,2.35rem);line-height:1.05;color:#FFF;margin:.8rem 0 0}
 body.customer-area-body .ca-itin-status{display:inline-flex;align-items:center;gap:.5rem;color:#F4C400;font-size:.76rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0}

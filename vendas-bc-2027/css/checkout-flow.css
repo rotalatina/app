@@ -1392,11 +1392,15 @@ body[data-page="hospedagem"] {
   max-width: min(94vw, 960px);
 }
 .flow-lightbox-map-frame {
+  /* Altura explícita (18/12/2026): o Google precisa do tamanho final
+     ao carregar, senão pinta só um quadradinho no canto do quadro. */
+  height: min(62dvh, 520px);
   min-height: 320px;
 }
 @media (min-width: 861px) {
   .flow-lightbox-map-frame {
     aspect-ratio: 16 / 9;
+    height: min(72dvh, 600px);
     min-height: 480px;
   }
 }
@@ -3020,10 +3024,15 @@ a.flow-inn-side-contact:hover {
 }
 .flow-inn-map-frame {
   width: 100%;
+  max-width: 100%;
   aspect-ratio: 16 / 9;
+  /* Altura mínima garantida no mobile e no desktop (18/12/2026):
+     quadro inteiro sempre, mesmo antes de o Google responder. */
+  min-height: 190px;
   border: 0;
   border-radius: 12px;
   display: block;
+  background: #E5E3DF;
 }
 /* Gatilho do mapa (09/12/2026): o iframe engole o toque, então o botão
    abaixo dele abre o mapa grande num modal dentro do site. */
@@ -4002,7 +4011,9 @@ body[data-page="pousada"] .flow-inn-side-card.flow-inn-map-card {
 }
 body[data-page="pousada"] .flow-inn-map-frame {
   border: 1px solid rgba(216,199,161,.35); border-radius: 14px;
-  background: #04121B;
+  /* Fundo claro do próprio Google enquanto carrega: o quadro nasce
+     inteiro, nunca metade escura (print de Max, 18/12/2026). */
+  background: #E5E3DF;
 }
 body[data-page="pousada"] .flow-inn-map-open-btn {
   min-height: 52px; margin-top: .8rem; border-radius: 20px;
@@ -6070,3 +6081,163 @@ body[data-page="pousada"] .flow-detail-room.is-unavailable .flow-detail-room-pho
 body[data-page="pousada"] .flow-detail-room.is-unavailable .flow-detail-room-name { color: #C9BFA9; }
 body[data-page="pousada"] .flow-detail-room-seats.is-full { color: #D8C7A1; }
 body[data-page="pousada"] .flow-detail-room-seats.is-full .flow-detail-room-seats-dot { background: #D8C7A1; }
+
+/* --- Resumo mobile vazando da tela (18/12/2026, micro 5 da fila) ---
+   Causa: a grade do resumo era 1fr (= minmax(auto,1fr)) e o min-content
+   dos cards empurrava a coluna para fora da tela — selos de pagamento
+   em linha nowrap (extra vazava ate ~367px) e campo+botao do codigo
+   do quarto (normal vazava ate ~398px), cortando todos os cards na
+   direita. Correcao escopada no resumo: trilhas minmax(0,...),
+   min-width:0 na cadeia grade > colunas > cards > linhas, texto longo
+   (nome, e-mail, item, pousada) quebra em vez de empurrar, selos
+   quebram de linha no mobile. Desktop: mesmo desenho, so nao estoura
+   com conteudo longo. Logica, total e fluxo principal intactos. */
+body[data-page="resumo"] #flow-page-root { max-width: 100%; min-width: 0; }
+body[data-page="resumo"] .review-container { max-width: min(960px, 100%); }
+body[data-page="resumo"] #review-layout-grid {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+}
+body[data-page="resumo"] #review-layout-grid > *,
+body[data-page="resumo"] .flow-order-breakdown-card,
+body[data-page="resumo"] .flow-order-breakdown-card > *,
+body[data-page="resumo"] #auth-state-container,
+body[data-page="resumo"] #auth-state-container > * { min-width: 0; max-width: 100%; }
+body[data-page="resumo"] .flow-pkg-banner-inner,
+body[data-page="resumo"] .flow-pkg-info,
+body[data-page="resumo"] .flow-pkg-price-badge { min-width: 0; max-width: 100%; }
+body[data-page="resumo"] .flow-resumo-eyebrow,
+body[data-page="resumo"] .flow-resumo-title,
+body[data-page="resumo"] .flow-resumo-lead,
+body[data-page="resumo"] .flow-pkg-price-val { overflow-wrap: anywhere; }
+body[data-page="resumo"] .review-item-row,
+body[data-page="resumo"] .review-addon-row,
+body[data-page="resumo"] .review-detail-line,
+body[data-page="resumo"] .review-pkg-line,
+body[data-page="resumo"] .review-day-row,
+body[data-page="resumo"] .review-who-row,
+body[data-page="resumo"] .review-subtotal-row,
+body[data-page="resumo"] .review-total-row,
+body[data-page="resumo"] .review-payment-line,
+body[data-page="resumo"] .ra-row,
+body[data-page="resumo"] .rp-row,
+body[data-page="resumo"] .rs-discount,
+body[data-page="resumo"] .rm-row { min-width: 0; }
+body[data-page="resumo"] .review-item-main,
+body[data-page="resumo"] .review-addon-main,
+body[data-page="resumo"] .review-who-name,
+body[data-page="resumo"] .review-day-services,
+body[data-page="resumo"] .rp-option-text { min-width: 0; overflow-wrap: anywhere; }
+body[data-page="resumo"] .review-items-title,
+body[data-page="resumo"] .review-item-name,
+body[data-page="resumo"] .review-item-desc,
+body[data-page="resumo"] .review-addons-empty,
+body[data-page="resumo"] .review-extra-detail,
+body[data-page="resumo"] .review-day-flex,
+body[data-page="resumo"] .review-detail-line > span,
+body[data-page="resumo"] .review-detail-line > strong,
+body[data-page="resumo"] .review-pkg-line > span:not(.review-pkg-check):not(.review-pkg-tag),
+body[data-page="resumo"] .review-subtotal-row > span,
+body[data-page="resumo"] .review-total-label,
+body[data-page="resumo"] .review-payment-line > span,
+body[data-page="resumo"] .review-payment-line > strong,
+body[data-page="resumo"] .bus-boarding-lead,
+body[data-page="resumo"] .bus-boarding-buyer-name,
+body[data-page="resumo"] .participants-lead,
+body[data-page="resumo"] .participant-card-title,
+body[data-page="resumo"] .participant-room-status,
+body[data-page="resumo"] .participant-error,
+body[data-page="resumo"] .room-declaration-lead,
+body[data-page="resumo"] .room-declaration-note,
+body[data-page="resumo"] .room-declaration-error,
+body[data-page="resumo"] .rs-hint,
+body[data-page="resumo"] .rs-title,
+body[data-page="resumo"] .rs-meta,
+body[data-page="resumo"] .rs-discount > span,
+body[data-page="resumo"] .rs-notice,
+body[data-page="resumo"] .ra-note,
+body[data-page="resumo"] .rp-title,
+body[data-page="resumo"] .rp-note,
+body[data-page="resumo"] .rp-option-text strong,
+body[data-page="resumo"] .rp-option-text small,
+body[data-page="resumo"] .rp-preview-note,
+body[data-page="resumo"] .rp-row > span,
+body[data-page="resumo"] .checkout-hold-message,
+body[data-page="resumo"] .checkout-hold-note,
+body[data-page="resumo"] .rt-title,
+body[data-page="resumo"] .rt-line,
+body[data-page="resumo"] .rt-mail,
+body[data-page="resumo"] .rm-brand-name,
+body[data-page="resumo"] .rm-brand-sub,
+body[data-page="resumo"] .flow-modal-title,
+body[data-page="resumo"] .flow-modal-desc { min-width: 0; overflow-wrap: anywhere; }
+/* Texto da linha encolhe (base 0) para o preco ficar a direita;
+   so desce de linha quando nem encolhendo cabe. */
+body[data-page="resumo"] .review-addon-main,
+body[data-page="resumo"] .review-who-name,
+body[data-page="resumo"] .review-detail-line > span,
+body[data-page="resumo"] .review-pkg-line > span:not(.review-pkg-check):not(.review-pkg-tag),
+body[data-page="resumo"] .review-subtotal-row > span,
+body[data-page="resumo"] .review-total-label,
+body[data-page="resumo"] .rp-row > span,
+body[data-page="resumo"] .rs-discount > span { flex: 1 1 0%; }
+body[data-page="resumo"] .ra-row > strong,
+body[data-page="resumo"] .rm-row > strong { flex: 1 1 0%; }
+body[data-page="resumo"] .review-item-price,
+body[data-page="resumo"] .review-addon-price,
+body[data-page="resumo"] .review-subtotal-row > strong,
+body[data-page="resumo"] .review-total-value,
+body[data-page="resumo"] .rp-row > strong { min-width: 0; overflow-wrap: anywhere; }
+body[data-page="resumo"] .bus-boarding-options,
+body[data-page="resumo"] .room-declaration-options,
+body[data-page="resumo"] .participant-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+body[data-page="resumo"] .rp-options { grid-template-columns: minmax(0, 1fr); }
+body[data-page="resumo"] .bus-boarding-option,
+body[data-page="resumo"] .room-declaration-option,
+body[data-page="resumo"] .rp-option,
+body[data-page="resumo"] .rp-installments-toggle,
+body[data-page="resumo"] .rp-installment-option,
+body[data-page="resumo"] .ra-proceed,
+body[data-page="resumo"] .ra-switch,
+body[data-page="resumo"] .rs-clear,
+body[data-page="resumo"] .checkout-hold-retry,
+body[data-page="resumo"] .rm-btn {
+  min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+}
+body[data-page="resumo"] .rp-installments-toggle > strong,
+body[data-page="resumo"] .rp-installment-option { min-width: 0; overflow-wrap: anywhere; }
+body[data-page="resumo"] .participant-input,
+body[data-page="resumo"] .flow-input { min-width: 0; max-width: 100%; }
+body[data-page="resumo"] .rs-row { min-width: 0; }
+body[data-page="resumo"] .rs-input { flex: 1 1 0%; min-width: 0; }
+body[data-page="resumo"] .rs-validate { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+body[data-page="resumo"] .rt-logos { min-width: 0; max-width: 100%; }
+body[data-page="resumo"] .flow-modal-card { min-width: 0; max-width: min(460px, 100%); }
+body[data-page="resumo"] .rm-brand > div { min-width: 0; }
+body[data-page="resumo"] .rm-route-track { min-width: 0; }
+@media (max-width: 860px) {
+  body[data-page="resumo"] #review-layout-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  body[data-page="resumo"] .participant-fields { grid-template-columns: minmax(0, 1fr); }
+  body[data-page="resumo"] .room-declaration-options { grid-template-columns: minmax(0, 1fr); }
+  /* Selos: quebram de linha em vez de empurrar a pagina. */
+  body[data-page="resumo"] .rt-logos { flex-wrap: wrap; }
+  body[data-page="resumo"] .rt-ssl { flex-wrap: wrap; }
+  body[data-page="resumo"] .rt-ssl > span { min-width: 0; overflow-wrap: anywhere; }
+  /* Valor grande nao corta: a linha quebra e o preco desce inteiro. */
+  body[data-page="resumo"] .review-item-row,
+  body[data-page="resumo"] .review-addon-row,
+  body[data-page="resumo"] .review-detail-line,
+  body[data-page="resumo"] .review-subtotal-row,
+  body[data-page="resumo"] .review-total-row,
+  body[data-page="resumo"] .review-who-row,
+  body[data-page="resumo"] .ra-row,
+  body[data-page="resumo"] .rp-row,
+  body[data-page="resumo"] .rs-discount,
+  body[data-page="resumo"] .rm-row { flex-wrap: wrap; }
+  body[data-page="resumo"] .review-item-price,
+  body[data-page="resumo"] .review-addon-price,
+  body[data-page="resumo"] .review-total-value { max-width: 100%; }
+}

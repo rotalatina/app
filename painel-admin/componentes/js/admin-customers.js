@@ -83,6 +83,12 @@
 
   function formatDate(value) {
     if (!value) return '—';
+    // Data só com dia (YYYY-MM-DD, ex. check_in_date 2027-05-14) não pode
+    // passar por new Date(): meia-noite UTC vira o dia anterior (13/05)
+    // em America/Sao_Paulo. Exibir como está; timestamp com hora segue
+    // o caminho normal. Mesmo padrão de cliente-area.js (11/12/2026).
+    var dayOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value).trim());
+    if (dayOnly) return dayOnly[3] + '/' + dayOnly[2] + '/' + dayOnly[1];
     var date = new Date(value);
     if (isNaN(date.getTime())) return '—';
     try {

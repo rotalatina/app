@@ -78,6 +78,7 @@
     registrationEligibilityReason: null,
     registrationState: null,
     registrationOrder: null,
+    registrationOwnTicketPurchase: false,
     registrationPrefill: null,
     registrationLoaded: false,
     adminPreviewChecked: false,
@@ -3469,38 +3470,102 @@
     setTimeout(cleanup, 60000);
   }
 
-  /* Roteiro do fim de semana (17/12/2026): só créditos reais da
-     pessoa, embarque e hospedagem já carregados. Horário só onde
-     já foi decidido: check-in a partir das 11h e check-out até
-     as 16h, ou o horário gravado na reserva. */
-  function itineraryCreditOrder(c) {
+  /* Roteiro do fim de semana (17/12/2026, ordem de Max em
+     18/12/2026): só créditos reais da pessoa, embarque e
+     hospedagem já carregados. Sexta: check-in → almoço → aulas
+     → baile. Sábado: aulas de manhã → almoço → tarde livre →
+     baile à noite. Jantar real fica entre as aulas/a tarde
+     livre e o baile. Domingo preservado: escuna → almoço →
+     check-out → flexboat → ônibus. AGENDA ≠ CRÉDITO: a aula é
+     1 crédito flexível no backend, mas acontece sexta E sábado,
+     então aparece nos dois dias com o mesmo estado (usou, risca
+     nos dois). "Tarde livre" não é serviço nem crédito: só marca
+     o tempo livre do sábado de quem tem crédito real no sábado,
+     sem Disponível/Usado. Horário detalhado de cada serviço é
+     janeiro/2027; aqui só check-in a partir das 11h e check-out
+     até as 16h, como já decidido. */
+  function itineraryIsAula(c) {
+    var code = String((c && (c.code || c.service_code)) || '');
+    return code === 'aula' || code === 'aulas' || (c && c.item_key) === 'aulas';
+  }
+
+  function itineraryCreditOrder(c, dayKey) {
     var code = String((c && (c.code || c.service_code)) || '');
     var key = String((c && c.item_key) || '');
     var label = String((c && c.label) || '').toLowerCase();
-    var order = {
-      onibus_ida: 10, flexboat_ida: 20, hospedagem_checkin: 30,
-      refeicao_sexta_almoco: 40, refeicao_sexta_jantar: 60, festa_sexta: 70,
-      refeicao_sabado_almoco: 40, refeicao_sabado_jantar: 60, festa_sabado: 70,
-      escuna: 10, refeicao_domingo_almoco: 20, hospedagem_checkout: 30,
-      flexboat_volta: 40, onibus_volta: 50, aula: 10, agua: 20
-    };
-    if (order[code] != null) return order[code];
-    if (key === 'onibus') return label.indexOf('volta') !== -1 ? 50 : 10;
-    if (key === 'flexboat') return label.indexOf('volta') !== -1 ? 40 : 20;
-    if (key === 'hospedagem') return label.indexOf('out') !== -1 ? 30 : 30;
-    if (key === 'refeicoes') return label.indexOf('jantar') !== -1 ? 60 : 40;
-    if (key === 'festas') return 70;
-    if (key === 'escuna') return 10;
-    if (key === 'aulas') return 10;
-    if (key === 'agua') return 20;
+    if (c && c._itinFree) return 30;
+    if (dayKey === 'sabado') {
+      if (itineraryIsAula(c)) return 10;
+      if (code === 'refeicao_sabado_almoco' || (key === 'refeicoes' && label.indexOf('jantar') === -1)) return 20;
+      if (code === 'refeicao_sabado_jantar' || (key === 'refeicoes' && label.indexOf('jantar') !== -1)) return 40;
+      if (code === 'festa_sabado' || key === 'festas') return 50;
+      return 90;
+    }
+    if (dayKey === 'domingo') {
+      var sunday = {
+        escuna: 10, refeicao_domingo_almoco: 20, hospedagem_checkout: 30,
+        flexboat_volta: 40, onibus_volta: 50
+      };
+      if (sunday[code] != null) return sunday[code];
+      if (key === 'escuna') return 10;
+      if (key === 'refeicoes') return 20;
+      if (key === 'hospedagem') return 30;
+      if (key === 'flexboat') return 40;
+      if (key === 'onibus') return 50;
+      return 90;
+    }
+    if (dayKey === 'sexta') {
+      if (code === 'onibus_ida' || (key === 'onibus' && label.indexOf('volta') === -1)) return 10;
+      if (code === 'flexboat_ida' || (key === 'flexboat' && label.indexOf('volta') === -1)) return 20;
+      if (code === 'hospedagem_checkin' || key === 'hospedagem') return 30;
+      if (code === 'refeicao_sexta_almoco' || (key === 'refeicoes' && label.indexOf('jantar') === -1)) return 40;
+      if (itineraryIsAula(c)) return 50;
+      if (code === 'refeicao_sexta_jantar' || (key === 'refeicoes' && label.indexOf('jantar') !== -1)) return 60;
+      if (code === 'festa_sexta' || key === 'festas') return 70;
+      return 90;
+    }
+    if (key === 'agua' || code === 'agua') return 20;
     return 90;
   }
 
-  function itineraryCreditDetail(cred, c) {
+  /* Expande o crédito flexível de aula para sexta e sábado e
+     insere a tarde livre do sábado (sem crédito) quando o
+     sábado tem crédito real. Crédito de aula já com dia próprio
+     (se o backend um dia separar) não duplica. */
+  function itineraryEntries(credits) {
+    var entries = [];
+    (Array.isArray(credits) ? credits : []).forEach(function (cr) {
+      var day = (cr && cr.day) || 'flexivel';
+      if (itineraryIsAula(cr) && day === 'flexivel') {
+        ['sexta', 'sabado'].forEach(function (d) {
+          var copy = {};
+          Object.keys(cr).forEach(function (k) { copy[k] = cr[k]; });
+          copy._itinDay = d;
+          entries.push(copy);
+        });
+      } else {
+        var one = {};
+        Object.keys(cr || {}).forEach(function (k) { one[k] = cr[k]; });
+        one._itinDay = day;
+        entries.push(one);
+      }
+    });
+    var hasSaturday = entries.some(function (e) { return e._itinDay === 'sabado'; });
+    if (hasSaturday) {
+      entries.push({ _itinDay: 'sabado', _itinFree: true, label: 'Tarde livre' });
+    }
+    return entries;
+  }
+
+  function itineraryCreditDetail(cred, c, dayKey) {
     var code = String((c && (c.code || c.service_code)) || '');
     var key = String((c && c.item_key) || '');
     var label = String((c && c.label) || '').toLowerCase();
-    if (key === 'onibus' && (cred.bus_boarding === 'SP' || cred.bus_boarding === 'RJ')) {
+    if (c && c._itinFree) return '';
+    if (itineraryIsAula(c) && dayKey === 'sabado') return 'Manhã';
+    if ((code === 'festa_sabado' || key === 'festas') && dayKey === 'sabado') return 'Noite';
+    if (key === 'onibus' && code !== 'onibus_volta' && label.indexOf('volta') === -1 &&
+        (cred.bus_boarding === 'SP' || cred.bus_boarding === 'RJ')) {
       return 'Embarque ' + cred.bus_boarding;
     }
     if (key === 'hospedagem') {
@@ -3553,20 +3618,23 @@
         return '<section class="ca-itin-entry">' + head +
           '<div class="ca-itin-state"><p class="ca-itin-status is-wait"><i aria-hidden="true"></i>Aguardando quitação</p><h3>Seu roteiro libera na quitação.</h3></div></section>';
       }
+      var entries = itineraryEntries(credits);
       var cards = days.map(function (day) {
-        var items = credits.filter(function (cr) { return ((cr && cr.day) || 'flexivel') === day.key; })
-          .sort(function (a, b) { return itineraryCreditOrder(a) - itineraryCreditOrder(b); });
+        var items = entries.filter(function (cr) { return cr._itinDay === day.key; })
+          .sort(function (a, b) { return itineraryCreditOrder(a, day.key) - itineraryCreditOrder(b, day.key); });
         if (!items.length) return '';
         return '<article class="ca-itin-day' + (day.key === 'flexivel' ? ' is-flex' : '') + '">' +
           '<header><span>' + escapeHtml(day.date) + '</span><h3>' + escapeHtml(day.name) + '</h3></header>' +
           '<ol class="ca-itin-list">' + items.map(function (cr) {
-            var used = cr && cr.status === 'usado';
-            var detail = itineraryCreditDetail(cred, cr);
-            return '<li class="ca-itin-item' + (used ? ' is-used' : '') + '">' +
+            var free = !!cr._itinFree;
+            var used = !free && cr && cr.status === 'usado';
+            var detail = itineraryCreditDetail(cred, cr, day.key);
+            return '<li class="ca-itin-item' + (used ? ' is-used' : '') + (free ? ' is-free' : '') + '">' +
               '<span class="ca-itin-dot" aria-hidden="true"></span>' +
               '<span class="ca-itin-copy"><strong>' + (used ? '<s>' + escapeHtml(cr.label || '') + '</s>' : escapeHtml(cr.label || '')) + '</strong>' +
               (detail ? '<small>' + escapeHtml(detail) + '</small>' : '') + '</span>' +
-              '<span class="ca-itin-state-label"><i aria-hidden="true"></i>' + (used ? 'Usado' : 'Disponível') + '</span></li>';
+              (free ? '<span class="ca-itin-state-label" aria-hidden="true"></span>'
+                : '<span class="ca-itin-state-label"><i aria-hidden="true"></i>' + (used ? 'Usado' : 'Disponível') + '</span>') + '</li>';
           }).join('') + '</ol></article>';
       }).join('');
       return '<section class="ca-itin-entry">' + head + '<div class="ca-itin-grid">' + cards + '</div></section>';
@@ -4380,6 +4448,13 @@
     var termsUrl = REGISTRATION_TERMS_URL;
     var termsMissing = !termsUrl;
     var canEdit = true;
+    // 18/12/2026 (Max): compra propria confirmada pelo gateway ja vem
+    // Sim e nao desmarca na ficha. Sem compra propria (ex.: outra pessoa
+    // comprou), a resposta continua manual. Correcao do admin fica.
+    var ownTicketPurchase = !isPreview && !!state.registrationOwnTicketPurchase;
+    var ticketAdminOverride = form.has_purchased_ticket_source === 'admin' && form.has_purchased_ticket === false;
+    var hasTicketValue = (ownTicketPurchase && !ticketAdminOverride) ? true : form.has_purchased_ticket;
+    var hasTicketLocked = ownTicketPurchase && !ticketAdminOverride;
 
     var html = '';
     html += '<div class="ca-card ca-reg-card">';
@@ -4400,7 +4475,7 @@
     var regSectionsDone = [
       !!(fullName && phoneNumber && docNumber && form.birth_date && (form.residence_city || profile.city)),
       !!(form.emergency_contact_name && form.emergency_contact_relation && form.emergency_phone_number),
-      !!(form.dance_level && form.previous_editions && form.referred !== null && form.referred !== undefined && form.has_purchased_ticket !== null && form.has_purchased_ticket !== undefined),
+      !!(form.dance_level && form.previous_editions && form.referred !== null && form.referred !== undefined && hasTicketValue !== null && hasTicketValue !== undefined),
       !!form.terms_accepted
     ];
     var regDoneCount = regSectionsDone.filter(Boolean).length;
@@ -4482,8 +4557,8 @@
                   '</div></div>';
     html +=         '<div class="ca-field ca-field--full" id="reg-referred-by-wrap"' + (form.referred === true ? '' : ' hidden') + '><label class="ca-label" for="reg-referred-by-name">Nome de quem indicou *</label><input type="text" id="reg-referred-by-name" class="ca-input" value="' + escapeHtml(form.referred_by_name || '') + '" placeholder="Informe o nome de quem indicou"></div>';
     html +=         '<div class="ca-field ca-field--full"><span class="ca-label">Você já comprou o seu ingresso? *</span><div class="ca-reg-radio-row">' +
-                    '<label class="ca-reg-radio' + (form.has_purchased_ticket === true ? ' is-checked' : '') + '"><input type="radio" name="reg-has-ticket" value="yes"' + (form.has_purchased_ticket === true ? ' checked' : '') + '> Sim</label>' +
-                    '<label class="ca-reg-radio' + (form.has_purchased_ticket === false ? ' is-checked' : '') + '"><input type="radio" name="reg-has-ticket" value="no"' + (form.has_purchased_ticket === false ? ' checked' : '') + '> Não</label>' +
+                    '<label class="ca-reg-radio' + (hasTicketValue === true ? ' is-checked' : '') + (hasTicketLocked ? ' is-locked' : '') + '"><input type="radio" name="reg-has-ticket" value="yes"' + (hasTicketValue === true ? ' checked' : '') + (hasTicketLocked ? ' disabled' : '') + '> Sim</label>' +
+                    '<label class="ca-reg-radio' + (hasTicketValue === false ? ' is-checked' : '') + (hasTicketLocked ? ' is-locked' : '') + '"><input type="radio" name="reg-has-ticket" value="no"' + (hasTicketValue === false ? ' checked' : '') + (hasTicketLocked ? ' disabled' : '') + '> Não</label>' +
                   '</div></div>';
     html +=       '</div>';
     html +=     '</div>';
@@ -5323,6 +5398,7 @@
       state.registrationEligibilityReason = data.eligibility_reason || null;
       state.registrationState = data.state || null;
       state.registrationOrder = data.order || null;
+      state.registrationOwnTicketPurchase = !!data.own_ticket_purchase;
       state.registrationPrefill = data.prefill || null;
       state.registration = data.form || null;
       state.registrationLoaded = true;
@@ -5379,6 +5455,7 @@
       state.registrationState = data.state || state.registrationState;
       state.registrationEligible = data.eligible !== false;
       state.registrationOrder = data.order || state.registrationOrder;
+      if (typeof data.own_ticket_purchase === 'boolean') state.registrationOwnTicketPurchase = data.own_ticket_purchase;
       state.registrationPrefill = data.prefill || state.registrationPrefill;
       state.registrationLoaded = true;
       renderRegistration();
