@@ -14,7 +14,7 @@
     ['checkin', 'Check-in', ['listagem', 'clientes']],
     ['admin', 'Administrador', MODULES.map(function (m) { return m[0]; })]
   ];
-  var state = { items: [], role: 'operacao', editingEmail: '', loading: false, loaded: false };
+  var state = { items: [], role: 'operacao', editingEmail: '', loading: false, loaded: false, access: null };
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -38,10 +38,15 @@
   }
 
   function applyAccess(access) {
+    state.access = access || null;
     var modules = access && Array.isArray(access.modules) ? access.modules : [];
     if (access && access.is_admin) modules = MODULES.map(function (m) { return m[0]; });
     document.querySelectorAll('.nav-tab[data-module]').forEach(function (btn) {
-      var allowed = modules.indexOf(btn.dataset.module) >= 0;
+      /* Equipe abre para equipe OU financeiro: DJ/Prof/Staff aceita
+         os dois; a subaba Acesso segue só de quem tem equipe. */
+      var allowed = btn.dataset.tab === 'tab-team'
+        ? modules.indexOf('equipe') >= 0 || modules.indexOf('financeiro') >= 0
+        : modules.indexOf(btn.dataset.module) >= 0;
       btn.hidden = !allowed;
       btn.setAttribute('aria-disabled', allowed ? 'false' : 'true');
       var acc = btn.closest('.nav-accordion-item');
@@ -59,6 +64,9 @@
     if (active && active.hidden) {
       var first = document.querySelector('.nav-tab[data-module]:not([hidden])');
       if (first) first.click();
+    }
+    if (global.AdminTeamCost && global.AdminTeamCost.applyAccess) {
+      global.AdminTeamCost.applyAccess(access);
     }
     return modules;
   }
@@ -178,6 +186,10 @@
     return result.data;
   }
   async function load(keepFeedback) {
+    /* Financeiro sem equipe não carrega o Acesso (subaba oculta). */
+    var access = state.access || (global.AdminAuth && global.AdminAuth.adminAccess);
+    if (access && !access.is_admin &&
+        (access.modules || []).indexOf('equipe') < 0) return;
     if (state.loading) return;
     state.loading = true;
     try {

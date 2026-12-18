@@ -18,6 +18,8 @@
     '.allocation-table-wrap',
     '.listing-table-wrap',
     '.finance-table-wrap',
+    '.team-subtabs',
+    '.team-cost-table-wrap',
     '.lodging-receipt-table-wrap',
     'div[style*="overflow-x"]'
   ].join(',');

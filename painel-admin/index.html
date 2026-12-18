@@ -33,7 +33,7 @@
   
   <!-- Estilos do Painel -->
   <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=2327570">
-  <link rel="stylesheet" href="css/admin.css?v=4f8b709">
+  <link rel="stylesheet" href="css/admin.css?v=equipe18dez">
   <link rel="stylesheet" href="componentes/css/admin-partners.css?v=1913a70">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
@@ -249,11 +249,21 @@
             <button type="button" class="nav-subtab" data-nav-target="#tab-simulator .simulator-subtab-btn[data-simulator-view=&quot;custo-pacote&quot;]"><span>Custo por pacote</span></button>
           </div>
         </div>
-        <!-- Item 8: Equipe (17/12/2026) -->
-        <button class="nav-tab" data-tab="tab-team" data-module="equipe" type="button">
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5S13.9 16 14.5 19"/><path d="M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 14.7c1.6.7 2.5 2.1 2.8 4.3"/><path d="m17 17 2 2 4-4"/></svg></span>
-          <span>Equipe</span>
-        </button>
+        <!-- Item 8: Equipe (17/12/2026; DJ/Prof/Staff 18/12/2026) -->
+        <div class="nav-accordion-item" data-accordion-tab="tab-team">
+          <div class="nav-accordion-header">
+            <button class="nav-tab" data-tab="tab-team" data-module="equipe" type="button">
+              <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5S13.9 16 14.5 19"/><path d="M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 14.7c1.6.7 2.5 2.1 2.8 4.3"/><path d="m17 17 2 2 4-4"/></svg></span>
+              <span>Equipe</span>
+            </button>
+            <button type="button" class="nav-accordion-toggle" aria-expanded="false" aria-label="Expandir subabas de Equipe"><span class="nav-chevron" aria-hidden="true">▾</span></button>
+          </div>
+          <div class="nav-accordion-subtabs">
+            <button type="button" class="nav-subtab active" data-team-nav="acesso" data-nav-target="#tab-team .team-subtab-btn[data-team-view=&quot;acesso&quot;]"><span>Acesso</span></button>
+            <button type="button" class="nav-subtab" data-team-nav="djprof" data-nav-target="#tab-team .team-subtab-btn[data-team-view=&quot;djprof&quot;]"><span>DJ e Prof</span></button>
+            <button type="button" class="nav-subtab" data-team-nav="staff" data-nav-target="#tab-team .team-subtab-btn[data-team-view=&quot;staff&quot;]"><span>Staff</span></button>
+          </div>
+        </div>
         <!-- Item 9: Comunicações (10/12/2026, Decisões 57 e 66) -->
         <button class="nav-tab" data-tab="tab-communications" data-module="comunicacoes" type="button">
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span>
@@ -1625,8 +1635,14 @@
           </div>
         </section>
 
-        <!-- Equipe: convite e acesso por modulo (17/12/2026). -->
+        <!-- Equipe: Acesso (17/12/2026) + DJ e Prof / Staff (18/12/2026). -->
         <section id="tab-team" class="tab-content">
+          <div class="partners-subtabs team-subtabs" role="tablist" aria-label="Equipe">
+            <button type="button" class="partners-subtab-btn team-subtab-btn active" role="tab" aria-selected="true" data-team-view="acesso">Acesso</button>
+            <button type="button" class="partners-subtab-btn team-subtab-btn" role="tab" aria-selected="false" data-team-view="djprof">DJ e Prof</button>
+            <button type="button" class="partners-subtab-btn team-subtab-btn" role="tab" aria-selected="false" data-team-view="staff">Staff</button>
+          </div>
+          <div id="team-view-acesso">
           <div id="team-feedback" class="customer-feedback" hidden></div>
           <form id="team-form" class="team-form" novalidate>
             <div class="team-form-head">
@@ -1654,6 +1670,18 @@
             <p class="team-how">A pessoa cria a conta com o e-mail convidado e entra no painel. O acesso libera no primeiro login.</p>
           </form>
           <div id="team-content" aria-live="polite"><div class="finance-empty">Carregando…</div></div>
+          </div>
+          <div id="team-view-djprof" hidden>
+            <div id="team-cost-feedback-djprof" class="customer-feedback" hidden></div>
+            <div id="team-cost-djprof" aria-live="polite"><div class="finance-empty">Carregando…</div></div>
+          </div>
+          <div id="team-view-staff" hidden>
+            <div id="team-cost-feedback-staff" class="customer-feedback" hidden></div>
+            <div id="team-cost-staff" aria-live="polite"><div class="finance-empty">Carregando…</div></div>
+          </div>
+          <div id="team-cost-modal" class="team-cost-modal" hidden role="dialog" aria-modal="true" aria-label="Equipe">
+            <div id="team-cost-modal-box" class="team-cost-modal-box"></div>
+          </div>
         </section>
 
         <section id="tab-communications" class="tab-content">
@@ -2032,11 +2060,12 @@
   <script src="componentes/js/admin-lodging-sold.js?v=a2adf3a"></script>
   <script src="gestao-parceiros/componentes/js/vendor/jsQR.js?v=1.4.0"></script>
   <script src="componentes/js/admin-listing.js?v=a36798b"></script>
-  <script src="componentes/js/admin-finance.js?v=4f8b709"></script>
+  <script src="componentes/js/admin-finance.js?v=equipe18dez"></script>
   <script src="componentes/js/admin-communications.js?v=172749f"></script>
-  <script src="componentes/js/admin-team.js?v=6389108"></script>
+  <script src="componentes/js/admin-team.js?v=equipe18dez"></script>
+  <script src="componentes/js/admin-team-cost.js?v=equipe18dez"></script>
   <script src="componentes/js/admin-security.js?v=6389108"></script>
-  <script src="componentes/js/admin-drag-scroll.js?v=6dc6c22"></script>
+  <script src="componentes/js/admin-drag-scroll.js?v=equipe18dez"></script>
   <script src="componentes/js/admin-package-cost.js?v=4f8b709"></script>
   <script src="js/app.js?v=4f8b709"></script>
 

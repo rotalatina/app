@@ -22,6 +22,7 @@
     editingItem: null, editingCostTarget: null, editingCostMode: 'per_person',
     editingCostValues: { per_person: null, fixed_total: null },
     editingRepasseId: null, repasseObligation: '', repasseMethod: 'pix',
+    repasseFallback: null,
     editingCostId: null, costCategory: 'outro', costStatus: 'previsto', costMode: 'fixed_total',
     costValues: { per_person: null, fixed_total: null },
     adjust: null, adjustStatus: '',
@@ -515,9 +516,81 @@
     }[serviceKey] || serviceKey;
     return catalogItems().filter(function (i) { return i.item_key === itemKey; })[0];
   }
+  /* Equipe (18/12/2026): dashboard traz team_obligations
+     {dj_prof:{people:[...]}, staff:{people:[...]}} com total/pago/
+     falta e obligation_key team:<kind>:<id> por pessoa. As tabelas
+     individuais são só detalhamento: Aulas (Prof) e Bailes (DJ+Staff)
+     já estão nos totais principais, nada soma de novo aqui. */
+  function teamKindLabel(kind) {
+    return { dj: 'DJ', prof: 'Prof', professor: 'Prof', staff: 'Staff' }[kind] || 'Equipe';
+  }
+  function teamKindFromKey(key) {
+    var m = /^team:([^:]+):/.exec(String(key || ''));
+    return m ? m[1] : '';
+  }
+  function normalizeTeamPerson(p, groupKey) {
+    p = p || {};
+    var key = p.obligation_key || p.key || '';
+    var kind = p.kind || p.type || teamKindFromKey(key) ||
+      (groupKey === 'staff' ? 'staff' : '');
+    var id = p.id != null ? p.id : p.professional_id;
+    if (!key && kind && id != null) key = 'team:' + kind + ':' + id;
+    var name = p.name || p.full_name || p.supplier_name || p.label || '—';
+    var total = p.total != null ? num(p.total)
+      : p.total_due != null ? num(p.total_due)
+      : p.amount != null ? num(p.amount) : null;
+    var paid = num(p.paid != null ? p.paid : p.paid_amount);
+    var pending = p.pending != null ? num(p.pending)
+      : p.pending_amount != null ? num(p.pending_amount)
+      : total == null ? null : total - paid;
+    return {
+      key: key, obligation_key: key, kind: 'team', team_kind: kind,
+      name: name, label: teamKindLabel(kind) + ' · ' + name,
+      supplier_name: name, category: 'equipe', service_key: 'equipe',
+      item_source: null, item_entity_id: null, finance_cost_id: null,
+      total: total, paid: paid, pending: pending
+    };
+  }
+  function teamPeople(groupKey) {
+    var group = (state.data && state.data.team_obligations || {})[groupKey];
+    var list = Array.isArray(group) ? group
+      : (group && (group.people || group.professionals || group.items)) || [];
+    return list.map(function (p) { return normalizeTeamPerson(p, groupKey); });
+  }
+  function allTeamPeople() {
+    return teamPeople('dj_prof').concat(teamPeople('staff'));
+  }
+  function hasDjOrStaff() {
+    return teamPeople('dj_prof').some(function (p) { return p.team_kind === 'dj'; }) ||
+      teamPeople('staff').length > 0;
+  }
+  function isBailesRow(o) {
+    var service = String(o.service_key || o.item_key || '').toLowerCase();
+    if (['festas', 'festa', 'bailes', 'baile', 'festas_noturnas',
+      'festas-noturnas'].indexOf(service) !== -1) return true;
+    var label = String(o.label || '').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return /^(bailes?|festas?)\b/.test(label);
+  }
+  function teamRows(people) {
+    return people.map(function (o) {
+      return '<tr><td class="finance-name">' + esc(o.name) + '</td>' +
+        '<td>' + esc(teamKindLabel(o.team_kind)) + '</td>' +
+        '<td>' + (o.total == null ? 'Falta custo' : money(o.total)) + '</td>' +
+        '<td>' + money(o.paid) + '</td>' +
+        '<td>' + (o.pending == null ? '—' : money(o.pending)) + '</td>' +
+        '<td>' + repasseStatus(o) + '</td>' +
+        '<td class="finance-actions">' + (o.key
+          ? '<button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="' +
+            esc(o.key) + '">Registrar pagamento</button>' : '') + '</td></tr>';
+    });
+  }
   function renderRepasses() {
     var items = state.data.repasse_items || [];
     var inns = state.data.repasse_inns || [];
+    var djProf = teamPeople('dj_prof');
+    var staff = teamPeople('staff');
+    var showDjStaffTag = hasDjOrStaff();
     var itemRows = items.map(function (o) {
       var costItem = o.kind === 'item'
         ? findCatalogItem(o.item_source + ':' + o.item_entity_id)
@@ -530,7 +603,9 @@
         '</div></div></td>' +
         '<td>' + (o.people_count == null ? '—' : num(o.people_count)) + '</td>' +
         '<td>' + (o.cost_per_person == null ? '—' : money(o.cost_per_person)) + '</td>' +
-        '<td>' + (o.total == null ? 'Falta custo' : money(o.total)) + '</td>' +
+        '<td>' + (o.total == null ? 'Falta custo' : money(o.total)) +
+        (showDjStaffTag && isBailesRow(o)
+          ? '<small class="finance-team-tag">DJs + staff</small>' : '') + '</td>' +
         '<td>' + money(o.paid) + '</td><td>' + (o.pending == null ? '—' : money(o.pending)) + '</td>' +
         '<td>' + repasseStatus(o) + '</td>' +
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="' +
@@ -555,11 +630,18 @@
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-new-repasse="' +
         esc(o.key) + '">Registrar pagamento</button></td></tr>';
     });
-    var allObligations = items.concat(inns).concat(state.data.obligations || []);
+    var allObligations = items.concat(inns).concat(djProf).concat(staff)
+      .concat(state.data.obligations || []);
     var historyRows = (state.data.repasses || []).map(function (r) {
       var ob = allObligations.filter(function (o) { return o.key === r.obligation_key; })[0];
+      var historyLabel = ob && ob.kind === 'team' && r.supplier_name === ob.name
+        ? teamKindLabel(ob.team_kind)
+        : ob ? ob.label : (r.description ||
+        (teamKindFromKey(r.obligation_key)
+          ? teamKindLabel(teamKindFromKey(r.obligation_key))
+          : r.obligation_key || ''));
       return '<tr><td class="finance-name">' + esc(r.supplier_name) +
-        '<small>' + esc(ob ? ob.label : (r.description || r.obligation_key || '')) + '</small></td>' +
+        '<small>' + esc(historyLabel) + '</small></td>' +
         '<td>' + money(r.amount) + '</td><td>' + dateLabel(r.paid_date) + '</td>' +
         '<td>' + esc(methodLabel(r.payment_method)) + '<small>' + esc(r.notes || '') + '</small></td>' +
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-edit-repasse="' + esc(r.id) + '">Editar</button>' +
@@ -575,6 +657,14 @@
       sortableTable('inns',
         ['Pousada', 'Reservas', 'Total devido', 'Já pagou', 'Falta', 'Situação', ''],
         innRows, 'Nenhuma pousada enviada para análise.') +
+      '<h3 class="finance-section-title">DJ e Prof<small>Detalhamento</small></h3>' +
+      table(['Nome', 'Tipo', 'Total devido', 'Já pagou', 'Falta', 'Situação', ''],
+        teamRows(djProf), 'Nenhum DJ ou professor ainda.',
+        'finance-repasses-table finance-team-table') +
+      '<h3 class="finance-section-title">Staff<small>Detalhamento</small></h3>' +
+      table(['Nome', 'Tipo', 'Total devido', 'Já pagou', 'Falta', 'Situação', ''],
+        teamRows(staff), 'Nenhum staff ainda.',
+        'finance-repasses-table finance-team-table') +
       '<h3 class="finance-section-title">Pagamentos registrados</h3>' +
       table(['Quem recebeu', 'Pagou', 'Dia', 'Como/detalhe', ''], historyRows,
         'Nenhum repasse registrado.', 'finance-repasses-table');
@@ -2165,7 +2255,15 @@
         finance_cost_id: null
       });
     });
-    return items.concat(inns).concat([{
+    var all = items.concat(inns).concat(allTeamPeople());
+    /* Pagamento de pessoa que saiu do detalhamento (arquivada, por
+       exemplo) continua editável na obrigação dela, sem cair na
+       primeira linha da lista. */
+    if (state.repasseFallback &&
+        !all.some(function (o) { return o.key === state.repasseFallback.key; })) {
+      all.push(state.repasseFallback);
+    }
+    return all.concat([{
       key: 'outro:comercio', label: 'Outro comércio ou serviço', kind: 'other',
       category: 'outro', service_key: null, supplier_name: '', total: null, paid: 0, pending: null
     }]);
@@ -2201,11 +2299,30 @@
   }
   function openRepasse(obligationKey, repasse) {
     state.editingRepasseId = repasse ? repasse.id : null;
+    state.repasseFallback = null;
     var options = repasseObligations();
     state.repasseObligation = repasse ? repasse.obligation_key :
       (obligationKey || (options[0] && options[0].key) || 'outro:comercio');
     if (!options.some(function (o) { return o.key === state.repasseObligation; })) {
-      state.repasseObligation = options[0] ? options[0].key : 'outro:comercio';
+      if (repasse && repasse.obligation_key) {
+        var teamKind = teamKindFromKey(repasse.obligation_key);
+        state.repasseFallback = {
+          key: repasse.obligation_key, obligation_key: repasse.obligation_key,
+          kind: teamKind ? 'team' : 'other', team_kind: teamKind,
+          label: repasse.description ||
+            (teamKind ? teamKindLabel(teamKind) + ' · ' + (repasse.supplier_name || '')
+              : repasse.obligation_key),
+          supplier_name: repasse.supplier_name || '',
+          category: teamKind ? 'equipe' : (repasse.category || 'outro'),
+          service_key: teamKind ? 'equipe' : (repasse.service_key || null),
+          item_source: repasse.item_source || null,
+          item_entity_id: repasse.item_entity_id || null,
+          finance_cost_id: repasse.finance_cost_id || null,
+          total: null, paid: 0, pending: null
+        };
+      } else {
+        state.repasseObligation = options[0] ? options[0].key : 'outro:comercio';
+      }
     }
     state.repasseMethod = repasse && repasse.payment_method ? repasse.payment_method : 'pix';
     var ob = selectedObligation();
@@ -2227,6 +2344,7 @@
     $('finance-repasse-modal').hidden = true;
     document.body.style.overflow = '';
     state.editingRepasseId = null;
+    state.repasseFallback = null;
   }
   async function saveRepasse(event) {
     event.preventDefault();
@@ -2544,16 +2662,29 @@
           amount: o.cost_amount == null ? '' : money(o.cost_amount),
           total: o.total == null ? 'Falta custo' : money(o.total), paid: money(o.paid),
           pending: o.pending == null ? '' : money(o.pending),
-          supplier: o.supplier_name || '' };
+          supplier: o.supplier_name || '',
+          notes: hasDjOrStaff() && isBailesRow(o) ? 'DJs + staff' : '' };
       }).concat((d.repasse_inns || []).map(function (o) {
         return { type: 'Pousada', name: o.label, people: o.reservations_count,
           mode: 'Devido da reserva', amount: money(o.total),
           total: money(o.total), paid: money(o.paid), pending: money(o.pending),
           supplier: o.supplier_name || '' };
+      })).concat(allTeamPeople().map(function (o) {
+        /* Detalhamento: já está em Aulas/Bailes, não somar de novo. */
+        return { type: 'Detalhamento ' + teamKindLabel(o.team_kind),
+          name: o.name, mode: 'Já no total principal',
+          total: o.total == null ? 'Falta custo' : money(o.total),
+          paid: money(o.paid),
+          pending: o.pending == null ? '' : money(o.pending),
+          supplier: o.supplier_name || '',
+          notes: 'Detalhamento — não somar' };
       })).concat((d.repasses || []).map(function (r) {
         var ob = (d.repasse_items || []).concat(d.repasse_inns || [])
+          .concat(allTeamPeople())
           .filter(function (o) { return o.key === r.obligation_key; })[0];
-        return { type: 'Pagamento', name: ob ? ob.label : (r.description || ''),
+        return { type: 'Pagamento', name: ob ? ob.label : (r.description ||
+            (teamKindFromKey(r.obligation_key)
+              ? teamKindLabel(teamKindFromKey(r.obligation_key)) : '')),
           paid: money(r.amount), supplier: r.supplier_name, date: dateLabel(r.paid_date),
           method: methodLabel(r.payment_method), notes: r.notes || '' };
       }))
