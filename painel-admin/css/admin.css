@@ -5949,3 +5949,23 @@ input:checked + .slider:before {
 #admin-security-feedback{margin-bottom:1rem;color:#DCE6EE}
 #admin-security-feedback.is-error{color:#F87171}
 @media(max-width:640px){.admin-security-modal{align-items:flex-end;padding:.65rem}.admin-security-box{padding:1.05rem .9rem}.admin-security-actions{flex-direction:column}.admin-security-actions .btn{width:100%}}
+
+/* Custo por pacote */
+.pkgcost-cap{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;padding:1.1rem;margin-bottom:1rem}
+.pkgcost-cap label{display:flex;flex-direction:column;gap:.4rem;color:#E8DCC4;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+.pkgcost-cap input{width:110px;min-height:52px;border-radius:12px;border:1px solid rgba(232,220,196,.25);background:#071F2B;color:#fff;padding:.6rem .8rem;font:700 1rem Outfit,sans-serif}
+.pkgcost-formula{display:flex;flex-direction:column;gap:.2rem;color:#fff;font-family:'Bricolage Grotesque',sans-serif}
+.pkgcost-formula small{color:#E8DCC4;font-family:Outfit,sans-serif}
+.pkgcost-feedback{color:#f87171;min-height:1.2rem}
+.pkgcost-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.pkgcost-card{background:linear-gradient(180deg,#0A2636,#071F2B);border:1px solid rgba(232,220,196,.16);border-radius:20px;padding:1.2rem;color:#fff}
+.pkgcost-card header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(232,220,196,.16);padding-bottom:.8rem}
+.pkgcost-card h3{font-family:'Bricolage Grotesque',sans-serif;margin:0}
+.pkgcost-partial{color:#F4C400;font-size:.8rem}
+.pkgcost-row{display:flex;justify-content:space-between;gap:1rem;padding:.65rem 0;border-bottom:1px solid rgba(232,220,196,.08)}
+.pkgcost-row span{display:flex;flex-direction:column}.pkgcost-row small{color:#E8DCC4;font-size:.72rem}
+.pkgcost-card footer{padding-top:.9rem;display:grid;gap:.45rem}
+.pkgcost-card footer div{display:flex;justify-content:space-between}
+.pkgcost-sobra{color:#F4C400;font-family:'Bricolage Grotesque',sans-serif;font-size:1.1rem}
+@media(max-width:640px){.pkgcost-cap input{width:88px}.pkgcost-grid{grid-template-columns:1fr}}
+.pkgcost-save{background:#F4C400;color:#071F2B;border-color:#F4C400;font-weight:800}

@@ -33,7 +33,7 @@
   
   <!-- Estilos do Painel -->
   <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=2327570">
-  <link rel="stylesheet" href="css/admin.css?v=6ef50de">
+  <link rel="stylesheet" href="css/admin.css?v=custopacote18dez">
   <link rel="stylesheet" href="componentes/css/admin-partners.css?v=1913a70">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
@@ -131,6 +131,9 @@
             </button>
             <button type="button" class="nav-subtab" data-nav-target="#btn-subtab-services">
               <span>Itens e Serviços</span>
+            </button>
+            <button type="button" class="nav-subtab" data-nav-target="#btn-subtab-package-cost">
+              <span>Custo por pacote</span>
             </button>
           </div>
         </div>
@@ -243,6 +246,7 @@
             <button type="button" class="nav-subtab" data-nav-target="#tab-simulator .simulator-subtab-btn[data-simulator-view=&quot;lotacao&quot;]"><span>Lotação</span></button>
             <button type="button" class="nav-subtab" data-nav-target="#tab-simulator .simulator-subtab-btn[data-simulator-view=&quot;caixa&quot;]"><span>Caixa</span></button>
             <button type="button" class="nav-subtab" data-nav-target="#tab-simulator .simulator-subtab-btn[data-simulator-view=&quot;projecao&quot;]"><span>Projeção</span></button>
+            <button type="button" class="nav-subtab" data-nav-target="#tab-simulator .simulator-subtab-btn[data-simulator-view=&quot;custo-pacote&quot;]"><span>Custo por pacote</span></button>
           </div>
         </div>
         <!-- Item 8: Equipe (17/12/2026) -->
@@ -332,6 +336,7 @@
           <div class="subtabs-bar">
             <button type="button" class="subtab-btn active" data-subtab="subtab-pkgs" id="btn-subtab-pkgs">Pacotes</button>
             <button type="button" class="subtab-btn" data-subtab="subtab-services" id="btn-subtab-services">Itens e Serviços</button>
+            <button type="button" class="subtab-btn" data-subtab="subtab-package-cost" id="btn-subtab-package-cost">Custo por pacote</button>
           </div>
 
           <!-- SUB-ÁREA A: PACOTES -->
@@ -376,6 +381,13 @@
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <div id="subtab-package-cost" class="subtab-view" style="display: none;">
+            <div class="section-banner"><div>
+              <p class="adm-eyebrow">Repasses · por pessoa</p><h2>Custo por pacote</h2>
+            </div></div>
+            <div id="package-cost-content"></div>
           </div>
         </section>
 
@@ -1605,6 +1617,7 @@
             <button type="button" class="partners-subtab-btn simulator-subtab-btn" role="tab" aria-selected="false" data-simulator-view="lotacao">Lotação</button>
             <button type="button" class="partners-subtab-btn simulator-subtab-btn" role="tab" aria-selected="false" data-simulator-view="caixa">Caixa</button>
             <button type="button" class="partners-subtab-btn simulator-subtab-btn" role="tab" aria-selected="false" data-simulator-view="projecao">Projeção</button>
+            <button type="button" class="partners-subtab-btn simulator-subtab-btn" role="tab" aria-selected="false" data-simulator-view="custo-pacote">Custo por pacote</button>
           </div>
           <div id="simulator-feedback" class="customer-feedback" hidden></div>
           <div id="simulator-content" class="finance-content" aria-live="polite">
@@ -2019,12 +2032,13 @@
   <script src="componentes/js/admin-lodging-sold.js?v=a2adf3a"></script>
   <script src="gestao-parceiros/componentes/js/vendor/jsQR.js?v=1.4.0"></script>
   <script src="componentes/js/admin-listing.js?v=a36798b"></script>
-  <script src="componentes/js/admin-finance.js?v=6ef50de"></script>
+  <script src="componentes/js/admin-finance.js?v=custopacote18dez"></script>
   <script src="componentes/js/admin-communications.js?v=172749f"></script>
   <script src="componentes/js/admin-team.js?v=6389108"></script>
   <script src="componentes/js/admin-security.js?v=6389108"></script>
   <script src="componentes/js/admin-drag-scroll.js?v=6dc6c22"></script>
-  <script src="js/app.js?v=6389108"></script>
+  <script src="componentes/js/admin-package-cost.js?v=custopacote18dez"></script>
+  <script src="js/app.js?v=custopacote18dez"></script>
 
   <!-- Service Worker PWA -->
   <script>

@@ -429,35 +429,23 @@
      Navegação das Sub-Áreas de Gestão de Pacotes
      ------------------------------------------------------------ */
   function setupSubtabs() {
-    var btnPkgs = document.getElementById('btn-subtab-pkgs');
-    var btnServices = document.getElementById('btn-subtab-services');
-    var viewPkgs = document.getElementById('subtab-pkgs');
-    var viewServices = document.getElementById('subtab-services');
-
-    if (!btnPkgs || !btnServices) return;
-
-    btnPkgs.addEventListener('click', function () {
-      btnPkgs.classList.add('active');
-      btnPkgs.classList.remove('btn--ghost');
-      btnServices.classList.remove('active');
-      btnServices.classList.add('btn--ghost');
-
-      if (viewPkgs) viewPkgs.style.display = 'block';
-      if (viewServices) viewServices.style.display = 'none';
-      saveNavigationState();
-      renderPackages();
-    });
-
-    btnServices.addEventListener('click', function () {
-      btnServices.classList.add('active');
-      btnServices.classList.remove('btn--ghost');
-      btnPkgs.classList.remove('active');
-      btnPkgs.classList.add('btn--ghost');
-
-      if (viewServices) viewServices.style.display = 'block';
-      if (viewPkgs) viewPkgs.style.display = 'none';
-      saveNavigationState();
-      renderServicesCentral();
+    var tabs = [
+      { btn: document.getElementById('btn-subtab-pkgs'), view: document.getElementById('subtab-pkgs'), render: renderPackages },
+      { btn: document.getElementById('btn-subtab-services'), view: document.getElementById('subtab-services'), render: renderServicesCentral },
+      { btn: document.getElementById('btn-subtab-package-cost'), view: document.getElementById('subtab-package-cost'),
+        render: function () { if (window.AdminPackageCost) window.AdminPackageCost.load(); } }
+    ].filter(function (t) { return t.btn && t.view; });
+    if (!tabs.length) return;
+    tabs.forEach(function (tab) {
+      tab.btn.addEventListener('click', function () {
+        tabs.forEach(function (t) {
+          t.btn.classList.toggle('active', t === tab);
+          t.btn.classList.toggle('btn--ghost', t !== tab);
+          t.view.style.display = t === tab ? 'block' : 'none';
+        });
+        saveNavigationState();
+        tab.render();
+      });
     });
   }
 

@@ -790,7 +790,7 @@
      pessoa nova (preço − repasse que cresce com a venda), não pelo
      preço bruto. Custo fixo já está na conta e não multiplica. */
   function isSimulatorView(view) {
-    return view === 'mapa' || view === 'falta' || view === 'cenarios' || view === 'lotacao' || view === 'caixa' || view === 'projecao';
+    return view === 'mapa' || view === 'falta' || view === 'cenarios' || view === 'lotacao' || view === 'caixa' || view === 'projecao' || view === 'custo-pacote';
   }
   function needPeople(amount, margin) {
     if (amount <= 0) return 0;
@@ -1769,6 +1769,11 @@
   function render() {
     var host = $(isSimulatorView(state.view) ? 'simulator-content' : 'finance-content');
     if (!host) return;
+    if (state.view === 'custo-pacote') {
+      host.innerHTML = '<div id="simulator-package-cost-content"></div>';
+      if (window.AdminPackageCost) window.AdminPackageCost.load('simulator-package-cost-content');
+      return;
+    }
     if (state.loading) { host.innerHTML = '<div class="finance-empty">Carregando…</div>'; return; }
     if (!state.data) {
       host.innerHTML = '<div class="finance-empty">' +
@@ -1957,7 +1962,8 @@
         bar.scrollTo({ left: bar.scrollLeft + btnRect.right - barRect.right + 16, behavior: 'auto' });
       }
     }
-    if (!state.data) load(); else render();
+    if (view === 'custo-pacote') render();
+    else if (!state.data) load(); else render();
   }
 
   function repasseRow(key) {
