@@ -96,7 +96,11 @@ function siteUrl(u){
   if(!/(^|\.)rotalatina\.com\.br$/.test(x.hostname))return u;
   var root=script&&script.src?new URL('../../',script.src):new URL('/',location.href);
   var path=x.pathname.replace(/^\//,'');
-  if(x.hostname.indexOf('parceiros.')===0&&location.hostname.indexOf('parceiros.')!==0)path='painel-admin/gestao-parceiros/'+path;
+  var parceiro=x.hostname.indexOf('parceiros.')===0;
+  if(parceiro&&location.hostname.indexOf('parceiros.')!==0)path='painel-admin/gestao-parceiros/'+path;
+  /* Arquivo explicito sempre: pasta sem index.html abre indice de diretorio no servidor local do Max. */
+  if(parceiro&&(path===''||path==='painel-admin/gestao-parceiros/'))path+='painel-parceiro/index.html';
+  else if(path===''||path.charAt(path.length-1)==='/')path+='index.html';
   return new URL(path+x.search+x.hash,root).href;
  }catch(e){return u;}
 }
