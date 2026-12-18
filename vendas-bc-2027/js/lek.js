@@ -8,9 +8,9 @@ var SUPA=window.SUPABASE_URL||'https://dsiyqphktrpjohzpixyx.supabase.co';
 var ANON=window.SUPABASE_ANON_KEY||'sb_publishable_KoLJpHHpQj7aQA5HUw3Zzg_fR64b77F';
 var WA='https://wa.me/5511994098125';
 var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function sceneUrl(name){var file=reduced?'lek2-static.webp':'lek2-'+name+'.webp';return (script&&script.src?new URL('../img/'+file,script.src).href:'vendas-bc-2027/img/'+file)+'?v=alpha18dez';}
+function sceneUrl(name){var file=reduced?'lek2-static.webp':'lek3-'+name+'.webm';return (script&&script.src?new URL('../img/'+file,script.src).href:'vendas-bc-2027/img/'+file)+'?v=video18dez';}
 var scenes={};['olhar','aceno','danca','luneta','bau','espreguica','mapa','lupa','chapeu','digitando'].forEach(function(n){scenes[n]=sceneUrl(n);});
-var avatar='<span class="lek-avatar-wrap"><img class="lek-avatar lek-layer lek-on" src="'+scenes.olhar+'" alt="" width="176" height="286" decoding="async"><img class="lek-avatar lek-layer" alt="" width="176" height="286" decoding="async"></span>';
+var avatar=reduced?'<span class="lek-avatar-wrap"><img class="lek-avatar lek-layer lek-on" src="'+scenes.olhar+'" alt="" width="320" height="400"></span>':'<span class="lek-avatar-wrap"><video class="lek-avatar lek-layer lek-on" src="'+scenes.olhar+'" width="320" height="400" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video><video class="lek-avatar lek-layer" width="320" height="400" muted loop playsinline preload="metadata" aria-hidden="true"></video></span>';
 var css=document.createElement('style');css.textContent=
 '#lek-btn{position:fixed;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9998;width:92px;height:142px;border:0;background:transparent;box-shadow:none;cursor:pointer;padding:0;overflow:visible;-webkit-tap-highlight-color:transparent}'+
 '#lek-btn .lek-avatar-wrap,#lek-head .lek-avatar-wrap{position:relative;display:block;width:100%;height:100%;background:transparent;overflow:visible}'+
@@ -37,16 +37,17 @@ document.body.appendChild(btn);document.body.appendChild(panel);
 var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[];
 var sceneTimer=0,idleTimer=0,currentScene='olhar',lastLekTouch=Date.now(),lastStretch=0,idleStep=0;
 var idleCycle=['olhar','aceno','olhar','danca','olhar','luneta','bau'];
-function preloadScene(name){if(reduced||!scenes[name])return;var i=new Image();i.src=scenes[name];}
+function preloadScene(name){if(reduced||!scenes[name])return;var v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';v.src=scenes[name];}
 function fadeScene(name){
  document.querySelectorAll('.lek-avatar-wrap').forEach(function(wrap){
   var layers=wrap.querySelectorAll('.lek-avatar'),on=wrap.querySelector('.lek-on'),off=layers[0]===on?layers[1]:layers[0];
-  function show(){off.classList.add('lek-on');on.classList.remove('lek-on');}
+  function show(){try{off.currentTime=0;}catch(e){} var p=off.play&&off.play();if(p&&p.catch)p.catch(function(){});off.classList.add('lek-on');on.classList.remove('lek-on');setTimeout(function(){if(on.pause&&!on.classList.contains('lek-on'))on.pause();},1000);}
   if(off.getAttribute('src')===scenes[name]){show();return;}
-  off.onload=show;off.onerror=function(){};off.src=scenes[name];
-  if(off.complete&&off.naturalWidth)show();
+  off.oncanplay=show;off.onerror=function(){};off.src=scenes[name];off.load&&off.load();
+  if(off.readyState>=3)show();
  });
 }
+document.addEventListener('visibilitychange',function(){document.querySelectorAll('video.lek-avatar.lek-on').forEach(function(v){if(document.hidden)v.pause();else{var p=v.play();if(p&&p.catch)p.catch(function(){});}});});
 function setScene(name,backMs){
  clearTimeout(sceneTimer);
  if(!reduced&&scenes[name]&&currentScene!==name){
