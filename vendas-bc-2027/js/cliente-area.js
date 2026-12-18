@@ -6094,6 +6094,17 @@
   // -----------------------------------------------------------
   // 10. GERENCIAMENTO DAS ABAS E NAVEGAÇÃO LATERAL (6 MÓDULOS)
   // -----------------------------------------------------------
+  function syncMobileNavBadges() {
+    document.querySelectorAll('#ca-bottom-nav [data-nav-badge]').forEach(function (badge) {
+      var tab = badge.getAttribute('data-nav-badge');
+      var source = document.getElementById('tab-badge-' + tab);
+      if (!source) return;
+      var value = String(source.textContent || '').trim();
+      badge.textContent = value;
+      badge.hidden = source.hidden || !value || value === '0';
+    });
+  }
+
   function setupTabs() {
     var buttons = document.querySelectorAll('.ca-tab-btn, .ca-nav-item, .ca-mobile-tab');
     buttons.forEach(function (btn) {
@@ -6102,6 +6113,32 @@
         switchTab(targetTab);
       };
     });
+
+    // Navegacao mobile unica (17/12/2026): a barra inferior e a
+    // unica troca de aba ate 1023px. Setas andam entre as abas e
+    // os badges espelham a mesma fonte da sidebar do desktop.
+    var bottomNav = document.getElementById('ca-bottom-nav');
+    if (bottomNav) {
+      bottomNav.addEventListener('keydown', function (event) {
+        if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(event.key) === -1) return;
+        var tabs = Array.prototype.slice.call(bottomNav.querySelectorAll('.ca-bottom-tab'));
+        var index = tabs.indexOf(document.activeElement);
+        if (index === -1) return;
+        event.preventDefault();
+        var next = event.key === 'Home' ? 0
+          : event.key === 'End' ? tabs.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[next].focus();
+        switchTab(tabs[next].getAttribute('data-tab'));
+      });
+    }
+    syncMobileNavBadges();
+    if (window.MutationObserver) {
+      var badgeObserver = new MutationObserver(syncMobileNavBadges);
+      document.querySelectorAll('.ca-sidebar .ca-tab-badge').forEach(function (badge) {
+        badgeObserver.observe(badge, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      });
+    }
   }
 
   function switchTab(tabId) {
@@ -6119,7 +6156,7 @@
     }
 
     // Sincroniza botões da sidebar, drawer, barra horizontal mobile e abas tradicionais
-    document.querySelectorAll('.ca-tab-btn, .ca-nav-item, .ca-drawer-item, .ca-mobile-tab').forEach(function (b) {
+    document.querySelectorAll('.ca-tab-btn, .ca-nav-item, .ca-mobile-tab').forEach(function (b) {
       var bTab = b.getAttribute('data-tab');
       var isActive = (bTab === tabId) || 
                      (tabId === 'lodging' && (bTab === 'reservations' || bTab === 'lodging')) ||
@@ -6152,21 +6189,21 @@
       }
     }
 
-    // Centraliza a aba ativa so DENTRO da barra dela (inferior
-    // fixa e pilulas do tablet). scrollIntoView aqui arrastava
+    // Centraliza a aba ativa so DENTRO da barra inferior.
+    // scrollIntoView aqui arrastava
     // a pagina junto e a tela descia sozinha (Max, 14/12/2026).
-    [document.getElementById('ca-bottom-nav'),
-     document.querySelector('.ca-mobile-tabs-track')].forEach(function (scroller) {
-      if (!scroller) return;
-      var active = scroller.querySelector('.ca-mobile-tab.is-active');
-      if (!active) return;
-      var left = active.offsetLeft - (scroller.clientWidth - active.clientWidth) / 2;
-      try {
-        scroller.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
-      } catch (e) {
-        scroller.scrollLeft = Math.max(0, left);
-      }
-    });
+    var bottomScroller = document.getElementById('ca-bottom-nav');
+    if (bottomScroller) {
+      var centerActiveTab = function () {
+        var active = bottomScroller.querySelector('.ca-mobile-tab.is-active');
+        if (!active) return;
+        var left = active.offsetLeft - (bottomScroller.clientWidth - active.clientWidth) / 2;
+        bottomScroller.scrollLeft = Math.max(0, left);
+      };
+      centerActiveTab();
+      if (window.requestAnimationFrame) window.requestAnimationFrame(centerActiveTab);
+      setTimeout(centerActiveTab, 60);
+    }
 
     // Fecha drawer no mobile após selecionar item
     if (window.innerWidth < 1024) {
@@ -6221,7 +6258,6 @@
     var closeBtn = document.getElementById('ca-drawer-close');
     var backdrop = document.getElementById('ca-drawer-backdrop');
     var logoutBtn = document.getElementById('ca-drawer-logout');
-    var drawerItems = document.querySelectorAll('.ca-drawer-item[data-drawer-link]');
 
     if (toggle) {
       toggle.onclick = function () {
@@ -6240,12 +6276,6 @@
         doLogout();
       };
     }
-    drawerItems.forEach(function (item) {
-      item.onclick = function () {
-        var tab = item.getAttribute('data-tab');
-        if (tab) switchTab(tab);
-      };
-    });
 
     // Teclado: ESC fecha e Tab mantém o foco dentro do drawer
     document.addEventListener('keydown', function (e) {

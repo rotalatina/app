@@ -9897,3 +9897,58 @@ body.customer-area-body .ca-itin-retry{min-height:52px;margin-top:1.2rem;border:
 body.customer-area-body #tab-pane-itinerary .ca-mc-eyebrow{display:block;color:#E8DCC4;font-size:.72rem;font-weight:800;letter-spacing:.24em;text-transform:uppercase;margin-bottom:.7rem}
 body.customer-area-body #tab-pane-itinerary .ca-mc-title{font-family:'Bricolage Grotesque','Outfit',sans-serif;font-weight:800;font-size:clamp(2.4rem,6vw,4rem);line-height:.95;color:#FFF;margin:0}
 body.customer-area-body #tab-pane-itinerary .ca-mc-sub{color:#94A3B8;font-size:1rem;margin:.8rem 0 0}
+
+/* Navegacao mobile unica (17/12/2026): ate 1023px so a barra
+   inferior troca de aba. Drawer fica conta/site/sair; desktop
+   preserva a sidebar. */
+body.customer-area-body .ca-drawer-footer{margin-top:auto}
+@media(max-width:1023px){
+  body.customer-area-body .ca-sidebar-nav,
+  body.customer-area-body .ca-sidebar-footer{display:none!important}
+  body.customer-area-body .ca-dashboard-grid{grid-template-columns:minmax(0,1fr)}
+  body.customer-area-body .ca-content-area{padding-bottom:calc(2rem + 72px + env(safe-area-inset-bottom,0px))}
+  body.customer-area-body>footer{padding-bottom:calc(2rem + 72px + env(safe-area-inset-bottom,0px))!important}
+  body.customer-area-body .ca-toast-container{bottom:calc(1.5rem + 72px + env(safe-area-inset-bottom,0px))}
+  body.customer-area-body #ca-bottom-nav{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1500;
+    overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    scroll-snap-type:none;scrollbar-width:none;-ms-overflow-style:none;
+    justify-content:flex-start;background:rgba(7,31,43,.98);
+    border-top:1px solid rgba(232,220,196,.22);
+    box-shadow:0 -14px 36px rgba(0,0,0,.42);
+    padding:0 .35rem env(safe-area-inset-bottom,0px);
+  }
+  body.customer-area-body #ca-bottom-nav::-webkit-scrollbar{display:none}
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab{
+    position:relative;flex:1 0 86px;min-width:86px;min-height:68px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    padding:.55rem .45rem .5rem;border:0;border-radius:0;background:transparent;
+    color:#A8B8C2;font:600 .68rem/1.1 'Outfit',sans-serif;text-align:center;
+    white-space:nowrap;cursor:pointer;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab:focus-visible{
+    outline:2px solid #F4C400;outline-offset:-4px;color:#FFF;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab.is-active{color:#FFF;font-weight:800}
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab.is-active::after{
+    content:"";position:absolute;left:50%;bottom:2px;width:28px;height:3px;
+    border-radius:999px;background:#F4C400;transform:translateX(-50%);
+  }
+  body.customer-area-body #ca-bottom-nav .ca-bottom-tab-icon{color:inherit;flex:none}
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab.is-active .ca-bottom-tab-icon{color:#F4C400}
+  body.customer-area-body #ca-bottom-nav .ca-bottom-tab-label{display:block;white-space:nowrap}
+  body.customer-area-body #ca-bottom-nav .ca-bottom-tab-badge{
+    position:absolute;top:5px;right:calc(50% - 24px);
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+    background:#F4C400;color:#071F2B;font-size:.64rem;font-weight:800;line-height:1;
+  }
+  body.customer-area-body #ca-bottom-nav .ca-bottom-tab-badge[hidden]{display:none}
+}
+@media(min-width:769px) and (max-width:1023px){
+  body.customer-area-body .ca-sidebar{position:relative;top:auto}
+  body.customer-area-body .ca-sidebar-user{padding-bottom:0;margin-bottom:0;border-bottom:0}
+}
+@media(max-width:768px){
+  body.customer-area-body #ca-bottom-nav .ca-mobile-tab{flex-basis:82px;min-width:82px}
+}
