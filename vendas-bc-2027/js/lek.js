@@ -34,7 +34,7 @@ var css=document.createElement('style');css.textContent=
 document.head.appendChild(css);
 var btn=document.createElement('button');btn.id='lek-btn';btn.type='button';btn.setAttribute('aria-label','Falar com o Lek, Poucas Penas');btn.innerHTML=avatar;
 var panel=document.createElement('section');panel.id='lek-panel';panel.setAttribute('aria-label','Chat com o Lek');
-var quick=context==='partner'?['Como cadastro?','Tarifas','Check-in','Quando recebo?','Equipe','Termos']:['Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar'];
+var quick=context==='partner'?['Como cadastro?','Tarifas','Check-in','Quando recebo?','Equipe','Termos','Rádio e ritmos']:['Rádio e ritmos','Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar'];
 panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas dos mares do Caribe · 24h</small></div><button id="lek-close" type="button" aria-label="Fechar">×</button></div><div id="lek-msgs" aria-live="polite"></div><div id="lek-quick"><button id="lek-quick-toggle" type="button" aria-expanded="false" aria-controls="lek-quick-list"><span>Dúvidas rápidas</span><small>toque para abrir</small><span class="lek-chev" aria-hidden="true">⌄</span></button><div id="lek-quick-list"><div id="lek-quick-inner"><div id="lek-quick-grid">'+quick.map(function(q){return '<button type="button">'+q+'</button>'}).join('')+'</div></div></div></div><form id="lek-form"><input id="lek-input" maxlength="600" autocomplete="off" placeholder="Pergunta aí, marujo..."><button id="lek-send" type="submit">Enviar</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
 var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[];
@@ -129,6 +129,12 @@ function localAnswer(text){
  var pac=[{label:'Ver pacotes',url:'https://rotalatina.com.br/vendas-bc-2027/#formatos'}];
  var conta=[{label:'Abrir Minha Conta',url:'https://rotalatina.com.br/vendas-bc-2027/minha-conta.html'}];
  if(/^(oi+|ola+|opa+|e ai|fala lek|bom dia|boa tarde|boa noite)( lek| marujo)?$/.test(t))return{answer:context==='partner'?'Oi, parceiro! Sou o Lek. Posso te guiar no cadastro, tarifas, aprovação, equipe e check-in. O que você quer resolver primeiro?':'Oi, marujo! Sou o Lek. Posso te ajudar com pacote, hospedagem, pagamento ou voucher. O que você quer saber?',actions:pac};
+ if(/radio|musica|ritmo|estacao|sintonizador|ouvir|escutar/.test(t))return{answer:'Tem rádio no topo das páginas principais, marujo. No computador, aperte o play ao lado da estação e toque em Ritmos para trocar entre Bachata, Reggaeton, Bachata Fusion, Samba, Pagode, Merengue, Salsa, Sertanejo e Vanera ou Forró eletrônico. No celular, abra o menu do topo e toque em Rádio Ao Vivo.',actions:[{label:'Abrir o site e ouvir',url:'https://rotalatina.com.br/'}]};
+ if(/menu|navegar|pagina inicial|o que tem no site|mapa do site/.test(t))return{answer:'No topo ficam Início, Bachatas do Caribe e Minha Conta. Dentro de Bachatas do Caribe: Próxima Edição, Galeria de Edições, Depoimentos, Escolher meu pacote e Termos. No celular, tudo mora no menu do topo, junto com a Rádio Ao Vivo.',actions:[{label:'Ir para o início',url:'https://rotalatina.com.br/'}]};
+ if(/depoimento|quem ja foi|quem viveu/.test(t))return{answer:'Os depoimentos em vídeo ficam na página Bachatas do Caribe, na parte Quem Viveu Conta Como Foi.',actions:[{label:'Ver depoimentos',url:'https://rotalatina.com.br/bc.html#depoimentos'}]};
+ if(/instagram|youtube|rede social|canal oficial|playlist/.test(t))return{answer:'Os canais oficiais são Instagram @rotalatina_ e YouTube @RotaLatina. Eles ficam no menu e no rodapé do site.',actions:[{label:'Instagram',url:'https://www.instagram.com/rotalatina_/'},{label:'YouTube',url:'https://www.youtube.com/@RotaLatina'}]};
+ if(/galeria|foto|video|edicoes anteriores/.test(t))return{answer:'A Galeria de Edições mostra fotos, vídeos e momentos das edições em Ilha Grande, dentro de Bachatas do Caribe no menu.',actions:[{label:'Ver galeria',url:'https://rotalatina.com.br/galeria-bc.html'}]};
+ if(/media|drone|audiovisual|dono de hospedagem/.test(t))return{answer:'Para audiovisual, drone e posicionamento de hospedagens, o caminho é a Rota Latina Media — no menu do celular aparece como Donos de Hospedagens.',actions:[{label:'Rota Latina Media',url:'https://media.rotalatina.com.br/home.html'}]};
  if(/tudo bem|como vai|como voce esta/.test(t))return{answer:'Tudo certo por aqui, marujo — penas no lugar e mapa aberto. E você: quer ajuda para escolher pacote, hospedagem ou pagamento?',actions:pac};
  if(/ajuda|escolher|nao sei|duvida|como funciona/.test(t))return{answer:'Vamos por partes, sem pressa. Você quer o pacote mais completo, o meio-termo organizado ou o mais barato para montar do seu jeito?',actions:pac};
  if(/preco|valor|custa|quanto|pacote/.test(t))return{answer:'Experience R$ 1.966, Confort R$ 1.571, Essencial R$ 1.185 e Monte a partir de R$ 650. Quer que eu te ajude a escolher pelo seu jeito de viajar?',actions:pac};
@@ -136,7 +142,7 @@ function localAnswer(text){
  if(/hospedagem|pousada|quarto|dormir/.test(t))return{answer:'Experience e Confort incluem hospedagem com café da manhã. Essencial e Monte podem adicionar. Primeiro escolha o pacote e depois o site abre as pousadas do seu formato.',actions:pac};
  if(/voucher|codigo|ingresso|conta/.test(t))return{answer:'Depois da compra quitada, o voucher com QR e código curto fica em Minha Conta → Vouchers.',actions:conta};
  if(/obrigado|obrigada|valeu/.test(t))return{answer:'Arrr, por nada, marujo! Se travar em qualquer tela, chama o Lek.',actions:[]};
- return{answer:'Quero te responder certo, marujo. Me conta um pouquinho mais: é sobre pacote, preço, hospedagem, pagamento, voucher ou roteiro?',actions:pac};
+ return{answer:'Quero te responder certo, marujo. Me conta um pouquinho mais: é sobre rádio, alguma página do site, pacote, preço, hospedagem, pagamento, voucher ou roteiro?',actions:pac};
 }
 var busy=false;
 function ask(text){
