@@ -33,7 +33,7 @@
   
   <!-- Estilos do Painel -->
   <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=2327570">
-  <link rel="stylesheet" href="css/admin.css?v=d97018e">
+  <link rel="stylesheet" href="css/admin.css?v=leitorcontinuo18dez">
   <link rel="stylesheet" href="componentes/css/admin-partners.css?v=1913a70">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
@@ -364,7 +364,15 @@
 
             <div id="listing-reader-camera" class="listing-reader-camera" hidden>
               <video id="listing-reader-video" autoplay playsinline muted></video>
-              <button type="button" id="listing-reader-camera-btn" class="reader-camera-close">Fechar câmera</button>
+              <div id="listing-reader-live" class="reader-live" role="status" aria-live="polite">
+                <strong id="listing-reader-live-title">Câmera aberta · lendo um por um</strong>
+                <span id="listing-reader-live-detail">Aponte para o próximo QR Code.</span>
+                <span id="listing-reader-live-count">0 registrados · 0 recusados · 0 na fila</span>
+              </div>
+              <div class="reader-camera-actions">
+                <button type="button" id="listing-reader-pause-btn" class="reader-camera-close">Pausar</button>
+                <button type="button" id="listing-reader-camera-btn" class="reader-camera-close">Fechar câmera</button>
+              </div>
             </div>
 
             <span class="form-label" id="listing-reader-services-label">Serviço</span>
@@ -2102,7 +2110,7 @@
   <script src="componentes/js/admin-lodging.js?v=a2adf3a"></script>
   <script src="componentes/js/admin-lodging-sold.js?v=a2adf3a"></script>
   <script src="gestao-parceiros/componentes/js/vendor/jsQR.js?v=1.4.0"></script>
-  <script src="componentes/js/admin-listing.js?v=d97018e"></script>
+  <script src="componentes/js/admin-listing.js?v=leitorcontinuo18dez"></script>
   <script src="componentes/js/admin-finance.js?v=d97018e"></script>
   <script src="componentes/js/admin-communications.js?v=172749f"></script>
   <script src="componentes/js/admin-team.js?v=d97018e"></script>

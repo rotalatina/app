@@ -47,7 +47,9 @@
   var state = {
     service: 'onibus_rj', rows: [], counts: {}, withoutBoarding: 0,
     loading: false, editingId: null, readerPreview: null,
-    readerStream: null, readerTimer: null, voidTarget: null, links: []
+    readerStream: null, readerTimer: null, readerQueue: [], readerSeen: {},
+    readerProcessing: false, readerPaused: false, readerOk: 0, readerErrors: 0,
+    voidTarget: null, links: []
   };
   function $(id) { return document.getElementById(id); }
   function esc(v) {
@@ -374,6 +376,93 @@
     el.classList.toggle('customer-feedback--error', !!isError);
     el.classList.toggle('customer-feedback--ok', !isError);
   }
+  function normalizeReaderCode(value) {
+    var raw = String(value || '').trim().toUpperCase();
+    var match = raw.match(/\bBDC-\d{6}\b/);
+    return match ? match[0] : raw;
+  }
+  function renderReaderLive(title, detail, kind) {
+    var box = $('listing-reader-live');
+    if (!box) return;
+    if (title) $('listing-reader-live-title').textContent = title;
+    if (detail) $('listing-reader-live-detail').textContent = detail;
+    $('listing-reader-live-count').textContent =
+      state.readerOk + ' registrado' + (state.readerOk === 1 ? '' : 's') + ' · ' +
+      state.readerErrors + ' recusado' + (state.readerErrors === 1 ? '' : 's') + ' · ' +
+      state.readerQueue.length + ' na fila';
+    box.classList.toggle('reader-live--ok', kind === 'ok');
+    box.classList.toggle('reader-live--error', kind === 'error');
+    box.classList.toggle('reader-live--paused', !!state.readerPaused);
+    var pause = $('listing-reader-pause-btn');
+    if (pause) pause.textContent = state.readerPaused ? 'Continuar' : 'Pausar';
+  }
+  function readerSignal(ok) {
+    try { if (navigator.vibrate) navigator.vibrate(ok ? 45 : [70, 45, 70]); } catch (e) {}
+  }
+  async function processReaderQueue() {
+    if (state.readerProcessing || state.readerPaused || !state.readerStream) return;
+    var item = state.readerQueue.shift();
+    if (!item) { renderReaderLive(); return; }
+    state.readerProcessing = true;
+    renderReaderLive('Registrando…', item.code + ' · ' + item.service[1]);
+    try {
+      var preview = await rpc('bdc2027_team_preview_voucher', {
+        p_credential_code: item.code, p_service_code: item.service[2],
+        p_device: 'admin-web-continuous', p_expected_boarding: item.service[3] || null
+      });
+      if (!preview || !preview.ok) throw new Error((preview && preview.message) || 'Voucher recusado.');
+      var data = await rpc('bdc2027_team_confirm_voucher', {
+        p_credential_code: item.code, p_service_code: item.service[2],
+        p_device: 'admin-web-continuous', p_expected_boarding: item.service[3] || null,
+        p_place_label: item.service[4] || null
+      });
+      if (!data || !data.ok) throw new Error((data && data.message) || 'Confirmação recusada.');
+      state.readerOk += 1;
+      readerSignal(true);
+      var okMsg = 'Registrado: ' + (data.participant_name || preview.participant_name || item.code) +
+        ' · ' + (data.service_label || preview.service_label || item.service[1]);
+      readerFeedback(okMsg);
+      renderReaderLive('✓ ' + okMsg, 'Câmera aberta · próximo QR Code.', 'ok');
+      load(); loadCounts();
+    } catch (e) {
+      state.readerErrors += 1;
+      readerSignal(false);
+      var errMsg = (e && e.message) || 'Voucher recusado.';
+      readerFeedback(item.code + ' · ' + errMsg, true);
+      renderReaderLive('✕ ' + errMsg, item.code + ' · câmera aberta · próximo QR Code.', 'error');
+    } finally {
+      state.readerProcessing = false;
+      renderReaderLive();
+      processReaderQueue();
+    }
+  }
+  function enqueueReaderCode(rawValue) {
+    if (state.readerPaused || !state.readerStream) return false;
+    var svc = readerService();
+    if (!svc) { requireReaderService(); return false; }
+    var code = normalizeReaderCode(rawValue);
+    if (!code) return false;
+    var key = svc[0] + '|' + code;
+    var now = Date.now();
+    /* O mesmo QR parado na frente da câmera não entra dezenas de
+       vezes: 6s de respiro por código+serviço. A trava definitiva
+       contra dupla baixa continua no servidor. */
+    if (state.readerSeen[key] && now - state.readerSeen[key] < 6000) return false;
+    if (state.readerQueue.some(function (item) { return item.key === key; })) return false;
+    state.readerSeen[key] = now;
+    state.readerQueue.push({ key: key, code: code, service: svc });
+    $('listing-reader-code').value = code;
+    renderReaderLive('Na fila: ' + code, svc[1] + ' · câmera continua aberta.');
+    processReaderQueue();
+    return true;
+  }
+  function toggleReaderPause() {
+    if (!state.readerStream) return;
+    state.readerPaused = !state.readerPaused;
+    renderReaderLive(state.readerPaused ? 'Leitura pausada' : 'Câmera aberta · lendo um por um',
+      state.readerPaused ? 'Toque em Continuar para voltar a ler.' : 'Aponte para o próximo QR Code.');
+    if (!state.readerPaused) processReaderQueue();
+  }
   function renderReaderServices(selectedKey) {
     var day = readerDayInfo();
     var services = visibleReaderServices();
@@ -432,6 +521,8 @@
       state.readerStream.getTracks().forEach(function (t) { t.stop(); });
       state.readerStream = null;
     }
+    state.readerQueue = [];
+    state.readerPaused = false;
     var video = $('listing-reader-video');
     if (video) video.srcObject = null;
     $('listing-reader-camera').hidden = true;
@@ -539,7 +630,8 @@
       video.srcObject = state.readerStream;
       $('listing-reader-camera').hidden = false;
       btn.textContent = 'Fechar câmera';
-      if (action) action.textContent = 'Câmera aberta';
+      if (action) action.textContent = 'Câmera aberta · lendo um por um';
+      renderReaderLive('Câmera aberta · lendo um por um', 'Aponte para o próximo QR Code.');
       await video.play();
       $('listing-reader-camera').scrollIntoView({ block: 'center', behavior: 'smooth' });
       state.readerStream.getVideoTracks().forEach(function (track) {
@@ -578,12 +670,8 @@
           }
         } catch (e) { /* próximo quadro */ }
         scanning = false;
-        if (value) {
-          $('listing-reader-code').value = String(value).trim().toUpperCase();
-          stopReaderCamera();
-          checkReader();
-        }
-      }, 350);
+        if (value) enqueueReaderCode(value);
+      }, 220);
     } catch (e) {
       stopReaderCamera();
       var name = e && e.name;
@@ -725,6 +813,7 @@
     $('listing-reader-check').addEventListener('click', checkReader);
     $('listing-reader-confirm').addEventListener('click', confirmReader);
     $('listing-reader-camera-btn').addEventListener('click', toggleReaderCamera);
+    $('listing-reader-pause-btn').addEventListener('click', toggleReaderPause);
     $('listing-reader-code').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); checkReader(); }
     });
@@ -733,7 +822,11 @@
       $('listing-reader-preview').hidden = true;
       $('listing-reader-confirm').hidden = true;
       $('listing-reader-check').hidden = false;
-      readerFeedback('');
+      var svc = readerService();
+      if (state.readerStream && svc) {
+        readerFeedback('Serviço: ' + svc[1] + ' · câmera continua aberta.');
+        renderReaderLive('Câmera aberta · ' + svc[1], 'Próximos QR Codes vão para este serviço.');
+      } else readerFeedback('');
     });
     $('listing-links-cancel').addEventListener('click', closeLinks);
     $('listing-links-list').addEventListener('click', function (e) {
