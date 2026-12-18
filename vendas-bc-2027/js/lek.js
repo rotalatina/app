@@ -1,0 +1,97 @@
+/* Lek — Poucas Penas dos mares do Caribe. Mascote animado em GIF + chat. */
+(function(){
+'use strict';
+if(window.__lekPoucasPenas)return;window.__lekPoucasPenas=true;
+var script=document.currentScript;
+var context=(script&&script.dataset&&script.dataset.context)||(/gestao-parceiros|parceiros/.test(location.pathname)?'partner':'sales');
+var SUPA=window.SUPABASE_URL||'https://dsiyqphktrpjohzpixyx.supabase.co';
+var ANON=window.SUPABASE_ANON_KEY||'sb_publishable_KoLJpHHpQj7aQA5HUw3Zzg_fR64b77F';
+var WA='https://wa.me/5511994098125';
+var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sceneUrl(name){var file=reduced?'lek-static.webp':'lek-'+name+'.gif';return (script&&script.src?new URL('../img/'+file,script.src).href:'vendas-bc-2027/img/'+file)+'?v=cenas18dez';}
+var scenes={idle:sceneUrl('idle'),mapa:sceneUrl('mapa'),lupa:sceneUrl('lupa'),chapeu:sceneUrl('chapeu'),digitando:sceneUrl('digitando')};
+var avatar='<span class="lek-avatar-wrap"><img class="lek-avatar" src="'+scenes.idle+'" alt="" width="128" height="128" decoding="async"></span>';
+var css=document.createElement('style');css.textContent=
+'#lek-btn{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9998;width:72px;height:72px;border-radius:50%;border:2px solid rgba(244,196,0,.9);background:#071f2b;box-shadow:0 16px 38px rgba(0,0,0,.42),0 0 0 5px rgba(7,31,43,.35);cursor:pointer;padding:0;overflow:visible}'+
+'#lek-btn .lek-avatar-wrap,#lek-head .lek-avatar-wrap{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#0a2636}'+
+'#lek-head .lek-avatar-wrap{width:56px;height:56px;flex:0 0 56px;border:1px solid rgba(244,196,0,.65)}'+
+'.lek-avatar{width:100%;height:100%;display:block;object-fit:cover}'+
+'#lek-btn::after{content:"Lek";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);background:#f4c400;color:#071f2b;font:800 11px/1 Outfit,system-ui,sans-serif;letter-spacing:.04em;padding:4px 8px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.3)}'+
+'#lek-panel{position:fixed;right:18px;bottom:calc(104px + env(safe-area-inset-bottom));z-index:9999;width:min(404px,calc(100vw - 24px));height:min(620px,calc(100dvh - 128px));display:none;flex-direction:column;overflow:hidden;border-radius:24px;border:1px solid rgba(216,190,150,.5);background:radial-gradient(120% 70% at 85% 0%,rgba(20,120,130,.38),transparent 55%),linear-gradient(180deg,#0b2a3c,#071f2b 58%);color:#fff;box-shadow:0 28px 70px rgba(0,0,0,.5);font-family:Outfit,system-ui,sans-serif}'+
+'#lek-panel.open{display:flex;animation:lek-in .22s ease-out}'+
+'#lek-head{display:flex;align-items:center;gap:12px;padding:14px 16px 12px;border-bottom:1px solid rgba(216,190,150,.28);background:rgba(255,255,255,.025)}'+
+'#lek-head b{font-family:"Bricolage Grotesque",Outfit,sans-serif;font-size:23px;line-height:1;letter-spacing:.01em}#lek-head small{display:block;color:#d8be96;margin-top:4px;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lek-close{margin-left:auto;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.04);color:#fff;font-size:21px;cursor:pointer}'+
+'#lek-msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}.lek-msg{max-width:88%;padding:11px 13px;border-radius:17px;line-height:1.48;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.lek-msg.bot{align-self:flex-start;background:rgba(255,255,255,.085);border:1px solid rgba(216,190,150,.3);border-bottom-left-radius:6px}.lek-msg.me{align-self:flex-end;background:#f4c400;color:#071f2b;font-weight:650;border-bottom-right-radius:6px}.lek-msg a{color:#f4c400;font-weight:750;text-underline-offset:3px}.lek-msg.me a{color:#071f2b}'+
+'.lek-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.lek-actions a{display:inline-flex;align-items:center;min-height:40px;padding:8px 11px;border-radius:11px;background:#f4c400;color:#071f2b!important;text-decoration:none;font-weight:800;font-size:13.5px}.lek-actions a.secondary{background:transparent;color:#fff!important;border:1px solid rgba(216,190,150,.55)}'+
+'#lek-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:2px 14px 11px}#lek-quick button{min-height:42px;border:1px solid rgba(216,190,150,.42);background:rgba(255,255,255,.055);color:#fff;border-radius:11px;padding:7px 6px;cursor:pointer;font:600 12.5px/1.2 Outfit,system-ui,sans-serif}#lek-quick button:hover{border-color:#f4c400;background:rgba(244,196,0,.1)}'+
+'#lek-form{display:flex;gap:9px;padding:12px;border-top:1px solid rgba(216,190,150,.28);background:rgba(0,0,0,.14)}#lek-input{flex:1;min-width:0;height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.28);color:#fff;padding:0 13px;font:inherit;outline:none}#lek-input:focus{border-color:#f4c400;box-shadow:0 0 0 3px rgba(244,196,0,.18)}#lek-send{height:52px;border:0;border-radius:14px;background:#f4c400;color:#071f2b;font-weight:850;padding:0 17px;cursor:pointer}'+
+'@keyframes lek-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}'+
+'@media(max-width:640px){#lek-btn{right:14px;bottom:calc(86px + env(safe-area-inset-bottom));width:66px;height:66px}#lek-panel{left:12px;right:12px;width:auto;bottom:calc(164px + env(safe-area-inset-bottom));height:min(600px,calc(100dvh - 178px));border-radius:22px}#lek-quick{grid-template-columns:repeat(3,1fr)}}'+
+'@media(prefers-reduced-motion:reduce){.lek-avatar,#lek-panel.open{animation:none!important}}';
+document.head.appendChild(css);
+var btn=document.createElement('button');btn.id='lek-btn';btn.type='button';btn.setAttribute('aria-label','Falar com o Lek, Poucas Penas');btn.innerHTML=avatar;
+var panel=document.createElement('section');panel.id='lek-panel';panel.setAttribute('aria-label','Chat com o Lek');
+var quick=context==='partner'?['Como cadastro?','Tarifas','Check-in','Quando recebo?','Equipe','Termos']:['Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar'];
+panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas dos mares do Caribe · 24h</small></div><button id="lek-close" type="button" aria-label="Fechar">×</button></div><div id="lek-msgs" aria-live="polite"></div><div id="lek-quick">'+quick.map(function(q){return '<button type="button">'+q+'</button>'}).join('')+'</div><form id="lek-form"><input id="lek-input" maxlength="600" autocomplete="off" placeholder="Pergunta aí, marujo..."><button id="lek-send" type="submit">Enviar</button></form>';
+document.body.appendChild(btn);document.body.appendChild(panel);
+var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[];
+var sceneTimer=0,currentScene='idle';
+function setScene(name,backMs){
+ clearTimeout(sceneTimer);
+ if(!reduced&&scenes[name]&&currentScene!==name){
+  currentScene=name;
+  document.querySelectorAll('.lek-avatar').forEach(function(img){img.src=scenes[name];});
+  btn.dataset.scene=name;panel.dataset.scene=name;
+ }
+ if(backMs)sceneTimer=setTimeout(function(){setScene('idle');},backMs);
+}
+btn.dataset.scene='idle';panel.dataset.scene='idle';
+function preloadScenes(){if(reduced)return;Object.keys(scenes).forEach(function(k){if(k!=='idle'){var i=new Image();i.src=scenes[k];}});}
+if('requestIdleCallback' in window)requestIdleCallback(preloadScenes,{timeout:2500});else setTimeout(preloadScenes,1200);
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function linkify(s){
+ return esc(s)
+  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/(https:\/\/(?:wa\.me\/5511994098125|rotalatina\.com\.br[^\s<]*|parceiros\.rotalatina\.com\.br[^\s<]*))/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+(u===WA?'WhatsApp':'abrir link')+'</a>';});
+}
+function add(text,who,actions){
+ var d=document.createElement('div');d.className='lek-msg '+who;d.innerHTML=linkify(text);
+ if(actions&&actions.length){
+  var box=document.createElement('div');box.className='lek-actions';
+  actions.slice(0,3).forEach(function(a,i){
+   if(!a||!/^https:\/\//.test(a.url||''))return;
+   var link=document.createElement('a');link.href=a.url;link.target='_blank';link.rel='noopener';link.textContent=a.label||'Abrir';
+   if(i>0)link.className='secondary';box.appendChild(link);
+  });
+  if(box.children.length)d.appendChild(box);
+ }
+ msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
+}
+add(context==='partner'?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Te ajudo com cadastro, tarifas, aprovação, equipe e check-in. Por onde começamos?':'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Posso te guiar nos pacotes, hospedagem, pagamento e voucher — sem te deixar perdido na ilha. Por onde você quer começar?','bot');
+btn.onclick=function(){panel.classList.toggle('open');if(panel.classList.contains('open')){preloadScenes();setScene('mapa',1800);input.focus();}else if(!busy)setScene('idle');};
+panel.querySelector('#lek-close').onclick=function(){panel.classList.remove('open');if(!busy)setScene('idle');btn.focus();};
+input.addEventListener('input',function(){if(!busy)setScene('mapa',1600);});
+function token(){
+ try{for(var i=0;i<localStorage.length;i++){var v=localStorage.getItem(localStorage.key(i));if(!v||v.indexOf('access_token')<0)continue;var j=JSON.parse(v);var t=j.access_token||(j.currentSession&&j.currentSession.access_token)||(j.session&&j.session.access_token);if(t)return t;}}catch(e){}
+ return null;
+}
+var busy=false;
+function ask(text){
+ text=String(text||'').trim();if(busy||!text)return;busy=true;add(text,'me');input.value='';
+ panel.classList.add('typing','think');setScene('digitando');
+ var wait=add('Lek está farejando o mapa...','bot');
+ var headers={'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+(token()||ANON)};
+ fetch(SUPA+'/functions/v1/jack-sparrow',{method:'POST',headers:headers,body:JSON.stringify({message:text,context:context,history:history.slice(-8)})})
+ .then(function(r){return r.json();})
+ .then(function(data){
+  wait.remove();panel.classList.remove('think');
+  var answer=data.answer||('Procurei no mapa e não achei, marujo. Chama no WhatsApp: '+WA);
+  add(answer,'bot',data.actions);setScene('chapeu',2600);
+  history.push({role:'user',content:text},{role:'assistant',content:answer});history=history.slice(-8);
+ })
+ .catch(function(){wait.remove();setScene('lupa',2600);add('O mar revoltou aqui, marujo. Chama no WhatsApp: '+WA,'bot',[{label:'Chamar no WhatsApp',url:WA}]);})
+ .finally(function(){busy=false;panel.classList.remove('typing');input.focus();});
+}
+panel.querySelector('#lek-form').onsubmit=function(e){e.preventDefault();ask(input.value);};
+panel.querySelectorAll('#lek-quick button').forEach(function(b){b.onclick=function(){ask(b.textContent);};});
+})();
