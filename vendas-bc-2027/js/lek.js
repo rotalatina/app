@@ -34,7 +34,7 @@ var css=document.createElement('style');css.textContent=
 document.head.appendChild(css);
 var btn=document.createElement('button');btn.id='lek-btn';btn.type='button';btn.setAttribute('aria-label','Falar com o Lek, Poucas Penas');btn.innerHTML=avatar;
 var panel=document.createElement('section');panel.id='lek-panel';panel.setAttribute('aria-label','Chat com o Lek');
-var quick=context==='partner'?['Como cadastro?','Tarifas','Check-in','Quando recebo?','Equipe','Termos','Rádio e ritmos']:['Rádio e ritmos','Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar'];
+var quick=context==='partner'?['Como cadastro?','Tarifas','Check-in','Quando recebo?','Equipe','Termos','Rádio e ritmos']:['Rádio e ritmos','Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar','Pousada para 4'];
 panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas dos mares do Caribe · 24h</small></div><button id="lek-close" type="button" aria-label="Fechar">×</button></div><div id="lek-msgs" aria-live="polite"></div><div id="lek-quick"><button id="lek-quick-toggle" type="button" aria-expanded="false" aria-controls="lek-quick-list"><span>Dúvidas rápidas</span><small>toque para abrir</small><span class="lek-chev" aria-hidden="true">⌄</span></button><div id="lek-quick-list"><div id="lek-quick-inner"><div id="lek-quick-grid">'+quick.map(function(q){return '<button type="button">'+q+'</button>'}).join('')+'</div></div></div></div><form id="lek-form"><input id="lek-input" maxlength="600" autocomplete="off" placeholder="Pergunta aí, marujo..."><button id="lek-send" type="submit">Enviar</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
 var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[];
@@ -139,10 +139,31 @@ function localAnswer(text){
  if(/ajuda|escolher|nao sei|duvida|como funciona/.test(t))return{answer:'Vamos por partes, sem pressa. Você quer o pacote mais completo, o meio-termo organizado ou o mais barato para montar do seu jeito?',actions:pac};
  if(/preco|valor|custa|quanto|pacote/.test(t))return{answer:'Experience R$ 1.966, Confort R$ 1.571, Essencial R$ 1.185 e Monte a partir de R$ 650. Quer que eu te ajude a escolher pelo seu jeito de viajar?',actions:pac};
  if(/pago|pagar|pagamento|pix|cartao|parcela/.test(t))return{answer:'Você escolhe no resumo: Pix à vista, Pix parcelado ou cartão. O site mostra os valores antes de pagar e nada fica registrado antes da confirmação.',actions:pac};
+ if(/(pousada|quarto|hospedagem).*(vaga|para [0-9]|pra [0-9]|quatro|disponivel|cabe)|vaga para/.test(t))return{answer:'Não consegui consultar as vagas reais agora, marujo — não vou inventar disponibilidade. Abre a hospedagem no fluxo para ver pousadas e vagas, ou chama no WhatsApp: '+WA,actions:[{label:'Ver hospedagem',url:'https://rotalatina.com.br/vendas-bc-2027/hospedagem.html'},{label:'Chamar no WhatsApp',url:WA}]};
+ if(/onde clico|o que faco aqui|to perdido|estou perdido|nessa tela|nesta tela|nessa pagina|nesta pagina/.test(t)){var pc=pageContext();if(/minha-conta/.test(pc.path))return{answer:'Você está na Minha Conta, marujo. Use as abas para Roteiro, Compras, Hospedagem, Participantes, Vouchers, Mensagens, Ficha e Perfil. Me diz o que quer achar que eu te levo pela mão.',actions:conta};if(/resumo/.test(pc.path))return{answer:'Você está no resumo. Confira pacote, hospedagem, adicionais, participantes, embarque e pagamento; só pague quando o total estiver certo.',actions:pac};if(/hospedagem|pousada/.test(pc.path))return{answer:'Aqui você escolhe coletivo ou privativo; no coletivo, feminino, masculino ou misto. Depois toque numa pousada para ver quartos e vagas.',actions:pac};}
  if(/hospedagem|pousada|quarto|dormir/.test(t))return{answer:'Experience e Confort incluem hospedagem com café da manhã. Essencial e Monte podem adicionar. Primeiro escolha o pacote e depois o site abre as pousadas do seu formato.',actions:pac};
  if(/voucher|codigo|ingresso|conta/.test(t))return{answer:'Depois da compra quitada, o voucher com QR e código curto fica em Minha Conta → Vouchers.',actions:conta};
  if(/obrigado|obrigada|valeu/.test(t))return{answer:'Arrr, por nada, marujo! Se travar em qualquer tela, chama o Lek.',actions:[]};
  return{answer:'Quero te responder certo, marujo. Me conta um pouquinho mais: é sobre rádio, alguma página do site, pacote, preço, hospedagem, pagamento, voucher ou roteiro?',actions:pac};
+}
+
+function pageContext(){
+ var q=new URLSearchParams(location.search||'');
+ var active=document.querySelector('[data-tab][aria-selected="true"],[data-tab].is-active');
+ var st={};try{st=(window.BC_SALE_STATE&&window.BC_SALE_STATE.getState&&window.BC_SALE_STATE.getState())||{};}catch(e){}
+ var addons=Array.isArray(st.addons)?st.addons:[];
+ return {
+  path:location.pathname,
+  title:document.title,
+  tab:active?active.getAttribute('data-tab'):'',
+  packageCode:q.get('pacote')||st.packageCode||'',
+  ticketCount:Number(st.ticketCount||0)||0,
+  mode:q.get('mode')||(st.lodging&&st.lodging.mode)||'',
+  profile:q.get('profile')||(st.lodging&&st.lodging.profile)||'',
+  innId:q.get('inn')||(st.lodging&&(st.lodging.innId||st.lodging.publicLodgingId))||'',
+  step:st.step||'',
+  lodgingAddon:addons.some(function(a){return /hospedagem/.test(String(a&&(a.code||a.key||a.label||a.name)||'').toLowerCase());})
+ };
 }
 var busy=false;
 function ask(text){
@@ -160,7 +181,7 @@ function ask(text){
   },1500);
  }
  function request(auth){
-  return fetch(SUPA+'/functions/v1/jack-sparrow',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+auth},body:JSON.stringify({message:text,context:context,history:history.slice(-8)})})
+  return fetch(SUPA+'/functions/v1/jack-sparrow',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+auth},body:JSON.stringify({message:text,context:context,history:history.slice(-8),page:pageContext()})})
   .then(function(r){return r.json().catch(function(){return {};}).then(function(data){if(!r.ok||!data.answer)throw new Error('lek-'+r.status);return data;});});
  }
  var userToken=token();
