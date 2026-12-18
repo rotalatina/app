@@ -33,7 +33,7 @@
   
   <!-- Estilos do Painel -->
   <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=2327570">
-  <link rel="stylesheet" href="css/admin.css?v=d6e5833">
+  <link rel="stylesheet" href="css/admin.css?v=leitoraba18dez">
   <link rel="stylesheet" href="componentes/css/admin-partners.css?v=1913a70">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
@@ -114,6 +114,11 @@
       </div>
 
       <nav class="sidebar-nav">
+        <!-- Item 1: Leitor QR Code (18/12/2026) -->
+        <button class="nav-tab nav-tab--reader" data-tab="tab-reader" data-module="listagem" type="button">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h2v2h-2zM17 15h.01M15 17h2"/></svg></span>
+          <span>Leitor QR Code</span>
+        </button>
         <!-- Item 1: Gestão de Pacotes (Acordeão) -->
         <div class="nav-accordion-item is-open" data-accordion-tab="tab-packages">
           <div class="nav-accordion-header">
@@ -338,6 +343,53 @@
       <!-- Corpo das Abas -->
       <div class="content-body">
         
+        <!-- Leitor QR Code: aba exclusiva, primeiro item do menu (18/12/2026). -->
+        <section id="tab-reader" class="tab-content">
+          <div class="reader-shell">
+            <button type="button" id="listing-reader-qr" class="reader-qr" aria-label="Abrir câmera do leitor QR Code">
+              <span class="reader-qr-frame" aria-hidden="true">
+                <span class="reader-qr-corner reader-qr-corner--tl"></span>
+                <span class="reader-qr-corner reader-qr-corner--tr"></span>
+                <span class="reader-qr-corner reader-qr-corner--bl"></span>
+                <span class="reader-qr-corner reader-qr-corner--br"></span>
+                <svg class="reader-qr-mark" viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="8" width="30" height="30" rx="4"/><rect x="58" y="8" width="30" height="30" rx="4"/><rect x="8" y="58" width="30" height="30" rx="4"/><rect x="17" y="17" width="12" height="12"/><rect x="67" y="17" width="12" height="12"/><rect x="17" y="67" width="12" height="12"/><path d="M52 52h12v12H52zM72 52h16v8H72zM52 72h8v16h-8zM68 68h20v20H68z"/></svg>
+                <span class="reader-qr-line" aria-hidden="true"></span>
+              </span>
+              <span class="reader-qr-copy">
+                <strong>Leitor QR Code</strong>
+                <span id="listing-reader-day">Serviços do dia</span>
+                <span class="reader-qr-action">Toque para ler</span>
+              </span>
+            </button>
+
+            <div id="listing-reader-camera" class="listing-reader-camera" hidden>
+              <video id="listing-reader-video" autoplay playsinline muted></video>
+              <button type="button" id="listing-reader-camera-btn" class="reader-camera-close">Fechar câmera</button>
+            </div>
+
+            <span class="form-label" id="listing-reader-services-label">Serviço</span>
+            <div id="listing-reader-services" class="listing-reader-services" role="radiogroup" aria-label="Serviço"></div>
+
+            <label class="form-label" for="listing-reader-code">Código do voucher</label>
+            <input type="text" id="listing-reader-code" class="form-input reader-code" autocomplete="off" autocapitalize="characters" placeholder="BDC-000000">
+            <div id="listing-reader-feedback" class="customer-feedback reader-feedback" hidden></div>
+            <div id="listing-reader-preview" class="listing-reader-preview" hidden></div>
+            <div class="reader-actions">
+              <button type="button" id="listing-reader-cancel" class="btn btn--secondary">Limpar</button>
+              <button type="button" id="listing-reader-check" class="btn btn--primary">Conferir</button>
+              <button type="button" id="listing-reader-confirm" class="btn btn--primary" hidden>Confirmar presença</button>
+            </div>
+          </div>
+
+          <div id="listing-reader-warning" class="reader-warning" hidden role="dialog" aria-modal="true" aria-labelledby="listing-reader-warning-title">
+            <div class="reader-warning-box">
+              <button type="button" class="modal-close-top reader-warning-x" data-reader-warning-close aria-label="Fechar">×</button>
+              <h4 id="listing-reader-warning-title">Escolha primeiro o serviço abaixo.</h4>
+              <button type="button" class="btn btn--primary" data-reader-warning-close>Entendi</button>
+            </div>
+          </div>
+        </section>
+
         <!-- ========================================================
              GESTÃO DE PACOTES (ÁREA CENTRALIZADA INTELIGENTE)
              ======================================================== -->
@@ -1385,7 +1437,6 @@
 
           <div id="listing-tools" class="listing-tools">
             <input type="search" id="listing-search" class="form-input" placeholder="Buscar por nome ou documento…" autocomplete="off" aria-label="Buscar na lista">
-            <button type="button" id="listing-reader" class="btn btn--primary">Leitor</button>
             <button type="button" id="listing-links" class="btn btn--secondary">Vínculos</button>
             <button type="button" id="listing-add" class="btn btn--secondary">Adicionar pessoa</button>
             <button type="button" id="listing-excel" class="btn btn--primary">Excel</button>
@@ -1407,28 +1458,6 @@
               <thead><tr><th>Nome completo</th><th>CPF ou passaporte</th><th>Presença</th><th>Origem</th><th>Ações</th></tr></thead>
               <tbody id="listing-tbody"></tbody>
             </table>
-          </div>
-
-          <div id="listing-reader-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-reader-title">
-            <div class="comm-modal-box listing-modal-box listing-reader-box">
-              <button type="button" class="modal-close-top" data-modal-close-cancel="listing-reader-cancel" aria-label="Fechar">×</button>
-              <h4 id="listing-reader-title">Leitor</h4>
-              <span class="form-label">Serviço</span>
-              <div id="listing-reader-services" class="listing-reader-services" role="radiogroup" aria-label="Serviço"></div>
-              <label class="form-label" for="listing-reader-code">Código do voucher</label>
-              <input type="text" id="listing-reader-code" class="form-input" autocomplete="off" autocapitalize="characters" placeholder="BDC-000000">
-              <div id="listing-reader-camera" class="listing-reader-camera" hidden>
-                <video id="listing-reader-video" autoplay playsinline muted></video>
-              </div>
-              <div id="listing-reader-feedback" class="customer-feedback" hidden></div>
-              <div id="listing-reader-preview" class="listing-reader-preview" hidden></div>
-              <div class="comm-modal-actions">
-                <button type="button" id="listing-reader-camera-btn" class="btn btn--secondary">Câmera</button>
-                <button type="button" id="listing-reader-cancel" class="btn btn--secondary">Cancelar</button>
-                <button type="button" id="listing-reader-check" class="btn btn--primary">Conferir</button>
-                <button type="button" id="listing-reader-confirm" class="btn btn--primary" hidden>Confirmar presença</button>
-              </div>
-            </div>
           </div>
 
           <div id="listing-links-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-links-title">
@@ -2073,7 +2102,7 @@
   <script src="componentes/js/admin-lodging.js?v=a2adf3a"></script>
   <script src="componentes/js/admin-lodging-sold.js?v=a2adf3a"></script>
   <script src="gestao-parceiros/componentes/js/vendor/jsQR.js?v=1.4.0"></script>
-  <script src="componentes/js/admin-listing.js?v=bfcd12f"></script>
+  <script src="componentes/js/admin-listing.js?v=leitoraba18dez"></script>
   <script src="componentes/js/admin-finance.js?v=77235ff"></script>
   <script src="componentes/js/admin-communications.js?v=172749f"></script>
   <script src="componentes/js/admin-team.js?v=77235ff"></script>
@@ -2081,7 +2110,7 @@
   <script src="componentes/js/admin-security.js?v=6389108"></script>
   <script src="componentes/js/admin-drag-scroll.js?v=77235ff"></script>
   <script src="componentes/js/admin-package-cost.js?v=4f8b709"></script>
-  <script src="js/app.js?v=4f8b709"></script>
+  <script src="js/app.js?v=leitoraba18dez"></script>
 
   <!-- Service Worker PWA -->
   <script>

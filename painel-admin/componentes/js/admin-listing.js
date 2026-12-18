@@ -9,26 +9,35 @@
     baile_sabado: 'Baile sábado', refeicao: 'Refeição', escuna: 'Escuna',
     water_bike: 'Water Bike', equipe: 'Equipe'
   };
+  /* Sexto campo: dias do roteiro em que o botão aparece.
+     Aulas e Water Bike são flexíveis no catálogo: sexta e sábado.
+     Dentro do dia não há corte por horário — almoço de sexta
+     esquecido pode ser lido depois, ainda na sexta. */
   var READER_SERVICES = [
-    ['onibus_rj_ida', 'Ônibus RJ · ida', 'onibus_ida', 'RJ', 'Ônibus RJ'],
-    ['onibus_rj_volta', 'Ônibus RJ · volta', 'onibus_volta', 'RJ', 'Ônibus RJ'],
-    ['onibus_sp_ida', 'Ônibus SP · ida', 'onibus_ida', 'SP', 'Ônibus SP'],
-    ['onibus_sp_volta', 'Ônibus SP · volta', 'onibus_volta', 'SP', 'Ônibus SP'],
-    ['flexboat_ida', 'Flexboat · ida', 'flexboat_ida', '', 'Flexboat'],
-    ['flexboat_volta', 'Flexboat · volta', 'flexboat_volta', '', 'Flexboat'],
-    ['hospedagem_checkin', 'Check-in na pousada', 'hospedagem_checkin', '', ''],
-    ['hospedagem_checkout', 'Check-out na pousada', 'hospedagem_checkout', '', ''],
-    ['aula', 'Aulas de bachata', 'aula', '', 'Aulas'],
-    ['festa_sexta', 'Baile · sexta', 'festa_sexta', '', 'Baile sexta'],
-    ['festa_sabado', 'Baile · sábado', 'festa_sabado', '', 'Baile sábado'],
-    ['refeicao_sexta_almoco', 'Almoço · sexta', 'refeicao_sexta_almoco', '', 'Refeição'],
-    ['refeicao_sexta_jantar', 'Jantar · sexta', 'refeicao_sexta_jantar', '', 'Refeição'],
-    ['refeicao_sabado_almoco', 'Almoço · sábado', 'refeicao_sabado_almoco', '', 'Refeição'],
-    ['refeicao_sabado_jantar', 'Jantar · sábado', 'refeicao_sabado_jantar', '', 'Refeição'],
-    ['refeicao_domingo_almoco', 'Almoço na escuna · domingo', 'refeicao_domingo_almoco', '', 'Escuna'],
-    ['escuna', 'Passeio de escuna · domingo', 'escuna', '', 'Escuna'],
-    ['agua', 'Water Bike ou caiaque', 'agua', '', 'Water Bike']
+    ['onibus_rj_ida', 'Ônibus RJ · ida', 'onibus_ida', 'RJ', 'Ônibus RJ', 'sexta'],
+    ['onibus_rj_volta', 'Ônibus RJ · volta', 'onibus_volta', 'RJ', 'Ônibus RJ', 'domingo'],
+    ['onibus_sp_ida', 'Ônibus SP · ida', 'onibus_ida', 'SP', 'Ônibus SP', 'sexta'],
+    ['onibus_sp_volta', 'Ônibus SP · volta', 'onibus_volta', 'SP', 'Ônibus SP', 'domingo'],
+    ['flexboat_ida', 'Flexboat · ida', 'flexboat_ida', '', 'Flexboat', 'sexta'],
+    ['flexboat_volta', 'Flexboat · volta', 'flexboat_volta', '', 'Flexboat', 'domingo'],
+    ['hospedagem_checkin', 'Check-in na pousada', 'hospedagem_checkin', '', '', 'sexta'],
+    ['hospedagem_checkout', 'Check-out na pousada', 'hospedagem_checkout', '', '', 'domingo'],
+    ['aula', 'Aulas de bachata', 'aula', '', 'Aulas', 'sexta sabado'],
+    ['festa_sexta', 'Baile · sexta', 'festa_sexta', '', 'Baile sexta', 'sexta'],
+    ['festa_sabado', 'Baile · sábado', 'festa_sabado', '', 'Baile sábado', 'sabado'],
+    ['refeicao_sexta_almoco', 'Almoço · sexta', 'refeicao_sexta_almoco', '', 'Refeição', 'sexta'],
+    ['refeicao_sexta_jantar', 'Jantar · sexta', 'refeicao_sexta_jantar', '', 'Refeição', 'sexta'],
+    ['refeicao_sabado_almoco', 'Almoço · sábado', 'refeicao_sabado_almoco', '', 'Refeição', 'sabado'],
+    ['refeicao_sabado_jantar', 'Jantar · sábado', 'refeicao_sabado_jantar', '', 'Refeição', 'sabado'],
+    ['refeicao_domingo_almoco', 'Almoço na escuna · domingo', 'refeicao_domingo_almoco', '', 'Escuna', 'domingo'],
+    ['escuna', 'Passeio de escuna · domingo', 'escuna', '', 'Escuna', 'domingo'],
+    ['agua', 'Water Bike ou caiaque', 'agua', '', 'Water Bike', 'sexta sabado']
   ];
+  var READER_EVENT_DAYS = {
+    '2027-05-14': ['sexta', 'Sexta · 14/05/2027'],
+    '2027-05-15': ['sabado', 'Sábado · 15/05/2027'],
+    '2027-05-16': ['domingo', 'Domingo · 16/05/2027']
+  };
   var READER_BY_LIST = {
     onibus_rj: 'onibus_rj_ida', onibus_sp: 'onibus_sp_ida', flexboat: 'flexboat_ida',
     hospedagem: 'hospedagem_checkin', aulas: 'aula', baile_sexta: 'festa_sexta',
@@ -315,11 +324,44 @@
     global.BC_XLSX_LITE.downloadXlsx(file, SERVICES[state.service], columns, data);
   }
 
-  /* Leitor da equipe */
+  /* Leitor QR Code — aba exclusiva, primeiro item do menu. */
+  function readerDateKey() {
+    var simulated = global.__BDC_READER_DATE__;
+    if (!simulated) {
+      try {
+        simulated = new URLSearchParams(global.location.search).get('reader_date');
+      } catch (e) { simulated = null; }
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(simulated || '')) return simulated;
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date());
+    } catch (e) {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+        '-' + String(d.getDate()).padStart(2, '0');
+    }
+  }
+  function readerDayInfo() {
+    var info = READER_EVENT_DAYS[readerDateKey()];
+    return info
+      ? { key: info[0], label: info[1], eventDay: true }
+      : { key: '', label: 'Fora do evento · todos os serviços', eventDay: false };
+  }
+  function visibleReaderServices() {
+    var day = readerDayInfo();
+    if (!day.eventDay) return READER_SERVICES.slice();
+    return READER_SERVICES.filter(function (s) {
+      return (' ' + s[5] + ' ').indexOf(' ' + day.key + ' ') !== -1;
+    });
+  }
   function readerService() {
     var checked = document.querySelector('input[name="listing-reader-service"]:checked');
-    var key = checked ? checked.value : READER_BY_LIST[state.service];
-    return READER_SERVICES.filter(function (s) { return s[0] === key; })[0] || READER_SERVICES[0];
+    if (!checked) return null;
+    return visibleReaderServices().filter(function (s) {
+      return s[0] === checked.value;
+    })[0] || null;
   }
   function readerFeedback(msg, isError) {
     var el = $('listing-reader-feedback');
@@ -329,25 +371,56 @@
     el.classList.toggle('customer-feedback--ok', !isError);
   }
   function renderReaderServices(selectedKey) {
-    $('listing-reader-services').innerHTML = READER_SERVICES.map(function (s) {
+    var day = readerDayInfo();
+    var services = visibleReaderServices();
+    var selected = services.some(function (s) { return s[0] === selectedKey; })
+      ? selectedKey : '';
+    $('listing-reader-day').textContent = day.label;
+    $('listing-reader-services-label').textContent =
+      day.eventDay ? 'Serviço de hoje' : 'Serviço';
+    $('listing-reader-services').innerHTML = services.map(function (s) {
       return '<label class="listing-reader-service">' +
         '<input type="radio" name="listing-reader-service" value="' + esc(s[0]) + '"' +
-          (s[0] === selectedKey ? ' checked' : '') + '>' +
+          (s[0] === selected ? ' checked' : '') + '>' +
         '<span>' + esc(s[1]) + '</span></label>';
     }).join('');
   }
-  function openReader(serviceKey) {
+  function clearReaderResult() {
     state.readerPreview = null;
-    renderReaderServices(serviceKey || READER_BY_LIST[state.service] || 'aula');
-    $('listing-reader-code').value = '';
     $('listing-reader-preview').hidden = true;
     $('listing-reader-preview').innerHTML = '';
     $('listing-reader-confirm').hidden = true;
     $('listing-reader-check').hidden = false;
+  }
+  function resetReader() {
+    stopReaderCamera();
+    clearReaderResult();
+    renderReaderServices('');
+    $('listing-reader-code').value = '';
     readerFeedback('');
-    $('listing-reader-modal').hidden = false;
-    document.body.style.overflow = 'hidden';
-    $('listing-reader-code').focus();
+  }
+  function openReader(serviceKey) {
+    stopReaderCamera();
+    clearReaderResult();
+    renderReaderServices(serviceKey || '');
+    $('listing-reader-code').value = '';
+    readerFeedback('');
+    var nav = document.querySelector('.nav-tab[data-tab="tab-reader"]');
+    if (nav && !nav.classList.contains('active')) {
+      state.suppressReaderReset = true;
+      nav.click();
+      state.suppressReaderReset = false;
+    }
+  }
+  function closeReaderWarning() {
+    $('listing-reader-warning').hidden = true;
+  }
+  function requireReaderService() {
+    if (readerService()) return true;
+    $('listing-reader-warning').hidden = false;
+    var btn = document.querySelector('[data-reader-warning-close].btn');
+    if (btn) btn.focus();
+    return false;
   }
   function stopReaderCamera() {
     if (state.readerTimer) { clearInterval(state.readerTimer); state.readerTimer = null; }
@@ -358,15 +431,18 @@
     var video = $('listing-reader-video');
     if (video) video.srcObject = null;
     $('listing-reader-camera').hidden = true;
-    var btn = $('listing-reader-camera-btn'); if (btn) { btn.disabled = false; btn.textContent = 'Câmera'; }
+    var btn = $('listing-reader-camera-btn'); if (btn) { btn.disabled = false; btn.textContent = 'Fechar câmera'; }
+    var action = document.querySelector('.reader-qr-action');
+    if (action) action.textContent = 'Toque para ler';
   }
   function closeReader() {
     stopReaderCamera();
-    $('listing-reader-modal').hidden = true;
-    document.body.style.overflow = '';
-    state.readerPreview = null;
+    clearReaderResult();
+    $('listing-reader-code').value = '';
+    readerFeedback('');
   }
   async function checkReader() {
+    if (!requireReaderService()) return;
     var svc = readerService();
     var code = $('listing-reader-code').value.trim().toUpperCase();
     if (!code) {
@@ -414,10 +490,11 @@
         p_place_label: preview.service[4] || null
       });
       if (data && data.ok) {
-        closeReader();
-        await load(); loadCounts();
-        feedback('Presença confirmada: ' + (data.participant_name || '') + ' · ' +
+        clearReaderResult();
+        $('listing-reader-code').value = '';
+        readerFeedback('Presença confirmada: ' + (data.participant_name || '') + ' · ' +
           (data.service_label || preview.service[1]) + '.');
+        load(); loadCounts();
       } else {
         readerFeedback((data && data.message) || 'Confirmação recusada.', true);
       }
@@ -428,12 +505,14 @@
   async function toggleReaderCamera() {
     var btn = $('listing-reader-camera-btn');
     if (state.readerStream) { stopReaderCamera(); return; }
+    if (!requireReaderService()) return;
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       readerFeedback('Câmera só abre em endereço seguro (https). Digite o código.', true);
       return;
     }
     btn.disabled = true;
-    btn.textContent = 'Abrindo câmera…';
+    var action = document.querySelector('.reader-qr-action');
+    if (action) action.textContent = 'Abrindo câmera…';
     readerFeedback('');
     try {
       var attempts = [
@@ -456,6 +535,7 @@
       video.srcObject = state.readerStream;
       $('listing-reader-camera').hidden = false;
       btn.textContent = 'Fechar câmera';
+      if (action) action.textContent = 'Câmera aberta';
       await video.play();
       $('listing-reader-camera').scrollIntoView({ block: 'center', behavior: 'smooth' });
       state.readerStream.getVideoTracks().forEach(function (track) {
@@ -621,7 +701,7 @@
   }
 
   function init() {
-    if (!$('tab-listing')) return;
+    if (!$('tab-listing') || !$('tab-reader')) return;
     document.querySelectorAll('.listing-subtab-btn').forEach(function (b, i, all) {
       b.addEventListener('click', function () { setService(b.dataset.listingService); });
       b.addEventListener('keydown', function (e) {
@@ -635,7 +715,7 @@
     $('listing-refresh').addEventListener('click', load);
     $('listing-add').addEventListener('click', function () { openModal(null); });
     $('listing-excel').addEventListener('click', exportExcel);
-    $('listing-reader').addEventListener('click', function () { openReader(); });
+    $('listing-reader-qr').addEventListener('click', toggleReaderCamera);
     $('listing-links').addEventListener('click', openLinks);
     $('listing-reader-cancel').addEventListener('click', closeReader);
     $('listing-reader-check').addEventListener('click', checkReader);
@@ -660,19 +740,18 @@
     $('listing-void-form').addEventListener('submit', saveVoid);
     $('listing-manual-form').addEventListener('submit', saveManual);
     $('listing-manual-cancel').addEventListener('click', closeModal);
-    [$('listing-modal'), $('listing-reader-modal'), $('listing-links-modal'), $('listing-void-modal')]
+    [$('listing-modal'), $('listing-links-modal'), $('listing-void-modal')]
       .forEach(function (modal) {
         modal.addEventListener('click', function (e) {
           if (e.target !== this) return;
-          if (this.id === 'listing-reader-modal') closeReader();
-          else if (this.id === 'listing-links-modal') closeLinks();
+          if (this.id === 'listing-links-modal') closeLinks();
           else if (this.id === 'listing-void-modal') closeVoid();
           else closeModal();
         });
       });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (!$('listing-reader-modal').hidden) closeReader();
+      if (!$('listing-reader-warning').hidden) closeReaderWarning();
       else if (!$('listing-links-modal').hidden) closeLinks();
       else if (!$('listing-void-modal').hidden) closeVoid();
       else if (!$('listing-modal').hidden) closeModal();
@@ -717,15 +796,31 @@
           voidBtn.dataset.listingVoidLabel, prow ? prow.full_name : '');
       }
     });
+    document.querySelectorAll('[data-reader-warning-close]').forEach(function (b) {
+      b.addEventListener('click', closeReaderWarning);
+    });
+    $('listing-reader-warning').addEventListener('click', function (e) {
+      if (e.target === this) closeReaderWarning();
+    });
+    var readerNav = document.querySelector('.nav-tab[data-tab="tab-reader"]');
+    if (readerNav) readerNav.addEventListener('click', function () {
+      if (!state.suppressReaderReset) resetReader();
+    });
+    document.querySelectorAll('.nav-tab[data-tab]').forEach(function (b) {
+      if (b.dataset.tab === 'tab-reader') return;
+      b.addEventListener('click', function () { stopReaderCamera(); });
+    });
     var nav = document.querySelector('.nav-tab[data-tab="tab-listing"]');
     if (nav) nav.addEventListener('click', function () { load(); loadCounts(); });
+    resetReader();
     loadCounts();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
   global.AdminListing = {
     load: load, loadCounts: loadCounts, setService: setService,
-    openReader: openReader, openLinks: openLinks,
+    openReader: openReader, openLinks: openLinks, resetReader: resetReader,
+    _readerDayInfo: readerDayInfo, _visibleReaderServices: visibleReaderServices,
     _state: state, _exportExcel: exportExcel, _presenceLabel: presenceLabel
   };
 })(window);

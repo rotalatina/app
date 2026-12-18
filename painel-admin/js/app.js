@@ -40,6 +40,7 @@
     'tab-partners': 'Gestão de Parceiros',
     'tab-lodging': 'Central de Hospedagens',
     'tab-customers': 'Clientes',
+    'tab-reader': 'Leitor QR Code',
     'tab-listing': 'Listagem',
     'tab-finance': 'Financeiro',
     'tab-simulator': 'Simulador',
@@ -49,7 +50,8 @@
   var ADMIN_HEADER_TITLES = {
     'tab-status': 'Status & Contrato',
     'tab-communications': 'Comunicações',
-    'tab-team': 'Equipe'
+    'tab-team': 'Equipe',
+    'tab-reader': 'Leitor QR Code'
   };
 
   function cleanHeaderLabel(el) {
