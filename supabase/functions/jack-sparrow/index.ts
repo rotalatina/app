@@ -32,7 +32,7 @@ function classify(raw,context){
   if(has(t,mine))return {kind:"mine"};
   const social=["oi","ola","opa","e ai","bom dia","boa tarde","boa noite","obrigado","obrigada","valeu","quem e voce","seu nome","lek","poucas penas"];
   if(t.trim().split(/\s+/).length<=5&&has(t,social))return {kind:"topic"};
-  const sales=["bachatas","caribe","evento","pacote","formatos","experience","confort","essencial","monte","preco","valor","custa","quanto","comprar","compra","quero ir","quero participar","onde clico","como faco","pagamento","pago","pagar","pix","cartao","parcela","boleto","hospedagem","hospedar","dormir","cama","pousada","quarto","coletivo","privativo","voucher","codigo","minha conta","onibus","flexboat","escuna","aula","baile","festa","refeicao","almoco","jantar","cafe da manha","water bike","caiaque","check in","checkin","roteiro","ilha grande","aracatiba","acompanhante","adicional","ingresso","ficha","embarque","sozinho","sozinha","iniciante","nunca dancei","vergonha","caro","medo","golpe","confiavel","pensar","vale a pena","cancel","reembolso","termos","galeria","foto","video","data","quando","onde","local"];
+  const sales=["bachatas","caribe","evento","pacote","formatos","experience","confort","essencial","monte","preco","valor","custa","quanto","comprar","compra","quero ir","quero participar","onde clico","como faco","pagamento","pago","pagar","pix","cartao","parcela","boleto","hospedagem","hospedar","dormir","cama","pousada","quarto","coletivo","privativo","voucher","codigo","minha conta","onibus","flexboat","escuna","aula","baile","festa","refeicao","almoco","jantar","cafe da manha","water bike","caiaque","check in","checkin","roteiro","ilha grande","aracatiba","acompanhante","adicional","ingresso","ficha","embarque","sozinho","sozinha","iniciante","nunca dancei","vergonha","caro","medo","golpe","confiavel","pensar","vale a pena","cancel","reembolso","termos","galeria","foto","video","data","quando","onde","local","casal","duas pessoas","dois","ajuda","escolher","explica","funciona","duvida","grana","comida","bebida","roupa","tudo bem","como vai"];
   const partner=["parceiro","gestao","cadastro","cadastrar","estabelecimento","pousada","quarto","tarifa","preco","aprovacao","aprovar","analise","publicar","termos","contrato","check in","checkin","check out","hospede","reserva","comercio","restaurante","transporte","equipe","convite","repasse","pagamento","receber","comissao","voucher","codigo","leitor","qr","bloquear","foto","vaga","oi","ola","lek"];
   if(has(t,context==="partner"?partner:sales))return {kind:"topic"};
   // Frase curta e humana pode ser continuação; IA/FAQ decide sem recusar seco.
@@ -105,6 +105,42 @@ function faqEntry(raw,context){
     if(score>bestScore){best=entry;bestScore=score;}
   }
   return bestScore?best:null;
+}
+
+function converse(raw,context,history){
+  const t=" "+norm(raw).trim()+" ";
+  const hist=Array.isArray(history)?history:[];
+  const lastBot=[...hist].reverse().find(m=>m&&m.role==="assistant")?.content||"";
+  const lastUser=[...hist].reverse().find(m=>m&&m.role==="user")?.content||"";
+  const all=norm(hist.map(m=>m?.content||"").join(" ")+" "+raw);
+  if(has(t,["tudo bem","como vai","como voce esta","beleza lek","fala lek"]))
+    return {answer:"Tudo certo por aqui, marujo — penas no lugar e mapa aberto. E você: quer ajuda para escolher pacote, entender hospedagem ou já quer comprar?",actions:ACTIONS.comprar};
+  if(has(t,["me ajuda a escolher","ajuda a escolher","qual melhor pra mim","qual pacote pra mim","nao sei qual","to em duvida","estou em duvida","me explica","como funciona","quero saber mais"]))
+    return {answer:"Vamos por partes, sem pressa. Me responde só isto: você quer o pacote mais completo, o meio-termo organizado ou o mais barato para montar do seu jeito? Se quiser, me diz também se vai sozinho ou acompanhado.",actions:ACTIONS.pacotes};
+  if(has(t,["mais completo","quero tudo","sem preocupacao","nao quero pensar"]))
+    return {answer:"Então seu porto é o Experience, R$ 1.966: é o mais completo, com hospedagem, refeições, transporte, aulas, bailes e escuna. Quer que eu te leve para escolher esse pacote?",actions:ACTIONS.comprar};
+  if(has(t,["meio termo","organizado","equilibrado"]))
+    return {answer:"Vai de Confort, R$ 1.571: transporte e hospedagem organizados, aulas, bailes e escuna, sem pagar o pacote mais completo. Quer abrir os pacotes para conferir?",actions:ACTIONS.pacotes};
+  if(has(t,["mais barato","barato","economizar","pouca grana","sem grana"]))
+    return {answer:"O caminho mais leve é o Monte, a partir de R$ 650, com aulas e bailes; depois você adiciona só o que fizer questão. Se quiser transporte e escuna já inclusos, o Essencial é R$ 1.185. Qual desses combina mais com seu bolso?",actions:ACTIONS.pacotes};
+  if(has(t,["duas pessoas","pra dois","para dois","casal","eu e minha","eu e meu","minha namorada","meu namorado","minha esposa","meu marido"])){
+    if(has(t,["quanto","preco","valor","fica","custa"])||has(all,["preco","pacote","quanto"])){
+      return {answer:"Para duas pessoas, só os pacotes ficam assim: Experience R$ 3.932, Confort R$ 3.142, Essencial R$ 2.370 e Monte a partir de R$ 1.300. Hospedagem pode mudar conforme pousada, quarto coletivo ou privativo e adicionais. Quer que eu te ajude a escolher para o casal?",actions:ACTIONS.pacotes};
+    }
+    return {answer:"Pode levar, marujo — cada pessoa compra o próprio pacote e vocês escolhem a hospedagem juntos no fluxo. Se um comprar quarto privativo, cadastra o acompanhante em Minha Conta → Hospedagem com nome, celular e e-mail. Quer ver os pacotes para dois?",actions:ACTIONS.pacotes};
+  }
+  if(/^\s*(sim|quero|pode|manda|bora|vamos)\s*$/.test(t)){
+    if(/escolher|pacote|completo|barato|bolso/.test(norm(lastBot)))
+      return {answer:"Fechado, marujo. Abre os pacotes aqui embaixo, escolhe o formato e segue as telas com calma. Se travar em hospedagem ou pagamento, volta e me chama.",actions:ACTIONS.comprar};
+    return {answer:"Então bora, marujo. Me diz o que você quer resolver agora: preço, hospedagem, pagamento ou compra?",actions:ACTIONS.comprar};
+  }
+  if(/^\s*(nao|agora nao|depois)\s*$/.test(t))
+    return {answer:"Sem pressão, marujo. Fico aqui no convés. Quando quiser, pergunta do seu jeito que eu te guio.",actions:[]};
+  if(has(t,["comida","refeicao","cafe","almoco","jantar"])&&!has(t,["onde","local","restaurante","cardapio","menu"]))
+    return {answer:"Experience inclui as refeições do roteiro e café da manhã na hospedagem. Confort inclui café da manhã na hospedagem. Nos outros formatos, confira os adicionais no fluxo antes de fechar. Quer comparar os pacotes?",actions:ACTIONS.pacotes};
+  if(context==="partner"&&has(t,["me ajuda","nao sei","duvida","como funciona"]))
+    return {answer:"Vamos por partes, parceiro: primeiro cadastro completo, depois quartos e tarifas, aceite dos termos e envio para análise. Em qual dessas etapas você travou?",actions:ACTIONS.parceiro};
+  return null;
 }
 function faqAnswer(raw,context){const e=faqEntry(raw,context);return e?e.answer:null;}
 function actionsFor(raw,context){
@@ -239,7 +275,7 @@ Deno.serve(async(req)=>{
   // Com IA, conversa livre primeiro. Sem chave/fora do ar, FAQ amplo assume.
   const ai=await askAI(message,context,await ownSummary(req),history);
   if(ai&&ai!==UNKNOWN)return json({ok:true,answer:ai,source:"ai",actions:actionsFor(message,context)});
-  const entry=faqEntry(message,context);
+  const entry=converse(message,context,history)||faqEntry(message,context);
   if(entry)return json({ok:true,answer:entry.answer,source:"faq",actions:entry.actions||actionsFor(message,context)});
   if(ai)return json({ok:true,answer:ai,source:"ai",actions:ACTIONS.whatsapp});
   return json({ok:true,answer:UNKNOWN,source:"fallback",actions:ACTIONS.whatsapp});
