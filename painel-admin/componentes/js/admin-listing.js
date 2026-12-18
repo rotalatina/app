@@ -358,7 +358,7 @@
     var video = $('listing-reader-video');
     if (video) video.srcObject = null;
     $('listing-reader-camera').hidden = true;
-    $('listing-reader-camera-btn').textContent = 'Câmera';
+    var btn = $('listing-reader-camera-btn'); if (btn) { btn.disabled = false; btn.textContent = 'Câmera'; }
   }
   function closeReader() {
     stopReaderCamera();
@@ -426,28 +426,56 @@
     } finally { btn.disabled = false; }
   }
   async function toggleReaderCamera() {
+    var btn = $('listing-reader-camera-btn');
     if (state.readerStream) { stopReaderCamera(); return; }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      readerFeedback('Câmera indisponível. Digite o código.', true);
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      readerFeedback('Câmera só abre em endereço seguro (https). Digite o código.', true);
       return;
     }
+    btn.disabled = true;
+    btn.textContent = 'Abrindo câmera…';
+    readerFeedback('');
     try {
-      state.readerStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' }
-      });
+      var attempts = [
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false },
+        { video: { facingMode: 'environment' }, audio: false },
+        { video: true, audio: false }
+      ];
+      var lastError = null;
+      for (var i = 0; i < attempts.length && !state.readerStream; i++) {
+        try { state.readerStream = await navigator.mediaDevices.getUserMedia(attempts[i]); }
+        catch (e) {
+          lastError = e;
+          if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) break;
+        }
+      }
+      if (!state.readerStream) throw lastError || new Error('camera');
       var video = $('listing-reader-video');
+      video.muted = true;
+      video.setAttribute('playsinline', '');
       video.srcObject = state.readerStream;
       $('listing-reader-camera').hidden = false;
-      $('listing-reader-camera-btn').textContent = 'Fechar câmera';
+      btn.textContent = 'Fechar câmera';
       await video.play();
+      $('listing-reader-camera').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      state.readerStream.getVideoTracks().forEach(function (track) {
+        track.addEventListener('ended', function () {
+          if (state.readerStream) {
+            stopReaderCamera();
+            readerFeedback('Câmera fechou. Toque em Câmera para abrir de novo.', true);
+          }
+        });
+      });
       var detector = null;
       if ('BarcodeDetector' in global) {
         try { detector = new global.BarcodeDetector({ formats: ['qr_code'] }); }
         catch (e) { detector = null; }
       }
       var canvas = document.createElement('canvas');
+      var scanning = false;
       state.readerTimer = setInterval(async function () {
-        if (!video.videoWidth) return;
+        if (scanning || !video.videoWidth) return;
+        scanning = true;
         var value = '';
         try {
           if (detector) {
@@ -455,25 +483,35 @@
             if (codes && codes.length) value = codes[0].rawValue || '';
           }
           if (!value && typeof global.jsQR === 'function') {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
+            var scale = Math.min(1, 960 / video.videoWidth);
+            canvas.width = Math.round(video.videoWidth * scale);
+            canvas.height = Math.round(video.videoHeight * scale);
             var ctx = canvas.getContext('2d', { willReadFrequently: true });
-            ctx.drawImage(video, 0, 0);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
             var found = global.jsQR(img.data, img.width, img.height);
             if (found) value = found.data || '';
           }
         } catch (e) { /* próximo quadro */ }
+        scanning = false;
         if (value) {
           $('listing-reader-code').value = String(value).trim().toUpperCase();
           stopReaderCamera();
           checkReader();
         }
-      }, 450);
+      }, 350);
     } catch (e) {
       stopReaderCamera();
-      readerFeedback('Câmera indisponível. Digite o código.', true);
-    }
+      var name = e && e.name;
+      readerFeedback(
+        name === 'NotAllowedError' || name === 'SecurityError'
+          ? 'Permissão da câmera negada. Libere a câmera no navegador ou digite o código.'
+          : name === 'NotFoundError' || name === 'OverconstrainedError'
+            ? 'Nenhuma câmera encontrada. Digite o código.'
+            : name === 'NotReadableError'
+              ? 'Câmera ocupada por outro aplicativo. Feche-o ou digite o código.'
+              : 'Câmera indisponível. Digite o código.', true);
+    } finally { btn.disabled = false; }
   }
 
   /* Vínculos estabelecimento x serviço */
