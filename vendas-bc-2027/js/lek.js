@@ -12,14 +12,13 @@ var POSTER='data:image/webp;base64,UklGRsAaAABXRUJQVlA4WAoAAAAQAAAAxwAA+QAAQUxQS
 var canWebm=false;try{canWebm=!!document.createElement('video').canPlayType('video/webm; codecs="vp9"');}catch(e){}
 function assetUrl(file){return script&&script.src?new URL('../img/'+file,script.src).href:'vendas-bc-2027/img/'+file;}
 function sceneUrl(name){if(reduced)return POSTER;return assetUrl(canWebm?'lek4-'+name+'.webm':'lek2-'+name+'.webp');}
-function fallbackUrl(name){return assetUrl('lek2-'+name+'.webp');}
 var scenes={};['olhar','aceno','danca','luneta','bau','espreguica','mapa','lupa','chapeu','digitando'].forEach(function(n){scenes[n]=sceneUrl(n);});
-var avatar=reduced?'<span class="lek-avatar-wrap"><img class="lek-avatar lek-layer lek-on" src="'+POSTER+'" alt="" width="400" height="500"></span>':'<span class="lek-avatar-wrap"><img class="lek-poster" src="'+POSTER+'" alt="" width="400" height="500" aria-hidden="true">'+(canWebm?'<video class="lek-avatar lek-layer lek-on" src="'+scenes.olhar+'" poster="'+POSTER+'" width="400" height="500" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video><video class="lek-avatar lek-layer" poster="'+POSTER+'" width="400" height="500" muted loop playsinline preload="metadata" aria-hidden="true"></video>':'<img class="lek-avatar lek-layer lek-on" src="'+scenes.olhar+'" alt="" width="400" height="500"><img class="lek-avatar lek-layer" alt="" width="400" height="500">')+'</span>';
+var avatar=reduced?'<span class="lek-avatar-wrap"><img class="lek-avatar lek-layer lek-on" src="'+POSTER+'" alt="" width="400" height="500"></span>':'<span class="lek-avatar-wrap">'+(canWebm?'<video class="lek-avatar lek-layer lek-on" src="'+scenes.olhar+'" width="400" height="500" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video><video class="lek-avatar lek-layer" width="400" height="500" muted loop playsinline preload="metadata" aria-hidden="true"></video>':'<img class="lek-avatar lek-layer lek-on" src="'+scenes.olhar+'" alt="" width="400" height="500"><img class="lek-avatar lek-layer" alt="" width="400" height="500">')+'</span>';
 var css=document.createElement('style');css.textContent=
 '#lek-btn{position:fixed;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:9998;width:116px;height:150px;border:0;background:transparent;box-shadow:none;cursor:pointer;padding:0;overflow:visible;-webkit-tap-highlight-color:transparent}'+
 '#lek-btn .lek-avatar-wrap,#lek-head .lek-avatar-wrap{position:relative;display:block;width:100%;height:100%;background:transparent;overflow:visible}'+
 '#lek-head .lek-avatar-wrap{width:66px;height:96px;flex:0 0 66px;margin:-10px 0 -16px}'+
-'.lek-poster{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.38));pointer-events:none}.lek-avatar{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;opacity:0;transition:opacity .95s ease;filter:drop-shadow(0 10px 14px rgba(0,0,0,.38));pointer-events:none}.lek-avatar.lek-on{opacity:1}'+
+'.lek-avatar{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;opacity:0;transition:opacity .95s ease;filter:drop-shadow(0 10px 14px rgba(0,0,0,.38));pointer-events:none}.lek-avatar.lek-on{opacity:1}'+
 '#lek-btn::after{content:"Lek";position:absolute;left:50%;bottom:0;transform:translateX(-50%);background:#f4c400;color:#071f2b;font:800 11px/1 Outfit,system-ui,sans-serif;letter-spacing:.04em;padding:4px 8px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.3)}'+
 '#lek-panel{position:fixed;right:18px;bottom:calc(162px + env(safe-area-inset-bottom));z-index:9999;width:min(404px,calc(100vw - 24px));height:min(620px,calc(100dvh - 178px));display:none;flex-direction:column;overflow:hidden;border-radius:24px;border:1px solid rgba(216,190,150,.5);background:radial-gradient(120% 70% at 85% 0%,rgba(20,120,130,.38),transparent 55%),linear-gradient(180deg,#0b2a3c,#071f2b 58%);color:#fff;box-shadow:0 28px 70px rgba(0,0,0,.5);font-family:Outfit,system-ui,sans-serif}'+
 '#lek-panel.open{display:flex;animation:lek-in .22s ease-out}'+
@@ -39,8 +38,9 @@ var quick=context==='partner'?['Como cadastro?','Tarifas','Check-in','Quando rec
 panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas dos mares do Caribe · 24h</small></div><button id="lek-close" type="button" aria-label="Fechar">×</button></div><div id="lek-msgs" aria-live="polite"></div><div id="lek-quick">'+quick.map(function(q){return '<button type="button">'+q+'</button>'}).join('')+'</div><form id="lek-form"><input id="lek-input" maxlength="600" autocomplete="off" placeholder="Pergunta aí, marujo..."><button id="lek-send" type="submit">Enviar</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
 var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[];
-var sceneTimer=0,idleTimer=0,currentScene='olhar',lastLekTouch=Date.now(),lastStretch=0,idleStep=0;
-var idleCycle=['olhar','aceno','olhar','danca','olhar','luneta','bau'];
+var sceneTimer=0,idleTimer=0,currentScene='olhar',openCount=0;
+/* Idle sem interacao: olhar 1min -> espreguica -> danca -> olhar 1min. Nada mais. */
+var IDLE_LOOK_MS=60000,IDLE_STRETCH_MS=6500,IDLE_DANCE_MS=9500;
 function prepareLayer(el){if(!el)return;if(el.tagName==='VIDEO'){el.muted=true;el.defaultMuted=true;el.loop=true;el.playsInline=true;el.setAttribute('muted','');el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');}}
 function playLayer(el){prepareLayer(el);if(el&&el.tagName==='VIDEO'){var p;try{p=el.play();}catch(e){}if(p&&p.catch)p.catch(function(){setTimeout(function(){try{var q=el.play();if(q&&q.catch)q.catch(function(){});}catch(e){}},350);});}}
 function preloadScene(name){if(reduced||!scenes[name])return;if(canWebm){var v=document.createElement('video');prepareLayer(v);v.preload='metadata';v.src=scenes[name];}else{var i=new Image();i.src=scenes[name];}}
@@ -49,8 +49,8 @@ function fadeScene(name){
   var layers=wrap.querySelectorAll('.lek-avatar'),on=wrap.querySelector('.lek-on'),off=layers[0]===on?layers[1]:layers[0];if(!off)return;
   prepareLayer(off);
   var done=false;
-  function show(){if(done)return;done=true;try{off.currentTime=0;}catch(e){}playLayer(off);off.classList.add('lek-on');if(on)on.classList.remove('lek-on');setTimeout(function(){if(on&&on.pause&&!on.classList.contains('lek-on'))on.pause();},1000);}
-  function fail(){if(done)return;var fb=fallbackUrl(name);if(off.tagName==='VIDEO'&&off.getAttribute('src')!==fb){var img=document.createElement('img');img.className=off.className;img.alt='';img.width=400;img.height=500;img.src=fb;img.onload=show;img.onerror=function(){done=true;};off.replaceWith(img);off=img;setTimeout(show,1200);}else{done=true;}}
+  function show(){if(done)return;done=true;try{off.currentTime=0;}catch(e){}off.dataset.scene=name;playLayer(off);off.classList.add('lek-on');if(on)on.classList.remove('lek-on');setTimeout(function(){if(on&&on.pause&&!on.classList.contains('lek-on'))on.pause();},1000);}
+  function fail(){if(done)return;done=true;if(on)currentScene=on.dataset.scene||'olhar';}
   if(off.getAttribute('src')===scenes[name]){show();return;}
   off.oncanplay=show;off.onloadeddata=show;off.onload=show;off.onerror=fail;
   off.src=scenes[name];if(off.load)off.load();
@@ -59,7 +59,7 @@ function fadeScene(name){
  });
 }
 function playVisible(){document.querySelectorAll('video.lek-avatar.lek-on').forEach(playLayer);}
-document.addEventListener('visibilitychange',function(){if(document.hidden){document.querySelectorAll('video.lek-avatar').forEach(function(v){v.pause();});}else playVisible();});
+document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(idleTimer);document.querySelectorAll('video.lek-avatar').forEach(function(v){v.pause();});}else{playVisible();if(!busy&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();}});
 ['pointerdown','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,playVisible,{once:true,passive:true});});
 document.querySelectorAll('video.lek-avatar').forEach(function(v){prepareLayer(v);v.addEventListener('canplay',function(){if(v.classList.contains('lek-on'))playLayer(v);});v.addEventListener('error',function(){if(v.classList.contains('lek-on'))fadeScene(currentScene);},true);});
 playVisible();setTimeout(playVisible,600);setTimeout(playVisible,1800);
@@ -69,27 +69,26 @@ function setScene(name,backMs){
   currentScene=name;fadeScene(name);
   btn.dataset.scene=name;panel.dataset.scene=name;
  }
- if(backMs)sceneTimer=setTimeout(function(){setScene('olhar');scheduleIdle(8500);},backMs);
+ if(backMs)sceneTimer=setTimeout(startIdle,backMs);
 }
-function scheduleIdle(delay){
- clearTimeout(idleTimer);if(reduced)return;
- idleTimer=setTimeout(tickIdle,delay||8500);
+function startIdle(){
+ clearTimeout(sceneTimer);clearTimeout(idleTimer);
+ setScene('olhar');
+ if(reduced)return;
+ idleTimer=setTimeout(function(){
+  setScene('espreguica');
+  idleTimer=setTimeout(function(){
+   setScene('danca');
+   idleTimer=setTimeout(startIdle,IDLE_DANCE_MS);
+  },IDLE_STRETCH_MS);
+ },IDLE_LOOK_MS);
 }
-function tickIdle(){
- if(document.hidden||busy){scheduleIdle(5000);return;}
- var now=Date.now();
- if(now-lastLekTouch>=30000&&now-lastStretch>=45000){
-  lastStretch=now;setScene('espreguica',6200);return;
- }
- idleStep=(idleStep+1)%idleCycle.length;
- var next=idleCycle[idleStep];
- setScene(next);preloadScene(idleCycle[(idleStep+1)%idleCycle.length]);
- scheduleIdle(8500);
-}
-function touchLek(){lastLekTouch=Date.now();}
+function interactScene(name,backMs){clearTimeout(idleTimer);setScene(name,backMs);}
 btn.dataset.scene='olhar';panel.dataset.scene='olhar';
-scheduleIdle(8500);
-if('requestIdleCallback' in window)requestIdleCallback(function(){preloadScene('aceno');},{timeout:3000});else setTimeout(function(){preloadScene('aceno');},1800);
+document.querySelectorAll('.lek-avatar.lek-on').forEach(function(el){el.dataset.scene='olhar';});
+startIdle();
+if('requestIdleCallback' in window)requestIdleCallback(function(){preloadScene('espreguica');preloadScene('danca');},{timeout:4000});else setTimeout(function(){preloadScene('espreguica');preloadScene('danca');},2500);
+['mouseenter','focus'].forEach(function(ev){btn.addEventListener(ev,function(){preloadScene('aceno');preloadScene('luneta');preloadScene('lupa');preloadScene('digitando');});});
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function linkify(s){
  return esc(s)
@@ -110,29 +109,36 @@ function add(text,who,actions){
  msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
 }
 add(context==='partner'?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Te ajudo com cadastro, tarifas, aprovação, equipe e check-in. Por onde começamos?':'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Posso te guiar nos pacotes, hospedagem, pagamento e voucher — sem te deixar perdido na ilha. Por onde você quer começar?','bot');
-btn.onclick=function(){touchLek();panel.classList.toggle('open');playVisible();if(panel.classList.contains('open')){preloadScene('digitando');setScene('mapa',2400);input.focus();}else if(!busy){setScene('olhar');scheduleIdle(8500);}};
-panel.querySelector('#lek-close').onclick=function(){touchLek();panel.classList.remove('open');if(!busy){setScene('olhar');scheduleIdle(8500);}btn.focus();};
-input.addEventListener('input',function(){touchLek();if(!busy)setScene('mapa',2200);});
+btn.onclick=function(){panel.classList.toggle('open');playVisible();if(panel.classList.contains('open')){openCount++;preloadScene('lupa');preloadScene('digitando');if(!busy)interactScene(openCount%2?'aceno':'luneta',4200);input.focus();}else if(!busy&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();};
+panel.querySelector('#lek-close').onclick=function(){panel.classList.remove('open');if(!busy&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();btn.focus();};
+input.addEventListener('input',function(){if(!busy)interactScene('mapa',3000);});
 function token(){
  try{for(var i=0;i<localStorage.length;i++){var v=localStorage.getItem(localStorage.key(i));if(!v||v.indexOf('access_token')<0)continue;var j=JSON.parse(v);var t=j.access_token||(j.currentSession&&j.currentSession.access_token)||(j.session&&j.session.access_token);if(t)return t;}}catch(e){}
  return null;
 }
 var busy=false;
 function ask(text){
- text=String(text||'').trim();if(busy||!text)return;touchLek();clearTimeout(idleTimer);busy=true;add(text,'me');input.value='';
- panel.classList.add('typing','think');setScene('digitando');
- var wait=add('Lek está farejando o mapa...','bot');
+ text=String(text||'').trim();if(busy||!text)return;clearTimeout(idleTimer);clearTimeout(sceneTimer);busy=true;add(text,'me');input.value='';
+ panel.classList.add('typing','think');setScene('lupa');
+ var wait=add('Lek está procurando no mapa...','bot');
  var headers={'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+(token()||ANON)};
+ function finish(answer,actions,scene){
+  setScene('digitando');
+  setTimeout(function(){
+   wait.remove();panel.classList.remove('think','typing');
+   add(answer,'bot',actions);
+   busy=false;input.focus();
+   interactScene(scene,5600);
+  },1500);
+ }
  fetch(SUPA+'/functions/v1/jack-sparrow',{method:'POST',headers:headers,body:JSON.stringify({message:text,context:context,history:history.slice(-8)})})
  .then(function(r){return r.json();})
  .then(function(data){
-  wait.remove();panel.classList.remove('think');
   var answer=data.answer||('Procurei no mapa e não achei, marujo. Chama no WhatsApp: '+WA);
-  add(answer,'bot',data.actions);touchLek();setScene('chapeu',3800);
   history.push({role:'user',content:text},{role:'assistant',content:answer});history=history.slice(-8);
+  finish(answer,data.actions,(data.actions&&data.actions.length)?'bau':'chapeu');
  })
- .catch(function(){wait.remove();touchLek();setScene('lupa',3800);add('O mar revoltou aqui, marujo. Chama no WhatsApp: '+WA,'bot',[{label:'Chamar no WhatsApp',url:WA}]);})
- .finally(function(){busy=false;panel.classList.remove('typing');input.focus();});
+ .catch(function(){finish('O mar revoltou aqui, marujo. Chama no WhatsApp: '+WA,[{label:'Chamar no WhatsApp',url:WA}],'aceno');});
 }
 panel.querySelector('#lek-form').onsubmit=function(e){e.preventDefault();ask(input.value);};
 panel.querySelectorAll('#lek-quick button').forEach(function(b){b.onclick=function(){ask(b.textContent);};});
