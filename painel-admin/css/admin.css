@@ -5254,28 +5254,33 @@ input:checked + .slider:before {
 
 /* Financeiro: matriz pessoa x item + repasses (17/12/2026) */
 #tab-finance .finance-matrix{width:max-content;min-width:100%;table-layout:fixed;font-size:.82rem;line-height:1.25}
-#tab-finance .finance-matrix th,#tab-finance .finance-matrix td{width:118px;min-width:118px;max-width:118px;padding:.58rem .62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+#tab-finance .finance-matrix th,#tab-finance .finance-matrix td{width:124px;min-width:124px;max-width:124px;padding:.58rem .55rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 #tab-finance .finance-matrix th:first-child,#tab-finance .finance-matrix td:first-child{width:190px;min-width:190px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tab-finance .finance-matrix .finance-matrix-lodging{width:158px;min-width:158px;max-width:158px}
 #tab-finance .finance-matrix-item span{display:block;color:#E8DCC4;font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tab-finance .finance-profit strong{color:#7EE2A8!important}
 #tab-finance .finance-profit.is-negative strong{color:#FF8A8A!important}
 #tab-finance .finance-profit small{color:#F4C400;font-weight:800}
-#tab-finance .finance-matrix-item small{display:block;margin-top:.18rem;color:#A8B6C3;font-size:.68rem;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tab-finance .finance-matrix-cost{display:block;max-width:100%;margin-top:.28rem;padding:0;background:none;border:0;color:#F4C400;font:inherit;font-size:.72rem;font-weight:800;letter-spacing:0;text-transform:none;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-finance .finance-matrix-item small{display:block;margin-top:.18rem;color:#A8B6C3;font-size:.60rem;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-finance .finance-matrix-cost{display:block;max-width:100%;margin-top:.28rem;padding:0;background:none;border:0;color:#F4C400;font:inherit;font-size:.62rem;font-weight:800;letter-spacing:0;text-transform:none;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tab-finance .finance-matrix-cost:focus-visible{outline:2px solid #F4C400;outline-offset:2px}
-#tab-finance .finance-matrix td strong{color:#FFF;font-size:.82rem;white-space:nowrap}
-#tab-finance .finance-matrix td small{margin-top:.14rem;font-size:.68rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-finance .finance-matrix td strong{color:#FFF;font-size:.78rem;white-space:nowrap}
+#tab-finance .finance-matrix td small{margin-top:.14rem;font-size:.60rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tab-finance .finance-matrix-empty{color:#637786!important;text-align:center}
 #tab-finance .finance-matrix-total td{background:#0D2D40;color:#FFF;border-top:1px solid rgba(244,196,0,.35)}
 #tab-finance .finance-matrix-total td:first-child{background:#0D2D40!important}
+#tab-finance .finance-matrix-adjust td{color:#A8B6C3;border-top:1px solid rgba(232,220,196,.18)}
 #tab-finance .finance-origin-note{color:#A8B6C3}
 @media(max-width:760px){
   #tab-finance .finance-matrix{font-size:.78rem}
-  #tab-finance .finance-matrix th,#tab-finance .finance-matrix td{width:108px;min-width:108px;max-width:108px;padding:.52rem .55rem}
+  #tab-finance .finance-matrix th,#tab-finance .finance-matrix td{width:116px;min-width:116px;max-width:116px;padding:.52rem .5rem}
+  #tab-finance .finance-matrix-item span{font-size:.72rem}
+  #tab-finance .finance-matrix-item small{font-size:.56rem}
+  #tab-finance .finance-matrix-cost{font-size:.58rem}
+  #tab-finance .finance-matrix td small{font-size:.56rem}
   #tab-finance .finance-matrix th:first-child,#tab-finance .finance-matrix td:first-child{width:142px;min-width:142px;max-width:142px}
   #tab-finance .finance-matrix .finance-matrix-lodging{width:146px;min-width:146px;max-width:146px}
-  #tab-finance .finance-matrix td strong{font-size:.78rem}
+  #tab-finance .finance-matrix td strong{font-size:.72rem}
   #tab-finance .finance-metric:nth-child(n+9){border-bottom:0}
 }
 #tab-finance .finance-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(2,10,16,.78);backdrop-filter:blur(4px)}

@@ -306,7 +306,20 @@
     return p.repasse_total == null ? num(p.known_cost) : num(p.repasse_total);
   }
   function personProfit(p) {
+    if (p.profit_before_fixed != null) return num(p.profit_before_fixed);
     return p.profit == null ? personSold(p) - personRepasse(p) : num(p.profit);
+  }
+  function fixedAdjustment() {
+    var summary = (state.data && state.data.summary) || {};
+    if (summary.fixed_adjustment_total != null) return num(summary.fixed_adjustment_total);
+    var people = (state.data && state.data.people_matrix) || [];
+    return num(summary.expected_left) -
+      people.reduce(function (sum, p) { return sum + personProfit(p); }, 0);
+  }
+  function profitGeneral() {
+    var summary = (state.data && state.data.summary) || {};
+    if (summary.profit_general != null) return num(summary.profit_general);
+    return num(summary.expected_left);
   }
   function personProfitPartial(p) {
     if (p.profit_partial != null) return !!p.profit_partial;
@@ -324,9 +337,14 @@
   }
   function itemCostLabel(i) {
     if (i.item_key === 'hospedagem') return 'Pela reserva';
-    var amount = i.cost_amount == null
-      ? (i.cost_mode === 'fixed_total' ? i.fixed_total : i.repasse_cost) : i.cost_amount;
-    return amount == null ? 'Falta informar' : costModeAmountLabel(i.cost_mode, amount);
+    if (i.repasse_cost == null && i.fixed_total == null) return 'Falta informar';
+    return costModeAmountLabel(i.cost_mode, null, i.repasse_cost, i.fixed_total);
+  }
+  function matrixCostLabel(i) {
+    if (i.item_key === 'hospedagem') return 'Pela reserva';
+    if (i.repasse_cost != null) return 'Custo ' + money(i.repasse_cost);
+    if (i.fixed_total != null) return 'Fixo';
+    return 'Falta informar';
   }
   function renderPackages() {
     var pkgRows = (state.data.packages || []).map(function (p) {
@@ -365,9 +383,9 @@
     });
     var head = '<tr><th>Nome</th>' + items.map(function (i) {
       var lodging = i.item_key === 'hospedagem';
-      var cost = lodging ? 'Pela reserva' : itemCostLabel(i);
+      var cost = matrixCostLabel(i);
       var action = lodging ? '' :
-        '<button type="button" class="finance-matrix-cost" data-finance-item-cost="' +
+        '<button type="button" class="finance-matrix-cost" title="' + esc(cost) + '" data-finance-item-cost="' +
         esc(i.source + ':' + i.entity_id) + '">' + esc(cost) + '</button>';
       return '<th class="finance-matrix-item' + (lodging ? ' finance-matrix-lodging' : '') +
         '" title="' + esc(i.name || '') + '"><span>' + esc(shortItemName(i)) + '</span>' +
@@ -398,7 +416,8 @@
           var avulsoSold = c.avulso_sold_amount == null ? c.sold_amount : c.avulso_sold_amount;
           main = c.manual && !c.included && !c.avulso ? 'Manual' :
             c.included && !c.avulso ? 'Incluso' : 'Avulso ' + money(avulsoSold);
-          sub = (c.cost_amount == null ? 'Falta custo' : 'Custo ' + money(c.cost_amount)) +
+          sub = (c.fixed_only ? '—'
+              : c.cost_amount == null ? 'Falta custo' : 'Custo ' + money(c.cost_amount)) +
             (c.included && c.avulso ? ' · incluso + avulso' : '');
         }
         return '<td' + (i.item_key === 'hospedagem' ? ' class="finance-matrix-lodging"' : '') +
@@ -424,19 +443,32 @@
     }, 0);
     var totalRepasse = allPeople.reduce(function (sum, p) { return sum + personRepasse(p); }, 0);
     var totalProfit = allPeople.reduce(function (sum, p) { return sum + personProfit(p); }, 0);
-    var totalPartial = allPeople.some(personProfitPartial);
+    var adjustment = fixedAdjustment();
+    var general = profitGeneral();
+    var totalPartial = allPeople.some(personProfitPartial) || adjustment !== 0;
     var foot = '<tr class="finance-matrix-total"><td class="finance-name">Total</td>' + items.map(function (i) {
       return '<td' + (i.item_key === 'hospedagem' ? ' class="finance-matrix-lodging"' : '') +
         '><strong>' + num(i.people_count) + (num(i.people_count) === 1 ? ' pessoa' : ' pessoas') +
         '</strong><small>Avulso ' +
         money(i.avulso_sold_amount == null ? i.sold_amount : i.avulso_sold_amount) +
-        '</small><small>Custo ' + (i.cost_total == null ? 'falta informar' : money(i.cost_total)) +
+        '</small><small>Devido ' + (i.fixed_total != null ? '—'
+          : i.cost_total == null ? 'falta informar' : money(i.cost_total)) +
         '</small></td>';
     }).join('') + '<td><strong>' + money(totalPackage) + '</strong></td>' +
       '<td><strong>' + money(totalAvulso) + '</strong></td>' +
       '<td><strong>' + money(totalRepasse) + '</strong></td>' +
       '<td class="finance-profit' + (totalProfit < 0 ? ' is-negative' : '') + '"><strong>' +
-      money(totalProfit) + '</strong>' + (totalPartial ? '<small>Parcial</small>' : '') + '</td></tr>';
+      money(totalProfit) + '</strong>' + (totalPartial ? '<small>Parcial</small>' : '') + '</td></tr>' +
+      '<tr class="finance-matrix-adjust"><td class="finance-name">Ajuste dos fixos</td>' +
+      items.map(function () { return '<td></td>'; }).join('') +
+      '<td></td><td></td><td></td>' +
+      '<td class="finance-profit' + (adjustment < 0 ? ' is-negative' : '') + '"><strong>' +
+      money(adjustment) + '</strong></td></tr>' +
+      '<tr class="finance-matrix-total"><td class="finance-name">Lucro geral</td>' +
+      items.map(function () { return '<td></td>'; }).join('') +
+      '<td></td><td></td><td></td>' +
+      '<td class="finance-profit' + (general < 0 ? ' is-negative' : '') + '"><strong>' +
+      money(general) + '</strong></td></tr>';
     return warnings() +
       '<div class="finance-tools"><input type="search" id="finance-person-search" class="form-input" placeholder="Buscar pessoa…" value="' +
       esc(state.personSearch) + '" aria-label="Buscar pessoa">' +
@@ -1725,7 +1757,7 @@
 
   function renderReports() {
     var reports = [
-      ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Por pessoa'],
+      ['resumo', 'Resumo'], ['recebimentos', 'Recebimentos'], ['pessoa', 'Custo'],
       ['pacotes', 'Pacotes e itens'], ['repasses', 'Repasses'], ['hospedagem', 'Hospedagem']
     ];
     return '<div class="finance-reports">' + reports.map(function (r) {
@@ -2434,7 +2466,7 @@
     if (kind === 'pessoa') {
       var items = catalogItems();
       return {
-        sheet: 'Por pessoa',
+        sheet: 'Custo',
         columns: [{ key: 'name', label: 'Nome' }]
           .concat(items.map(function (i) { return { key: i.source + ':' + i.entity_id, label: shortItemName(i) }; }))
           .concat([{ key: 'package', label: 'Pacote' },
@@ -2465,8 +2497,9 @@
                 : 'Avulso ' + money(c.avulso_sold_amount == null ? c.sold_amount : c.avulso_sold_amount);
             }
             row[i.source + ':' + i.entity_id] = label +
-              (c.cost_amount == null ? '' : ' · custo ' + money(c.cost_amount)) +
-              (i.item_key === 'hospedagem' ? '' : ' · ' + costModeLabel(c.cost_mode || i.cost_mode));
+              (c.fixed_only ? ' · —'
+                : c.cost_amount == null ? ' · falta custo'
+                : ' · custo ' + money(c.cost_amount));
           });
           return row;
         }).concat([{
@@ -2478,7 +2511,12 @@
           adjustment: money((d.people_matrix || []).reduce(function (sum, p) { return sum + num(p.order_adjustment_allocated); }, 0)),
           cost: money((d.people_matrix || []).reduce(function (sum, p) { return sum + personRepasse(p); }, 0)),
           profit: money((d.people_matrix || []).reduce(function (sum, p) { return sum + personProfit(p); }, 0)) +
-            ((d.people_matrix || []).some(personProfitPartial) ? ' · parcial' : '')
+            (((d.people_matrix || []).some(personProfitPartial) || fixedAdjustment() !== 0)
+              ? ' · parcial' : '')
+        }, {
+          name: 'Ajuste dos fixos', profit: money(fixedAdjustment())
+        }, {
+          name: 'Lucro geral', profit: money(profitGeneral())
         }])
       };
     }
@@ -2495,7 +2533,7 @@
         { key: 'notes', label: 'Detalhe' }],
       rows: (d.repasse_items || []).map(function (o) {
         return { type: 'Repasse', name: o.label, people: o.people_count == null ? '' : o.people_count,
-          per_person: o.cost_per_person == null ? '' : money(o.cost_per_person),
+          per_person: o.cost_per_person == null ? '—' : money(o.cost_per_person),
           mode: costModeLabel(o.cost_mode),
           amount: o.cost_amount == null ? '' : money(o.cost_amount),
           total: o.total == null ? 'Falta custo' : money(o.total), paid: money(o.paid),
@@ -2531,7 +2569,7 @@
           mode: i.item_key === 'hospedagem' ? 'Devido da reserva' : costModeLabel(i.cost_mode),
           repasse_cost: i.item_key === 'hospedagem' ? money(i.cost_total)
             : i.cost_amount == null ? 'Falta informar' : money(i.cost_amount),
-          per_person: i.cost_per_person == null ? '' : money(i.cost_per_person),
+          per_person: i.cost_per_person == null ? '—' : money(i.cost_per_person),
           included_cost: i.included_cost_total == null ? '' : money(i.included_cost_total),
           avulso_cost: i.avulso_cost_total == null ? '' : money(i.avulso_cost_total),
           cost_total: i.cost_total == null ? '' : money(i.cost_total),
