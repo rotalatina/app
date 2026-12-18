@@ -34,7 +34,7 @@ var css=document.createElement('style');css.textContent=
 document.head.appendChild(css);
 var btn=document.createElement('button');btn.id='lek-btn';btn.type='button';btn.setAttribute('aria-label','Falar com o Lek, Poucas Penas');btn.innerHTML=avatar;
 var panel=document.createElement('section');panel.id='lek-panel';panel.setAttribute('aria-label','Chat com o Lek');
-var quick=context==='partner'?['Como cadastro?','Tarifas','Check-in','Quando recebo?','Equipe','Termos','Rádio e ritmos']:['Rádio e ritmos','Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar','Pousada para 4'];
+var quick=context==='partner'?['Como cadastro?','Tarifas','Minhas reservas','Check-in','Quando recebo?','Equipe','Termos']:['Rádio e ritmos','Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar','Pousada para 4'];
 panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas dos mares do Caribe · 24h</small></div><button id="lek-close" type="button" aria-label="Fechar">×</button></div><div id="lek-msgs" aria-live="polite"></div><div id="lek-quick"><button id="lek-quick-toggle" type="button" aria-expanded="false" aria-controls="lek-quick-list"><span>Dúvidas rápidas</span><small>toque para abrir</small><span class="lek-chev" aria-hidden="true">⌄</span></button><div id="lek-quick-list"><div id="lek-quick-inner"><div id="lek-quick-grid">'+quick.map(function(q){return '<button type="button">'+q+'</button>'}).join('')+'</div></div></div></div><form id="lek-form"><input id="lek-input" maxlength="600" autocomplete="off" placeholder="Pergunta aí, marujo..."><button id="lek-send" type="submit">Enviar</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
 var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[];
@@ -128,7 +128,22 @@ function localAnswer(text){
  var t=String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
  var pac=[{label:'Ver pacotes',url:'https://rotalatina.com.br/vendas-bc-2027/#formatos'}];
  var conta=[{label:'Abrir Minha Conta',url:'https://rotalatina.com.br/vendas-bc-2027/minha-conta.html'}];
+ if(context==='partner'){
+  var gestao=[{label:'Abrir gestão',url:'https://parceiros.rotalatina.com.br/painel-parceiro/'},{label:'Cadastrar estabelecimento',url:'https://parceiros.rotalatina.com.br/cadastro-estabelecimento/'}];
+  if(/^(oi+|ola+|opa+|e ai|fala lek|bom dia|boa tarde|boa noite)( lek| parceiro)?$/.test(t))return{answer:'Oi, parceiro! Sou o Lek da gestão. Posso te guiar no cadastro, tarifas, hóspedes e reservas, equipe e check-in. O que você quer resolver primeiro?',actions:gestao};
+  if(/radio|musica|ritmo|galeria|depoimento|instagram|youtube|pacote|comprar|aparece no site|site dos clientes|outras pousadas/.test(t))return{answer:'Isso é assunto do site dos clientes, parceiro, e o Lek da gestão não responde por lá. Aqui eu te ajudo só com a sua gestão: cadastro, tarifas, hóspedes e reservas, equipe, check-in e termos.',actions:gestao};
+  if(/minha pousada|meu estabelecimento|minhas reservas|meus hospedes|tem reservas|quantas reservas|ocupacao/.test(t))return{answer:'Isso eu confiro só dos seus estabelecimentos, parceiro, e só com você logado na gestão. Entra na sua conta e me pergunta de novo; os detalhes ficam em Hóspedes & Reservas.',actions:gestao};
+  if(/cadastro|cadastrar|estabelecimento/.test(t))return{answer:'Passo a passo: complete o cadastro, preencha quartos, tarifas e fotos, aceite os Termos do Parceiro e envie para análise.',actions:gestao};
+  if(/tarifa|preco|privativo|coletivo/.test(t))return{answer:'Privativo é preço do quarto inteiro pela capacidade. Coletivo é preço por pessoa.',actions:gestao};
+  if(/check in|checkin|check out|hospede|reserva|leitor|qr|voucher/.test(t))return{answer:'Na gestão, abra o check-in e leia o QR ou digite o código curto de cada hóspede, um por um. Hóspedes e reservas ficam em Hóspedes & Reservas.',actions:gestao};
+  if(/equipe|convite|funcionario|recepcao/.test(t))return{answer:'O dono convida a equipe por nome e e-mail na gestão. A pessoa cria a conta com o e-mail convidado e o acesso libera no primeiro login.',actions:gestao};
+  if(/repasse|receber|quando recebo|pagamento/.test(t))return{answer:'O pagamento à pousada é feito faltando 1 dia para o evento, conforme os Termos do Parceiro.',actions:gestao};
+  if(/termos|contrato|comissao|privacidade/.test(t))return{answer:'Os Termos do Parceiro ficam na gestão e o aceite é obrigatório antes de enviar para análise. Não há comissão sobre a pousada ou comércio.',actions:gestao};
+  if(/obrigado|obrigada|valeu/.test(t))return{answer:'Arrr, por nada, parceiro! Se travar na gestão, chama o Lek.',actions:[]};
+  return{answer:'Quero te responder certo, parceiro. É sobre cadastro, quartos e tarifas, hóspedes e reservas, equipe, check-in ou alguma página da gestão?',actions:gestao};
+ }
  if(/^(oi+|ola+|opa+|e ai|fala lek|bom dia|boa tarde|boa noite)( lek| marujo)?$/.test(t))return{answer:context==='partner'?'Oi, parceiro! Sou o Lek. Posso te guiar no cadastro, tarifas, aprovação, equipe e check-in. O que você quer resolver primeiro?':'Oi, marujo! Sou o Lek. Posso te ajudar com pacote, hospedagem, pagamento ou voucher. O que você quer saber?',actions:pac};
+ if(/gestao de parceiros|painel do parceiro|caixa de entrada|meus estabelecimentos|minha pousada ja tem reserva|reservas da minha pousada/.test(t))return{answer:'Isso fica na gestão de parceiros, marujo, e o Lek do site dos clientes não entra lá. Aqui eu te ajudo com pacotes, hospedagem, pagamento, voucher e Minha Conta.',actions:pac};
  if(/radio|musica|ritmo|estacao|sintonizador|ouvir|escutar/.test(t))return{answer:'Tem rádio no topo das páginas principais, marujo. No computador, aperte o play ao lado da estação e toque em Ritmos para trocar entre Bachata, Reggaeton, Bachata Fusion, Samba, Pagode, Merengue, Salsa, Sertanejo e Vanera ou Forró eletrônico. No celular, abra o menu do topo e toque em Rádio Ao Vivo.',actions:[{label:'Abrir o site e ouvir',url:'https://rotalatina.com.br/'}]};
  if(/menu|navegar|pagina inicial|o que tem no site|mapa do site/.test(t))return{answer:'No topo ficam Início, Bachatas do Caribe e Minha Conta. Dentro de Bachatas do Caribe: Próxima Edição, Galeria de Edições, Depoimentos, Escolher meu pacote e Termos. No celular, tudo mora no menu do topo, junto com a Rádio Ao Vivo.',actions:[{label:'Ir para o início',url:'https://rotalatina.com.br/'}]};
  if(/depoimento|quem ja foi|quem viveu/.test(t))return{answer:'Os depoimentos em vídeo ficam na página Bachatas do Caribe, na parte Quem Viveu Conta Como Foi.',actions:[{label:'Ver depoimentos',url:'https://rotalatina.com.br/bc.html#depoimentos'}]};
@@ -161,6 +176,7 @@ function pageContext(){
   mode:q.get('mode')||(st.lodging&&st.lodging.mode)||'',
   profile:q.get('profile')||(st.lodging&&st.lodging.profile)||'',
   innId:q.get('inn')||(st.lodging&&(st.lodging.innId||st.lodging.publicLodgingId))||'',
+  establishmentId:context==='partner'?(q.get('id')||''):'' ,
   step:st.step||'',
   lodgingAddon:addons.some(function(a){return /hospedagem/.test(String(a&&(a.code||a.key||a.label||a.name)||'').toLowerCase());})
  };
