@@ -2728,7 +2728,11 @@
     };
     return excelRows('resumo');
   }
-  function exportExcel(kind) {
+  async function exportExcel(kind) {
+    try {
+      if (!global.AdminOwnerExport) throw new Error('Exportação indisponível.');
+      await global.AdminOwnerExport.require();
+    } catch (e) { feedback((e && e.message) || 'Somente o proprietário pode exportar Excel.', true); return; }
     if (!global.BC_XLSX_LITE) { feedback('Excel indisponível nesta tela.', true); return; }
     var report = excelRows(kind);
     global.BC_XLSX_LITE.downloadXlsx(

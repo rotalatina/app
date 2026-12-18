@@ -756,6 +756,8 @@
     if (btn) { btn.disabled = true; btn.textContent = 'Exportando...'; }
     renderFormListFeedback('', false);
     try {
+      if (!global.AdminOwnerExport) throw new Error('Exportação indisponível.');
+      await global.AdminOwnerExport.require();
       var data = await callRpc('bdc2027_admin_registration_forms_export', {
         p_search: params.p_search,
         p_status: exportStatus

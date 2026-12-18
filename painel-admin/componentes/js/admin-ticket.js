@@ -597,6 +597,8 @@
     if (btn) { btn.disabled = true; btn.textContent = 'Exportando...'; }
     renderListFeedback('', false);
     try {
+      if (!global.AdminOwnerExport) throw new Error('Exportação indisponível.');
+      await global.AdminOwnerExport.require();
       var rows = state.items.map(function (item) {
         return {
           order_code: item.order_code || '',

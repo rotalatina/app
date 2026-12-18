@@ -37,8 +37,22 @@
     return status === 'active' ? 'Ativo' : status === 'pending' ? 'Aguardando acesso' : 'Revogado';
   }
 
+  function isOwner() {
+    return !!(state.access && state.access.is_owner);
+  }
+  async function requireOwnerExport() {
+    if (!isOwner()) throw new Error('Somente o proprietário pode exportar Excel.');
+    var supabase = client();
+    if (!supabase) throw new Error('Exportação indisponível.');
+    var result = await supabase.rpc('bdc2027_admin_require_owner_export');
+    if (result.error) throw result.error;
+    return true;
+  }
+  global.AdminOwnerExport = { isOwner: isOwner, require: requireOwnerExport };
+
   function applyAccess(access) {
     state.access = access || null;
+    document.body.classList.toggle('admin-owner', isOwner());
     var modules = access && Array.isArray(access.modules) ? access.modules : [];
     if (access && access.is_admin) modules = MODULES.map(function (m) { return m[0]; });
     document.querySelectorAll('.nav-tab[data-module]').forEach(function (btn) {

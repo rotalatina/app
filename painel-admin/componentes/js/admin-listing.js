@@ -301,7 +301,11 @@
       feedback((e && e.message) || 'Não foi possível marcar presença.', true);
     }
   }
-  function exportExcel() {
+  async function exportExcel() {
+    try {
+      if (!global.AdminOwnerExport) throw new Error('Exportação indisponível.');
+      await global.AdminOwnerExport.require();
+    } catch (e) { feedback((e && e.message) || 'Somente o proprietário pode exportar Excel.', true); return; }
     var rows = filteredRows();
     if (!global.BC_XLSX_LITE) { feedback('Excel indisponível nesta tela.', true); return; }
     var columns = [
