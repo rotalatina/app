@@ -33,7 +33,7 @@
     cashflow: null, cashflowLoading: false, cashflowError: '',
     cashDelayDays: 0, cashDefaultPct: 0, cashCancelPct: 0, cashPixDiscountPct: 0,
     cashSupplierDate: '',
-    detailsOrderId: null, details: null, history: []
+    detailsOrderId: null, details: null, history: [], pixAction: null, pixOrder: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -125,6 +125,8 @@
     if (num(s.lodging_missing_due) > 0) {
       out.push(num(s.lodging_missing_due) + ' hospedagem(ns) sem valor para a pousada.');
     }
+    var suspended = (d.receivables || []).filter(function (r) { return r.order_status === 'suspended'; }).length;
+    if (suspended > 0) out.push(suspended + ' venda(s) suspensa(s) por falta de quitação.');
     return out.map(function (w) { return '<div class="finance-warning">' + esc(w) + '</div>'; }).join('');
   }
 
@@ -216,6 +218,7 @@
       if (state.receivableFilter === 'falta' && num(r.balance) <= 0) return false;
       if (state.receivableFilter === 'atrasado' && num(r.overdue_amount) <= 0) return false;
       if (state.receivableFilter === 'quitado' && num(r.balance) > 0) return false;
+      if (state.receivableFilter === 'suspenso' && r.order_status !== 'suspended') return false;
       if (!q) return true;
       return [r.buyer_name, r.buyer_email, r.order_code].join(' ').toLowerCase().indexOf(q) !== -1;
     });
@@ -225,15 +228,16 @@
   }
   function renderReceivables() {
     var rows = receivableRows().map(function (r) {
-      var status = num(r.overdue_amount) > 0 ? statusDot('Atrasado', 'bad')
+      var status = r.order_status === 'suspended' ? statusDot('Suspenso', 'bad')
+        : num(r.overdue_amount) > 0 ? statusDot('Atrasado', 'bad')
         : num(r.balance) > 0 ? statusDot('Falta pagar', 'warn') : statusDot('Quitado', 'ok');
       return '<tr><td class="finance-name">' + esc(r.buyer_name || 'Sem nome') +
         '<small>' + esc(r.order_code || '') + '</small></td>' +
-        '<td>' + status + '<small>' + esc(methodLabel(r.method)) + '</small></td>' +
+         '<td>' + status + '<small>' + esc(r.is_pix_installment ? 'Pix parcelado' : methodLabel(r.method)) + '</small></td>' +
         '<td>' + money(r.total) + '</td><td>' + money(r.received) + '</td>' +
         '<td>' + money(r.balance) + '</td>' +
         '<td>' + num(r.paid_count) + ' paga(s)<small>' + num(r.open_count) + ' aberta(s)</small></td>' +
-        '<td>' + dateLabel(r.next_due_date) + '</td>' +
+         '<td>' + dateLabel(r.payment_deadline || r.next_due_date) + '<small>Último ' + dateLabel(r.last_paid_at) + '</small></td>' +
         '<td class="finance-actions"><button type="button" class="btn btn--secondary btn--sm" data-finance-details="' + esc(r.order_id) + '">Ver parcelas</button></td></tr>';
     });
     var details = '';
@@ -242,7 +246,7 @@
       '<input type="search" id="finance-search" class="form-input" placeholder="Buscar pessoa ou pedido…" value="' + esc(state.search) + '" aria-label="Buscar recebimentos">' +
       '<div id="finance-receivable-filter" class="finance-filter"></div>' +
       '<button type="button" class="btn btn--secondary" data-finance-refresh>Atualizar</button></div>' +
-      table(['Pessoa', 'Situação', 'Total', 'Já entrou', 'Falta', 'Parcelas', 'Próximo vencimento', ''],
+      table(['Pessoa', 'Situação', 'Total', 'Já entrou', 'Falta', 'Parcelas', 'Quitar até', ''],
         rows, 'Nenhuma venda confirmada.') + details;
   }
   function installmentStatus(s) {
@@ -267,9 +271,21 @@
       return '<li><span>' + esc(label) + '</span><strong>' + money(e.amount) + '</strong><small>' +
         esc(dateLabel(e.created_at)) + (e.gateway ? ' · ' + esc(e.gateway) : '') + '</small></li>';
     }).join('');
+    var rec = (state.data.receivables || []).filter(function (r) {
+      return String(r.order_id) === String(state.detailsOrderId);
+    })[0] || {};
+    var pixActions = rec.is_pix_installment && num(rec.balance) > 0 &&
+      (rec.order_status === 'partially_paid' || rec.order_status === 'suspended')
+      ? '<div class="finance-pix-actions">' +
+        '<button type="button" class="btn btn--secondary btn--sm" data-finance-pix="extend">Prorrogar</button>' +
+        (rec.order_status === 'suspended' ? '' :
+          '<button type="button" class="btn btn--secondary btn--sm" data-finance-pix="suspend">Suspender</button>') +
+        '<button type="button" class="btn btn--secondary btn--sm" data-finance-pix="resend">Reenviar cobrança</button>' +
+        '<button type="button" class="btn btn--danger btn--sm" data-finance-pix="cancel">Cancelar venda</button></div>'
+      : '';
     return '<section class="finance-detail"><div class="finance-detail-head"><div>' +
       '<span>Pedido ' + esc(d.order_code || '') + '</span><h3>Parcelas</h3></div>' +
-      '<button type="button" class="btn btn--secondary btn--sm" data-finance-close-details>Fechar</button></div>' +
+      '<button type="button" class="btn btn--secondary btn--sm" data-finance-close-details>Fechar</button></div>' + pixActions +
       table(['Parcela', 'Valor', 'Vence', 'Situação', 'Como paga', ''], rows, 'Sem parcelas.') +
       (events ? '<h4>O que aconteceu</h4><ul class="finance-events">' + events + '</ul>' : '') + '</section>';
   }
@@ -1852,7 +1868,7 @@
     });
     mountSelect($('finance-receivable-filter'), [
       { value: 'todos', label: 'Todos' }, { value: 'falta', label: 'Falta pagar' },
-      { value: 'atrasado', label: 'Atrasado' }, { value: 'quitado', label: 'Quitado' }
+      { value: 'atrasado', label: 'Atrasado' }, { value: 'suspenso', label: 'Suspenso' }, { value: 'quitado', label: 'Quitado' }
     ], state.receivableFilter, function (v) { state.receivableFilter = v; render(); }, 'Filtrar recebimentos');
     var packages = (state.data && state.data.packages || []).map(function (p) {
       return { value: p.code, label: p.name + ' · ' + money(p.base_price) };
@@ -2332,6 +2348,64 @@
     } finally { btn.disabled = false; }
   }
 
+  function openPixAction(action) {
+    var rec = (state.data.receivables || []).filter(function (r) {
+      return String(r.order_id) === String(state.detailsOrderId);
+    })[0];
+    if (!rec) return;
+    state.pixAction = action; state.pixOrder = rec;
+    var titles = { extend: 'Prorrogar prazo', suspend: 'Suspender venda',
+      resend: 'Reenviar cobrança', cancel: 'Cancelar venda' };
+    $('finance-pix-title').textContent = titles[action] || 'Pix parcelado';
+    $('finance-pix-who').textContent = (rec.buyer_name || '') + ' · ' + (rec.order_code || '') +
+      ' · falta ' + money(rec.balance);
+    $('finance-pix-date-wrap').hidden = action !== 'extend';
+    $('finance-pix-date').value = rec.payment_deadline ? String(rec.payment_deadline).slice(0, 10) : '2027-05-11';
+    $('finance-pix-reason').value = '';
+    modalError('finance-pix-error', '');
+    $('finance-pix-save').textContent = titles[action] || 'Confirmar';
+    $('finance-pix-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    (action === 'extend' ? $('finance-pix-date') : $('finance-pix-reason')).focus();
+  }
+  function closePixAction() {
+    $('finance-pix-modal').hidden = true;
+    document.body.style.overflow = '';
+    state.pixAction = null; state.pixOrder = null;
+  }
+  async function savePixAction(event) {
+    event.preventDefault();
+    if (!state.pixOrder || !state.pixAction) return;
+    var reason = $('finance-pix-reason').value.trim();
+    if (reason.length < 5) { modalError('finance-pix-error', 'Informe o motivo.'); return; }
+    if (state.pixAction === 'cancel' && global.AdminNav && global.AdminNav.confirmAction) {
+      var ok = await global.AdminNav.confirmAction({
+        title: 'Cancelar esta venda?',
+        message: 'Sem reembolso do valor já pago.',
+        confirmLabel: 'Cancelar venda', cancelLabel: 'Voltar', danger: true
+      });
+      if (!ok) return;
+    }
+    var btn = $('finance-pix-save'); btn.disabled = true;
+    try {
+      var result = await rpc('bdc2027_admin_pix_installment_action', {
+        p_order_id: state.pixOrder.order_id,
+        p_action: state.pixAction,
+        p_new_deadline: state.pixAction === 'extend' ? ($('finance-pix-date').value || null) : null,
+        p_reason: reason
+      });
+      if (!result || result.ok !== true) throw new Error('O servidor não confirmou.');
+      var orderId = state.pixOrder.order_id;
+      var action = state.pixAction;
+      closePixAction();
+      state.details = null; state.detailsOrderId = null;
+      await load();
+      if (action !== 'cancel') await openDetails(orderId);
+    } catch (e) {
+      modalError('finance-pix-error', (e && e.message) || 'Não foi possível concluir.');
+    } finally { btn.disabled = false; }
+  }
+
   function excelRows(kind) {
     var d = state.data || {}, s = d.summary || {};
     if (kind === 'resumo') return {
@@ -2350,7 +2424,7 @@
       columns: [
         { key: 'buyer_name', label: 'Pessoa' }, { key: 'order_code', label: 'Pedido' },
         { key: 'total', label: 'Total' }, { key: 'received', label: 'Já entrou' },
-        { key: 'balance', label: 'Falta' }, { key: 'next_due_date', label: 'Próximo vencimento' }
+        { key: 'balance', label: 'Falta' }, { key: 'next_due_date', label: 'Quitar até' }
       ],
       rows: (d.receivables || []).map(function (r) {
         return { buyer_name: r.buyer_name, order_code: r.order_code, total: money(r.total),
@@ -2606,6 +2680,8 @@
       var newRepasse = e.target.closest('[data-finance-new-repasse]');
       var editRepasse = e.target.closest('[data-finance-edit-repasse]');
       var deleteRepasseBtn = e.target.closest('[data-finance-delete-repasse]');
+      var pix = e.target.closest('[data-finance-pix]');
+      if (pix) openPixAction(pix.dataset.financePix);
       if (details) openDetails(details.dataset.financeDetails);
       if (adjust) openAdjust(adjust.dataset.financeAdjust);
       if (newCost) openCost(null);
@@ -2669,12 +2745,16 @@
     $('finance-adjust-form').addEventListener('submit', saveAdjust);
     $('finance-adjust-cancel').addEventListener('click', closeAdjust);
     $('finance-adjust-modal').addEventListener('click', function (e) { if (e.target === this) closeAdjust(); });
+    $('finance-pix-form').addEventListener('submit', savePixAction);
+    $('finance-pix-cancel').addEventListener('click', closePixAction);
+    $('finance-pix-modal').addEventListener('click', function (e) { if (e.target === this) closePixAction(); });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (!$('finance-cost-modal').hidden) closeCost();
       if (!$('finance-item-cost-modal').hidden) closeItemCost();
       if (!$('finance-repasse-modal').hidden) closeRepasse();
       if (!$('finance-adjust-modal').hidden) closeAdjust();
+      if (!$('finance-pix-modal').hidden) closePixAction();
       document.querySelectorAll('.finance-select-panel').forEach(function (p) { p.hidden = true; });
     });
     document.addEventListener('click', function (e) {

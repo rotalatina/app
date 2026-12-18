@@ -1505,6 +1505,23 @@
               </div>
             </form>
           </div>
+          <div id="finance-pix-modal" class="comm-modal finance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-pix-title">
+            <form id="finance-pix-form" class="comm-modal-box finance-modal-box">
+              <h4 id="finance-pix-title">Pix parcelado</h4>
+              <p id="finance-pix-who" class="finance-modal-note"></p>
+              <div id="finance-pix-date-wrap">
+                <label class="form-label" for="finance-pix-date">Novo prazo</label>
+                <input type="date" id="finance-pix-date" class="form-input" min="2026-12-18" max="2027-05-13">
+              </div>
+              <label class="form-label" for="finance-pix-reason">Motivo</label>
+              <input type="text" id="finance-pix-reason" class="form-input" required autocomplete="off">
+              <p id="finance-pix-error" class="finance-modal-error" role="alert" hidden></p>
+              <div class="comm-modal-actions">
+                <button type="button" id="finance-pix-cancel" class="btn btn--secondary">Voltar</button>
+                <button type="submit" id="finance-pix-save" class="btn btn--primary">Confirmar</button>
+              </div>
+            </form>
+          </div>
         </section>
 
         <!-- Comunicações: fila de e-mails do evento. -->
@@ -1604,6 +1621,12 @@
               <option value="order_cancelled">Pedido cancelado</option>
               <option value="order_action_required">Ação necessária no pedido</option>
               <option value="order_payment_failed">Falha no pagamento</option>
+              <option value="installment_cancelled">Cancelamento por falta de quitação</option>
+              <option value="installment_extended">Prazo prorrogado</option>
+              <option value="installment_final_warning">Última chance Pix parcelado</option>
+              <option value="installment_suspended">Venda suspensa</option>
+              <option value="installment_deadline_warning">Aviso de prazo Pix parcelado</option>
+              <option value="installment_reminder">Lembrete Pix parcelado</option>
               <option value="owner_corrections_requested">Correções solicitadas</option>
               <option value="owner_registration_approved">Cadastro aprovado</option>
               <option value="owner_registration_rejected">Cadastro rejeitado</option>

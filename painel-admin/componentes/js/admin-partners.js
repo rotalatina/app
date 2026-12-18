@@ -1033,7 +1033,7 @@
       var res = await client
         .from('app_bdc2027_orders')
         .select('id, code, buyer_name, total, status, created_at')
-        .in('status', ['paid', 'partially_paid'])
+        .in('status', ['paid', 'partially_paid', 'suspended'])
         .order('created_at', { ascending: false })
         .limit(20);
       if (res.error || !Array.isArray(res.data)) { state.adminSaleNotifs = []; return; }
@@ -1080,7 +1080,7 @@
       var res = await client
         .from('app_bdc2027_admin_audit')
         .select('id, entity_id, action, reason, new_value, created_at, actor_label')
-        .in('action', ['room_share_link_failed', 'gateway_quote_refused_admin_review'])
+        .in('action', ['room_share_link_failed', 'gateway_quote_refused_admin_review', 'pix_installment_suspended', 'pix_installment_cancelled', 'pix_installment_extended'])
         .order('created_at', { ascending: false })
         .limit(50);
       if (!res.error && Array.isArray(res.data)) state.adminAttentionNotifs = res.data;
@@ -1253,16 +1253,19 @@
     // falhou e pagamento confirmado sem pedido, para revisão do admin.
     (state.adminAttentionNotifs || []).forEach(function(a) {
       var isLinkFailed = a.action === 'room_share_link_failed';
+      var pixLabels = { pix_installment_suspended: 'Pix parcelado suspenso',
+        pix_installment_cancelled: 'Pix parcelado cancelado',
+        pix_installment_extended: 'Pix parcelado prorrogado' };
       notifications.push({
         id: 'attention-' + a.id,
         estId: null,
         innId: null,
-        estName: isLinkFailed ? 'Quarto compartilhado' : 'Pagamento',
+        estName: isLinkFailed ? 'Quarto compartilhado' : (pixLabels[a.action] ? 'Pix parcelado' : 'Pagamento'),
         estType: 'atenção',
         responsible: escapeHtml(a.actor_label || 'Sistema'),
-        eventType: isLinkFailed ? 'Vínculo de quarto compartilhado falhou' : 'Pagamento confirmado sem pedido — revisar',
+        eventType: isLinkFailed ? 'Vínculo de quarto compartilhado falhou' : (pixLabels[a.action] || 'Pagamento confirmado sem pedido — revisar'),
         isResubmission: false,
-        kind: 'room_attention',
+        kind: pixLabels[a.action] ? 'pix_attention' : 'room_attention',
         detail: a.reason ? String(a.reason) : '',
         date: a.created_at,
         status: 'Revisar',
@@ -1294,7 +1297,7 @@
       var tagColor = (n.kind === 'unit_block' || n.kind === 'room_attention') ? '#F87171' : (n.kind === 'sale' ? '#FACC15' : (n.isResubmission ? '#FBBF24' : '#34D399'));
       var tagBg = (n.kind === 'unit_block' || n.kind === 'room_attention') ? 'rgba(239,68,68,0.2)' : (n.kind === 'sale' ? 'rgba(250,204,21,0.2)' : (n.isResubmission ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)'));
       var detailLine = n.detail ? '<div style="font-size:0.78rem;color:#CBD5E1;margin-top:0.15rem;">' + escapeHtml(n.detail) + '</div>' : '';
-      var actionLabel = n.kind === 'sale' ? 'Ver vendas →' : (n.kind === 'room_attention' ? 'Ver hospedagens vendidas →' : (n.kind === 'unit_block' ? 'Ver pousada na Central →' : 'Auditar estabelecimento →'));
+      var actionLabel = n.kind === 'sale' ? 'Ver vendas →' : (n.kind === 'pix_attention' ? 'Ver Financeiro →' : (n.kind === 'room_attention' ? 'Ver hospedagens vendidas →' : (n.kind === 'unit_block' ? 'Ver pousada na Central →' : 'Auditar estabelecimento →')));
 
       return (
         '<div class="admin-notif-item" data-notif-id="' + n.id + '" data-est-id="' + (n.estId || '') + '" data-kind="' + (n.kind || 'submission') + '" data-inn-id="' + (n.innId || '') + '" style="' + bgStyle + 'border-radius:6px;padding:0.65rem 0.75rem;cursor:pointer;transition:all 0.15s ease;">' +
@@ -1327,6 +1330,13 @@
         // de Hospedagens (é lá que a venda aparece para o admin).
         // Item de atenção (12/12/2026) vai para o mesmo lugar: é lá
         // que o vínculo do quarto e o pedido são revisados.
+        if (kind === 'pix_attention') {
+          var financeTab = document.querySelector('[data-tab="tab-finance"]');
+          if (financeTab && !financeTab.classList.contains('active')) financeTab.click();
+          var recSub = document.querySelector('[data-finance-view="recebimentos"]');
+          if (recSub) recSub.click();
+          return;
+        }
         if (kind === 'sale' || kind === 'room_attention') {
           var lodgingTabSale = document.querySelector('[data-tab="tab-lodging"]');
           if (lodgingTabSale && !lodgingTabSale.classList.contains('active')) lodgingTabSale.click();

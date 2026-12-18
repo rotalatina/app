@@ -5824,3 +5824,7 @@ input:checked + .slider:before {
 #tab-listing .listing-modal .comm-modal-actions{display:flex;gap:.7rem;flex-wrap:wrap}
 #tab-listing .listing-modal .comm-modal-actions .btn{flex:1;min-height:52px}
 @media(max-width:640px){#tab-listing .listing-modal{align-items:flex-end;padding:.75rem}#tab-listing .listing-modal .comm-modal-actions{flex-direction:column-reverse}}
+
+/* Pix parcelado no Financeiro: ações do detalhe, sem pílula. */
+.finance-pix-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1rem}
+.finance-pix-actions .btn{min-height:48px}

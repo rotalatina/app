@@ -917,7 +917,7 @@ async function handleCharge(req: Request, body: Record<string, unknown>): Promis
     if (order.buyer_user_id !== user.id) {
       return json({ ok: false, code: "FORBIDDEN", error: "Este pedido não é seu." }, 403);
     }
-    if (order.status !== "partially_paid" && order.status !== "pending_payment") {
+    if (order.status !== "partially_paid" && order.status !== "pending_payment" && order.status !== "suspended") {
       return json({ ok: false, code: "ORDER_NOT_PAYABLE", error: `Pedido ${order.status}: não há parcelas a pagar por aqui.` }, 400);
     }
     const open = await loadOpenInstallments(orderId);

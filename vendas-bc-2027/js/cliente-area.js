@@ -1135,7 +1135,7 @@
         }
       });
     });
-    var hasPartial = state.orders.some(function (o) { return o.status === 'partially_paid'; });
+    var hasPartial = state.orders.some(function (o) { return o.status === 'partially_paid' || o.status === 'suspended'; });
     if (nextDue !== null || hasPartial) {
       return {
         label: 'Quitar a próxima parcela' + (nextDue ? ' · venc. ' + formatDateBR(nextDue) : ''),
@@ -1306,7 +1306,7 @@
         // o que foi comprado de verdade — nunca histórico de tentativas.
         var completedOrders = allOrders.filter(function (o) {
           var status = String(o.status || '').toLowerCase();
-          return status === 'confirmed' || status === 'paid' || status === 'partially_paid';
+          return status === 'confirmed' || status === 'paid' || status === 'partially_paid' || status === 'suspended';
         });
         state.orders = completedOrders;
         await loadExtraTargets();
@@ -1638,7 +1638,8 @@
     }
 
     var pending = installments.filter(function (inst) {
-      return String(inst.status || '').toLowerCase() === 'pending' && inst.payable !== false;
+      var st = String(inst.status || '').toLowerCase();
+      return (st === 'pending' || st === 'failed') && inst.payable !== false;
     });
     var paidTotal = plan.paid_total != null ? Number(plan.paid_total)
       : installments.filter(function (i) { return i.status === 'paid'; })
@@ -1687,7 +1688,10 @@
       '</div>';
     }
 
-    return '<div class="ca-mc-payment">' + facts + paymentTimelineHtml(order, plan, installments) + actions + '</div>';
+    var suspended = order.status === 'suspended';
+    return '<div class="ca-mc-payment">' +
+      (suspended ? '<p class="ca-mc-payment-state is-suspended" role="alert">Venda suspensa · quite para liberar o voucher.</p>' : '') +
+      facts + paymentTimelineHtml(order, plan, installments) + actions + '</div>';
   }
 
   /* Cobra as próximas parcelas de um pedido existente (Decisão 77).
@@ -2007,8 +2011,9 @@
     c.innerHTML = gatewayReturnBannerHtml() + orphanHtml + orders.map(function (order) {
       var isCompleted = order.status === 'confirmed' || order.status === 'paid';
       var isPartial = order.status === 'partially_paid';
-      var statusClass = isCompleted ? 'ok' : (isPartial ? 'wait' : (order.status === 'cancelled' ? 'cancel' : 'wait'));
-      var statusLabel = isCompleted ? 'Quitado' : (isPartial ? 'Aguardando quitação' : (order.status === 'cancelled' ? 'Cancelado' : 'Aguardando pagamento'));
+      var isSuspended = order.status === 'suspended';
+      var statusClass = isCompleted ? 'ok' : (isSuspended ? 'cancel' : (isPartial ? 'wait' : (order.status === 'cancelled' ? 'cancel' : 'wait')));
+      var statusLabel = isCompleted ? 'Quitado' : (isSuspended ? 'Suspenso' : (isPartial ? 'Aguardando quitação' : (order.status === 'cancelled' ? 'Cancelado' : 'Aguardando pagamento')));
 
       // Nome do pacote em destaque: vem do item de pacote do pedido
       // ("Pacote Confort" / "Confort - 1 participante" viram "Confort").
@@ -2049,7 +2054,7 @@
           (itemsHtml ? '<div class="ca-mc-items">' + itemsHtml + '</div>' : '') +
           paymentPlanBlock(order) +
           roomShareSummaryHtml(order) +
-          (isExtraOrder ? '' : continueBuyingHtml(order)) +
+          (isExtraOrder || isSuspended ? '' : continueBuyingHtml(order)) +
         '</article>'
       );
     }).join('');

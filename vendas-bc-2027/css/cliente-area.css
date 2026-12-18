@@ -9952,3 +9952,8 @@ body.customer-area-body .ca-drawer-footer{margin-top:auto}
 @media(max-width:768px){
   body.customer-area-body #ca-bottom-nav .ca-mobile-tab{flex-basis:82px;min-width:82px}
 }
+
+/* Pix parcelado suspenso: aviso curto, sem pílula. */
+body.customer-area-body #tab-pane-orders .ca-mc-payment-state.is-suspended{
+  color:#F4C400;font-weight:800;margin:0 0 1rem;
+}
