@@ -221,7 +221,7 @@ window.Home = (function () {
       id: 'Ml5tZqA86dM',
       titulo: 'Hospedagem',
       categoria: 'Pousadas Selecionadas na Ilha',
-      resumo: 'Pousadas parceiras em Araçatiba com conforto, descanso e café da manhã diário incluso.',
+      resumo: 'Pousadas parceiras em Araçatiba com conforto e descanso.',
       pratica: [
         'Duas categorias de acomodação: Pousada Partner e Pousada Plus.',
         'Quartos duplos, triplos ou quádruplos conforme formato escolhido.',
@@ -237,7 +237,6 @@ window.Home = (function () {
       categoria: 'Gastronomia na Ilha',
       resumo: 'Refeições pensadas para o ritmo do evento, garantindo comodidade sem preocupação com alimentação.',
       pratica: [
-        'Café da manhã servido diariamente na própria pousada.',
         'Almoço e jantar contemplados no pacote em restaurantes locais parceiros.',
         'Cardápio prático e saboroso com opções variadas para recarregar as energias.'
       ],
@@ -291,11 +290,10 @@ window.Home = (function () {
       id: 'SbyVEbKsn74',
       titulo: 'Passeio de Escuna',
       categoria: 'Navegação pelas Enseadas',
-      resumo: 'Domingo de navegação exclusiva pelas praias paradisíacas de Ilha Grande com paradas para banho e caipirinha.',
+      resumo: 'Domingo de navegação exclusiva pelas praias paradisíacas de Ilha Grande com paradas para banho.',
       pratica: [
         'Passeio marítimo no domingo percorrendo praias e enseadas deslumbrantes.',
         'Paradas estratégicas para nadar nas águas transparentes.',
-        'Caipirinha inclusa a bordo durante o percurso marítimo.'
       ],
       papel: 'O encerramento memorável da viagem para celebrar as novas amizades e a magia da ilha.'
     }

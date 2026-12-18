@@ -61,15 +61,15 @@
       icone: 'logos/iate.png'
     },
     {
-      chave: 'hospedagem', rotulo: 'Hospedagem com café da manhã', curto: 'Hospedagem',
-      descricao: 'Pousadas com tarifas homologadas pela curadoria do festival. O café da manhã está incluído.',
+      chave: 'hospedagem', rotulo: 'Hospedagem', curto: 'Hospedagem',
+      descricao: 'Pousadas com tarifas homologadas pela curadoria do festival.',
       incluso: ['experience', 'confort'],
       opcional: false, avulso: null, avulsoRotulo: null,
       icone: 'logos/logo-rota-latina-emblema.png'
     },
     {
       chave: 'refeicoes', rotulo: 'Pacote de refeições: almoço e jantar', curto: 'Refeições',
-      descricao: 'O pacote de refeições contempla almoço e jantar durante a experiência. O café da manhã já está incluído na hospedagem.',
+      descricao: 'O pacote de refeições contempla almoço e jantar durante a experiência.',
       incluso: ['experience'],
       opcional: true, avulso: 370, avulsoRotulo: 'R$ 370',
       icone: 'logos/icone Bachatas do Caribe.png'
@@ -89,16 +89,9 @@
       icone: null
     },
     {
-      chave: 'escuna', rotulo: 'Passeio de escuna com caipirinha', curto: 'Escuna',
-      descricao: 'O passeio de domingo pelo mar, com caipirinha a bordo e paradas para banho.',
+      chave: 'escuna', rotulo: 'Passeio de escuna', curto: 'Escuna',
+      descricao: 'O passeio de domingo pelo mar, com paradas para banho.',
       incluso: ['experience', 'confort', 'essencial'],
-      opcional: false, avulso: null, avulsoRotulo: null, comercializavel: false,
-      icone: null
-    },
-    {
-      chave: 'almocoEscuna', rotulo: 'Almoço durante o passeio de escuna', curto: 'Almoço na escuna',
-      descricao: 'Almoço servido durante o passeio de domingo, incluído com exclusividade no Experience.',
-      incluso: ['experience'],
       opcional: false, avulso: null, avulsoRotulo: null, comercializavel: false,
       icone: null
     },
@@ -125,12 +118,11 @@
       inclusoesFinais: [
         'Ônibus de ida e volta.',
         'Flexboat de ida e volta.',
-        'Hospedagem de sexta a domingo com café da manhã.',
+        'Hospedagem de sexta a domingo.',
         'Aulas de bachata.',
         'Festas de sexta e sábado.',
         'Pacote de refeições: almoço e jantar.',
-        'Passeio de escuna com caipirinha.',
-        'Almoço durante o passeio de escuna.',
+        'Passeio de escuna.',
         'Uma opção de atividade aquática: Water Bike ou caiaque.'
       ]
     },
@@ -139,15 +131,15 @@
       imagem: 'BC/fotos/2025/escuna/Bachatas do Caribe-796 (convert.io).jpg',
       tagline: 'Conforto e praticidade para curtir.',
       badge: null, destaque: false, ordem: 2,
-      descricao: 'Para quem quer viajar com transporte, hospedagem e café da manhã já organizados, aproveitar as aulas, os dois bailes e o passeio de escuna, deixando refeições e atividades aquáticas como escolhas adicionais.',
+      descricao: 'Para quem quer viajar com transporte e hospedagem já organizados, aproveitar as aulas, os dois bailes e o passeio de escuna, deixando refeições e atividades aquáticas como escolhas adicionais.',
       tituloInclusoes: 'Sua experiência inclui:',
       inclusoesFinais: [
         'Ônibus de ida e volta.',
         'Flexboat de ida e volta.',
-        'Hospedagem com café da manhã.',
+        'Hospedagem.',
         'Aulas de bachata.',
         'Festas de sexta e sábado.',
-        'Passeio de escuna com caipirinha.'
+        'Passeio de escuna.'
       ],
       tituloOpcionais: 'Complete sua experiência:',
       opcionaisFinais: [
@@ -167,11 +159,11 @@
         'Flexboat de ida e volta.',
         'Aulas de bachata.',
         'Festas de sexta e sábado.',
-        'Passeio de escuna com caipirinha.'
+        'Passeio de escuna.'
       ],
       tituloOpcionais: 'Acrescente o que desejar:',
       opcionaisFinais: [
-        'Hospedagem com café da manhã.',
+        'Hospedagem.',
         'Pacote de refeições: almoço e jantar.',
         'Opção de atividade aquática: Water Bike ou caiaque.'
       ]
@@ -192,9 +184,9 @@
       opcionaisFinais: [
         'Ônibus de ida e volta.',
         'Flexboat de ida e volta.',
-        'Hospedagem com café da manhã.',
+        'Hospedagem.',
         'Pacote de refeições: almoço e jantar.',
-        'Passeio de escuna com caipirinha.',
+        'Passeio de escuna.',
         'Opção de atividade aquática: Water Bike ou caiaque.'
       ]
     }
@@ -282,12 +274,12 @@
     {
       chave: 'hospedagem', bloco: 'hospedagem', eyebrow: 'ONDE VOCÊ VAI FICAR',
       titulo: 'Seu descanso também faz parte da experiência.',
-      texto: 'Depois de um dia de passeios, praia e dança, ter um lugar confortável para descansar faz toda a diferença.<br><br>O Bachatas do Caribe trabalha com duas categorias de hospedagem parceira: Partner e Plus. Os formatos Experience e Confort incluem hospedagem, com café da manhã.',
+      texto: 'Depois de um dia de passeios, praia e dança, ter um lugar confortável para descansar faz toda a diferença.<br><br>O Bachatas do Caribe trabalha com duas categorias de hospedagem parceira: Partner e Plus. Os formatos Experience e Confort incluem hospedagem.',
       preco: null, precoRotulo: null,
       item: 'hospedagem', icone: 'logos/logo-rota-latina-emblema.png',
       midia: 'desktop/vila do abraão.jpg', midiaTipo: 'image',
       midiaAlt: 'Rua da vila do Abraão com a igreja e as casas coloridas',
-      tags: ['Pousadas Partner', 'Pousadas Plus', 'Café da manhã incluído'],
+      tags: ['Pousadas Partner', 'Pousadas Plus'],
       cardPartner: 'Uma categoria de hospedagem com subsídio da Rota Latina incluído no pacote, respeitando as condições e regras de acomodação.',
       cardPlus: 'Uma categoria com outras opções de hospedagem. A Rota Latina repassa o subsídio do pacote e o hóspede assume a diferença, conforme a acomodação escolhida.',
       informacaoImportante: 'O subsídio da organização é aplicado no pacote e varia conforme a acomodação. As tarifas finais dependem da pousada, do quarto e da ocupação.',
@@ -300,16 +292,15 @@
     {
       chave: 'refeicoes', bloco: 'alimentacao', eyebrow: 'SABORES DA VIAGEM',
       titulo: 'Mais tempo aproveitando a ilha. Menos coisas para organizar.',
-      texto: 'Uma viagem fica ainda melhor quando você pode aproveitar o dia sem precisar planejar cada refeição.<br><br>O pacote de refeições do Bachatas do Caribe contempla almoço e jantar durante a experiência. O café da manhã já está incluído na hospedagem.',
+      texto: 'Uma viagem fica ainda melhor quando você pode aproveitar o dia sem precisar planejar cada refeição.<br><br>O pacote de refeições do Bachatas do Caribe contempla almoço e jantar durante a experiência.',
       preco: null, precoRotulo: null,
       item: 'refeicoes', icone: null,
       midia: 'desktop/desktop-drone-restaurante-ilha-grande.mp4', midiaTipo: 'video',
       midiaAlt: 'Vista aérea da praia e da estrutura de restaurantes da ilha',
       cta: 'Quero incluir as refeições',
       momentos: [
-        { n: '01', t: 'Café da manhã', d: 'Comece o dia com o café da manhã oferecido pela pousada, quando sua hospedagem estiver incluída.', state: 'hospedagem' },
-        { n: '02', t: 'Almoço', d: 'Uma das refeições contempladas no pacote completo de alimentação.', state: 'incluso' },
-        { n: '03', t: 'Jantar', d: 'Mais praticidade para aproveitar os momentos da viagem.', state: 'incluso' }
+        { n: '01', t: 'Almoço', d: 'Uma das refeições contempladas no pacote completo de alimentação.', state: 'incluso' },
+        { n: '02', t: 'Jantar', d: 'Mais praticidade para aproveitar os momentos da viagem.', state: 'incluso' }
       ],
       honesto: 'Sem cardápio ou horários — só o que está confirmado.'
     },
@@ -347,15 +338,14 @@
     {
       chave: 'escuna', bloco: 'escuna', eyebrow: 'UM DOMINGO NO MAR',
       titulo: 'Imagine terminar a viagem navegando por esse cenário.',
-      texto: 'O passeio de escuna é um dos grandes momentos do domingo. É a oportunidade de conhecer paisagens de Ilha Grande por outro ângulo, navegar pelas enseadas, aproveitar as paradas para banho e compartilhar o dia com o grupo.<br><br>Com caipirinha a bordo, o passeio transforma a despedida da viagem em mais uma experiência para guardar.',
+      texto: 'O passeio de escuna é um dos grandes momentos do domingo. É a oportunidade de conhecer paisagens de Ilha Grande por outro ângulo, navegar pelas enseadas, aproveitar as paradas para banho e compartilhar o dia com o grupo.<br><br>O passeio transforma a despedida da viagem em mais uma experiência para guardar.',
       preco: null, precoRotulo: null,
       item: 'escuna', icone: null,
       midia: 'desktop/lagoa azul.mp4', midiaTipo: 'video',
       midiaAlt: 'Barcas ancoradas na água turquesa da Lagoa Azul',
-      destaque: 'Passeio de escuna com caipirinha.',
+      destaque: 'Passeio de escuna.',
       extras: [
         { titulo: 'Escuna', texto: 'O passeio está incluído em Experience, Confort e Essencial.' },
-        { titulo: 'Almoço na escuna', texto: 'O almoço durante o passeio está incluído no Experience. Não anunciar esse almoço como adicional avulso.' }
       ],
       cta: 'Quero incluir o passeio'
     },
@@ -440,7 +430,7 @@
     },
     {
       p: 'Como funciona a hospedagem?',
-      r: 'Trabalhamos com duas categorias de hospedagem parceira: Partner e Plus. A Rota Latina oferece subsídio para a hospedagem do pacote, conforme a categoria e as regras de acomodação. A tarifa final depende do quarto e da ocupação. O café da manhã está incluído na hospedagem. As tarifas definitivas serão apresentadas após a confirmação das pousadas.'
+      r: 'Trabalhamos com duas categorias de hospedagem parceira: Partner e Plus. A Rota Latina oferece subsídio para a hospedagem do pacote, conforme a categoria e as regras de acomodação. A tarifa final depende do quarto e da ocupação. As tarifas definitivas serão apresentadas após a confirmação das pousadas.'
     },
     {
       p: 'Como funciona o transporte?',
@@ -448,7 +438,7 @@
     },
     {
       p: 'O que está incluído em cada formato?',
-      r: 'Depende da sua escolha.<br><br>• <b>Experience:</b> ônibus, flexboat, hospedagem com café da manhã, pacote de refeições, aulas, dois bailes, passeio de escuna com caipirinha, almoço na escuna e uma opção de atividade aquática.<br>• <b>Confort:</b> ônibus, flexboat, hospedagem com café da manhã, aulas, dois bailes e passeio de escuna com caipirinha.<br>• <b>Essencial:</b> ônibus, flexboat, aulas, dois bailes e passeio de escuna com caipirinha.<br>• <b>Monte seu pacote:</b> começa com aulas e dois bailes. Os demais serviços são escolhidos na próxima etapa.'
+      r: 'Depende da sua escolha.<br><br>• <b>Experience:</b> ônibus, flexboat, hospedagem, pacote de refeições, aulas, dois bailes, passeio de escuna e uma opção de atividade aquática.<br>• <b>Confort:</b> ônibus, flexboat, hospedagem, aulas, dois bailes e passeio de escuna.<br>• <b>Essencial:</b> ônibus, flexboat, aulas, dois bailes e passeio de escuna.<br>• <b>Monte seu pacote:</b> começa com aulas e dois bailes. Os demais serviços são escolhidos na próxima etapa.'
     },
     {
       p: 'Como funciona o pagamento?',

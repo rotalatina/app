@@ -101,8 +101,8 @@
     {
       id: '9b178095-eb9d-43fe-88c5-7faacfcec29f',
       code: 'hospedagem',
-      name: 'Hospedagem de sexta a domingo com café da manhã',
-      description: 'Pousadas parceiras com café da manhã incluso',
+      name: 'Hospedagem de sexta a domingo',
+      description: 'Pousadas parceiras em Araçatiba',
       category: 'hospedagem',
       price: 500,
       sort_order: 3,
@@ -111,8 +111,8 @@
     {
       id: '076e59ff-da96-4978-8243-3430b9fb94b8',
       code: 'passeio-escuna',
-      name: 'Passeio de escuna no domingo com caipirinha',
-      description: 'Passeio náutico com paradas para banho e caipirinha',
+      name: 'Passeio de escuna no domingo',
+      description: 'Passeio náutico com paradas para banho',
       category: 'passeio',
       price: 180,
       sort_order: 4,
@@ -144,27 +144,27 @@
     // Experience (todos os 9)
     { package_code: 'experience', service_code: 'transporte-rodoviario', label: 'Ônibus executivo ida e volta', included: true },
     { package_code: 'experience', service_code: 'traslado-maritimo', label: 'Flexboat para travessia marítima', included: true },
-    { package_code: 'experience', service_code: 'hospedagem', label: 'Hospedagem com café da manhã', included: true },
+    { package_code: 'experience', service_code: 'hospedagem', label: 'Hospedagem', included: true },
     { package_code: 'experience', service_code: 'aulas-bachata', label: 'Aulas de bachata na sexta e no sábado', included: true },
     { package_code: 'experience', service_code: 'festas-noturnas', label: 'Festas e bailes sociais de sexta e sábado', included: true },
-    { package_code: 'experience', service_code: 'passeio-escuna', label: 'Passeio de escuna no domingo com caipirinha', included: true },
+    { package_code: 'experience', service_code: 'passeio-escuna', label: 'Passeio de escuna no domingo', included: true },
     { package_code: 'experience', service_code: 'refeicoes', label: 'Refeições completas (almoço e jantar)', included: true },
     { package_code: 'experience', service_code: 'aquaticas', label: 'Water Bike e/ou caiaque', included: true },
 
     // Confort (6 itens)
     { package_code: 'confort', service_code: 'transporte-rodoviario', label: 'Ônibus executivo ida e volta', included: true },
     { package_code: 'confort', service_code: 'traslado-maritimo', label: 'Flexboat para travessia marítima', included: true },
-    { package_code: 'confort', service_code: 'hospedagem', label: 'Hospedagem com café da manhã', included: true },
+    { package_code: 'confort', service_code: 'hospedagem', label: 'Hospedagem', included: true },
     { package_code: 'confort', service_code: 'aulas-bachata', label: 'Aulas de bachata na sexta e no sábado', included: true },
     { package_code: 'confort', service_code: 'festas-noturnas', label: 'Festas e bailes sociais de sexta e sábado', included: true },
-    { package_code: 'confort', service_code: 'passeio-escuna', label: 'Passeio de escuna no domingo com caipirinha', included: true },
+    { package_code: 'confort', service_code: 'passeio-escuna', label: 'Passeio de escuna no domingo', included: true },
 
     // Essencial (5 itens)
     { package_code: 'essencial', service_code: 'transporte-rodoviario', label: 'Ônibus executivo ida e volta', included: true },
     { package_code: 'essencial', service_code: 'traslado-maritimo', label: 'Flexboat para travessia marítima', included: true },
     { package_code: 'essencial', service_code: 'aulas-bachata', label: 'Aulas de bachata na sexta e no sábado', included: true },
     { package_code: 'essencial', service_code: 'festas-noturnas', label: 'Festas e bailes sociais de sexta e sábado', included: true },
-    { package_code: 'essencial', service_code: 'passeio-escuna', label: 'Passeio de escuna no domingo com caipirinha', included: true },
+    { package_code: 'essencial', service_code: 'passeio-escuna', label: 'Passeio de escuna no domingo', included: true },
 
     // Monte seu pacote (2 itens)
     { package_code: 'monte', service_code: 'aulas-bachata', label: 'Aulas de bachata na sexta e no sábado', included: true },
