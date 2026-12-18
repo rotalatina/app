@@ -37,7 +37,7 @@ var panel=document.createElement('section');panel.id='lek-panel';panel.setAttrib
 var quick=context==='partner'?['Como cadastro?','Tarifas','Minhas reservas','Check-in','Quando recebo?','Equipe','Termos']:['Rádio e ritmos','Preços','Como pago?','Hospedagem','Minha compra','Voucher','Quero comprar','Pousada para 4'];
 panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas dos mares do Caribe · 24h</small></div><button id="lek-close" type="button" aria-label="Fechar">×</button></div><div id="lek-msgs" aria-live="polite"></div><div id="lek-quick"><button id="lek-quick-toggle" type="button" aria-expanded="false" aria-controls="lek-quick-list"><span>Dúvidas rápidas</span><small>toque para abrir</small><span class="lek-chev" aria-hidden="true">⌄</span></button><div id="lek-quick-list"><div id="lek-quick-inner"><div id="lek-quick-grid">'+quick.map(function(q){return '<button type="button">'+q+'</button>'}).join('')+'</div></div></div></div><form id="lek-form"><input id="lek-input" maxlength="600" autocomplete="off" placeholder="Pergunta aí, marujo..."><button id="lek-send" type="submit">Enviar</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
-var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[];
+var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[],personName='',helpAttempts=0,askedName=false,queue=[],processing=false,seq=0;
 var sceneTimer=0,idleTimer=0,currentScene='olhar',openCount=0;
 /* Idle sem interacao: olhar 1min -> espreguica -> danca -> olhar 1min. Nada mais. */
 var IDLE_LOOK_MS=60000,IDLE_STRETCH_MS=6500,IDLE_DANCE_MS=9500;
@@ -59,7 +59,7 @@ function fadeScene(name){
  });
 }
 function playVisible(){document.querySelectorAll('video.lek-avatar.lek-on').forEach(playLayer);}
-document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(idleTimer);document.querySelectorAll('video.lek-avatar').forEach(function(v){v.pause();});}else{playVisible();if(!busy&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();}});
+document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(idleTimer);document.querySelectorAll('video.lek-avatar').forEach(function(v){v.pause();});}else{playVisible();if(!processing&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();}});
 ['pointerdown','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,playVisible,{once:true,passive:true});});
 document.querySelectorAll('video.lek-avatar').forEach(function(v){prepareLayer(v);v.addEventListener('canplay',function(){if(v.classList.contains('lek-on'))playLayer(v);});v.addEventListener('error',function(){if(v.classList.contains('lek-on'))fadeScene(currentScene);},true);});
 playVisible();setTimeout(playVisible,600);setTimeout(playVisible,1800);
@@ -122,10 +122,10 @@ function add(text,who,actions){
  }
  msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
 }
-add(context==='partner'?'Arrr! Sou o Lek. Te ajudo com cadastro, tarifas, aprovação, equipe e check-in. Por onde começamos?':'Arrr! Sou o Lek. Te guio nos pacotes, hospedagem, pagamento e voucher. Por onde quer começar?','bot');
-btn.onclick=function(){panel.classList.toggle('open');playVisible();if(panel.classList.contains('open')){openCount++;preloadScene('lupa');preloadScene('digitando');if(!busy)interactScene(openCount%2?'aceno':'luneta',4200);input.focus();}else if(!busy&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();};
-panel.querySelector('#lek-close').onclick=function(){panel.classList.remove('open');if(!busy&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();btn.focus();};
-input.addEventListener('input',function(){if(!busy)interactScene('mapa',3000);});
+var greetingEl=add('Arrr! Sou o Lek.','bot');
+btn.onclick=function(){panel.classList.toggle('open');playVisible();if(panel.classList.contains('open')){openCount++;preloadScene('lupa');preloadScene('digitando');if(!processing)interactScene(openCount%2?'aceno':'luneta',4200);input.focus();}else if(!processing&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();};
+panel.querySelector('#lek-close').onclick=function(){panel.classList.remove('open');if(!processing&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();btn.focus();};
+input.addEventListener('input',function(){if(!processing)interactScene('mapa',3000);});
 function token(){
  try{
   var ref=(SUPA.match(/https:\/\/([^.]+)\.supabase\.co/)||[])[1];
@@ -138,6 +138,40 @@ function token(){
  }catch(e){}
  return null;
 }
+function cleanPersonName(raw){var first=String(raw||'').trim().split(/\s+/)[0]||'';var clean=first.replace(/[^\p{L}'-]/gu,'').slice(0,30);return clean.length>=2?clean.charAt(0).toUpperCase()+clean.slice(1):'';}
+function loggedName(){
+ try{var t=token();if(!t)return '';var part=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(part.length%4)part+='=';var claims=JSON.parse(decodeURIComponent(escape(atob(part))));var meta=claims.user_metadata||{};return cleanPersonName(meta.full_name||meta.name||'');}catch(e){return '';}
+}
+function rememberName(name){
+ name=cleanPersonName(name);if(!name)return '';personName=name;
+ try{sessionStorage.setItem('lek-person-name-'+context,name);}catch(e){}
+ return name;
+}
+function knownName(){
+ if(personName)return personName;
+ var fromLogin=loggedName();if(fromLogin)return rememberName(fromLogin);
+ try{return rememberName(sessionStorage.getItem('lek-person-name-'+context)||'');}catch(e){return '';}
+}
+function nameFromText(text){
+ var m=String(text||'').match(/(?:meu nome (?:é|e)|me chamo|sou (?:o|a)?|pode me chamar de)\s+([\p{L}'-]{2,30})/iu);
+ if(m)return cleanPersonName(m[1]);
+ if(askedName&&/^\s*[\p{L}'-]{2,30}\s*[.!]?\s*$/u.test(text))return cleanPersonName(text);
+ return '';
+}
+function withName(answer){
+ var name=knownName(),out=String(answer||'').trim();if(!name||!out)return out;
+ if(new RegExp('\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(out))return out;
+ var greet=out.match(/^(Arrr!|Oi,?|Olá,?|Boa!|Claro,?|Consigo,?|Vamos[^.!?]*[.!?]|Entendi[^.!?]*[.!?]|Boa pergunta,?)/i);
+ if(greet)return greet[0].replace(/[,!]?$/,'')+', '+name+'! '+out.slice(greet[0].length).trimStart();
+ return name+', '+out.charAt(0).toLowerCase()+out.slice(1);
+}
+function refreshGreeting(){
+ var name=knownName();
+ if(name){greetingEl.innerHTML=linkify(context==='partner'?'Arrr, '+name+'! Sou o Lek. Te ajudo com cadastro, tarifas, aprovação, equipe e check-in. Por onde começamos?':'Arrr, '+name+'! Sou o Lek. Te guio nos pacotes, hospedagem, pagamento e voucher. Por onde quer começar?');}
+ else{askedName=true;greetingEl.innerHTML=linkify(context==='partner'?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer entrar, criar conta ou recuperar senha?':'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: pacote, hospedagem, pagamento ou voucher?');}
+}
+refreshGreeting();
+
 function localFieldReason(t){
  var why=/por que|porque|pra que|para que|precisa|preciso|obrigatorio|obrigatoria|opcional|posso deixar|deixar em branco|sem preencher|nao tenho|nao possuo|o que coloco|o que ponho|o que escrevo|como preencho|como preencher|serve pra|serve para|necessario|tem que|posso pular|posso nao|e se eu nao|se eu nao tiver|mei serve|serve o mei|posso usar|posso colocar|como funciona|como e/.test(t);
  if(!why&&t.split(/\s+/).length>6)return null;
@@ -170,7 +204,6 @@ function localFieldReason(t){
   return null;
  }
  var conta=[{label:'Abrir Minha Conta',url:'https://rotalatina.com.br/vendas-bc-2027/minha-conta.html'}];
- var field=localFieldReason(t);if(field)return field;
  var pac=[{label:'Ver pacotes',url:'https://rotalatina.com.br/vendas-bc-2027/#formatos'}];
  if(/cpf|passaporte|documento/.test(t))return{answer:'O documento identifica você na ficha e ajuda a equipe a conferir sua inscrição nas listas, sem confundir com outra pessoa de mesmo nome. Pode ser CPF ou passaporte; não mande o número aqui no chat.',actions:conta};
  if(/nascimento|idade/.test(t))return{answer:'A data de nascimento confirma sua idade na ficha: é necessário ter 18 anos ou mais na data do evento/inscrição.',actions:conta};
@@ -203,6 +236,10 @@ function localAnswer(text){
   if(/^(oi+|ola+|opa+|e ai|fala lek|bom dia|boa tarde|boa noite)( lek| parceiro)?$/.test(t))return{answer:'Oi, parceiro! Sou o Lek da gestão. Posso te guiar no cadastro, tarifas, hóspedes e reservas, equipe e check-in. O que você quer resolver primeiro?',actions:gestao};
   if(/radio|musica|ritmo|galeria|depoimento|instagram|youtube|pacote|comprar|aparece no site|site dos clientes|outras pousadas/.test(t))return{answer:'Isso é assunto do site dos clientes, parceiro, e o Lek da gestão não responde por lá. Aqui eu te ajudo só com a sua gestão: cadastro, tarifas, hóspedes e reservas, equipe, check-in e termos.',actions:gestao};
   if(/minha pousada|meu estabelecimento|minhas reservas|meus hospedes|tem reservas|quantas reservas|ocupacao/.test(t))return{answer:'Isso eu confiro só dos seus estabelecimentos, parceiro, e só com você logado na gestão. Entra na sua conta e me pergunta de novo; os detalhes ficam em Hóspedes & Reservas.',actions:gestao};
+  if(/esqueci minha senha|recuperar senha|nova senha/.test(t))return{answer:'Na aba Entrar, toca em Esqueci minha senha, coloca o e-mail cadastrado e aperta Enviar link. Abre o link do e-mail, cria a nova senha com pelo menos 8 caracteres, repete igual e salva.',actions:[{label:'Recuperar senha',url:'https://parceiros.rotalatina.com.br/criar-conta/#forgot'}]};
+  if(/email ja cadastrado|ja tenho conta|nao consigo entrar|senha errada/.test(t))return{answer:'Não cria outra conta: volta para Entrar com esse e-mail, usa Mostrar para conferir a senha e, se não lembrar, recupera pelo Esqueci minha senha. Me diz a frase exata da tela, nunca sua senha.',actions:gestao};
+  if(/como entro|fazer login|entrar na gestao/.test(t))return{answer:'Na aba Entrar, e-mail da conta ou do convite, senha e botão amarelo Entrar. Você lembra a senha ou quer recuperar?',actions:gestao};
+  if(/criar conta|nao tenho conta|cadastrar minha pousada/.test(t))return{answer:'Primeiro cria a conta da pessoa na aba Criar conta; o estabelecimento cadastra depois, dentro da gestão. Nome e sobrenome, e-mail, WhatsApp com DDD, senha, repetir e marcar os dois aceites.',actions:[{label:'Criar conta',url:'https://parceiros.rotalatina.com.br/criar-conta/#signup'}]};
   if(/cadastro|cadastrar|estabelecimento/.test(t))return{answer:'Passo a passo: complete o cadastro, preencha quartos, tarifas e fotos, aceite os Termos do Parceiro e envie para análise.',actions:gestao};
   if(/tarifa|preco|privativo|coletivo/.test(t))return{answer:'Privativo é preço do quarto inteiro pela capacidade. Coletivo é preço por pessoa.',actions:gestao};
   if(/check in|checkin|check out|hospede|reserva|leitor|qr|voucher/.test(t))return{answer:'Na gestão, abra o check-in e leia o QR ou digite o código curto de cada hóspede, um por um. Hóspedes e reservas ficam em Hóspedes & Reservas.',actions:gestao};
@@ -234,13 +271,13 @@ function localAnswer(text){
 
 function pageContext(){
  var q=new URLSearchParams(location.search||'');
- var active=document.querySelector('[data-tab][aria-selected="true"],[data-tab].is-active');
+ var active=document.querySelector('[data-tab][aria-selected="true"],[data-tab].is-active');var viewPanel=document.querySelector('[data-view-panel]:not([hidden])');
  var st={};try{st=(window.BC_SALE_STATE&&window.BC_SALE_STATE.getState&&window.BC_SALE_STATE.getState())||{};}catch(e){}
  var addons=Array.isArray(st.addons)?st.addons:[];
  return {
   path:location.pathname,
   title:document.title,
-  tab:active?active.getAttribute('data-tab'):'',
+  tab:active?active.getAttribute('data-tab'):'',view:viewPanel?viewPanel.getAttribute('data-view-panel'):'',sessionActive:!!document.getElementById('gp-active-session-banner'),
   packageCode:q.get('pacote')||st.packageCode||'',
   ticketCount:Number(st.ticketCount||0)||0,
   mode:q.get('mode')||(st.lodging&&st.lodging.mode)||'',
@@ -251,40 +288,55 @@ function pageContext(){
   lodgingAddon:addons.some(function(a){return /hospedagem/.test(String(a&&(a.code||a.key||a.label||a.name)||'').toLowerCase());})
  };
 }
-var busy=false;
 function ask(text){
- text=String(text||'').trim();if(busy||!text)return;clearTimeout(idleTimer);clearTimeout(sceneTimer);busy=true;add(text,'me');input.value='';
+ text=String(text||'').trim();if(!text)return;
+ var saidName=nameFromText(text);if(saidName){rememberName(saidName);askedName=false;refreshGreeting();}
+ clearTimeout(idleTimer);clearTimeout(sceneTimer);
+ add(text,'me');input.value='';
+ var job={id:++seq,text:text,wait:add('Lek está procurando no mapa...','bot')};
+ queue.push(job);
+ processQueue();
+}
+function processQueue(){
+ if(processing||!queue.length)return;
+ processing=true;
+ var job=queue.shift(),text=job.text,wait=job.wait;
  panel.classList.add('typing','think');setScene('lupa');
- var wait=add('Lek está procurando no mapa...','bot');
-
- function finish(answer,actions,scene){
+ function finish(answer,actions,scene,unresolved){
   setScene('digitando');
   setTimeout(function(){
    wait.remove();panel.classList.remove('think','typing');
-   add(answer,'bot',actions);
-   busy=false;input.focus();
-   interactScene(scene,5600);
-  },1500);
+   var finalAnswer=withName(answer);
+   add(finalAnswer,'bot',actions);
+   history.push({role:'user',content:text},{role:'assistant',content:finalAnswer});history=history.slice(-8);
+   helpAttempts=unresolved?helpAttempts+1:0;
+   processing=false;
+   if(queue.length){processQueue();}
+   else{input.focus();interactScene(scene,5600);}
+  },420);
  }
  function request(auth){
-  return fetch(SUPA+'/functions/v1/jack-sparrow',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+auth},body:JSON.stringify({message:text,context:context,history:history.slice(-8),page:pageContext()})})
+  return fetch(SUPA+'/functions/v1/jack-sparrow',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+auth},body:JSON.stringify({message:text,context:context,history:history.slice(-8),page:pageContext(),personName:knownName(),helpAttempts:helpAttempts,seq:job.id})})
   .then(function(r){return r.json().catch(function(){return {};}).then(function(data){if(!r.ok||!data.answer)throw new Error('lek-'+r.status);return data;});});
  }
  var userToken=token();
  request(userToken||ANON)
  .catch(function(err){
-  // Token vencido/de outra sessão não pode calar o Lek: tenta como visitante.
   if(userToken)return request(ANON);
   throw err;
  })
  .then(function(data){
-  history.push({role:'user',content:text},{role:'assistant',content:data.answer});history=history.slice(-8);
-  finish(data.answer,data.actions,(data.actions&&data.actions.length)?'bau':'chapeu');
+  if(data.personName)rememberName(data.personName);
+  finish(data.answer,data.actions,(data.actions&&data.actions.length)?'bau':'chapeu',!!data.unresolved);
  })
  .catch(function(){
   var local=localAnswer(text);
-  history.push({role:'user',content:text},{role:'assistant',content:local.answer});history=history.slice(-8);
-  finish(local.answer,local.actions,'chapeu');
+  var unresolved=/me conta um pouquinho mais|não consegui consultar|nao consegui consultar/.test(local.answer);
+  if(unresolved&&helpAttempts>=1){
+   local.answer+=' Se preferir, chama o humano no WhatsApp: '+WA+' — e eu continuo aqui tentando contigo.';
+   local.actions=(local.actions||[]).concat([{label:'Chamar no WhatsApp',url:WA}]).slice(0,3);
+  }
+  finish(local.answer,local.actions,'chapeu',unresolved);
  });
 }
 panel.querySelector('#lek-form').onsubmit=function(e){e.preventDefault();ask(input.value);};
