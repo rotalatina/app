@@ -6083,7 +6083,14 @@ input:checked + .slider:before {
   #tab-team .team-cost-table-wrap input{cursor:auto}
 }
 
-/* Modais: fechar visível no topo, também rolando (18/12/2026). */
-.modal-close-top{position:sticky;top:.25rem;float:right;justify-self:end;margin-left:auto;z-index:5;display:grid;place-items:center;width:36px;height:36px;margin-top:-.35rem;margin-right:-.35rem;margin-bottom:.35rem;border:1px solid rgba(232,220,196,.22);border-radius:10px;background:rgba(10,38,54,.72);color:rgba(255,255,255,.82);font-size:1.15rem;line-height:1;cursor:pointer}
-.modal-close-top:hover,.modal-close-top:focus-visible{border-color:#F4C400;color:#F4C400;outline:none}
-.admin-security-head,#tab-team .team-cost-modal-head,#modal-partner-account .modal-header{position:sticky;top:-1.35rem;z-index:5;padding-top:1rem;background:#0A2636}
+/* Modais: X parado no canto direito superior; só o conteúdo rola (18/12/2026). */
+.modal-box-fixed-close{position:relative!important;display:flex!important;flex-direction:column;max-height:calc(100dvh - 2rem);overflow:hidden!important}
+.modal-scroll-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;align-content:start;scrollbar-width:thin;scrollbar-color:rgba(232,220,196,.35) transparent}
+.modal-scroll-content>h4:first-child,.modal-scroll-content>.admin-security-head,.modal-scroll-content>.team-cost-modal-head,.modal-scroll-content>.modal-header{padding-right:2.75rem}
+.modal-close-top{position:absolute;top:.65rem;right:.65rem;z-index:6;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid rgba(232,220,196,.18);border-radius:9px;background:rgba(10,38,54,.55);color:rgba(255,255,255,.72);font-size:1.05rem;line-height:1;cursor:pointer}
+.modal-close-top svg{width:15px;height:15px}
+.modal-close-top:hover,.modal-close-top:focus-visible{border-color:rgba(244,196,0,.65);color:#F4C400;outline:none}
+.adm-edit-close{flex-basis:34px;width:34px;height:34px;border-radius:9px;background:rgba(10,38,54,.55);color:rgba(255,255,255,.72);font-size:1.05rem}
+#modal-partner-establishment .modal-dialog{display:flex;flex-direction:column;overflow:hidden}
+#modal-partner-establishment .modal-header{flex:0 0 auto}
+#modal-partner-establishment .modal-body{flex:1 1 auto;min-height:0}

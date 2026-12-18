@@ -31,6 +31,41 @@
         var cancel = document.getElementById(closeTop.getAttribute('data-modal-close-cancel'));
         if (cancel) cancel.click();
       });
+
+      // X parado no canto do modal: a caixa não rola; só o conteúdo
+      // dentro de .modal-scroll-content rola, sem arrastar o botão.
+      function fixModalClose(closeBtn, box) {
+        if (!closeBtn || !box || box.dataset.modalCloseFixed) return;
+        box.dataset.modalCloseFixed = '1';
+        closeBtn.classList.add('modal-close-top');
+        var gap = window.getComputedStyle(box).rowGap;
+        var scroll = document.createElement('div');
+        scroll.className = 'modal-scroll-content';
+        if (gap && gap !== 'normal') scroll.style.rowGap = gap;
+        Array.prototype.slice.call(box.childNodes).forEach(function (node) {
+          if (node !== closeBtn) scroll.appendChild(node);
+        });
+        box.classList.add('modal-box-fixed-close');
+        box.appendChild(scroll);
+        box.appendChild(closeBtn);
+      }
+      function fixModalCloses(root) {
+        (root || document).querySelectorAll('.modal-close-top').forEach(function (btn) {
+          fixModalClose(btn, btn.parentElement);
+        });
+        var security = document.getElementById('btn-admin-security-close');
+        if (security) fixModalClose(security, security.closest('.admin-security-box'));
+        document.querySelectorAll('.team-cost-modal-head [data-team-cost-modal-close]').forEach(function (btn) {
+          fixModalClose(btn, btn.closest('form'));
+        });
+        var partner = document.querySelector('#modal-partner-account .modal-header [data-close-modal]');
+        if (partner) fixModalClose(partner, partner.closest('.modal-dialog'));
+      }
+      fixModalCloses(document);
+      if (window.MutationObserver) {
+        new MutationObserver(function () { fixModalCloses(document); })
+          .observe(document.body, { childList: true, subtree: true });
+      }
       if (toggleBtn) toggleBtn.addEventListener('click', openDrawer);
       if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
       if (backdrop) backdrop.addEventListener('click', closeDrawer);
