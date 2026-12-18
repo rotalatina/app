@@ -7,14 +7,22 @@
   'use strict';
 
   var SERVICE_LABELS = {
-    hospedagem_checkin: 'Check-in — Hospedagem',
-    hospedagem_checkout: 'Check-out — Hospedagem',
-    refeicao_almoco: 'Refeição — Almoço',
-    refeicao_jantar: 'Refeição — Jantar',
-    traslado_flexboat: 'Traslado Flexboat',
-    passeio_escuna: 'Passeio de Escuna',
-    atividade_aquatica: 'Atividade Aquática',
-    servico_outros: 'Atendimento Parceiro'
+    hospedagem_checkin: 'Check-in na pousada',
+    hospedagem_checkout: 'Check-out na pousada',
+    refeicao_sexta_almoco: 'Almoço · sexta',
+    refeicao_sexta_jantar: 'Jantar · sexta',
+    refeicao_sabado_almoco: 'Almoço · sábado',
+    refeicao_sabado_jantar: 'Jantar · sábado',
+    refeicao_domingo_almoco: 'Almoço na escuna · domingo',
+    flexboat_ida: 'Flexboat · ida',
+    flexboat_volta: 'Flexboat · volta',
+    escuna: 'Passeio de escuna · domingo',
+    agua: 'Water Bike ou caiaque',
+    aula: 'Aulas de bachata',
+    festa_sexta: 'Baile · sexta',
+    festa_sabado: 'Baile · sábado',
+    onibus_ida: 'Ônibus · ida',
+    onibus_volta: 'Ônibus · volta'
   };
 
   var TYPE_LABELS = {
@@ -574,20 +582,36 @@
           if (camPlaceholder) camPlaceholder.hidden = true;
           if (camViewfinder) camViewfinder.hidden = false;
 
+          var detector = null;
           if ('BarcodeDetector' in global) {
-            var detector = new global.BarcodeDetector({ formats: ['qr_code'] });
-            scanTimer = setInterval(async function () {
-              if (!videoEl || videoEl.readyState < 2) return;
-              try {
-                var codes = await detector.detect(videoEl);
-                if (codes && codes.length && codes[0].rawValue) {
-                  if (codeInput) codeInput.value = String(codes[0].rawValue).trim().toUpperCase();
-                  stopCameraStream();
-                  if (btnValidate) btnValidate.click();
-                }
-              } catch (_) {}
-            }, 450);
+            try { detector = new global.BarcodeDetector({ formats: ['qr_code'] }); }
+            catch (_) { detector = null; }
           }
+          var scanCanvas = document.createElement('canvas');
+          scanTimer = setInterval(async function () {
+            if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
+            var value = '';
+            try {
+              if (detector) {
+                var codes = await detector.detect(videoEl);
+                if (codes && codes.length && codes[0].rawValue) value = codes[0].rawValue;
+              }
+              if (!value && typeof global.jsQR === 'function') {
+                scanCanvas.width = videoEl.videoWidth;
+                scanCanvas.height = videoEl.videoHeight;
+                var ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(videoEl, 0, 0);
+                var img = ctx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+                var found = global.jsQR(img.data, img.width, img.height);
+                if (found) value = found.data || '';
+              }
+            } catch (_) {}
+            if (value) {
+              if (codeInput) codeInput.value = String(value).trim().toUpperCase();
+              stopCameraStream();
+              if (btnValidate) btnValidate.click();
+            }
+          }, 450);
         } catch (_) {
           if (feedbackBox) {
             feedbackBox.hidden = false;
@@ -600,16 +624,32 @@
 
     if (btnStopCam) btnStopCam.addEventListener('click', stopCameraStream);
 
-    if (fileInput && 'BarcodeDetector' in global) {
+    if (fileInput) {
       fileInput.addEventListener('change', async function () {
         var file = fileInput.files && fileInput.files[0];
         if (!file) return;
         try {
           var bmp = await createImageBitmap(file);
-          var det = new global.BarcodeDetector({ formats: ['qr_code'] });
-          var codes = await det.detect(bmp);
-          if (codes && codes.length && codes[0].rawValue && codeInput) {
-            codeInput.value = String(codes[0].rawValue).trim().toUpperCase();
+          var value = '';
+          if ('BarcodeDetector' in global) {
+            try {
+              var det = new global.BarcodeDetector({ formats: ['qr_code'] });
+              var codes = await det.detect(bmp);
+              if (codes && codes.length && codes[0].rawValue) value = codes[0].rawValue;
+            } catch (_) {}
+          }
+          if (!value && typeof global.jsQR === 'function') {
+            var canvas = document.createElement('canvas');
+            canvas.width = bmp.width;
+            canvas.height = bmp.height;
+            var ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(bmp, 0, 0);
+            var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            var found = global.jsQR(img.data, img.width, img.height);
+            if (found) value = found.data || '';
+          }
+          if (value && codeInput) {
+            codeInput.value = String(value).trim().toUpperCase();
           }
         } catch (_) {}
       });

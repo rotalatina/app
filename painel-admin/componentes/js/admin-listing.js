@@ -1,13 +1,45 @@
-/* Painel admin — Listagem por serviço para terceiros.
-   Fonte única: RPC lê participantes/créditos do que foi comprado
-   (resumo/Compras) + documento da Ficha; manual é correção do admin. */
+/* Painel admin — Listagem / Lista de Presença por serviço.
+   Fonte única: créditos comprados + resgates canônicos; manual é
+   correção do admin e entra na mesma linha do Excel. */
 (function (global) {
   'use strict';
   var SERVICES = {
     onibus_rj: 'Ônibus RJ', onibus_sp: 'Ônibus SP', flexboat: 'Flexboat',
-    refeicao: 'Refeição', escuna: 'Escuna', water_bike: 'Water Bike', equipe: 'Equipe'
+    hospedagem: 'Hospedagem', aulas: 'Aulas', baile_sexta: 'Baile sexta',
+    baile_sabado: 'Baile sábado', refeicao: 'Refeição', escuna: 'Escuna',
+    water_bike: 'Water Bike', equipe: 'Equipe'
   };
-  var state = { service: 'onibus_rj', rows: [], counts: {}, withoutBoarding: 0, loading: false, editingId: null };
+  var READER_SERVICES = [
+    ['onibus_rj_ida', 'Ônibus RJ · ida', 'onibus_ida', 'RJ', 'Ônibus RJ'],
+    ['onibus_rj_volta', 'Ônibus RJ · volta', 'onibus_volta', 'RJ', 'Ônibus RJ'],
+    ['onibus_sp_ida', 'Ônibus SP · ida', 'onibus_ida', 'SP', 'Ônibus SP'],
+    ['onibus_sp_volta', 'Ônibus SP · volta', 'onibus_volta', 'SP', 'Ônibus SP'],
+    ['flexboat_ida', 'Flexboat · ida', 'flexboat_ida', '', 'Flexboat'],
+    ['flexboat_volta', 'Flexboat · volta', 'flexboat_volta', '', 'Flexboat'],
+    ['hospedagem_checkin', 'Check-in na pousada', 'hospedagem_checkin', '', ''],
+    ['hospedagem_checkout', 'Check-out na pousada', 'hospedagem_checkout', '', ''],
+    ['aula', 'Aulas de bachata', 'aula', '', 'Aulas'],
+    ['festa_sexta', 'Baile · sexta', 'festa_sexta', '', 'Baile sexta'],
+    ['festa_sabado', 'Baile · sábado', 'festa_sabado', '', 'Baile sábado'],
+    ['refeicao_sexta_almoco', 'Almoço · sexta', 'refeicao_sexta_almoco', '', 'Refeição'],
+    ['refeicao_sexta_jantar', 'Jantar · sexta', 'refeicao_sexta_jantar', '', 'Refeição'],
+    ['refeicao_sabado_almoco', 'Almoço · sábado', 'refeicao_sabado_almoco', '', 'Refeição'],
+    ['refeicao_sabado_jantar', 'Jantar · sábado', 'refeicao_sabado_jantar', '', 'Refeição'],
+    ['refeicao_domingo_almoco', 'Almoço na escuna · domingo', 'refeicao_domingo_almoco', '', 'Escuna'],
+    ['escuna', 'Passeio de escuna · domingo', 'escuna', '', 'Escuna'],
+    ['agua', 'Water Bike ou caiaque', 'agua', '', 'Water Bike']
+  ];
+  var READER_BY_LIST = {
+    onibus_rj: 'onibus_rj_ida', onibus_sp: 'onibus_sp_ida', flexboat: 'flexboat_ida',
+    hospedagem: 'hospedagem_checkin', aulas: 'aula', baile_sexta: 'festa_sexta',
+    baile_sabado: 'festa_sabado', refeicao: 'refeicao_sexta_almoco',
+    escuna: 'escuna', water_bike: 'agua', equipe: 'aula'
+  };
+  var state = {
+    service: 'onibus_rj', rows: [], counts: {}, withoutBoarding: 0,
+    loading: false, editingId: null, readerPreview: null,
+    readerStream: null, readerTimer: null, voidTarget: null, links: []
+  };
   function $(id) { return document.getElementById(id); }
   function esc(v) {
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -32,6 +64,14 @@
     el.classList.toggle('customer-feedback--error', !!isError);
     el.classList.toggle('customer-feedback--ok', !isError);
   }
+  function formatWhen(value) {
+    if (!value) return '';
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString('pt-BR', {
+      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+  }
   function docLabel(row) {
     if (!row.document_number) return '—';
     var type = row.document_type === 'passaporte' ? 'Passaporte' : 'CPF';
@@ -42,18 +82,28 @@
     }
     return type + ' ' + num;
   }
+  function presenceLabel(row) {
+    return (row.presence || []).map(function (p) {
+      return p.label + ': ' + (p.status === 'usado'
+        ? 'presente' + (p.used_where ? ' em ' + p.used_where : '') +
+          (p.used_at ? ' ' + formatWhen(p.used_at) : '')
+        : 'falta');
+    }).join('; ');
+  }
   function filteredRows() {
     var q = (($('listing-search') || {}).value || '').trim().toLowerCase();
     if (!q) return state.rows;
     return state.rows.filter(function (r) {
-      return [r.full_name, r.document_number, r.detail].join(' ').toLowerCase().indexOf(q) !== -1;
+      return [r.full_name, r.document_number, r.detail, presenceLabel(r)]
+        .join(' ').toLowerCase().indexOf(q) !== -1;
     });
   }
   function renderCounts() {
     document.querySelectorAll('.listing-subtab-btn').forEach(function (b) {
       var key = b.dataset.listingService;
       var count = state.counts[key];
-      b.innerHTML = esc(SERVICES[key]) + (count == null ? '' : '<span class="listing-subtab-count" aria-hidden="true">' + esc(count) + '</span>');
+      b.innerHTML = esc(SERVICES[key]) + (count == null ? '' :
+        '<span class="listing-subtab-count" aria-hidden="true">' + esc(count) + '</span>');
       b.setAttribute('aria-label', SERVICES[key] + (count == null ? '' : ', ' + count + ' pessoas'));
     });
   }
@@ -61,23 +111,49 @@
     try {
       var data = await rpc('bdc2027_admin_listing_counts');
       if (data && typeof data === 'object') state.counts = data;
-    } catch (e) { /* a lista aberta continua mostrando o total dela */ }
+    } catch (e) { /* lista aberta mantém o total dela */ }
     renderCounts();
+  }
+  function presenceHtml(row) {
+    if (row.origin === 'equipe') return esc(row.detail || '—');
+    var items = row.presence || [];
+    if (!items.length) return esc(row.detail || '—');
+    return items.map(function (p) {
+      var used = p.status === 'usado';
+      var meta = used
+        ? [p.used_where, formatWhen(p.used_at)].filter(Boolean).join(' · ')
+        : 'Falta';
+      var voidBtn = used && p.can_void
+        ? '<button type="button" class="listing-void-btn" data-listing-void="' +
+          esc(row.id) + '" data-listing-void-service="' + esc(p.service_code) +
+          '" data-listing-void-label="' + esc(p.label) + '">Desmarcar</button>'
+        : '';
+      return '<div class="listing-presence-line' + (used ? ' is-used' : '') + '">' +
+        '<span class="listing-presence-dot" aria-hidden="true"></span>' +
+        '<span class="listing-presence-main"><span class="listing-presence-label">' +
+          esc(p.label) + '</span>' +
+          '<span class="listing-presence-meta">' + esc(meta) + '</span></span>' +
+        voidBtn + '</div>';
+    }).join('');
   }
   function render() {
     var isTeam = state.service === 'equipe';
-    $('listing-tools').hidden = isTeam;
-    $('listing-metrics').hidden = isTeam;
-    $('listing-table-wrap').hidden = isTeam;
-    $('listing-team-empty').hidden = !isTeam;
-    if (isTeam) { feedback(''); return; }
+    $('listing-add').hidden = isTeam;
+    $('listing-excel').hidden = isTeam;
     var rows = filteredRows();
-    var manual = state.rows.filter(function (r) { return r.origin === 'manual'; }).length;
-    var noDoc = state.rows.filter(function (r) { return !r.document_number; }).length;
+    var present = state.rows.reduce(function (sum, r) {
+      return sum + Number(r.present_count || 0);
+    }, 0);
+    var totalCredits = state.rows.reduce(function (sum, r) {
+      return sum + Number(r.total_credits || 0);
+    }, 0);
+    var noDoc = state.rows.filter(function (r) {
+      return r.origin !== 'equipe' && !r.document_number;
+    }).length;
     state.counts[state.service] = state.rows.length; renderCounts();
     $('listing-metric-total').textContent = state.rows.length;
-    $('listing-metric-auto').textContent = state.rows.length - manual;
-    $('listing-metric-manual').textContent = manual;
+    $('listing-metric-present').textContent = present;
+    $('listing-metric-missing').textContent = Math.max(0, totalCredits - present);
     $('listing-metric-nodoc').textContent = noDoc;
     var warn = $('listing-boarding-warning');
     if (state.withoutBoarding > 0) {
@@ -94,20 +170,32 @@
       return;
     }
     tbody.innerHTML = rows.map(function (r) {
-      var actions = r.origin === 'manual'
-        ? '<button type="button" class="btn btn--secondary btn--sm" data-listing-edit="' + esc(r.id) + '">Editar</button>' +
-          '<button type="button" class="btn btn--secondary btn--sm" data-listing-delete="' + esc(r.id) + '">Excluir</button>'
-        : '<span class="listing-origin-note">Compra</span>';
+      var actions = '';
+      if (r.origin === 'manual') {
+        var presentNow = Number(r.present_count || 0) > 0;
+        actions =
+          '<button type="button" class="btn btn--secondary btn--sm" data-listing-present="' +
+            esc(r.id) + '" data-listing-present-value="' + (presentNow ? '0' : '1') + '">' +
+            (presentNow ? 'Desmarcar' : 'Presente') + '</button>' +
+          '<button type="button" class="btn btn--secondary btn--sm" data-listing-edit="' + esc(r.id) + '">Editar</button>' +
+          '<button type="button" class="btn btn--secondary btn--sm" data-listing-delete="' + esc(r.id) + '">Excluir</button>';
+      } else if (r.origin === 'automatico') {
+        actions = '<button type="button" class="btn btn--secondary btn--sm" data-listing-validate="' +
+          esc(r.id) + '">Validar</button>';
+      } else {
+        actions = '<span class="listing-origin-note">Listagem</span>';
+      }
+      var originLabel = r.origin === 'manual' ? 'Manual'
+        : r.origin === 'equipe' ? 'Equipe' : 'Automático';
       return '<tr><td class="listing-name">' + esc(r.full_name) + '</td>' +
         '<td>' + esc(docLabel(r)) + '</td>' +
-        '<td>' + esc(r.detail || '—') + '</td>' +
+        '<td class="listing-presence">' + presenceHtml(r) + '</td>' +
         '<td><span class="listing-origin listing-origin--' + esc(r.origin) + '"><i aria-hidden="true"></i>' +
-          (r.origin === 'manual' ? 'Manual' : 'Automático') + '</span></td>' +
+          originLabel + '</span></td>' +
         '<td class="listing-actions">' + actions + '</td></tr>';
     }).join('');
   }
   async function load() {
-    if (state.service === 'equipe') { render(); return; }
     state.loading = true; render();
     try {
       var data = await rpc('bdc2027_admin_listing', { p_service_key: state.service });
@@ -194,6 +282,16 @@
       feedback((e && e.message) || 'Não foi possível excluir.', true);
     }
   }
+  async function toggleManualPresence(id, present) {
+    try {
+      await rpc('bdc2027_admin_listing_manual_presence', {
+        p_id: id, p_present: !!present
+      });
+      await load();
+    } catch (e) {
+      feedback((e && e.message) || 'Não foi possível marcar presença.', true);
+    }
+  }
   function exportExcel() {
     var rows = filteredRows();
     if (!global.BC_XLSX_LITE) { feedback('Excel indisponível nesta tela.', true); return; }
@@ -201,6 +299,7 @@
       { key: 'full_name', label: 'Nome completo' },
       { key: 'document', label: 'CPF ou passaporte' },
       { key: 'detail', label: 'Detalhe' },
+      { key: 'presence', label: 'Presença' },
       { key: 'origin_label', label: 'Origem' }
     ];
     var data = rows.map(function (r) {
@@ -208,12 +307,281 @@
         full_name: r.full_name,
         document: r.document_number ? docLabel(r) : '',
         detail: r.detail || '',
+        presence: presenceLabel(r),
         origin_label: r.origin === 'manual' ? 'Manual' : 'Automático'
       };
     });
     var file = 'listagem-' + state.service.replace(/_/g, '-') + '-bachatas-do-caribe-2027.xlsx';
     global.BC_XLSX_LITE.downloadXlsx(file, SERVICES[state.service], columns, data);
   }
+
+  /* Leitor da equipe */
+  function readerService() {
+    var checked = document.querySelector('input[name="listing-reader-service"]:checked');
+    var key = checked ? checked.value : READER_BY_LIST[state.service];
+    return READER_SERVICES.filter(function (s) { return s[0] === key; })[0] || READER_SERVICES[0];
+  }
+  function readerFeedback(msg, isError) {
+    var el = $('listing-reader-feedback');
+    el.hidden = !msg;
+    el.textContent = msg || '';
+    el.classList.toggle('customer-feedback--error', !!isError);
+    el.classList.toggle('customer-feedback--ok', !isError);
+  }
+  function renderReaderServices(selectedKey) {
+    $('listing-reader-services').innerHTML = READER_SERVICES.map(function (s) {
+      return '<label class="listing-reader-service">' +
+        '<input type="radio" name="listing-reader-service" value="' + esc(s[0]) + '"' +
+          (s[0] === selectedKey ? ' checked' : '') + '>' +
+        '<span>' + esc(s[1]) + '</span></label>';
+    }).join('');
+  }
+  function openReader(serviceKey) {
+    state.readerPreview = null;
+    renderReaderServices(serviceKey || READER_BY_LIST[state.service] || 'aula');
+    $('listing-reader-code').value = '';
+    $('listing-reader-preview').hidden = true;
+    $('listing-reader-preview').innerHTML = '';
+    $('listing-reader-confirm').hidden = true;
+    $('listing-reader-check').hidden = false;
+    readerFeedback('');
+    $('listing-reader-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('listing-reader-code').focus();
+  }
+  function stopReaderCamera() {
+    if (state.readerTimer) { clearInterval(state.readerTimer); state.readerTimer = null; }
+    if (state.readerStream) {
+      state.readerStream.getTracks().forEach(function (t) { t.stop(); });
+      state.readerStream = null;
+    }
+    var video = $('listing-reader-video');
+    if (video) video.srcObject = null;
+    $('listing-reader-camera').hidden = true;
+    $('listing-reader-camera-btn').textContent = 'Câmera';
+  }
+  function closeReader() {
+    stopReaderCamera();
+    $('listing-reader-modal').hidden = true;
+    document.body.style.overflow = '';
+    state.readerPreview = null;
+  }
+  async function checkReader() {
+    var svc = readerService();
+    var code = $('listing-reader-code').value.trim().toUpperCase();
+    if (!code) {
+      readerFeedback('Informe ou escaneie o código do voucher.', true);
+      $('listing-reader-code').focus();
+      return;
+    }
+    var btn = $('listing-reader-check');
+    btn.disabled = true;
+    readerFeedback('Conferindo…');
+    try {
+      var data = await rpc('bdc2027_team_preview_voucher', {
+        p_credential_code: code, p_service_code: svc[2],
+        p_device: 'admin-web', p_expected_boarding: svc[3] || null
+      });
+      if (data && data.ok) {
+        state.readerPreview = { code: code, service: svc, data: data };
+        readerFeedback('');
+        var preview = $('listing-reader-preview');
+        preview.hidden = false;
+        preview.innerHTML =
+          '<span class="listing-reader-preview-name">' + esc(data.participant_name || '') + '</span>' +
+          '<span class="listing-reader-preview-service">' + esc(data.service_label || svc[1]) + '</span>';
+        $('listing-reader-check').hidden = true;
+        $('listing-reader-confirm').hidden = false;
+        $('listing-reader-confirm').focus();
+      } else {
+        state.readerPreview = null;
+        $('listing-reader-preview').hidden = true;
+        readerFeedback((data && data.message) || 'Voucher recusado.', true);
+      }
+    } catch (e) {
+      readerFeedback((e && e.message) || 'Não foi possível conferir.', true);
+    } finally { btn.disabled = false; }
+  }
+  async function confirmReader() {
+    if (!state.readerPreview) return;
+    var preview = state.readerPreview;
+    var btn = $('listing-reader-confirm');
+    btn.disabled = true;
+    try {
+      var data = await rpc('bdc2027_team_confirm_voucher', {
+        p_credential_code: preview.code, p_service_code: preview.service[2],
+        p_device: 'admin-web', p_expected_boarding: preview.service[3] || null,
+        p_place_label: preview.service[4] || null
+      });
+      if (data && data.ok) {
+        closeReader();
+        await load(); loadCounts();
+        feedback('Presença confirmada: ' + (data.participant_name || '') + ' · ' +
+          (data.service_label || preview.service[1]) + '.');
+      } else {
+        readerFeedback((data && data.message) || 'Confirmação recusada.', true);
+      }
+    } catch (e) {
+      readerFeedback((e && e.message) || 'Não foi possível confirmar.', true);
+    } finally { btn.disabled = false; }
+  }
+  async function toggleReaderCamera() {
+    if (state.readerStream) { stopReaderCamera(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      readerFeedback('Câmera indisponível. Digite o código.', true);
+      return;
+    }
+    try {
+      state.readerStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      });
+      var video = $('listing-reader-video');
+      video.srcObject = state.readerStream;
+      $('listing-reader-camera').hidden = false;
+      $('listing-reader-camera-btn').textContent = 'Fechar câmera';
+      await video.play();
+      var detector = null;
+      if ('BarcodeDetector' in global) {
+        try { detector = new global.BarcodeDetector({ formats: ['qr_code'] }); }
+        catch (e) { detector = null; }
+      }
+      var canvas = document.createElement('canvas');
+      state.readerTimer = setInterval(async function () {
+        if (!video.videoWidth) return;
+        var value = '';
+        try {
+          if (detector) {
+            var codes = await detector.detect(video);
+            if (codes && codes.length) value = codes[0].rawValue || '';
+          }
+          if (!value && typeof global.jsQR === 'function') {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            var ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(video, 0, 0);
+            var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            var found = global.jsQR(img.data, img.width, img.height);
+            if (found) value = found.data || '';
+          }
+        } catch (e) { /* próximo quadro */ }
+        if (value) {
+          $('listing-reader-code').value = String(value).trim().toUpperCase();
+          stopReaderCamera();
+          checkReader();
+        }
+      }, 450);
+    } catch (e) {
+      stopReaderCamera();
+      readerFeedback('Câmera indisponível. Digite o código.', true);
+    }
+  }
+
+  /* Vínculos estabelecimento x serviço */
+  function linksFeedback(msg, isError) {
+    var el = $('listing-links-feedback');
+    el.hidden = !msg;
+    el.textContent = msg || '';
+    el.classList.toggle('customer-feedback--error', !!isError);
+    el.classList.toggle('customer-feedback--ok', !isError);
+  }
+  async function openLinks() {
+    $('listing-links-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('listing-links-list').innerHTML = '<p class="listing-links-empty">Carregando…</p>';
+    linksFeedback('');
+    try {
+      var data = await rpc('bdc2027_admin_establishment_services');
+      state.links = (data && data.establishments) || [];
+      var canEdit = !!(data && data.can_edit);
+      if (!state.links.length) {
+        $('listing-links-list').innerHTML = '<p class="listing-links-empty">Nenhum estabelecimento.</p>';
+        return;
+      }
+      $('listing-links-list').innerHTML = state.links.map(function (est) {
+        var services = (est.services || []).map(function (s) {
+          return '<label class="listing-link-service">' +
+            '<input type="checkbox" value="' + esc(s.service_code) + '"' +
+              (s.active ? ' checked' : '') + (canEdit ? '' : ' disabled') + '>' +
+            '<span>' + esc(s.label) + '</span></label>';
+        }).join('');
+        return '<section class="listing-link-est" data-link-est="' + esc(est.id) + '">' +
+          '<header><strong>' + esc(est.name || 'Estabelecimento') + '</strong>' +
+          '<span>' + esc(est.establishment_type || '') + '</span></header>' +
+          '<div class="listing-link-services">' + services + '</div>' +
+          (canEdit
+            ? '<button type="button" class="btn btn--secondary btn--sm" data-link-save="' +
+              esc(est.id) + '">Salvar vínculos</button>'
+            : '') +
+          '</section>';
+      }).join('');
+    } catch (e) {
+      linksFeedback((e && e.message) || 'Não foi possível carregar os vínculos.', true);
+    }
+  }
+  function closeLinks() {
+    $('listing-links-modal').hidden = true;
+    document.body.style.overflow = '';
+  }
+  async function saveLinks(estId, btn) {
+    var box = document.querySelector('[data-link-est="' + estId + '"]');
+    if (!box) return;
+    var codes = Array.prototype.map.call(
+      box.querySelectorAll('input[type="checkbox"]:checked'),
+      function (input) { return input.value; });
+    btn.disabled = true;
+    try {
+      await rpc('bdc2027_admin_establishment_services_save', {
+        p_establishment_id: estId, p_service_codes: codes
+      });
+      linksFeedback('Vínculos salvos.');
+    } catch (e) {
+      linksFeedback((e && e.message) || 'Não foi possível salvar os vínculos.', true);
+    } finally { btn.disabled = false; }
+  }
+
+  /* Desmarcar presença */
+  function openVoid(participantId, serviceCode, label, name) {
+    state.voidTarget = { participantId: participantId, serviceCode: serviceCode };
+    $('listing-void-who').textContent = name + ' · ' + label;
+    $('listing-void-reason').value = '';
+    $('listing-void-feedback').hidden = true;
+    $('listing-void-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('listing-void-reason').focus();
+  }
+  function closeVoid() {
+    $('listing-void-modal').hidden = true;
+    document.body.style.overflow = '';
+    state.voidTarget = null;
+  }
+  async function saveVoid(event) {
+    event.preventDefault();
+    if (!state.voidTarget) return;
+    var btn = $('listing-void-save');
+    btn.disabled = true;
+    try {
+      var data = await rpc('bdc2027_presence_void_redemption', {
+        p_participant_id: state.voidTarget.participantId,
+        p_service_code: state.voidTarget.serviceCode,
+        p_reason: $('listing-void-reason').value
+      });
+      if (data && data.ok) {
+        closeVoid();
+        await load(); loadCounts();
+      } else {
+        var el = $('listing-void-feedback');
+        el.hidden = false;
+        el.textContent = (data && data.error_message) || 'Não foi possível desmarcar.';
+        el.classList.add('customer-feedback--error');
+      }
+    } catch (e) {
+      var el2 = $('listing-void-feedback');
+      el2.hidden = false;
+      el2.textContent = (e && e.message) || 'Não foi possível desmarcar.';
+      el2.classList.add('customer-feedback--error');
+    } finally { btn.disabled = false; }
+  }
+
   function init() {
     if (!$('tab-listing')) return;
     document.querySelectorAll('.listing-subtab-btn').forEach(function (b, i, all) {
@@ -229,20 +597,87 @@
     $('listing-refresh').addEventListener('click', load);
     $('listing-add').addEventListener('click', function () { openModal(null); });
     $('listing-excel').addEventListener('click', exportExcel);
+    $('listing-reader').addEventListener('click', function () { openReader(); });
+    $('listing-links').addEventListener('click', openLinks);
+    $('listing-reader-cancel').addEventListener('click', closeReader);
+    $('listing-reader-check').addEventListener('click', checkReader);
+    $('listing-reader-confirm').addEventListener('click', confirmReader);
+    $('listing-reader-camera-btn').addEventListener('click', toggleReaderCamera);
+    $('listing-reader-code').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); checkReader(); }
+    });
+    $('listing-reader-services').addEventListener('change', function () {
+      state.readerPreview = null;
+      $('listing-reader-preview').hidden = true;
+      $('listing-reader-confirm').hidden = true;
+      $('listing-reader-check').hidden = false;
+      readerFeedback('');
+    });
+    $('listing-links-cancel').addEventListener('click', closeLinks);
+    $('listing-links-list').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-link-save]');
+      if (btn) saveLinks(btn.dataset.linkSave, btn);
+    });
+    $('listing-void-cancel').addEventListener('click', closeVoid);
+    $('listing-void-form').addEventListener('submit', saveVoid);
     $('listing-manual-form').addEventListener('submit', saveManual);
     $('listing-manual-cancel').addEventListener('click', closeModal);
-    $('listing-modal').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
+    [$('listing-modal'), $('listing-reader-modal'), $('listing-links-modal'), $('listing-void-modal')]
+      .forEach(function (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target !== this) return;
+          if (this.id === 'listing-reader-modal') closeReader();
+          else if (this.id === 'listing-links-modal') closeLinks();
+          else if (this.id === 'listing-void-modal') closeVoid();
+          else closeModal();
+        });
+      });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !$('listing-modal').hidden) closeModal();
+      if (e.key !== 'Escape') return;
+      if (!$('listing-reader-modal').hidden) closeReader();
+      else if (!$('listing-links-modal').hidden) closeLinks();
+      else if (!$('listing-void-modal').hidden) closeVoid();
+      else if (!$('listing-modal').hidden) closeModal();
     });
     $('listing-tbody').addEventListener('click', function (e) {
       var edit = e.target.closest('[data-listing-edit]');
       var del = e.target.closest('[data-listing-delete]');
+      var present = e.target.closest('[data-listing-present]');
+      var validate = e.target.closest('[data-listing-validate]');
+      var voidBtn = e.target.closest('[data-listing-void]');
       if (edit) {
         var row = state.rows.filter(function (r) { return String(r.id) === edit.dataset.listingEdit; })[0];
         if (row) openModal(row);
       }
       if (del) deleteManual(del.dataset.listingDelete);
+      if (present) {
+        toggleManualPresence(present.dataset.listingPresent,
+          present.dataset.listingPresentValue === '1');
+      }
+      if (validate) {
+        var vrow = state.rows.filter(function (r) {
+          return String(r.id) === validate.dataset.listingValidate;
+        })[0];
+        var firstAvailable = vrow && (vrow.presence || []).filter(function (p) {
+          return p.status !== 'usado';
+        })[0];
+        var readerKey = READER_BY_LIST[state.service];
+        if (firstAvailable) {
+          var match = READER_SERVICES.filter(function (s) {
+            return s[2] === firstAvailable.service_code &&
+              (!s[3] || state.service === 'onibus_' + s[3].toLowerCase());
+          })[0];
+          if (match) readerKey = match[0];
+        }
+        openReader(readerKey);
+      }
+      if (voidBtn) {
+        var prow = state.rows.filter(function (r) {
+          return String(r.id) === voidBtn.dataset.listingVoid;
+        })[0];
+        openVoid(voidBtn.dataset.listingVoid, voidBtn.dataset.listingVoidService,
+          voidBtn.dataset.listingVoidLabel, prow ? prow.full_name : '');
+      }
     });
     var nav = document.querySelector('.nav-tab[data-tab="tab-listing"]');
     if (nav) nav.addEventListener('click', function () { load(); loadCounts(); });
@@ -250,5 +685,9 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  global.AdminListing = { load: load, loadCounts: loadCounts, setService: setService, _state: state, _exportExcel: exportExcel };
+  global.AdminListing = {
+    load: load, loadCounts: loadCounts, setService: setService,
+    openReader: openReader, openLinks: openLinks,
+    _state: state, _exportExcel: exportExcel, _presenceLabel: presenceLabel
+  };
 })(window);

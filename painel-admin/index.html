@@ -1277,6 +1277,10 @@
             <button type="button" class="partners-subtab-btn listing-subtab-btn active" role="tab" aria-selected="true" data-listing-service="onibus_rj">Ônibus RJ</button>
             <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="onibus_sp">Ônibus SP</button>
             <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="flexboat">Flexboat</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="hospedagem">Hospedagem</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="aulas">Aulas</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="baile_sexta">Baile sexta</button>
+            <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="baile_sabado">Baile sábado</button>
             <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="refeicao">Refeição</button>
             <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="escuna">Escuna</button>
             <button type="button" class="partners-subtab-btn listing-subtab-btn" role="tab" aria-selected="false" data-listing-service="water_bike">Water Bike</button>
@@ -1285,6 +1289,8 @@
 
           <div id="listing-tools" class="listing-tools">
             <input type="search" id="listing-search" class="form-input" placeholder="Buscar por nome ou documento…" autocomplete="off" aria-label="Buscar na lista">
+            <button type="button" id="listing-reader" class="btn btn--primary">Leitor</button>
+            <button type="button" id="listing-links" class="btn btn--secondary">Vínculos</button>
             <button type="button" id="listing-add" class="btn btn--secondary">Adicionar pessoa</button>
             <button type="button" id="listing-excel" class="btn btn--primary">Excel</button>
             <button type="button" id="listing-refresh" class="btn btn--secondary">Atualizar</button>
@@ -1292,8 +1298,8 @@
 
           <div id="listing-metrics" class="customer-metrics listing-metrics" aria-label="Resumo da lista">
             <div class="customer-metric"><span class="customer-metric-label">Total</span><strong class="customer-metric-value" id="listing-metric-total">0</strong></div>
-            <div class="customer-metric"><span class="customer-metric-label">Automático</span><strong class="customer-metric-value" id="listing-metric-auto">0</strong></div>
-            <div class="customer-metric"><span class="customer-metric-label">Manual</span><strong class="customer-metric-value" id="listing-metric-manual">0</strong></div>
+            <div class="customer-metric"><span class="customer-metric-label">Presentes</span><strong class="customer-metric-value" id="listing-metric-present">0</strong></div>
+            <div class="customer-metric"><span class="customer-metric-label">Faltam</span><strong class="customer-metric-value" id="listing-metric-missing">0</strong></div>
             <div class="customer-metric"><span class="customer-metric-label">Sem documento</span><strong class="customer-metric-value" id="listing-metric-nodoc">0</strong></div>
           </div>
 
@@ -1302,12 +1308,56 @@
 
           <div id="listing-table-wrap" class="partners-table-wrap listing-table-wrap">
             <table class="partners-table customer-table listing-table">
-              <thead><tr><th>Nome completo</th><th>CPF ou passaporte</th><th>Detalhe</th><th>Origem</th><th>Ações</th></tr></thead>
+              <thead><tr><th>Nome completo</th><th>CPF ou passaporte</th><th>Presença</th><th>Origem</th><th>Ações</th></tr></thead>
               <tbody id="listing-tbody"></tbody>
             </table>
           </div>
-          <div id="listing-team-empty" class="listing-team-empty" hidden>Equipe</div>
 
+          <div id="listing-reader-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-reader-title">
+            <div class="comm-modal-box listing-modal-box listing-reader-box">
+              <h4 id="listing-reader-title">Leitor</h4>
+              <span class="form-label">Serviço</span>
+              <div id="listing-reader-services" class="listing-reader-services" role="radiogroup" aria-label="Serviço"></div>
+              <label class="form-label" for="listing-reader-code">Código do voucher</label>
+              <input type="text" id="listing-reader-code" class="form-input" autocomplete="off" autocapitalize="characters" placeholder="BDC-000000">
+              <div id="listing-reader-camera" class="listing-reader-camera" hidden>
+                <video id="listing-reader-video" playsinline muted></video>
+              </div>
+              <div id="listing-reader-feedback" class="customer-feedback" hidden></div>
+              <div id="listing-reader-preview" class="listing-reader-preview" hidden></div>
+              <div class="comm-modal-actions">
+                <button type="button" id="listing-reader-camera-btn" class="btn btn--secondary">Câmera</button>
+                <button type="button" id="listing-reader-cancel" class="btn btn--secondary">Cancelar</button>
+                <button type="button" id="listing-reader-check" class="btn btn--primary">Conferir</button>
+                <button type="button" id="listing-reader-confirm" class="btn btn--primary" hidden>Confirmar presença</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="listing-links-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-links-title">
+            <div class="comm-modal-box listing-modal-box listing-links-box">
+              <h4 id="listing-links-title">Vínculos</h4>
+              <div id="listing-links-feedback" class="customer-feedback" hidden></div>
+              <div id="listing-links-list" class="listing-links-list"></div>
+              <div class="comm-modal-actions">
+                <button type="button" id="listing-links-cancel" class="btn btn--secondary">Fechar</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="listing-void-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-void-title">
+            <form id="listing-void-form" class="comm-modal-box listing-modal-box">
+              <h4 id="listing-void-title">Desmarcar presença</h4>
+              <p id="listing-void-who" class="listing-void-who"></p>
+              <label class="form-label" for="listing-void-reason">Motivo</label>
+              <input type="text" id="listing-void-reason" class="form-input" required minlength="5" autocomplete="off">
+              <div id="listing-void-feedback" class="customer-feedback" hidden></div>
+              <div class="comm-modal-actions">
+                <button type="button" id="listing-void-cancel" class="btn btn--secondary">Cancelar</button>
+                <button type="submit" id="listing-void-save" class="btn btn--primary">Desmarcar</button>
+              </div>
+            </form>
+          </div>
           <div id="listing-modal" class="comm-modal listing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="listing-modal-title">
             <form id="listing-manual-form" class="comm-modal-box listing-modal-box">
               <h4 id="listing-modal-title">Adicionar pessoa</h4>
@@ -1862,6 +1912,7 @@
   <script src="componentes/js/admin-ticket.js?v=2327570"></script>
   <script src="componentes/js/admin-lodging.js?v=2327570"></script>
   <script src="componentes/js/admin-lodging-sold.js?v=2327570"></script>
+  <script src="gestao-parceiros/componentes/js/vendor/jsQR.js?v=1.4.0"></script>
   <script src="componentes/js/admin-listing.js?v=282f95c"></script>
   <script src="componentes/js/admin-finance.js?v=0e5a179"></script>
   <script src="componentes/js/admin-communications.js?v=e93dfc8"></script>
