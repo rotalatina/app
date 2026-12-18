@@ -9726,3 +9726,18 @@ body.gp-cselect-mobile-open {
 .gp-btn-pause-camera{position:absolute;right:12px;bottom:14px;z-index:11;min-height:46px;background:rgba(8,12,21,.86);color:#fff;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(6px)}
 #panel-checkin-checkout .gp-btn-stop-camera{left:12px;transform:none;min-height:46px}
 @media(max-width:520px){.gp-reader-live{left:8px;right:8px;top:8px;padding:8px 10px}.gp-btn-pause-camera{right:8px;bottom:8px}#panel-checkin-checkout .gp-btn-stop-camera{left:8px;bottom:8px}}
+
+/* Fila persistente do leitor: escolha, falha e cancelamento. */
+#panel-checkin-checkout .gp-voucher-preview-meta{margin-top:.35rem;color:var(--rl-muted);font-weight:700}
+#panel-checkin-checkout .gp-niche-preview-choice{margin-top:1.1rem}
+#panel-checkin-checkout .gp-niche-preview-choice-label{display:block;margin-bottom:.55rem}
+#panel-checkin-checkout .gp-niche-preview-options{display:flex;flex-direction:column;gap:.5rem}
+#panel-checkin-checkout .gp-niche-preview-option{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:52px;padding:.8rem 1rem;border:1px solid var(--rl-line);border-radius:12px;background:rgba(255,255,255,.03);cursor:pointer}
+#panel-checkin-checkout .gp-niche-preview-option.is-unavailable{opacity:.55;cursor:not-allowed}
+#panel-checkin-checkout .gp-niche-preview-option-main{display:flex;align-items:center;gap:.65rem;min-width:0}
+#panel-checkin-checkout .gp-niche-preview-option input[type="radio"]{width:20px;height:20px;accent-color:var(--rl-yellow);flex:0 0 auto}
+#panel-checkin-checkout .gp-niche-option-state{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+#panel-checkin-checkout .gp-niche-option-state--ok{color:#34D399}
+#panel-checkin-checkout .gp-niche-option-state--off{color:#FCD34D;text-transform:none;letter-spacing:.02em;white-space:normal;text-align:right}
+#panel-checkin-checkout .gp-voucher-preview-actions .gp-btn:disabled{opacity:.45;cursor:not-allowed}
+#panel-checkin-checkout .gp-reader-queue-cancel{margin-left:.75rem;min-height:40px}

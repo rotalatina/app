@@ -78,6 +78,74 @@
     }
   }
 
+  /* Leitor de parceiros: regras puras compartilhadas pela fila.
+     A fila em si fica em cada tela, mas estas decisões precisam ser
+     idênticas no nicho e na pousada. */
+  function gpReaderNormalizeCode(rawValue) {
+    var raw = String(rawValue || '').trim().toUpperCase();
+    var match = raw.match(/\bBDC-\d{6}\b/);
+    return match ? match[0] : raw.replace(/\s+/g, '');
+  }
+  function gpReaderSaoPauloParts(date) {
+    var d = date instanceof Date ? date : new Date(date || Date.now());
+    if (isNaN(d.getTime())) d = new Date();
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Sao_Paulo', weekday: 'short',
+        hour: '2-digit', hourCycle: 'h23'
+      }).formatToParts(d);
+      var out = { weekday: '', hour: 0 };
+      parts.forEach(function (part) {
+        if (part.type === 'weekday') out.weekday = part.value;
+        if (part.type === 'hour') out.hour = Number(part.value) || 0;
+      });
+      return out;
+    } catch (_) {
+      return { weekday: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()], hour: d.getHours() };
+    }
+  }
+  function gpReaderMealServicesForWeekday(weekday) {
+    if (weekday === 'Fri') return ['refeicao_sexta_almoco', 'refeicao_sexta_jantar'];
+    if (weekday === 'Sat') return ['refeicao_sabado_almoco', 'refeicao_sabado_jantar'];
+    if (weekday === 'Sun') return ['refeicao_domingo_almoco'];
+    return [];
+  }
+  function gpReaderIsTransientError(err) {
+    if (!err) return false;
+    if (err.transient === true || err.uncertain === true) return true;
+    var status = Number(err.status || err.statusCode || 0);
+    if (status === 408 || status === 429 || status >= 500) return true;
+    var code = String(err.code || '');
+    if (['57014','08000','08003','08006','57P01','57P02','57P03'].indexOf(code) !== -1) return true;
+    var msg = String(err.message || err || '').toLowerCase();
+    return /failed to fetch|network|fetch failed|timeout|timed out|tempo esgotado|connection|conexão|offline|temporar|service unavailable|bad gateway|gateway timeout/.test(msg);
+  }
+  function gpReaderBackoffMs(attempts) {
+    var n = Math.max(1, Number(attempts) || 1);
+    return Math.min(30000, 2000 * Math.pow(2, Math.min(4, n - 1)));
+  }
+  function gpReaderPresenceSuppresses(lastSeenAt, now) {
+    return Boolean(lastSeenAt && now - lastSeenAt < 2500);
+  }
+  function gpReaderQueueItemsConflict(a, b) {
+    if (!a || !b || a.code !== b.code) return false;
+    if (!a.serviceType || !b.serviceType) return true;
+    return a.serviceType === b.serviceType;
+  }
+  function gpReaderValidateConfirmation(item, conf) {
+    if (!conf || (conf.status !== 'valid' && conf.status !== 'success')) {
+      return { ok: false, reason: 'status' };
+    }
+    var confirmedCode = gpReaderNormalizeCode(conf.credential_code || '');
+    if (!confirmedCode || confirmedCode !== item.code) return { ok: false, reason: 'credential_code' };
+    if (!conf.service_type || conf.service_type !== item.chosenService) {
+      return { ok: false, reason: 'service_type' };
+    }
+    var redeemedAt = conf.redeemed_at ? new Date(conf.redeemed_at) : null;
+    if (!redeemedAt || isNaN(redeemedAt.getTime())) return { ok: false, reason: 'redeemed_at' };
+    return { ok: true, credentialCode: confirmedCode, serviceType: conf.service_type, redeemedAt: conf.redeemed_at };
+  }
+
   async function gpCallStaffRpc(client, rpcName, params) {
     if (!client || typeof client.rpc !== 'function') {
       throw new Error('Sessão do portal não inicializada. Recarregue a página e faça login novamente.');
@@ -555,594 +623,1135 @@
     var serviceSelect = document.getElementById('voucher-service-select');
     var previewCard = document.getElementById('voucher-preview-card');
     var feedbackBox = document.getElementById('voucher-feedback-box');
-
-    // Elementos de Câmera e Scanner
-    var btnStartCamera = document.getElementById('btn-start-camera');
-    var btnStopCamera = document.getElementById('btn-stop-camera');
-    var cameraViewfinder = document.getElementById('voucher-camera-viewfinder');
-    var cameraPlaceholder = document.getElementById('voucher-camera-placeholder');
-    var videoStreamEl = document.getElementById('voucher-video-stream');
+    var btnStartCam = document.getElementById('btn-start-camera');
+    var btnStopCam = document.getElementById('btn-stop-camera');
+    var camViewfinder = document.getElementById('voucher-camera-viewfinder');
+    var camPlaceholder = document.getElementById('voucher-camera-placeholder');
+    var videoEl = document.getElementById('voucher-video-stream');
     var qrCanvasEl = document.getElementById('voucher-qr-canvas');
+    var fileInput = document.getElementById('voucher-file-input');
 
     if (!btnValidate || !codeInput || !feedbackBox) return;
-    if (btnValidate.dataset.voucherBound === 'true') return;
+    if (btnValidate.dataset.readerQueueBound === 'true') return;
+    btnValidate.dataset.readerQueueBound = 'true';
     btnValidate.dataset.voucherBound = 'true';
 
+    var escapeFn = gpEscapeHtml;
+    var normalizeCode = gpReaderNormalizeCode;
+    var isTransientError = gpReaderIsTransientError;
+    var backoffMs = gpReaderBackoffMs;
+    var presenceSuppresses = gpReaderPresenceSuppresses;
+    var queueItemsConflict = gpReaderQueueItemsConflict;
+    var validateConfirmation = gpReaderValidateConfirmation;
+    function formatFn(iso) {
+      if (!iso) return '—';
+      try {
+        return new Date(iso).toLocaleString('pt-BR', {
+          timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit',
+          year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+      } catch (_) { return String(iso); }
+    }
     var lodgingServiceLabels = {
       hospedagem_checkin: 'Hospedagem — Check-in Pousada',
       hospedagem_checkout: 'Hospedagem — Check-out Pousada'
     };
     var allowedLodgingServices = ['hospedagem_checkin', 'hospedagem_checkout'];
-    if (serviceSelect && client && typeof client.rpc === 'function') {
-      client.rpc('bdc2027_establishment_service_catalog', { p_establishment_type: 'pousada' }).then(function (catRes) {
-        if (!catRes.error && Array.isArray(catRes.data) && catRes.data.length) {
-          allowedLodgingServices = catRes.data;
-          serviceSelect.innerHTML = allowedLodgingServices.map(function (key) {
-            return '<option value="' + gpEscapeHtml(key) + '">' + gpEscapeHtml(lodgingServiceLabels[key] || key) + '</option>';
-          }).join('');
-          if (typeof gpSyncAllCustomControls === 'function') gpSyncAllCustomControls();
-        }
-      }).catch(function () {});
+    function labelFn(serviceType, row) {
+      return lodgingServiceLabels[serviceType]
+        || (row && row.service_label && row.service_type === serviceType ? row.service_label : null)
+        || serviceType || '';
+    }
+    function needsDetail() { return false; }
+    function serviceRequired() { return true; }
+    function noServiceMessage() { return 'Escolha check-in ou check-out para ler.'; }
+    function preselectedService() {
+      var value = serviceSelect ? serviceSelect.value : '';
+      return allowedLodgingServices.indexOf(value) !== -1 ? value : null;
     }
 
+    /* Catálogo da pousada em segundo plano, só check-in/check-out
+       operacionais, preservando o serviço já escolhido: trocar o
+       seletor por baixo do operador registrava o serviço errado. */
+    if (serviceSelect && client && typeof client.rpc === 'function') {
+      (async function loadLodgingCatalog() {
+        try {
+          var timer = null;
+          var catRes = await Promise.race([
+            Promise.resolve().then(function () {
+              return client.rpc('bdc2027_establishment_service_catalog', { p_establishment_type: 'pousada' });
+            }),
+            new Promise(function (_, reject) {
+              timer = setTimeout(function () { reject(new Error('catalog timeout')); }, 8000);
+            })
+          ]);
+          clearTimeout(timer);
+          if (!catRes || catRes.error || !Array.isArray(catRes.data)) return;
+          var normalized = catRes.data.map(function (item) {
+            if (typeof item === 'string') return { service_type: item, label: lodgingServiceLabels[item] || item };
+            if (item && item.service_type) {
+              return { service_type: item.service_type, label: item.label || lodgingServiceLabels[item.service_type] || item.service_type };
+            }
+            return null;
+          }).filter(function (item) {
+            return item && ['hospedagem_checkin', 'hospedagem_checkout'].indexOf(item.service_type) !== -1;
+          });
+          if (!normalized.length) return;
+          var previous = serviceSelect.value;
+          allowedLodgingServices = normalized.map(function (item) { return item.service_type; });
+          normalized.forEach(function (item) { lodgingServiceLabels[item.service_type] = item.label; });
+          serviceSelect.innerHTML = normalized.map(function (item) {
+            return '<option value="' + gpEscapeHtml(item.service_type) + '">' +
+              gpEscapeHtml(item.label) + '</option>';
+          }).join('');
+          serviceSelect.value = allowedLodgingServices.indexOf(previous) !== -1
+            ? previous : allowedLodgingServices[0];
+          if (typeof gpSyncAllCustomControls === 'function') gpSyncAllCustomControls();
+        } catch (_) {}
+      })();
+    }
+
+    /* ==========================================================
+       FILA ÚNICA E PERSISTENTE DO LEITOR
+       Câmera, digitação e imagem entram na mesma fila, na ordem
+       de leitura. Fechar a câmera ou recarregar não apaga nada:
+       a fila mora no localStorage deste estabelecimento e retoma
+       sozinha. Ambiguidade fica na cabeça da fila até escolher ou
+       cancelar; rede transitória tenta de novo com o mesmo
+       p_scan_id/p_scanned_at (backend idempotente por leitura).
+       ========================================================== */
+    var QUEUE_STORAGE_KEY = 'gp-reader-queue:v1:' + String(estId);
+    var RPC_TIMEOUT_MS = 15000;
+    var queue = loadQueue();
+    var queueProcessing = false;
+    var queuePaused = false;
+    var queueRetryTimer = null;
+    var queueProcessTimer = null;
+    var queueOk = 0;
+    var queueErrors = 0;
+    var storageWarned = false;
+    var historyReloadTimer = null;
     var activeStream = null;
+    var cameraStarting = false;
+    var cameraGeneration = 0;
     var scanTimer = null;
-    var scanGeneration = 0;
     var barcodeDetector = null;
     var barcodeDetectorFailed = false;
-    var pendingPreview = null;
-    var previewInFlight = false;
-    var confirmInFlight = false;
-    var scanQueue = [];
-    var scanSeen = {};
-    var scanProcessing = false;
-    var scanPaused = false;
-    var scanOk = 0;
-    var scanErrors = 0;
-    var checkinReloadTimer = null;
+    var presentCodes = {};
+    var imageInFlight = false;
     var liveBox = null;
-    var btnPauseCamera = null;
-    if (cameraViewfinder && !document.getElementById('voucher-live-box')) {
+    var btnPauseCam = null;
+
+    if (camViewfinder && !document.getElementById('voucher-live-box')) {
       liveBox = document.createElement('div');
       liveBox.id = 'voucher-live-box';
       liveBox.className = 'gp-reader-live';
       liveBox.setAttribute('role', 'status');
       liveBox.setAttribute('aria-live', 'polite');
-      liveBox.innerHTML = '<strong data-live-title>Câmera aberta · lendo um por um</strong>' +
-        '<span data-live-detail>Aponte para o próximo QR Code.</span>' +
+      liveBox.innerHTML = '<strong data-live-title>Leitor pronto</strong>' +
+        '<span data-live-detail>Abra a câmera ou informe o código.</span>' +
         '<span data-live-count>0 registrados · 0 recusados · 0 na fila</span>';
-      cameraViewfinder.appendChild(liveBox);
-      btnPauseCamera = document.createElement('button');
-      btnPauseCamera.type = 'button';
-      btnPauseCamera.id = 'btn-pause-camera';
-      btnPauseCamera.className = 'gp-btn gp-btn-ghost gp-btn-sm gp-btn-pause-camera';
-      btnPauseCamera.textContent = 'Pausar';
-      cameraViewfinder.appendChild(btnPauseCamera);
+      camViewfinder.appendChild(liveBox);
+      btnPauseCam = document.createElement('button');
+      btnPauseCam.type = 'button';
+      btnPauseCam.id = 'btn-pause-camera';
+      btnPauseCam.className = 'gp-btn gp-btn-ghost gp-btn-pause-camera';
+      btnPauseCam.textContent = 'Pausar';
+      camViewfinder.appendChild(btnPauseCam);
     } else {
       liveBox = document.getElementById('voucher-live-box');
-      btnPauseCamera = document.getElementById('btn-pause-camera');
+      btnPauseCam = document.getElementById('btn-pause-camera');
     }
 
-    function normalizeVoucherCode(rawValue) {
-      var raw = String(rawValue || '').trim().toUpperCase();
-      var shortMatch = raw.match(/\bBDC-\d{6}\b/);
-      return shortMatch ? shortMatch[0] : raw;
+    function newScanId() {
+      try {
+        if (global.crypto && typeof global.crypto.randomUUID === 'function') return global.crypto.randomUUID();
+      } catch (_) {}
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        var r = Math.random() * 16 | 0;
+        var v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
     }
-
-    function selectedServiceType() {
-      return serviceSelect ? serviceSelect.value : 'hospedagem_checkin';
+    function sanitizeQueueItem(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      var code = normalizeCode(raw.code || '');
+      if (!code) return null;
+      var scannedAt = raw.scannedAt && !isNaN(new Date(raw.scannedAt).getTime())
+        ? new Date(raw.scannedAt).toISOString() : new Date().toISOString();
+      var state = ['queued','awaiting_choice','retry_wait','failed'].indexOf(raw.state) !== -1
+        ? raw.state : 'queued';
+      var preview = raw.preview && typeof raw.preview === 'object' ? raw.preview : null;
+      if (state === 'awaiting_choice' && !preview) state = 'queued';
+      return {
+        scanId: String(raw.scanId || newScanId()),
+        code: code,
+        serviceType: raw.serviceType || null,
+        chosenService: raw.chosenService || null,
+        detail: raw.detail || null,
+        source: raw.source || 'manual',
+        scannedAt: scannedAt,
+        state: state,
+        attempts: Math.max(0, Number(raw.attempts) || 0),
+        nextAttemptAt: Math.max(0, Number(raw.nextAttemptAt) || 0),
+        preview: preview,
+        lastError: raw.lastError || null,
+        failedStage: raw.failedStage || null
+      };
     }
-
-    function serviceLabel(serviceType, row) {
-      return lodgingServiceLabels[serviceType]
-        || (row && row.service_label)
-        || serviceType
-        || 'Serviço';
-    }
-
-    function setFeedback(kind, html) {
-      feedbackBox.hidden = false;
-      feedbackBox.className = 'gp-alert' + (kind ? ' gp-alert-' + kind : '');
-      feedbackBox.innerHTML = html;
-    }
-
-    function clearPreview() {
-      pendingPreview = null;
-      if (previewCard) {
-        previewCard.hidden = true;
-        previewCard.innerHTML = '';
+    function loadQueue() {
+      try {
+        var raw = global.localStorage && global.localStorage.getItem(QUEUE_STORAGE_KEY);
+        var parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        var seen = {};
+        return parsed.map(sanitizeQueueItem).filter(function (item) {
+          if (!item || seen[item.scanId]) return false;
+          seen[item.scanId] = true;
+          return true;
+        }).slice(0, 500);
+      } catch (_) {
+        return [];
       }
     }
-
-    function renderScanLive(title, detail, kind) {
-      if (!liveBox) return;
-      if (title) liveBox.querySelector('[data-live-title]').textContent = title;
-      if (detail) liveBox.querySelector('[data-live-detail]').textContent = detail;
-      liveBox.querySelector('[data-live-count]').textContent =
-        scanOk + ' registrado' + (scanOk === 1 ? '' : 's') + ' · ' +
-        scanErrors + ' recusado' + (scanErrors === 1 ? '' : 's') + ' · ' +
-        scanQueue.length + ' na fila';
-      liveBox.classList.toggle('gp-reader-live--ok', kind === 'ok');
-      liveBox.classList.toggle('gp-reader-live--error', kind === 'error');
-      liveBox.classList.toggle('gp-reader-live--paused', scanPaused);
-      if (btnPauseCamera) btnPauseCamera.textContent = scanPaused ? 'Continuar' : 'Pausar';
+    function persistQueue() {
+      try {
+        if (!global.localStorage) throw new Error('localStorage indisponível');
+        if (queue.length) global.localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue));
+        else global.localStorage.removeItem(QUEUE_STORAGE_KEY);
+        return true;
+      } catch (_) {
+        if (!storageWarned) {
+          storageWarned = true;
+          showFeedback('warning', '<strong>Fila só nesta tela.</strong><br>Este aparelho não deixou salvar a fila; não recarregue até ela zerar.');
+        }
+        return false;
+      }
+    }
+    function headItem() { return queue.length ? queue[0] : null; }
+    function removeQueueItem(scanId) {
+      queue = queue.filter(function (item) { return item.scanId !== scanId; });
+      persistQueue();
+    }
+    function queueRemainingText() {
+      return queue.length ? '<br>' + queue.length + (queue.length === 1 ? ' leitura na fila.' : ' leituras na fila.') : '';
+    }
+    function showFeedback(kind, html, cancelScanId) {
+      if (!feedbackBox) return;
+      feedbackBox.hidden = false;
+      feedbackBox.className = 'gp-alert gp-alert-' + kind;
+      feedbackBox.innerHTML = html + (cancelScanId
+        ? ' <button type="button" class="gp-btn gp-btn-ghost gp-btn-sm gp-reader-queue-cancel" data-reader-cancel-queue="' + escapeFn(cancelScanId) + '">Cancelar esta leitura</button>'
+        : '');
+    }
+    function renderLive(title, detail, kind) {
+      if (liveBox) {
+        var titleEl = liveBox.querySelector('[data-live-title]');
+        var detailEl = liveBox.querySelector('[data-live-detail]');
+        var countEl = liveBox.querySelector('[data-live-count]');
+        if (title && titleEl) titleEl.textContent = title;
+        if (detail && detailEl) detailEl.textContent = detail;
+        if (countEl) {
+          countEl.textContent = queueOk + ' registrado' + (queueOk === 1 ? '' : 's') + ' · ' +
+            queueErrors + ' recusado' + (queueErrors === 1 ? '' : 's') + ' · ' +
+            queue.length + ' na fila';
+        }
+        liveBox.classList.toggle('gp-reader-live--ok', kind === 'ok');
+        liveBox.classList.toggle('gp-reader-live--error', kind === 'error');
+        liveBox.classList.toggle('gp-reader-live--paused', queuePaused || Boolean(headItem() && headItem().state === 'awaiting_choice'));
+      }
+      if (btnPauseCam) btnPauseCam.textContent = queuePaused ? 'Continuar' : 'Pausar';
     }
     function scanSignal(ok) {
       try { if (navigator.vibrate) navigator.vibrate(ok ? 45 : [70, 45, 70]); } catch (_) {}
     }
-    function scheduleCheckinReload() {
-      if (checkinReloadTimer) clearTimeout(checkinReloadTimer);
-      checkinReloadTimer = setTimeout(function () { loadCheckinList(client, estId); }, 700);
+    function scheduleHistoryReload() {
+            if (historyReloadTimer) clearTimeout(historyReloadTimer);
+      historyReloadTimer = setTimeout(function () { loadCheckinList(client, estId); }, 700);
     }
-    async function processScanQueue() {
-      if (scanProcessing || scanPaused || !activeStream) return;
-      var item = scanQueue.shift();
-      if (!item) { renderScanLive(); return; }
-      scanProcessing = true;
-      renderScanLive('Registrando…', item.code + ' · ' + serviceLabel(item.serviceType));
-      try {
-        var prevRes = await client.rpc('bdc2027_partner_preview_voucher', {
-          p_credential_code: item.code, p_establishment_id: estId,
-          p_service_type: item.serviceType, p_device: 'web-scanner-continuous'
-        });
-        if (prevRes.error) throw prevRes.error;
-        var row = Array.isArray(prevRes.data) ? prevRes.data[0] : prevRes.data;
-        if (!row || row.status !== 'ok') {
-          scanErrors += 1; scanSignal(false); renderRefusal(row || {});
-          renderScanLive('✕ ' + ((row && row.message) || 'Voucher recusado.'),
-            item.code + ' · câmera aberta · próximo QR Code.', 'error');
-          return;
-        }
-        var confRes = await client.rpc('bdc2027_partner_confirm_voucher', {
-          p_credential_code: item.code, p_establishment_id: estId,
-          p_service_type: item.serviceType, p_device: 'web-scanner-continuous',
-          p_service_detail: null
-        });
-        if (confRes.error) throw confRes.error;
-        var conf = Array.isArray(confRes.data) ? confRes.data[0] : confRes.data;
-        if (!conf || (conf.status !== 'valid' && conf.status !== 'success')) {
-          scanErrors += 1; scanSignal(false); renderRefusal(conf || {});
-          renderScanLive('✕ ' + ((conf && conf.message) || 'Confirmação recusada.'),
-            item.code + ' · câmera aberta · próximo QR Code.', 'error');
-          return;
-        }
-        scanOk += 1; scanSignal(true);
-        var name = conf.participant_name || row.participant_name || item.code;
-        setFeedback('success', '<strong>✓ Registrado: ' + gpEscapeHtml(name) + '</strong><br>' +
-          gpEscapeHtml(serviceLabel(item.serviceType, conf)) + ' · câmera continua aberta.');
-        renderScanLive('✓ Registrado: ' + name, 'Câmera aberta · próximo QR Code.', 'ok');
-        scheduleCheckinReload();
-      } catch (err) {
-        scanErrors += 1; scanSignal(false);
-        setFeedback('danger', 'Erro ao registrar ' + gpEscapeHtml(item.code) + ': ' +
-          gpEscapeHtml((err && err.message) || 'Falha de comunicação.'));
-        renderScanLive('✕ Não registrado', item.code + ' · câmera aberta · próximo QR Code.', 'error');
-      } finally {
-        scanProcessing = false;
-        renderScanLive();
-        processScanQueue();
+    function clearPreviewCard() {
+      if (previewCard) {
+        previewCard.hidden = true;
+        previewCard.innerHTML = '';
+        previewCard.dataset.readerScanId = '';
       }
     }
-    function enqueueScanCode(rawValue) {
-      if (scanPaused || !activeStream) return false;
-      var code = normalizeVoucherCode(rawValue);
-      var serviceType = selectedServiceType();
-      if (!code || allowedLodgingServices.indexOf(serviceType) === -1) return false;
-      var key = serviceType + '|' + code;
-      var now = Date.now();
-      if (scanSeen[key] && now - scanSeen[key] < 6000) return false;
-      if (scanQueue.some(function (item) { return item.key === key; })) return false;
-      scanSeen[key] = now;
-      scanQueue.push({ key: key, code: code, serviceType: serviceType });
-      codeInput.value = code;
-      renderScanLive('Na fila: ' + code, serviceLabel(serviceType) + ' · câmera continua aberta.');
-      processScanQueue();
+    function rpcWithTimeout(name, params, timeoutMs) {
+      var limit = timeoutMs || RPC_TIMEOUT_MS;
+      var timer = null;
+      var timeout = new Promise(function (_, reject) {
+        timer = setTimeout(function () {
+          var err = new Error('Tempo esgotado aguardando o servidor.');
+          err.transient = true;
+          err.code = 'reader_timeout';
+          reject(err);
+        }, limit);
+      });
+      var call = Promise.resolve().then(function () { return client.rpc(name, params); });
+      return Promise.race([call, timeout]).then(function (res) {
+        clearTimeout(timer);
+        if (res && res.error) {
+          var rpcErr = new Error(res.error.message || res.error.details || 'O servidor recusou a operação.');
+          rpcErr.code = res.error.code;
+          rpcErr.status = res.error.status || res.status;
+          rpcErr.details = res.error.details;
+          throw rpcErr;
+        }
+        return res ? res.data : null;
+      }, function (err) {
+        clearTimeout(timer);
+        throw err;
+      });
+    }
+    function firstRow(data) {
+      return Array.isArray(data) ? data[0] : data;
+    }
+    function uncertainError(message) {
+      var err = new Error(message);
+      err.transient = true;
+      err.uncertain = true;
+      return err;
+    }
+    function sanitizeOptions(row) {
+      var opts = row && Array.isArray(row.service_options) ? row.service_options : [];
+      return opts.filter(function (o) { return o && o.service_type; }).map(function (o) {
+        return {
+          service_type: String(o.service_type),
+          label: o.label || labelFn(o.service_type),
+          available: o.available === true,
+          reason: o.reason || null,
+          already_redeemed_at: o.already_redeemed_at || null
+        };
+      });
+    }
+    function snapshotPreview(row, code) {
+      return {
+        participant_name: row.participant_name || null,
+        credential_code: normalizeCode(row.credential_code || code),
+        establishment_name: row.establishment_name || null,
+        service_type: row.service_type || null,
+        service_label: row.service_label || null,
+        service_options: sanitizeOptions(row)
+      };
+    }
+    function renderChoiceCard(item) {
+      if (!previewCard || !item || !item.preview) return;
+      var preservedRadio = null;
+      var preservedDetail = null;
+      if (previewCard.dataset.readerScanId === item.scanId && !previewCard.hidden) {
+        var currentRadio = previewCard.querySelector('input[name="preview-service-radio"]:checked');
+        if (currentRadio) preservedRadio = currentRadio.value;
+        var currentDetail = previewCard.querySelector('#voucher-service-detail');
+        if (currentDetail) preservedDetail = currentDetail.value;
+      }
+      var row = item.preview;
+      var opts = Array.isArray(row.service_options) ? row.service_options : [];
+      var available = opts.filter(function (o) { return o.available === true; });
+      var detailNeeded = needsDetail();
+      var fixedService = null;
+      if (!opts.length && row.service_type) fixedService = row.service_type;
+      if (detailNeeded && available.length === 1 && opts.length === 1) fixedService = available[0].service_type;
+
+      var choiceHtml = '';
+      if (fixedService) {
+        choiceHtml = '<div class="gp-voucher-preview-service">' +
+          escapeFn(labelFn(fixedService, row)) + '</div>';
+      } else if (opts.length) {
+        choiceHtml = '<div class="gp-niche-preview-choice">' +
+          '<span class="gp-label gp-niche-preview-choice-label">Atendimento a confirmar</span>' +
+          '<div class="gp-niche-preview-options">' +
+          opts.map(function (o) {
+            var note = o.available
+              ? '<span class="gp-niche-option-state gp-niche-option-state--ok">Disponível</span>'
+              : '<span class="gp-niche-option-state gp-niche-option-state--off">' +
+                escapeFn(o.reason || (o.already_redeemed_at ? 'Já utilizado em ' + formatFn(o.already_redeemed_at) : 'Indisponível')) + '</span>';
+            return '<label class="gp-niche-preview-option' + (o.available ? '' : ' is-unavailable') + '">' +
+              '<span class="gp-niche-preview-option-main">' +
+              '<input type="radio" name="preview-service-radio" value="' + escapeFn(o.service_type) + '"' +
+              (o.available ? '' : ' disabled') + '>' +
+              '<strong>' + escapeFn(o.label || labelFn(o.service_type)) + '</strong></span>' + note + '</label>';
+          }).join('') + '</div></div>';
+      }
+      var detailHtml = detailNeeded
+        ? '<div class="gp-field gp-niche-preview-detail">' +
+          '<label class="gp-label" for="voucher-service-detail">Detalhe <span class="gp-label-note">(opcional)</span></label>' +
+          '<input type="text" id="voucher-service-detail" class="gp-input" maxlength="160" value="' + escapeFn(item.detail || '') + '" placeholder="Ex.: water bike, caiaque, táxi boat…"></div>'
+        : '';
+      var behind = queue.length - 1;
+      previewCard.hidden = false;
+      previewCard.dataset.readerScanId = item.scanId;
+      previewCard.innerHTML =
+        '<div class="gp-voucher-preview-eyebrow">Escolha para continuar a fila</div>' +
+        '<div class="gp-voucher-preview-name">' + escapeFn(row.participant_name || 'Participante') + '</div>' +
+        '<div class="gp-voucher-preview-code">Credencial: ' + escapeFn(row.credential_code || item.code) + '</div>' +
+        '<div class="gp-voucher-preview-meta">Lido em ' + escapeFn(formatFn(item.scannedAt)) +
+        (behind > 0 ? ' · ' + behind + (behind === 1 ? ' leitura aguardando atrás' : ' leituras aguardando atrás') : '') + '</div>' +
+        choiceHtml + detailHtml +
+        '<div class="gp-voucher-preview-actions">' +
+        '<button type="button" class="gp-btn gp-btn-primary" data-reader-confirm-choice' +
+        (fixedService ? '' : ' disabled') + '>Confirmar Atendimento</button>' +
+        '<button type="button" class="gp-btn gp-btn-ghost" data-reader-cancel-choice>Cancelar leitura</button>' +
+        '</div>';
+      if (preservedRadio) {
+        var radios = previewCard.querySelectorAll('input[name="preview-service-radio"]');
+        Array.prototype.forEach.call(radios, function (radio) {
+          if (radio.value === preservedRadio && !radio.disabled) radio.checked = true;
+        });
+        var confirmBtn = previewCard.querySelector('[data-reader-confirm-choice]');
+        if (confirmBtn && previewCard.querySelector('input[name="preview-service-radio"]:checked')) {
+          confirmBtn.disabled = false;
+        }
+      }
+      if (preservedDetail !== null) {
+        var detailEl = previewCard.querySelector('#voucher-service-detail');
+        if (detailEl) detailEl.value = preservedDetail;
+      }
+      renderLive('Escolha o atendimento', item.code + ' · fila aguardando esta escolha.');
+    }
+    function renderFailedCard(item) {
+      if (!previewCard || !item) return;
+      var behind = queue.length - 1;
+      previewCard.hidden = false;
+      previewCard.innerHTML =
+        '<div class="gp-voucher-preview-eyebrow">Leitura não concluída</div>' +
+        '<div class="gp-voucher-preview-name">' + escapeFn(item.code) + '</div>' +
+        '<div class="gp-voucher-preview-service">' +
+        escapeFn(labelFn(item.chosenService || item.serviceType) || 'Serviço a definir') + '</div>' +
+        '<div class="gp-voucher-preview-meta">Lido em ' + escapeFn(formatFn(item.scannedAt)) +
+        (behind > 0 ? ' · ' + behind + (behind === 1 ? ' leitura aguardando atrás' : ' leituras aguardando atrás') : '') + '</div>' +
+        '<p class="gp-muted">' + escapeFn(item.lastError || 'O servidor não confirmou esta leitura.') + '</p>' +
+        '<div class="gp-voucher-preview-actions">' +
+        '<button type="button" class="gp-btn gp-btn-primary" data-reader-retry-failed>Tentar de novo</button>' +
+        '<button type="button" class="gp-btn gp-btn-ghost" data-reader-cancel-choice>Cancelar leitura</button>' +
+        '</div>';
+      renderLive('Leitura aguardando decisão', item.code + ' · tente de novo ou cancele para a fila andar.', 'error');
+    }
+    function renderHeadCard() {
+      var item = headItem();
+      if (item && item.state === 'awaiting_choice') { renderChoiceCard(item); return true; }
+      if (item && item.state === 'failed') { renderFailedCard(item); return true; }
+      clearPreviewCard();
+      return false;
+    }
+    function terminalRefusal(item, row, fallbackMessage) {
+      var status = row && row.status;
+      var kind = status === 'duplicate' || status === 'already_redeemed' ? 'warning' : 'danger';
+      var title = status === 'duplicate' || status === 'already_redeemed'
+        ? 'Voucher já utilizado'
+        : status === 'wrong_establishment' ? 'Outro estabelecimento'
+        : status === 'wrong_category' ? 'Serviço de outro estabelecimento'
+        : status === 'unauthorized' ? 'Sem direito a este serviço'
+        : 'Voucher recusado';
+      removeQueueItem(item.scanId);
+      queueErrors += 1;
+      scanSignal(false);
+      var attempted = item.chosenService || item.serviceType || (row && row.service_type);
+      showFeedback(kind,
+        '<strong>✕ ' + escapeFn(title) + '</strong>' +
+        (row && row.participant_name ? '<br>Participante: <strong>' + escapeFn(row.participant_name) + '</strong>' : '') +
+        '<br>Credencial: ' + escapeFn(item.code) +
+        (attempted ? '<br>Serviço: ' + escapeFn(labelFn(attempted, row)) : '') +
+        '<br>' + escapeFn((row && row.message) || fallbackMessage || 'Não foi possível registrar.') +
+        (row && (row.already_redeemed_at || row.redeemed_at)
+          ? '<br>Utilizado em: ' + escapeFn(formatFn(row.already_redeemed_at || row.redeemed_at)) : '') +
+        (row && row.operator_label ? '<br>Operador: ' + escapeFn(row.operator_label) : '') +
+        queueRemainingText());
+      renderLive('✕ ' + title, item.code + ' · próximo QR Code.', 'error');
+      renderHeadCard();
+    }
+    function scheduleProcess(delay) {
+      if (queueProcessTimer) clearTimeout(queueProcessTimer);
+      queueProcessTimer = setTimeout(function () {
+        queueProcessTimer = null;
+        processQueue();
+      }, Math.max(0, delay || 0));
+    }
+    function scheduleRetry(item) {
+      if (queueRetryTimer) clearTimeout(queueRetryTimer);
+      var wait = Math.max(0, (item.nextAttemptAt || 0) - Date.now());
+      queueRetryTimer = setTimeout(function () {
+        queueRetryTimer = null;
+        processQueue();
+      }, wait);
+      return wait;
+    }
+    async function processQueue() {
+      if (queueProcessing) return;
+      var item = headItem();
+      if (!item) { renderLive(); return; }
+      if (item.state === 'awaiting_choice' || item.state === 'failed') {
+        renderHeadCard();
+        return;
+      }
+      if (queuePaused) {
+        renderLive('Leitura pausada', queue.length + (queue.length === 1 ? ' leitura na fila · toque em Continuar.' : ' leituras na fila · toque em Continuar.'));
+        return;
+      }
+      if (item.state === 'retry_wait' && item.nextAttemptAt > Date.now()) {
+        var waitMs = scheduleRetry(item);
+        showFeedback('warning',
+          '<strong>Sem confirmação ainda.</strong><br>' + escapeFn(item.code) +
+          ' continua na fila e tenta de novo em ' + Math.max(1, Math.ceil(waitMs / 1000)) + 's.' +
+          queueRemainingText(), item.scanId);
+        renderLive('Aguardando nova tentativa', item.code + ' · continua na fila.');
+        return;
+      }
+
+      queueProcessing = true;
+      item.state = 'queued';
+      persistQueue();
+      renderLive('Registrando…', item.code + (item.chosenService || item.serviceType
+        ? ' · ' + labelFn(item.chosenService || item.serviceType) : ''));
+      try {
+        if (!item.chosenService) {
+          var previewData = await rpcWithTimeout('bdc2027_partner_preview_voucher', {
+            p_credential_code: item.code,
+            p_establishment_id: estId,
+            p_service_type: item.serviceType || null,
+            p_device: 'web-scanner-queue'
+          });
+          var row = firstRow(previewData);
+          if (!row || !row.status) throw uncertainError('Resposta inválida do servidor ao conferir o voucher.');
+          item.preview = snapshotPreview(row, item.code);
+          persistQueue();
+
+          if (row.status !== 'ok' && row.status !== 'service_required') {
+            if (['duplicate','already_redeemed','already_used','used','wrong_establishment','wrong_category','wrong_service','unauthorized','not_authorized','not_eligible','ineligible','blocked','suspended','denied','refused','service_unavailable','not_found','invalid','expired','cancelled'].indexOf(row.status) !== -1) {
+              terminalRefusal(item, row);
+              return;
+            }
+            throw uncertainError(row.message || 'Resposta inesperada do servidor ao conferir o voucher.');
+          }
+
+          var opts = item.preview.service_options;
+          var available = opts.filter(function (o) { return o.available === true; });
+          var chosen = null;
+          if (item.serviceType) {
+            var requested = opts.filter(function (o) { return o.service_type === item.serviceType; })[0];
+            if (requested && !requested.available) {
+              terminalRefusal(item, {
+                status: requested.already_redeemed_at ? 'already_redeemed' : 'unauthorized',
+                participant_name: row.participant_name,
+                service_type: item.serviceType,
+                message: requested.reason || 'Este serviço não está disponível para esta credencial.',
+                already_redeemed_at: requested.already_redeemed_at
+              });
+              return;
+            }
+            if (row.service_type && row.service_type !== item.serviceType) {
+              terminalRefusal(item, {
+                status: 'wrong_category',
+                participant_name: row.participant_name,
+                service_type: item.serviceType,
+                message: 'O servidor devolveu outro serviço; nada foi registrado no serviço trocado.'
+              });
+              return;
+            }
+            chosen = item.serviceType;
+          } else if (needsDetail()) {
+            if (!opts.length && !row.service_type) throw uncertainError('O servidor não informou o atendimento disponível.');
+            if (opts.length && !available.length) {
+              terminalRefusal(item, {
+                status: 'unauthorized', participant_name: row.participant_name,
+                message: 'Nenhum atendimento disponível para esta credencial neste estabelecimento.'
+              });
+              return;
+            }
+            item.state = 'awaiting_choice';
+            persistQueue();
+            renderChoiceCard(item);
+            showFeedback('warning', '<strong>Escolha o atendimento abaixo.</strong><br>' +
+              escapeFn(item.code) + ' fica na fila até confirmar ou cancelar.' + queueRemainingText());
+            return;
+          } else if (available.length === 1 && (!row.service_type || row.service_type === available[0].service_type)) {
+            chosen = available[0].service_type;
+          } else if (!opts.length && row.service_type) {
+            chosen = row.service_type;
+          } else if (opts.length && !available.length) {
+            terminalRefusal(item, {
+              status: 'unauthorized', participant_name: row.participant_name,
+              message: 'Nenhum atendimento disponível para esta credencial neste estabelecimento.'
+            });
+            return;
+          } else {
+            item.state = 'awaiting_choice';
+            persistQueue();
+            renderChoiceCard(item);
+            showFeedback('warning', '<strong>Escolha o atendimento abaixo.</strong><br>' +
+              escapeFn(item.code) + ' fica na fila até confirmar ou cancelar.' + queueRemainingText());
+            return;
+          }
+          item.chosenService = chosen;
+          persistQueue();
+        }
+
+        var confirmData = await rpcWithTimeout('bdc2027_partner_confirm_voucher', {
+          p_credential_code: item.code,
+          p_establishment_id: estId,
+          p_service_type: item.chosenService,
+          p_device: item.source === 'camera' ? 'web-scanner-continuous' : 'web-scanner',
+          p_service_detail: item.detail || null,
+          p_scan_id: item.scanId,
+          p_scanned_at: item.scannedAt
+        });
+        var conf = firstRow(confirmData);
+        if (!conf || !conf.status) throw uncertainError('Resposta inválida do servidor ao confirmar; a leitura continua na fila.');
+        if (conf.status === 'service_required') {
+          item.preview = snapshotPreview(conf, item.code);
+          if (item.preview.service_options.length) {
+            item.chosenService = null;
+            item.state = 'awaiting_choice';
+            persistQueue();
+            renderChoiceCard(item);
+            showFeedback('warning', '<strong>Escolha o atendimento abaixo.</strong><br>' +
+              escapeFn(item.code) + ' continua na fila.' + queueRemainingText());
+          } else {
+            item.state = 'failed';
+            item.failedStage = 'confirm_service_required';
+            item.lastError = conf.message || 'O servidor pediu a escolha do serviço sem listar as opções.';
+            persistQueue();
+            renderFailedCard(item);
+          }
+          return;
+        }
+        if (conf.status !== 'valid' && conf.status !== 'success') {
+          if (['duplicate','already_redeemed','already_used','used','wrong_establishment','wrong_category','wrong_service','unauthorized','not_authorized','not_eligible','ineligible','blocked','suspended','denied','refused','service_unavailable','not_found','invalid','expired','cancelled'].indexOf(conf.status) !== -1) {
+            terminalRefusal(item, conf);
+            return;
+          }
+          throw uncertainError(conf.message || 'Resposta inesperada do servidor ao confirmar; a leitura continua na fila.');
+        }
+        var checked = validateConfirmation(item, conf);
+        if (!checked.ok) {
+          throw uncertainError('O servidor respondeu sucesso sem confirmar código, serviço e horário desta leitura; ela continua na fila para conferir com o mesmo registro.');
+        }
+
+        var participantName = conf.participant_name || (item.preview && item.preview.participant_name) || 'Participante';
+        var confirmedLabel = conf.service_label || labelFn(checked.serviceType, conf);
+        var confirmedDetail = conf.service_detail || '';
+        removeQueueItem(item.scanId);
+        queueOk += 1;
+        scanSignal(true);
+        showFeedback('success',
+          '<strong>✓ Registrado: ' + escapeFn(participantName) + '</strong>' +
+          '<br>Credencial: ' + escapeFn(checked.credentialCode) +
+          '<br>Serviço: ' + escapeFn(confirmedLabel) + (confirmedDetail ? ' — ' + escapeFn(confirmedDetail) : '') +
+          '<br>Horário: ' + escapeFn(formatFn(checked.redeemedAt)) +
+          queueRemainingText());
+        renderLive('✓ Registrado: ' + participantName,
+          checked.credentialCode + ' · ' + confirmedLabel + ' · próximo QR Code.', 'ok');
+        scheduleHistoryReload();
+        renderHeadCard();
+      } catch (err) {
+        var current = headItem();
+        if (!current || current.scanId !== item.scanId) return;
+        if (isTransientError(err) && !(err.uncertain && item.attempts >= 5)) {
+          item.attempts += 1;
+          item.state = 'retry_wait';
+          item.nextAttemptAt = Date.now() + backoffMs(item.attempts);
+          item.lastError = (err && err.message) || 'Falha de comunicação.';
+          persistQueue();
+          scanSignal(false);
+          var waitSec = Math.max(1, Math.ceil((item.nextAttemptAt - Date.now()) / 1000));
+          showFeedback('warning',
+            '<strong>Ainda não confirmado.</strong><br>' + escapeFn(item.code) +
+            ' continua salvo na fila e tenta de novo em ' + waitSec + 's. Não precisa ler de novo.' +
+            queueRemainingText(), item.scanId);
+          renderLive('Aguardando nova tentativa', item.code + ' · continua na fila.', 'error');
+          scheduleRetry(item);
+        } else {
+          item.state = 'failed';
+          item.failedStage = item.chosenService ? 'confirm' : 'preview';
+          item.lastError = (err && err.message) || 'Falha de comunicação.';
+          persistQueue();
+          scanSignal(false);
+          showFeedback('danger',
+            '<strong>Leitura não concluída.</strong><br>' + escapeFn(item.code) +
+            ' continua na fila: tente de novo ou cancele no cartão abaixo.' + queueRemainingText());
+          renderFailedCard(item);
+          if (typeof global._gpVerifyLiveAccess === 'function' &&
+              (String((err && err.code) || '') === '42501' || /permiss|autoriz|revog|desativ/i.test(String((err && err.message) || '')))) {
+            global._gpVerifyLiveAccess();
+          }
+        }
+      } finally {
+        queueProcessing = false;
+        renderLive();
+        var next = headItem();
+        if (next && next.state === 'queued' && !queuePaused) scheduleProcess(0);
+      }
+    }
+    function enqueueCode(rawValue, source, scannedAt) {
+      var code = normalizeCode(rawValue);
+      if (!code) {
+        showFeedback('danger', '<strong>Informe ou escaneie o código do voucher.</strong>');
+        return false;
+      }
+      var serviceType = preselectedService();
+      if (serviceRequired() && !serviceType) {
+        showFeedback('warning', '<strong>Nenhum serviço disponível agora.</strong><br>' + noServiceMessage());
+        renderLive('Nenhum serviço disponível agora', noServiceMessage(), 'error');
+        return false;
+      }
+      var candidate = { code: code, serviceType: serviceType };
+      var duplicate = queue.filter(function (item) { return queueItemsConflict(item, candidate); })[0];
+      if (duplicate) {
+        showFeedback('warning', '<strong>Já está na fila.</strong><br>' + escapeFn(code) +
+          (duplicate.state === 'awaiting_choice' ? ' aguarda a escolha abaixo.' : ' não precisa ler de novo.') +
+          queueRemainingText());
+        renderHeadCard();
+        return false;
+      }
+      if (queue.length >= 500) {
+        showFeedback('danger', '<strong>Fila cheia.</strong><br>Resolva as leituras aguardando antes de ler mais.');
+        return false;
+      }
+      var item = {
+        scanId: newScanId(),
+        code: code,
+        serviceType: serviceType || null,
+        chosenService: null,
+        detail: null,
+        source: source || 'manual',
+        scannedAt: scannedAt || new Date().toISOString(),
+        state: 'queued',
+        attempts: 0,
+        nextAttemptAt: 0,
+        preview: null,
+        lastError: null,
+        failedStage: null
+      };
+      queue.push(item);
+      var saved = persistQueue();
+      if (codeInput) codeInput.value = code;
+      var head = headItem();
+      if (head && head.state === 'awaiting_choice' && head.scanId !== item.scanId) {
+        showFeedback('info', '<strong>Na fila: ' + escapeFn(code) + '</strong><br>A escolha anterior continua abaixo.' + queueRemainingText());
+        renderChoiceCard(head);
+      } else if (queuePaused) {
+        showFeedback('info', '<strong>Na fila: ' + escapeFn(code) + '</strong><br>Leitura pausada; registra ao continuar.' + queueRemainingText());
+      } else if (saved) {
+        showFeedback('info', '<strong>Na fila: ' + escapeFn(code) + '</strong>' + queueRemainingText());
+      }
+      renderLive('Na fila: ' + code, queuePaused ? 'Pausado · registra ao continuar.' : 'Registrando um por um.');
+      scheduleProcess(0);
       return true;
     }
-    function toggleScanPause() {
-      if (!activeStream) return;
-      scanPaused = !scanPaused;
-      renderScanLive(scanPaused ? 'Leitura pausada' : 'Câmera aberta · lendo um por um',
-        scanPaused ? 'Toque em Continuar para voltar a ler.' : 'Aponte para o próximo QR Code.');
-      if (!scanPaused) processScanQueue();
-    }
-    function stopCameraStream() {
-      scanQueue = [];
-      scanPaused = false;
-      scanGeneration += 1;
-      if (scanTimer) {
-        clearTimeout(scanTimer);
-        scanTimer = null;
+    function handleCameraCode(rawValue) {
+      var code = normalizeCode(rawValue);
+      if (!code) return false;
+      var now = Date.now();
+      var lastSeen = presentCodes[code] || 0;
+      presentCodes[code] = now;
+      Object.keys(presentCodes).forEach(function (key) {
+        if (now - presentCodes[key] > 30000) delete presentCodes[key];
+      });
+      /* O mesmo QR parado nunca redispara — nem depois de trocar o
+         serviço, nem pausando/continuando. Só volta a valer depois
+         de sair do quadro por pelo menos 2,5s. */
+      if (presenceSuppresses(lastSeen, now)) return false;
+      if (queuePaused) {
+        renderLive('Leitura pausada', code + ' no quadro · retire e apresente de novo ao continuar.');
+        return false;
       }
+      return enqueueCode(code, 'camera', new Date(now).toISOString());
+    }
+    function cancelQueueItem(scanId, message) {
+      var item = queue.filter(function (entry) { return entry.scanId === scanId; })[0];
+      if (!item) return;
+      if (queueProcessing && headItem() && headItem().scanId === scanId) {
+        showFeedback('warning', '<strong>Registrando agora.</strong><br>Aguarde a resposta antes de cancelar ' + escapeFn(item.code) + '.');
+        return;
+      }
+      removeQueueItem(scanId);
+      clearPreviewCard();
+      showFeedback('info', '<strong>' + escapeFn(message || 'Leitura cancelada.') + '</strong><br>' +
+        escapeFn(item.code) + ' saiu da fila.' + queueRemainingText());
+      renderLive('Leitura cancelada', item.code + ' · fila continua.');
+      renderHeadCard();
+      scheduleProcess(0);
+    }
+    function toggleQueuePause() {
+      if (!activeStream) return;
+      queuePaused = !queuePaused;
+      if (queuePaused) {
+        renderLive('Leitura pausada', queueProcessing
+          ? 'Termina a leitura atual e para; o restante fica na fila.'
+          : 'Toque em Continuar para voltar a ler. A fila fica salva.');
+        showFeedback('info', '<strong>Leitura pausada.</strong>' + queueRemainingText());
+      } else {
+        renderLive('Câmera aberta · lendo um por um', 'Retire o QR do quadro e apresente o próximo.');
+        scheduleProcess(0);
+      }
+    }
+
+    /* ---------- Câmera com guarda de corrida ---------- */
+    function stopCameraStream(reason) {
+      cameraGeneration += 1;
+      if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
       if (activeStream) {
-        activeStream.getTracks().forEach(function (track) { track.stop(); });
+        activeStream.getTracks().forEach(function (track) {
+          try { track.stop(); } catch (_) {}
+        });
         activeStream = null;
       }
-      if (videoStreamEl) {
-        try { videoStreamEl.pause(); } catch (_) {}
-        videoStreamEl.srcObject = null;
+      cameraStarting = false;
+      queuePaused = false;
+      presentCodes = {};
+      if (videoEl) {
+        try { videoEl.pause(); } catch (_) {}
+        videoEl.srcObject = null;
       }
-      if (cameraViewfinder) cameraViewfinder.hidden = true;
-      if (cameraPlaceholder) cameraPlaceholder.hidden = false;
+      if (camViewfinder) camViewfinder.hidden = true;
+      if (camPlaceholder) camPlaceholder.hidden = false;
+      if (btnStartCam) btnStartCam.disabled = false;
+      renderLive();
+      if (reason === 'track-ended') {
+        showFeedback('warning', '<strong>Câmera encerrada.</strong><br>A fila continua salva e registrando.' + queueRemainingText());
+      }
+      /* Fechar a câmera não apaga nem trava a fila. */
+      scheduleProcess(0);
     }
-
-    function scheduleScan(generation, delay) {
-      if (generation !== scanGeneration || !activeStream) return;
-      scanTimer = setTimeout(function () {
-        scanCameraFrame(generation);
-      }, delay);
-    }
-
-    function decodeWithJsQr() {
-      if (!qrCanvasEl || typeof global.jsQR !== 'function') return '';
-      var sourceWidth = videoStreamEl.videoWidth || 0;
-      var sourceHeight = videoStreamEl.videoHeight || 0;
-      if (!sourceWidth || !sourceHeight) return '';
-
-      // 720px no maior lado lê bem o QR do voucher sem fritar o
-      // celular da recepção a cada frame.
-      var scale = Math.min(1, 720 / Math.max(sourceWidth, sourceHeight));
-      var width = Math.max(1, Math.round(sourceWidth * scale));
-      var height = Math.max(1, Math.round(sourceHeight * scale));
-      if (qrCanvasEl.width !== width) qrCanvasEl.width = width;
-      if (qrCanvasEl.height !== height) qrCanvasEl.height = height;
-
-      var ctx = qrCanvasEl.getContext('2d', { willReadFrequently: true });
+    function decodeWithJsQr(source, sourceWidth, sourceHeight) {
+      if (typeof global.jsQR !== 'function' || !sourceWidth || !sourceHeight) return '';
+      var canvas = qrCanvasEl || document.createElement('canvas');
+      var scale = Math.min(1, 960 / Math.max(sourceWidth, sourceHeight));
+      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return '';
-      ctx.drawImage(videoStreamEl, 0, 0, width, height);
-      var imageData = ctx.getImageData(0, 0, width, height);
-      var result = global.jsQR(imageData.data, width, height, {
-        inversionAttempts: 'attemptBoth'
-      });
-      return result && result.data ? String(result.data) : '';
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+      var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var found = global.jsQR(imageData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+      return found && found.data ? String(found.data) : '';
     }
-
+    function scheduleScan(generation, delay) {
+      if (generation !== cameraGeneration || !activeStream) return;
+      if (scanTimer) clearTimeout(scanTimer);
+      scanTimer = setTimeout(function () { scanCameraFrame(generation); }, delay);
+    }
     async function scanCameraFrame(generation) {
-      if (generation !== scanGeneration || !activeStream) return;
-      if (!videoStreamEl || videoStreamEl.readyState < 2) {
+      if (generation !== cameraGeneration || !activeStream) return;
+      if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) {
         scheduleScan(generation, 180);
         return;
       }
-
       var decoded = '';
-      try {
-        if (barcodeDetector && !barcodeDetectorFailed) {
-          var codes = await barcodeDetector.detect(videoStreamEl);
-          if (codes && codes.length && codes[0].rawValue) {
-            decoded = String(codes[0].rawValue);
-          }
-        } else {
-          decoded = decodeWithJsQr();
-        }
-      } catch (scanErr) {
-        if (barcodeDetector && !barcodeDetectorFailed) {
-          // Alguns navegadores expõem BarcodeDetector mas falham na
-          // leitura; daqui em diante a reserva é o jsQR vendorizado.
+      if (barcodeDetector && !barcodeDetectorFailed) {
+        try {
+          var detectPromise = barcodeDetector.detect(videoEl);
+          var codes = await Promise.race([
+            detectPromise,
+            new Promise(function (_, reject) {
+              setTimeout(function () { reject(new Error('detector timeout')); }, 1800);
+            })
+          ]);
+          if (codes && codes.length && codes[0].rawValue) decoded = String(codes[0].rawValue);
+        } catch (_) {
           barcodeDetectorFailed = true;
           barcodeDetector = null;
-          scheduleScan(generation, 120);
-          return;
         }
-        // Frame ilegível é o caso comum enquanto a pessoa posiciona
-        // o QR; a próxima tentativa acontece logo em seguida.
       }
-
-      if (generation !== scanGeneration || !activeStream) return;
-      if (decoded) {
-        enqueueScanCode(decoded);
-        scheduleScan(generation, barcodeDetector ? 220 : 150);
-        return;
+      if (!decoded && generation === cameraGeneration && activeStream) {
+        try { decoded = decodeWithJsQr(videoEl, videoEl.videoWidth, videoEl.videoHeight); } catch (_) {}
       }
-
-      scheduleScan(generation, barcodeDetector ? 260 : 170);
+      if (generation !== cameraGeneration || !activeStream) return;
+      if (decoded) handleCameraCode(decoded);
+      scheduleScan(generation, decoded ? 180 : 240);
     }
-
-    async function createBarcodeDetector() {
-      if (barcodeDetectorFailed || typeof global.BarcodeDetector !== 'function') return null;
+    async function createBarcodeDetector(generation) {
+      if (barcodeDetectorFailed || typeof global.BarcodeDetector !== 'function') return;
       try {
         if (typeof global.BarcodeDetector.getSupportedFormats === 'function') {
           var formats = await global.BarcodeDetector.getSupportedFormats();
-          if (!formats || formats.indexOf('qr_code') === -1) return null;
+          if (!formats || formats.indexOf('qr_code') === -1) return;
         }
-        return new global.BarcodeDetector({ formats: ['qr_code'] });
+        if (generation !== cameraGeneration || !activeStream) return;
+        barcodeDetector = new global.BarcodeDetector({ formats: ['qr_code'] });
       } catch (_) {
         barcodeDetectorFailed = true;
-        return null;
+        barcodeDetector = null;
       }
     }
-
     async function startCameraScanner() {
-      if (previewInFlight || confirmInFlight) return;
-      clearPreview();
-      stopCameraStream();
-
+      if (activeStream || cameraStarting) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setFeedback('warning', 'Acesso à câmera não suportado neste navegador. Digite o código do voucher.');
+        showFeedback('warning', '<strong>Câmera indisponível neste navegador.</strong><br>Digite o código ou envie a imagem do QR.');
         return;
       }
       if (typeof global.BarcodeDetector !== 'function' && typeof global.jsQR !== 'function') {
-        setFeedback('warning', 'Leitor de QR indisponível neste navegador. Digite o código do voucher.');
+        showFeedback('warning', '<strong>Leitor de QR indisponível neste navegador.</strong><br>Digite o código do voucher.');
         return;
       }
-
+      cameraStarting = true;
+      var generation = ++cameraGeneration;
+      if (btnStartCam) btnStartCam.disabled = true;
+      var stream = null;
       try {
-        var stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
-        activeStream = stream;
-        if (videoStreamEl) {
-          videoStreamEl.srcObject = stream;
-          try { await videoStreamEl.play(); } catch (_) {}
-        }
-        if (!activeStream) return;
-        if (cameraPlaceholder) cameraPlaceholder.hidden = true;
-        if (cameraViewfinder) cameraViewfinder.hidden = false;
-        setFeedback('info', 'Câmera aberta · lendo um por um.');
-        renderScanLive('Câmera aberta · lendo um por um', 'Aponte para o próximo QR Code.');
-
-        barcodeDetector = await createBarcodeDetector();
-        if (!activeStream) return;
-        var generation = ++scanGeneration;
-        scheduleScan(generation, 80);
-      } catch (camErr) {
-        console.warn('Erro ao acessar câmera:', camErr);
-        stopCameraStream();
-        setFeedback('warning', 'Permissão de câmera negada ou dispositivo indisponível. Utilize a digitação manual abaixo.');
-      }
-    }
-
-    function renderRefusal(row) {
-      var status = row && row.status;
-      var message = (row && row.message) || 'Não foi possível validar o voucher.';
-      var participantName = row && row.participant_name;
-      var title = 'Voucher recusado';
-      var kind = 'danger';
-
-      if (status === 'duplicate' || status === 'already_redeemed') {
-        title = 'Voucher já utilizado';
-        kind = 'warning';
-      } else if (status === 'wrong_establishment') {
-        title = 'Outra pousada';
-      } else if (status === 'wrong_category') {
-        title = 'Serviço incompatível';
-      } else if (status === 'unauthorized') {
-        title = 'Sem direito a este serviço';
-      } else if (status === 'service_required') {
-        title = 'Selecione o serviço';
-        kind = 'warning';
-      }
-
-      var html = '<strong>' + gpEscapeHtml(title) + '</strong>';
-      if (participantName) {
-        html += '<br>Participante: <strong>' + gpEscapeHtml(participantName) + '</strong>';
-      }
-      html += '<br>' + gpEscapeHtml(message);
-      var redeemedAt = row && (row.already_redeemed_at || row.redeemed_at);
-      if (redeemedAt) {
-        html += '<br>Utilizado em: ' + gpEscapeHtml(new Date(redeemedAt).toLocaleString('pt-BR'));
-      }
-      if (row && row.operator_label) {
-        html += '<br>Operador: ' + gpEscapeHtml(row.operator_label);
-      }
-      setFeedback(kind, html);
-    }
-
-    function renderPreview(row, code, serviceType) {
-      if (!previewCard) return;
-      var participantName = row.participant_name || 'Participante';
-      var confirmLabel = serviceType === 'hospedagem_checkout'
-        ? 'Confirmar check-out'
-        : 'Confirmar check-in';
-      var codeHtml = /^BDC-\d{6}$/.test(code)
-        ? '<div class="gp-voucher-preview-code">' + gpEscapeHtml(code) + '</div>'
-        : '';
-
-      pendingPreview = {
-        code: code,
-        serviceType: serviceType,
-        participantName: participantName
-      };
-
-      previewCard.innerHTML =
-        '<div class="gp-voucher-preview-eyebrow">Confira antes de resgatar</div>' +
-        '<div class="gp-voucher-preview-name">' + gpEscapeHtml(participantName) + '</div>' +
-        '<div class="gp-voucher-preview-service">' + gpEscapeHtml(serviceLabel(serviceType, row)) + '</div>' +
-        (row.establishment_name
-          ? '<div class="gp-voucher-preview-place">' + gpEscapeHtml(row.establishment_name) + '</div>'
-          : '') +
-        codeHtml +
-        '<div class="gp-voucher-preview-actions">' +
-          '<button type="button" id="btn-confirm-voucher-exec" class="gp-btn gp-btn-primary">' + gpEscapeHtml(confirmLabel) + '</button>' +
-          '<button type="button" id="btn-cancel-voucher-preview" class="gp-btn gp-btn-ghost">Cancelar</button>' +
-        '</div>';
-      previewCard.hidden = false;
-      feedbackBox.hidden = true;
-      if (previewCard.scrollIntoView) {
-        previewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-
-      var btnCancelPreview = document.getElementById('btn-cancel-voucher-preview');
-      if (btnCancelPreview) {
-        btnCancelPreview.addEventListener('click', function () {
-          if (confirmInFlight) return;
-          clearPreview();
-          setFeedback('info', 'Nada foi resgatado.');
-          codeInput.focus();
-        });
-      }
-
-      var btnConfirm = document.getElementById('btn-confirm-voucher-exec');
-      if (btnConfirm) {
-        btnConfirm.addEventListener('click', confirmPreview);
-      }
-    }
-
-    async function previewVoucher(codeOverride) {
-      if (activeStream && enqueueScanCode(
-        typeof codeOverride === 'string' ? codeOverride : codeInput.value)) return;
-      if (previewInFlight || confirmInFlight) return;
-      var code = normalizeVoucherCode(
-        typeof codeOverride === 'string' ? codeOverride : codeInput.value
-      );
-      var serviceType = selectedServiceType();
-      codeInput.value = code;
-      clearPreview();
-
-      if (!code) {
-        setFeedback('danger', 'Por favor, informe ou escaneie o código do voucher.');
-        codeInput.focus();
-        return;
-      }
-      if (allowedLodgingServices.indexOf(serviceType) === -1) {
-        setFeedback('danger', 'Serviço não autorizado para estabelecimentos de hospedagem.');
-        return;
-      }
-
-      previewInFlight = true;
-      btnValidate.disabled = true;
-      if (btnStartCamera) btnStartCamera.disabled = true;
-      setFeedback('info', 'Conferindo voucher...');
-
-      try {
-        var rpcRes = await client.rpc('bdc2027_partner_preview_voucher', {
-          p_credential_code: code,
-          p_establishment_id: estId,
-          p_service_type: serviceType,
-          p_device: 'web-scanner'
-        });
-        if (rpcRes.error) throw rpcRes.error;
-        var row = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
-        if (!row) {
-          setFeedback('danger', 'Resposta inválida do validador.');
+        if (generation !== cameraGeneration) {
+          stream.getTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
           return;
         }
-        if (row.status === 'ok') {
-          renderPreview(row, code, serviceType);
-        } else {
-          renderRefusal(row);
-        }
-      } catch (previewErr) {
-        setFeedback('danger', 'Erro ao conferir voucher: ' + gpEscapeHtml((previewErr && previewErr.message) || 'Falha de comunicação.'));
-      } finally {
-        previewInFlight = false;
-        btnValidate.disabled = false;
-        if (btnStartCamera) btnStartCamera.disabled = false;
-      }
-    }
-
-    async function confirmPreview() {
-      if (!pendingPreview || confirmInFlight) return;
-      var pending = pendingPreview;
-      var btnConfirm = document.getElementById('btn-confirm-voucher-exec');
-      var btnCancelPreview = document.getElementById('btn-cancel-voucher-preview');
-      confirmInFlight = true;
-      if (btnConfirm) {
-        btnConfirm.disabled = true;
-        btnConfirm.textContent = 'Confirmando...';
-      }
-      if (btnCancelPreview) btnCancelPreview.disabled = true;
-      setFeedback('info', 'Registrando o resgate...');
-
-      try {
-        var rpcRes = await client.rpc('bdc2027_partner_confirm_voucher', {
-          p_credential_code: pending.code,
-          p_establishment_id: estId,
-          p_service_type: pending.serviceType,
-          p_device: 'web-scanner',
-          p_service_detail: null
+        activeStream = stream;
+        stream.getTracks().forEach(function (track) {
+          var onEnded = function () {
+            if (activeStream === stream && generation === cameraGeneration) stopCameraStream('track-ended');
+          };
+          if (typeof track.addEventListener === 'function') track.addEventListener('ended', onEnded);
+          else track.onended = onEnded;
         });
-        if (rpcRes.error) throw rpcRes.error;
-        var row = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
-        if (!row) throw new Error('Resposta inválida do validador.');
-
-        if (row.status === 'valid' || row.status === 'success') {
-          var participantName = row.participant_name || pending.participantName || 'Participante';
-          var redeemedAt = row.redeemed_at || new Date().toISOString();
-          clearPreview();
-          codeInput.value = '';
-          setFeedback('success',
-            '<strong>Voucher válido e resgatado</strong><br>' +
-            'Participante: <strong>' + gpEscapeHtml(participantName) + '</strong><br>' +
-            'Serviço: ' + gpEscapeHtml(serviceLabel(pending.serviceType, row)) + '<br>' +
-            '<span class="gp-muted gp-voucher-redeemed-at">Horário: ' +
-              gpEscapeHtml(new Date(redeemedAt).toLocaleTimeString('pt-BR')) +
-            '</span>');
-          // Decisao 53: validou, a lista de check-in/out e relida
-          // para o check aparecer na linha do hospede.
-          loadCheckinList(client, estId);
-        } else {
-          clearPreview();
-          renderRefusal(row);
+        if (videoEl) {
+          videoEl.srcObject = stream;
+          await videoEl.play();
         }
-      } catch (confirmErr) {
-        // Sem resposta definitiva, a prévia fica na tela para a
-        // recepção conferir a lista antes de tentar de novo.
-        setFeedback('danger',
-          'Erro ao confirmar voucher: ' + gpEscapeHtml((confirmErr && confirmErr.message) || 'Falha de comunicação.') +
-          '<br>Confira a lista antes de tentar de novo.');
-        if (btnConfirm) {
-          btnConfirm.disabled = false;
-          btnConfirm.textContent = pending.serviceType === 'hospedagem_checkout'
-            ? 'Confirmar check-out'
-            : 'Confirmar check-in';
+        if (generation !== cameraGeneration || activeStream !== stream) return;
+        cameraStarting = false;
+        queuePaused = false;
+        presentCodes = {};
+        if (camPlaceholder) camPlaceholder.hidden = true;
+        if (camViewfinder) camViewfinder.hidden = false;
+        renderLive('Câmera aberta · lendo um por um', 'Aponte para o próximo QR Code.');
+        createBarcodeDetector(generation);
+        scheduleScan(generation, 80);
+        scheduleProcess(0);
+      } catch (_) {
+        if (stream) stream.getTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
+        if (generation === cameraGeneration) {
+          cameraStarting = false;
+          activeStream = null;
+          if (btnStartCam) btnStartCam.disabled = false;
+          if (camViewfinder) camViewfinder.hidden = true;
+          if (camPlaceholder) camPlaceholder.hidden = false;
+          showFeedback('danger', '<strong>Câmera indisponível.</strong><br>Permissão negada ou aparelho sem câmera. Digite o código ou envie a imagem do QR.');
         }
-        if (btnCancelPreview) btnCancelPreview.disabled = false;
-      } finally {
-        confirmInFlight = false;
       }
     }
 
-    if (btnStartCamera) btnStartCamera.addEventListener('click', startCameraScanner);
-    if (btnStopCamera) btnStopCamera.addEventListener('click', stopCameraStream);
-    if (btnPauseCamera) btnPauseCamera.addEventListener('click', toggleScanPause);
-    btnValidate.addEventListener('click', function () {
-      if (activeStream && enqueueScanCode(codeInput.value)) return;
-      previewVoucher();
-    });
+    /* ---------- Imagem do QR: mesma fila, erro visível ---------- */
+    async function handleQrImage(file) {
+      if (!file || imageInFlight) return;
+      imageInFlight = true;
+      var bitmap = null;
+      var objectUrl = null;
+      try {
+        if (file.type && file.type.indexOf('image/') !== 0) throw new Error('O arquivo enviado não é uma imagem.');
+        if (file.size && file.size > 20 * 1024 * 1024) throw new Error('Imagem muito grande; envie uma foto menor do QR Code.');
+        var source = null;
+        var width = 0;
+        var height = 0;
+        if (typeof global.createImageBitmap === 'function') {
+          bitmap = await global.createImageBitmap(file);
+          source = bitmap;
+          width = bitmap.width;
+          height = bitmap.height;
+        } else {
+          objectUrl = global.URL.createObjectURL(file);
+          source = await new Promise(function (resolve, reject) {
+            var img = new Image();
+            img.onload = function () { resolve(img); };
+            img.onerror = function () { reject(new Error('Não foi possível abrir a imagem.')); };
+            img.src = objectUrl;
+          });
+          width = source.naturalWidth || source.width;
+          height = source.naturalHeight || source.height;
+        }
+        var value = '';
+        if (typeof global.BarcodeDetector === 'function') {
+          try {
+            var detector = new global.BarcodeDetector({ formats: ['qr_code'] });
+            var codes = await detector.detect(source);
+            if (codes && codes.length && codes[0].rawValue) value = String(codes[0].rawValue);
+          } catch (_) {}
+        }
+        if (!value) value = decodeWithJsQr(source, width, height);
+        var code = normalizeCode(value);
+        if (!code) {
+          showFeedback('danger', '<strong>QR Code não encontrado na imagem.</strong><br>Envie uma imagem mais nítida ou digite o código.');
+          return;
+        }
+        enqueueCode(code, 'image', new Date().toISOString());
+      } catch (err) {
+        showFeedback('danger', '<strong>Não foi possível ler a imagem.</strong><br>' +
+          escapeFn((err && err.message) || 'Tente outra imagem ou digite o código.'));
+      } finally {
+        imageInFlight = false;
+        if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+        if (objectUrl && global.URL && global.URL.revokeObjectURL) global.URL.revokeObjectURL(objectUrl);
+        if (fileInput) fileInput.value = '';
+      }
+    }
 
-    if (btnClear) {
+    /* ---------- Controles ---------- */
+    if (btnStartCam) btnStartCam.addEventListener('click', startCameraScanner);
+    if (btnStopCam) btnStopCam.addEventListener('click', function () { stopCameraStream('manual'); });
+    if (btnPauseCam) btnPauseCam.addEventListener('click', toggleQueuePause);
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        handleQrImage(fileInput.files && fileInput.files[0]);
+      });
+    }
+    if (btnValidate && codeInput) {
+      btnValidate.addEventListener('click', function () {
+        enqueueCode(codeInput.value, 'manual', new Date().toISOString());
+      });
+      codeInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          enqueueCode(codeInput.value, 'manual', new Date().toISOString());
+        }
+      });
+    }
+    if (btnClear && codeInput) {
       btnClear.addEventListener('click', function () {
-        if (confirmInFlight) return;
+        /* Limpar só limpa o campo: nunca apaga fila nem a escolha
+           aguardando, senão a fila trava sem cartão para resolver. */
         codeInput.value = '';
-        clearPreview();
-        feedbackBox.hidden = true;
-        feedbackBox.textContent = '';
+        if (fileInput) fileInput.value = '';
+        var item = headItem();
+        if (item && (item.state === 'awaiting_choice' || item.state === 'failed')) {
+          renderHeadCard();
+          showFeedback('info', '<strong>Campo limpo.</strong><br>' + escapeFn(item.code) +
+            ' continua aguardando sua decisão abaixo.' + queueRemainingText());
+        } else if (feedbackBox) {
+          feedbackBox.hidden = true;
+          feedbackBox.innerHTML = '';
+        }
         codeInput.focus();
       });
     }
-
-    codeInput.addEventListener('input', function () {
-      if (pendingPreview && normalizeVoucherCode(codeInput.value) !== pendingPreview.code) {
-        clearPreview();
-      }
-    });
-    codeInput.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        previewVoucher();
-      }
-    });
     if (serviceSelect) {
       serviceSelect.addEventListener('change', function () {
-        if (pendingPreview && selectedServiceType() !== pendingPreview.serviceType) {
-          clearPreview();
-        }
+        var label = labelFn(serviceSelect.value);
         if (activeStream) {
-          setFeedback('info', 'Serviço: ' + gpEscapeHtml(serviceLabel(selectedServiceType())) +
-            ' · câmera continua aberta.');
-          renderScanLive('Câmera aberta · ' + serviceLabel(selectedServiceType()),
-            'Próximos QR Codes vão para este serviço.');
+          showFeedback('info', '<strong>Próximo serviço: ' + escapeFn(label) + '</strong><br>' +
+            'O QR que já está no quadro não registra de novo; retire e apresente o próximo.' + queueRemainingText());
+          renderLive('Câmera aberta · ' + label, 'Retire o QR atual do quadro e apresente o próximo.');
+        } else {
+          renderLive();
         }
+        /* Trocar o seletor não muda leitura já enfileirada nem o
+           cartão de escolha aberto: cada item guarda o seu serviço. */
+        renderHeadCard();
+      });
+    }
+    if (previewCard) {
+      previewCard.addEventListener('change', function (event) {
+        if (!event.target || event.target.name !== 'preview-service-radio') return;
+        var confirmBtn = previewCard.querySelector('[data-reader-confirm-choice]');
+        if (confirmBtn) confirmBtn.disabled = !event.target.value;
+      });
+      previewCard.addEventListener('click', function (event) {
+        var target = event.target;
+        var actionEl = target && typeof target.closest === 'function'
+          ? target.closest('[data-reader-confirm-choice],[data-reader-cancel-choice],[data-reader-retry-failed]')
+          : null;
+        if (!actionEl) return;
+        var item = headItem();
+        if (!item) return;
+        if (actionEl.hasAttribute('data-reader-cancel-choice')) {
+          cancelQueueItem(item.scanId, 'Leitura cancelada.');
+          return;
+        }
+        if (actionEl.hasAttribute('data-reader-retry-failed')) {
+          if (item.state !== 'failed') return;
+          if (item.failedStage === 'confirm_service_required') item.chosenService = null;
+          item.state = 'queued';
+          item.attempts = 0;
+          item.nextAttemptAt = 0;
+          item.lastError = null;
+          item.failedStage = null;
+          persistQueue();
+          clearPreviewCard();
+          showFeedback('info', '<strong>Tentando de novo: ' + escapeFn(item.code) + '</strong>' + queueRemainingText());
+          scheduleProcess(0);
+          return;
+        }
+        if (item.state !== 'awaiting_choice') return;
+        var row = item.preview || {};
+        var opts = Array.isArray(row.service_options) ? row.service_options : [];
+        var available = opts.filter(function (o) { return o.available === true; });
+        var radio = previewCard.querySelector('input[name="preview-service-radio"]:checked');
+        var chosen = radio && radio.value ? radio.value : null;
+        if (!chosen && needsDetail() && available.length === 1 && opts.length === 1) {
+          chosen = available[0].service_type;
+        }
+        if (!chosen && !opts.length && row.service_type) chosen = row.service_type;
+        var chosenOption = opts.filter(function (o) { return o.service_type === chosen; })[0];
+        if (!chosen || (chosenOption && !chosenOption.available)) {
+          showFeedback('warning', '<strong>Escolha um atendimento disponível.</strong><br>' +
+            escapeFn(item.code) + ' continua na fila.');
+          return;
+        }
+        var detailInput = previewCard.querySelector('#voucher-service-detail');
+        item.chosenService = chosen;
+        item.detail = detailInput ? (detailInput.value || '').trim() || null : item.detail;
+        item.state = 'queued';
+        item.attempts = 0;
+        item.nextAttemptAt = 0;
+        persistQueue();
+        clearPreviewCard();
+        showFeedback('info', queuePaused
+          ? '<strong>Escolha salva: ' + escapeFn(item.code) + '</strong><br>Registra ao continuar a leitura.' + queueRemainingText()
+          : '<strong>Registrando: ' + escapeFn(item.code) + '</strong>' + queueRemainingText());
+        scheduleProcess(0);
+      });
+    }
+    if (feedbackBox) {
+      feedbackBox.addEventListener('click', function (event) {
+        var target = event.target;
+        var cancelEl = target && typeof target.closest === 'function'
+          ? target.closest('[data-reader-cancel-queue]') : null;
+        if (cancelEl) cancelQueueItem(cancelEl.getAttribute('data-reader-cancel-queue'), 'Leitura cancelada.');
       });
     }
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) stopCameraStream();
+      if (document.hidden && (activeStream || cameraStarting)) stopCameraStream('hidden');
     });
+    global.addEventListener('pagehide', function () {
+      persistQueue();
+      if (activeStream) {
+        activeStream.getTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
+      }
+    });
+    global.addEventListener('online', function () {
+      var item = headItem();
+      if (item && item.state === 'retry_wait') {
+        item.nextAttemptAt = 0;
+        persistQueue();
+        scheduleProcess(0);
+      }
+    });
+    global.addEventListener('offline', function () {
+      if (queue.length) {
+        showFeedback('warning', '<strong>Sem internet.</strong><br>' +
+          queue.length + (queue.length === 1 ? ' leitura continua salva na fila.' : ' leituras continuam salvas na fila.'));
+      }
+    });
+
+    /* Retoma fila de recarregamento/fechamento anterior. */
+    if (queue.length) {
+      var resumed = headItem();
+      if (resumed.state === 'awaiting_choice') {
+        renderChoiceCard(resumed);
+        showFeedback('warning', '<strong>Fila retomada.</strong><br>Escolha o atendimento de ' +
+          escapeFn(resumed.code) + ' para continuar.' + queueRemainingText());
+      } else if (resumed.state === 'failed') {
+        renderFailedCard(resumed);
+        showFeedback('warning', '<strong>Fila retomada.</strong><br>' + escapeFn(resumed.code) +
+          ' aguarda tentar de novo ou cancelar.' + queueRemainingText());
+      } else {
+        showFeedback('info', '<strong>Fila retomada.</strong>' + queueRemainingText());
+      }
+    }
+    renderLive(queue.length ? 'Fila retomada' : 'Leitor pronto',
+      queue.length ? queue.length + (queue.length === 1 ? ' leitura aguardando.' : ' leituras aguardando.')
+        : 'Abra a câmera ou informe o código.');
+    scheduleProcess(0);
+
   }
 
   function resolvePhotoUrl(client, photoPath) {
@@ -6735,6 +7344,17 @@
 
   global.GPEstablishmentArea = {
     initEstabelecimentoArea: initEstabelecimentoArea,
+    setupVoucherValidation: setupVoucherValidation,
+    readerCore: {
+      normalizeCode: gpReaderNormalizeCode,
+      saoPauloParts: gpReaderSaoPauloParts,
+      mealServicesForWeekday: gpReaderMealServicesForWeekday,
+      isTransientError: gpReaderIsTransientError,
+      backoffMs: gpReaderBackoffMs,
+      presenceSuppresses: gpReaderPresenceSuppresses,
+      queueItemsConflict: gpReaderQueueItemsConflict,
+      validateConfirmation: gpReaderValidateConfirmation
+    },
     renderEstablishmentFullData: renderEstablishmentFullData,
     setupAreaNavigation: setupAreaNavigation,
     loadReportsSummary: loadReportsSummary,

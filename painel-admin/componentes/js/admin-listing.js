@@ -47,8 +47,17 @@
   var state = {
     service: 'onibus_rj', rows: [], counts: {}, withoutBoarding: 0,
     loading: false, editingId: null, readerPreview: null,
-    readerStream: null, readerTimer: null, readerQueue: [], readerSeen: {},
-    readerProcessing: false, readerPaused: false, readerOk: 0, readerErrors: 0,
+    readerStream: null, readerTimer: null, readerQueue: [], readerPending: [],
+    readerCounters: {}, readerBlocked: {}, readerSeen: {},
+    readerProcessing: false, readerProcessingId: null, readerPaused: false,
+    readerOk: 0, readerErrors: 0, readerSelectedServiceKey: '',
+    readerGraceServiceKey: '', readerDayKey: null, readerPreviewToken: 0,
+    readerChecking: false, readerCameraOpening: false, readerCameraGen: 0,
+    readerDetectorMuteUntil: 0, readerDetectorTimeouts: 0,
+    readerPresentCode: '', readerPresentHandled: false,
+    readerLastFrameCodeAt: 0, readerRetryTimer: null, readerStorageOk: true,
+    loadToken: 0, countsToken: 0, loadTimer: null, countsTimer: null,
+    rowsService: null,
     voidTarget: null, links: []
   };
   function $(id) { return document.getElementById(id); }
@@ -119,11 +128,25 @@
     });
   }
   async function loadCounts() {
+    var token = ++state.countsToken;
     try {
-      var data = await rpc('bdc2027_admin_listing_counts');
+      var data = await rpcTimeout('bdc2027_admin_listing_counts', {}, 10000);
+      if (token !== state.countsToken) return;
       if (data && typeof data === 'object') state.counts = data;
-    } catch (e) { /* lista aberta mantém o total dela */ }
-    renderCounts();
+    } catch (e) { /* rede: mantém os contadores que já estavam */ }
+    if (token === state.countsToken) renderCounts();
+  }
+  function scheduleCounts(delay) {
+    if (state.countsTimer) clearTimeout(state.countsTimer);
+    state.countsTimer = setTimeout(function () {
+      state.countsTimer = null; loadCounts();
+    }, delay == null ? 350 : delay);
+  }
+  function scheduleLoad(delay) {
+    if (state.loadTimer) clearTimeout(state.loadTimer);
+    state.loadTimer = setTimeout(function () {
+      state.loadTimer = null; load();
+    }, delay == null ? 350 : delay);
   }
   function presenceHtml(row) {
     if (row.origin === 'equipe') return esc(row.detail || '—');
@@ -161,18 +184,23 @@
     var noDoc = state.rows.filter(function (r) {
       return r.origin !== 'equipe' && !r.document_number;
     }).length;
-    state.counts[state.service] = state.rows.length; renderCounts();
-    $('listing-metric-total').textContent = state.rows.length;
-    $('listing-metric-present').textContent = present;
-    $('listing-metric-missing').textContent = Math.max(0, totalCredits - present);
-    $('listing-metric-nodoc').textContent = noDoc;
+    if (state.rowsService === state.service) {
+      state.counts[state.service] = state.rows.length;
+    }
+    renderCounts();
+    var rowsCurrent = state.rowsService === state.service;
+    $('listing-metric-total').textContent = rowsCurrent ? state.rows.length : '…';
+    $('listing-metric-present').textContent = rowsCurrent ? present : '…';
+    $('listing-metric-missing').textContent =
+      rowsCurrent ? Math.max(0, totalCredits - present) : '…';
+    $('listing-metric-nodoc').textContent = rowsCurrent ? noDoc : '…';
     var warn = $('listing-boarding-warning');
-    if (state.withoutBoarding > 0) {
+    if (state.rowsService === state.service && state.withoutBoarding > 0) {
       warn.hidden = false;
       warn.textContent = state.withoutBoarding + ' sem embarque SP/RJ.';
     } else warn.hidden = true;
     var tbody = $('listing-tbody');
-    if (state.loading) {
+    if (!rowsCurrent || (state.loading && !state.rows.length)) {
       tbody.innerHTML = '<tr><td colspan="5" class="listing-empty">Carregando…</td></tr>';
       return;
     }
@@ -207,17 +235,27 @@
     }).join('');
   }
   async function load() {
+    var token = ++state.loadToken;
+    var service = state.service;
     state.loading = true; render();
     try {
-      var data = await rpc('bdc2027_admin_listing', { p_service_key: state.service });
+      var data = await rpcTimeout('bdc2027_admin_listing',
+        { p_service_key: service }, 15000);
+      if (token !== state.loadToken) return; /* resposta velha não volta */
       state.rows = (data && data.rows) || [];
+      state.rowsService = service;
       state.withoutBoarding = (data && data.without_boarding) || 0;
       feedback('');
     } catch (e) {
-      state.rows = []; state.withoutBoarding = 0;
-      feedback((e && e.message) || 'Não foi possível carregar a lista.', true);
+      if (token !== state.loadToken) return;
+      var kept = state.rowsService === service && state.rows.length;
+      if (!kept && state.rowsService !== service) {
+        state.rows = []; state.rowsService = service; state.withoutBoarding = 0;
+      }
+      feedback(((e && e.message) || 'Não foi possível carregar a lista.') +
+        (kept ? ' Lista anterior mantida.' : ''), true);
     } finally {
-      state.loading = false; render();
+      if (token === state.loadToken) { state.loading = false; render(); }
     }
   }
   function setService(service) {
@@ -238,7 +276,7 @@
         bar.scrollTo({ left: bar.scrollLeft + btnRect.right - barRect.right + 16, behavior: 'auto' });
       }
     }
-    load();
+    scheduleLoad(120);
   }
   function openModal(row) {
     state.editingId = row ? row.id : null;
@@ -330,24 +368,113 @@
     global.BC_XLSX_LITE.downloadXlsx(file, SERVICES[state.service], columns, data);
   }
 
-  /* Leitor QR Code — aba exclusiva, primeiro item do menu. */
-  function readerDateKey() {
+  /* Leitor QR Code — aba exclusiva, primeiro item do menu.
+     Fila persistente: leitura só sai da fila com resposta definitiva
+     do servidor (registrado ou recusado). Fechar câmera, trocar de
+     aba, limpar o código ou recarregar a página não apaga a fila
+     nem para o processamento. Confirm é idempotente por p_scan_id
+     e o dia vale pela leitura (p_scanned_at), não pela chegada. */
+  var READER_QUEUE_KEY = 'bdc2027_admin_reader_queue_v1';
+  var READER_RESPIRO_MS = 6000;
+  var READER_EXIT_MS = 900;
+  var READER_PREVIEW_TTL_MS = 120000;
+  function readerRetryBaseMs() {
+    var v = Number(global.__BDC_READER_RETRY_BASE_MS__);
+    return v > 0 ? v : 1000;
+  }
+  function readerRpcTimeoutMs() {
+    var v = Number(global.__BDC_READER_RPC_TIMEOUT_MS__);
+    return v > 0 ? v : 12000;
+  }
+  function rpcTimeout(name, params, ms) {
+    var limit = ms || readerRpcTimeoutMs();
+    return Promise.race([
+      rpc(name, params),
+      new Promise(function (resolve, reject) {
+        setTimeout(function () {
+          var e = new Error('Tempo esgotado aguardando o servidor.');
+          e.code = 'BDC_TIMEOUT'; e.transient = true;
+          reject(e);
+        }, limit);
+      })
+    ]);
+  }
+  /* Transitório = vale tentar de novo com o mesmo scan_id.
+     Recusa definitiva chega como ok:false; erro lançado só é
+     definitivo quando é regra de negócio conhecida. */
+  function isTransientError(e) {
+    if (!e) return true;
+    if (e.transient) return true;
+    var code = String(e.code || '');
+    var status = Number(e.status || e.statusCode || 0);
+    var msg = String(e.message || e || '');
+    if (code === 'BDC_TIMEOUT' || code === 'PGRST202' ||
+        /^PGRST00[0-3]$/.test(code) ||
+        /^(57014|53300|08000|08003|08006|57P03)$/.test(code)) return true;
+    if (status === 401 || status === 408 || status === 429 || status >= 500) return true;
+    if (/failed to fetch|networkerror|load failed|network request failed|tempo esgotado|sessão indisponível|fetch/i.test(msg)) return true;
+    if (/já (foi )?usado|já registrado|sem crédito|não (tem|possui) (crédito|ingresso)|código (inválid|não encontrado)|voucher (inválid|não encontrado|recusad)|embarque (diferente|incorreto|não corresponde)|serviço (incorreto|não corresponde)|não corresponde ao serviço/i.test(msg)) return false;
+    if (status >= 400 && status < 500) return false;
+    if (/^(22|23|42)/.test(code)) return false;
+    return true;
+  }
+  function newScanId() {
+    try {
+      if (global.crypto && typeof global.crypto.randomUUID === 'function') {
+        return global.crypto.randomUUID();
+      }
+    } catch (e) {}
+    var bytes = new Array(16);
+    try {
+      var buf = new Uint8Array(16);
+      global.crypto.getRandomValues(buf);
+      bytes = Array.prototype.slice.call(buf);
+    } catch (e) {
+      for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    var hex = bytes.map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) +
+      '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+  }
+  function readerSimulatedDate() {
     var simulated = global.__BDC_READER_DATE__;
     if (!simulated) {
       try {
         simulated = new URLSearchParams(global.location.search).get('reader_date');
       } catch (e) { simulated = null; }
     }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(simulated || '')) return simulated;
+    return /^\d{4}-\d{2}-\d{2}$/.test(simulated || '') ? simulated : '';
+  }
+  function spDateKey(date) {
     try {
       return new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
-      }).format(new Date());
+      }).format(date);
     } catch (e) {
-      var d = new Date();
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
-        '-' + String(d.getDate()).padStart(2, '0');
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') +
+        '-' + String(date.getDate()).padStart(2, '0');
     }
+  }
+  function readerDateKey() {
+    return readerSimulatedDate() || spDateKey(new Date());
+  }
+  /* Instante da leitura. Em simulação (reader_date), a leitura vale
+     na data simulada com a hora atual de São Paulo — e a tela avisa
+     o tempo todo que é simulação. */
+  function scannedAtNow() {
+    var sim = readerSimulatedDate();
+    if (!sim) return new Date().toISOString();
+    var time = '12:00:00';
+    try {
+      time = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit',
+        second: '2-digit', hour12: false
+      }).format(new Date());
+    } catch (e) {}
+    var d = new Date(sim + 'T' + time + '-03:00');
+    return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
   }
   function readerDayInfo() {
     var info = READER_EVENT_DAYS[readerDateKey()];
@@ -355,155 +482,574 @@
       ? { key: info[0], label: info[1], eventDay: true }
       : { key: '', label: 'Fora do evento · todos os serviços', eventDay: false };
   }
-  function visibleReaderServices() {
+  function serviceByKey(key) {
+    return READER_SERVICES.filter(function (s) { return s[0] === key; })[0] || null;
+  }
+  function dayReaderServices() {
     var day = readerDayInfo();
     if (!day.eventDay) return READER_SERVICES.slice();
     return READER_SERVICES.filter(function (s) {
       return (' ' + s[5] + ' ').indexOf(' ' + day.key + ' ') !== -1;
     });
   }
+  /* Serviço anterior (virada do dia) ou escolhido na Listagem
+     continua visível e selecionável até o operador trocar. */
+  function visibleReaderServices() {
+    var services = dayReaderServices();
+    var grace = serviceByKey(state.readerGraceServiceKey);
+    if (grace && !services.some(function (s) { return s[0] === grace[0]; })) {
+      services.push(grace);
+    }
+    return services;
+  }
+  function isGraceService(key) {
+    return !!key && key === state.readerGraceServiceKey &&
+      !dayReaderServices().some(function (s) { return s[0] === key; });
+  }
   function readerService() {
+    var svc = serviceByKey(state.readerSelectedServiceKey);
+    if (svc) return svc;
     var checked = document.querySelector('input[name="listing-reader-service"]:checked');
-    if (!checked) return null;
-    return visibleReaderServices().filter(function (s) {
-      return s[0] === checked.value;
-    })[0] || null;
+    return checked ? serviceByKey(checked.value) : null;
+  }
+  function normalizeReaderCode(value, allowBare) {
+    var raw = String(value || '').trim().toUpperCase();
+    var match = raw.match(/BDC[\s-]?(\d{6})/);
+    if (match) return 'BDC-' + match[1];
+    if (allowBare) {
+      var bare = raw.match(/^(\d{6})$/);
+      if (bare) return 'BDC-' + bare[1];
+    }
+    return raw.replace(/\s+/g, '');
   }
   function readerFeedback(msg, isError) {
     var el = $('listing-reader-feedback');
+    if (!el) return;
     el.hidden = !msg;
     el.textContent = msg || '';
     el.classList.toggle('customer-feedback--error', !!isError);
     el.classList.toggle('customer-feedback--ok', !isError);
   }
-  function normalizeReaderCode(value) {
-    var raw = String(value || '').trim().toUpperCase();
-    var match = raw.match(/\bBDC-\d{6}\b/);
-    return match ? match[0] : raw;
+  function counterBucket(dayKey, create) {
+    var bucket = state.readerCounters[dayKey];
+    if (!bucket && create) {
+      bucket = { ok: 0, errors: 0, byService: {} };
+      state.readerCounters[dayKey] = bucket;
+    }
+    return bucket || { ok: 0, errors: 0, byService: {} };
+  }
+  function syncReaderCounters() {
+    var bucket = counterBucket(readerDateKey(), false);
+    state.readerOk = bucket.ok || 0;
+    state.readerErrors = bucket.errors || 0;
+  }
+  function persistReader() {
+    try {
+      global.localStorage.setItem(READER_QUEUE_KEY, JSON.stringify({
+        v: 1,
+        queue: state.readerQueue,
+        pending: state.readerPending,
+        counters: state.readerCounters,
+        selectedServiceKey: state.readerSelectedServiceKey || '',
+        graceServiceKey: state.readerGraceServiceKey || '',
+        selectedDayKey: state.readerDayKey || readerDateKey()
+      }));
+      state.readerStorageOk = true;
+    } catch (e) {
+      state.readerStorageOk = false;
+    }
+  }
+  function validQueueItem(item) {
+    return item && typeof item === 'object' && item.scanId && item.code &&
+      serviceByKey(item.serviceKey) && item.scannedAt;
+  }
+  function restoreReader() {
+    var raw = null;
+    try { raw = global.localStorage.getItem(READER_QUEUE_KEY); } catch (e) {}
+    state.readerDayKey = readerDateKey();
+    if (!raw) return;
+    try {
+      var data = JSON.parse(raw);
+      var seenScan = {}, seenPair = {};
+      state.readerQueue = (data.queue || []).filter(function (item) {
+        if (!validQueueItem(item)) return false;
+        var pair = item.code + '|' + item.serviceKey;
+        if (seenScan[item.scanId] || seenPair[pair]) return false;
+        seenScan[item.scanId] = true; seenPair[pair] = true;
+        item.attempts = Number(item.attempts) || 0;
+        item.nextAttemptAt = Number(item.nextAttemptAt) || 0;
+        var svc = serviceByKey(item.serviceKey);
+        item.serviceLabel = svc[1]; item.serviceCode = svc[2];
+        item.boarding = svc[3] || null; item.placeLabel = svc[1];
+        return true;
+      });
+      var seenPending = {};
+      state.readerPending = (data.pending || []).filter(function (p) {
+        if (!p || !p.code || !p.scannedAt || seenPending[p.code]) return false;
+        seenPending[p.code] = true;
+        return true;
+      });
+      state.readerCounters = (data.counters && typeof data.counters === 'object')
+        ? data.counters : {};
+      state.readerSelectedServiceKey = serviceByKey(data.selectedServiceKey)
+        ? data.selectedServiceKey : '';
+      state.readerGraceServiceKey = serviceByKey(data.graceServiceKey)
+        ? data.graceServiceKey : '';
+      /* Recarregou em outro dia com serviço escolhido: o serviço
+         anterior vira grace, não some. */
+      if (state.readerSelectedServiceKey &&
+          !dayReaderServices().some(function (s) {
+            return s[0] === state.readerSelectedServiceKey;
+          })) {
+        state.readerGraceServiceKey = state.readerSelectedServiceKey;
+      }
+      state.readerQueue.forEach(function (item) {
+        state.readerBlocked[item.code + '|' + item.serviceKey] =
+          { until: Infinity, requireExit: false };
+      });
+    } catch (e) { /* fila ilegível não trava o leitor */ }
+    syncReaderCounters();
+  }
+  function queueByServiceText() {
+    var groups = {}, order = [];
+    state.readerQueue.forEach(function (item) {
+      if (!groups[item.serviceLabel]) { groups[item.serviceLabel] = 0; order.push(item.serviceLabel); }
+      groups[item.serviceLabel] += 1;
+    });
+    return order.map(function (label) { return label + ' ' + groups[label]; }).join(' · ');
+  }
+  function readerServiceLine() {
+    var svc = readerService();
+    if (!svc) return 'Sem serviço · escolha abaixo';
+    return 'Serviço: ' + svc[1] + (isGraceService(svc[0]) ? ' · outro dia' : '');
   }
   function renderReaderLive(title, detail, kind) {
+    syncReaderCounters();
+    var countText = state.readerOk + ' registrado' + (state.readerOk === 1 ? '' : 's') +
+      ' · ' + state.readerErrors + ' recusado' + (state.readerErrors === 1 ? '' : 's') +
+      ' · ' + state.readerQueue.length + ' na fila' +
+      (state.readerPending.length
+        ? ' · ' + state.readerPending.length + ' aguardando serviço' : '');
     var box = $('listing-reader-live');
-    if (!box) return;
-    if (title) $('listing-reader-live-title').textContent = title;
-    if (detail) $('listing-reader-live-detail').textContent = detail;
-    $('listing-reader-live-count').textContent =
-      state.readerOk + ' registrado' + (state.readerOk === 1 ? '' : 's') + ' · ' +
-      state.readerErrors + ' recusado' + (state.readerErrors === 1 ? '' : 's') + ' · ' +
-      state.readerQueue.length + ' na fila';
-    box.classList.toggle('reader-live--ok', kind === 'ok');
-    box.classList.toggle('reader-live--error', kind === 'error');
-    box.classList.toggle('reader-live--paused', !!state.readerPaused);
+    if (box) {
+      if (title) $('listing-reader-live-title').textContent = title;
+      if (detail) $('listing-reader-live-detail').textContent = detail;
+      var svcEl = $('listing-reader-live-service');
+      if (svcEl) {
+        svcEl.textContent = (state.readerPaused ? 'Pausado · ' : '') + readerServiceLine();
+      }
+      $('listing-reader-live-count').textContent = countText;
+      box.classList.toggle('reader-live--ok', kind === 'ok');
+      box.classList.toggle('reader-live--error', kind === 'error');
+      box.classList.toggle('reader-live--paused', !!state.readerPaused);
+    }
     var pause = $('listing-reader-pause-btn');
-    if (pause) pause.textContent = state.readerPaused ? 'Continuar' : 'Pausar';
+    if (pause) {
+      pause.textContent = state.readerPaused ? 'Continuar' : 'Pausar';
+      pause.setAttribute('aria-pressed', state.readerPaused ? 'true' : 'false');
+    }
+    renderReaderStatus(countText);
+  }
+  function renderReaderStatus(countText) {
+    var bar = $('listing-reader-status');
+    if (!bar) return;
+    syncReaderCounters();
+    if (!countText) {
+      countText = state.readerOk + ' registrados · ' + state.readerErrors +
+        ' recusados · ' + state.readerQueue.length + ' na fila';
+    }
+    var parts = [];
+    if (state.readerPaused) parts.push('Pausado · não está lendo');
+    parts.push(readerServiceLine());
+    var detail = countText;
+    var grouped = queueByServiceText();
+    if (grouped) detail += ' · ' + grouped;
+    var retrying = state.readerQueue.filter(function (i) { return i.attempts > 0; }).length;
+    if (retrying) detail += ' · tentando de novo: ' + retrying;
+    if (global.navigator && global.navigator.onLine === false && state.readerQueue.length) {
+      detail += ' · sem rede, fila guardada neste aparelho';
+    }
+    if (!state.readerStorageOk) detail += ' · atenção: fila não salvou neste aparelho';
+    if (state.readerPending.length) {
+      detail += ' · aguardando serviço: ' + state.readerPending.slice(0, 3)
+        .map(function (p) { return p.code; }).join(', ') +
+        (state.readerPending.length > 3 ? ' +' + (state.readerPending.length - 3) : '');
+    }
+    var mainEl = $('listing-reader-status-main');
+    var detailEl = $('listing-reader-status-detail');
+    if (!mainEl || !detailEl) return;
+    mainEl.textContent = parts.join(' · ');
+    detailEl.textContent = detail;
+    var bucket = counterBucket(readerDateKey(), false);
+    detailEl.title = Object.keys(bucket.byService || {}).map(function (key) {
+      var svc = serviceByKey(key);
+      var per = bucket.byService[key];
+      return (svc ? svc[1] : key) + ': ' + per.ok + ' registrados, ' +
+        per.errors + ' recusados';
+    }).join('\n');
+    var discard = $('listing-reader-pending-discard');
+    if (discard) discard.hidden = !state.readerPending.length;
+    bar.classList.toggle('reader-status--paused', !!state.readerPaused);
+    bar.classList.toggle('reader-status--pending', !!state.readerPending.length);
+    var sim = $('listing-reader-simulation');
+    if (sim) {
+      var simDate = readerSimulatedDate();
+      sim.hidden = !simDate;
+      if (simDate) {
+        var p = simDate.split('-');
+        sim.textContent = 'Data simulada: ' + p[2] + '/' + p[1] + '/' + p[0] +
+          ' (reader_date) · não é o dia real';
+      }
+    }
   }
   function readerSignal(ok) {
     try { if (navigator.vibrate) navigator.vibrate(ok ? 45 : [70, 45, 70]); } catch (e) {}
   }
-  async function processReaderQueue() {
-    if (state.readerProcessing || state.readerPaused || !state.readerStream) return;
-    var item = state.readerQueue.shift();
-    if (!item) { renderReaderLive(); return; }
-    state.readerProcessing = true;
-    renderReaderLive('Registrando…', item.code + ' · ' + item.service[1]);
-    try {
-      var preview = await rpc('bdc2027_team_preview_voucher', {
-        p_credential_code: item.code, p_service_code: item.service[2],
-        p_device: 'admin-web-continuous', p_expected_boarding: item.service[3] || null
-      });
-      if (!preview || !preview.ok) throw new Error((preview && preview.message) || 'Voucher recusado.');
-      var data = await rpc('bdc2027_team_confirm_voucher', {
-        p_credential_code: item.code, p_service_code: item.service[2],
-        p_device: 'admin-web-continuous', p_expected_boarding: item.service[3] || null,
-        p_place_label: item.service[4] || null
-      });
-      if (!data || !data.ok) throw new Error((data && data.message) || 'Confirmação recusada.');
-      state.readerOk += 1;
-      readerSignal(true);
-      var okMsg = 'Registrado: ' + (data.participant_name || preview.participant_name || item.code) +
-        ' · ' + (data.service_label || preview.service_label || item.service[1]);
+  function blockedEntry(code, serviceKey) {
+    var key = code + '|' + serviceKey;
+    var entry = state.readerBlocked[key];
+    if (!entry) return null;
+    if (!entry.requireExit && entry.until !== Infinity && Date.now() >= entry.until) {
+      delete state.readerBlocked[key];
+      return null;
+    }
+    return entry;
+  }
+  function findQueued(code, serviceKey) {
+    return state.readerQueue.filter(function (item) {
+      return item.code === code && item.serviceKey === serviceKey;
+    })[0] || null;
+  }
+  function enqueueReaderItem(code, svc, source, scannedAt) {
+    var existing = findQueued(code, svc[0]);
+    if (existing) return { item: existing, duplicate: true };
+    var item = {
+      scanId: newScanId(),
+      code: code,
+      serviceKey: svc[0],
+      serviceLabel: svc[1],
+      serviceCode: svc[2],
+      boarding: svc[3] || null,
+      placeLabel: svc[1],
+      scannedAt: scannedAt || scannedAtNow(),
+      source: source || 'qr',
+      attempts: 0,
+      nextAttemptAt: 0
+    };
+    state.readerPending = state.readerPending.filter(function (p) { return p.code !== code; });
+    state.readerQueue.push(item);
+    state.readerBlocked[code + '|' + svc[0]] = { until: Infinity, requireExit: false };
+    persistReader();
+    renderReaderLive('Na fila: ' + code, svc[1] + ' · registrando em seguida.');
+    processReaderQueue();
+    return { item: item, duplicate: false };
+  }
+  function addReaderPending(code, source, scannedAt) {
+    if (state.readerPending.some(function (p) { return p.code === code; })) {
+      return { duplicate: true };
+    }
+    if (state.readerQueue.some(function (i) { return i.code === code; })) {
+      return { duplicate: true, queued: true };
+    }
+    state.readerPending.push({
+      code: code, scannedAt: scannedAt || scannedAtNow(), source: source || 'qr'
+    });
+    persistReader();
+    readerFeedback(code + ' aguardando serviço. Escolha o serviço para registrar.', true);
+    renderReaderLive('Aguardando serviço: ' + code,
+      'Escolha o serviço abaixo para registrar esta leitura.', 'error');
+    return { duplicate: false };
+  }
+  /* Entrada única da leitura (QR ou manual). Sem serviço, a leitura
+     fica pendente de escolha — nunca é descartada. */
+  function enqueueReaderCode(rawValue, source) {
+    var code = normalizeReaderCode(rawValue, source === 'manual');
+    if (!code) return false;
+    var svc = readerService();
+    if (!svc) {
+      var pending = addReaderPending(code, source);
+      if (pending.duplicate && source === 'manual') {
+        readerFeedback(code + ' já está aguardando serviço.', true);
+      }
+      return true;
+    }
+    if (findQueued(code, svc[0])) {
+      if (source === 'manual') {
+        readerFeedback(code + ' já está na fila de ' + svc[1] + '.', true);
+      }
+      renderReaderLive();
+      return true;
+    }
+    if (blockedEntry(code, svc[0])) {
+      if (source === 'manual') {
+        readerFeedback(code + ' já foi processado há pouco em ' + svc[1] + '.', true);
+      }
+      return true;
+    }
+    var result = enqueueReaderItem(code, svc, source);
+    if (source === 'manual' && !result.duplicate) {
+      readerFeedback('Na fila: ' + code + ' · ' + svc[1] + '.');
+    }
+    return true;
+  }
+  function applyPendingToService(svc) {
+    if (!svc || !state.readerPending.length) return 0;
+    var pending = state.readerPending.slice();
+    state.readerPending = [];
+    var added = 0;
+    pending.forEach(function (p) {
+      if (findQueued(p.code, svc[0]) || blockedEntry(p.code, svc[0])) return;
+      enqueueReaderItem(p.code, svc, p.source, p.scannedAt);
+      added += 1;
+    });
+    persistReader();
+    if (added) {
+      readerFeedback(added + (added === 1 ? ' leitura pendente foi' : ' leituras pendentes foram') +
+        ' para a fila de ' + svc[1] + '.');
+    }
+    renderReaderLive();
+    return added;
+  }
+  function scheduleReaderRetry() {
+    if (state.readerRetryTimer) { clearTimeout(state.readerRetryTimer); state.readerRetryTimer = null; }
+    if (!state.readerQueue.length) return;
+    var now = Date.now();
+    var earliest = Math.min.apply(null, state.readerQueue.map(function (i) {
+      return i.nextAttemptAt || 0;
+    }));
+    var delay = Math.max(50, Math.min(earliest - now, 30000));
+    state.readerRetryTimer = setTimeout(function () {
+      state.readerRetryTimer = null;
+      processReaderQueue();
+    }, delay);
+  }
+  function concludeReaderItem(item, ok, message, participantName, serviceLabel) {
+    var stillQueued = state.readerQueue.some(function (i) { return i.scanId === item.scanId; });
+    state.readerQueue = state.readerQueue.filter(function (i) { return i.scanId !== item.scanId; });
+    /* Outra aba já concluiu este scan_id: não conta duas vezes. */
+    if (stillQueued) {
+      var dayKey = spDateKey(new Date(item.scannedAt));
+      var bucket = counterBucket(dayKey, true);
+      if (ok) bucket.ok += 1; else bucket.errors += 1;
+      var per = bucket.byService[item.serviceKey] ||
+        (bucket.byService[item.serviceKey] = { ok: 0, errors: 0 });
+      if (ok) per.ok += 1; else per.errors += 1;
+    }
+    state.readerBlocked[item.code + '|' + item.serviceKey] = {
+      until: Date.now() + READER_RESPIRO_MS,
+      requireExit: state.readerPresentCode === item.code
+    };
+    persistReader();
+    readerSignal(ok);
+    if (ok) {
+      var okMsg = 'Registrado: ' + (participantName || item.code) + ' · ' +
+        (serviceLabel || item.serviceLabel);
       readerFeedback(okMsg);
-      renderReaderLive('✓ ' + okMsg, 'Câmera aberta · próximo QR Code.', 'ok');
-      load(); loadCounts();
+      renderReaderLive('✓ ' + okMsg,
+        state.readerStream ? 'Câmera aberta · próximo QR Code.' : 'Fila continua registrando.', 'ok');
+      scheduleLoad(600); scheduleCounts(600);
+    } else {
+      readerFeedback(item.code + ' · ' + message, true);
+      renderReaderLive('✕ ' + message,
+        item.code + ' · ' + item.serviceLabel +
+        (state.readerStream ? ' · câmera aberta · próximo QR Code.' : ''), 'error');
+    }
+  }
+  /* Processa independente de câmera, pausa e aba. Item só sai da
+     fila com resposta definitiva; transitório volta com backoff e
+     não conta como recusado. Confirm direto (sem preview): depois
+     de um timeout, o preview diria "já usado" e esconderia o
+     sucesso idempotente do mesmo scan_id. */
+  async function processReaderQueue() {
+    if (state.readerProcessing) return;
+    var now = Date.now();
+    var item = state.readerQueue.filter(function (i) {
+      return (i.nextAttemptAt || 0) <= now;
+    })[0];
+    if (!item) { scheduleReaderRetry(); renderReaderLive(); return; }
+    state.readerProcessing = true;
+    state.readerProcessingId = item.scanId;
+    renderReaderLive('Registrando…', item.code + ' · ' + item.serviceLabel);
+    try {
+      var data = await rpcTimeout('bdc2027_team_confirm_voucher', {
+        p_credential_code: item.code,
+        p_service_code: item.serviceCode,
+        p_device: item.source === 'manual' ? 'admin-web' : 'admin-web-continuous',
+        p_expected_boarding: item.boarding || null,
+        p_place_label: item.placeLabel,
+        p_scan_id: item.scanId,
+        p_scanned_at: item.scannedAt
+      });
+      if (data && data.ok) {
+        concludeReaderItem(item, true, '', data.participant_name, data.service_label);
+      } else {
+        concludeReaderItem(item, false,
+          (data && data.message) || 'Confirmação recusada.');
+      }
     } catch (e) {
-      state.readerErrors += 1;
-      readerSignal(false);
-      var errMsg = (e && e.message) || 'Voucher recusado.';
-      readerFeedback(item.code + ' · ' + errMsg, true);
-      renderReaderLive('✕ ' + errMsg, item.code + ' · câmera aberta · próximo QR Code.', 'error');
+      if (isTransientError(e)) {
+        item.attempts = (item.attempts || 0) + 1;
+        var backoff = Math.min(readerRetryBaseMs() * Math.pow(2, item.attempts - 1), 30000);
+        item.nextAttemptAt = Date.now() + backoff;
+        persistReader();
+        renderReaderLive('Sem resposta do servidor · fila guardada',
+          item.code + ' · ' + item.serviceLabel + ' · tentando de novo em ' +
+          Math.max(1, Math.round(backoff / 1000)) + 's · ' +
+          state.readerQueue.length + ' na fila', 'error');
+        readerFeedback(
+          e && (Number(e.status) === 401 || /sessão|jwt|token/i.test(e.message || ''))
+            ? 'Sessão expirada. Entre de novo: ' + item.code + ' ficou guardado na fila.'
+            : e && e.code === 'PGRST202'
+              ? 'Servidor ainda não aceita esta leitura. ' + item.code +
+                ' ficou guardado na fila, tentando de novo.'
+              : 'Sem rede ou servidor lento. ' + item.code +
+                ' ficou na fila e tenta de novo sozinho.', true);
+      } else {
+        concludeReaderItem(item, false, (e && e.message) || 'Voucher recusado.');
+      }
     } finally {
       state.readerProcessing = false;
+      state.readerProcessingId = null;
+      scheduleReaderRetry();
       renderReaderLive();
       processReaderQueue();
     }
   }
-  function enqueueReaderCode(rawValue) {
-    if (state.readerPaused || !state.readerStream) return false;
-    var svc = readerService();
-    if (!svc) { requireReaderService(); return false; }
-    var code = normalizeReaderCode(rawValue);
-    if (!code) return false;
-    var key = svc[0] + '|' + code;
-    var now = Date.now();
-    /* O mesmo QR parado na frente da câmera não entra dezenas de
-       vezes: 6s de respiro por código+serviço. A trava definitiva
-       contra dupla baixa continua no servidor. */
-    if (state.readerSeen[key] && now - state.readerSeen[key] < 6000) return false;
-    if (state.readerQueue.some(function (item) { return item.key === key; })) return false;
-    state.readerSeen[key] = now;
-    state.readerQueue.push({ key: key, code: code, service: svc });
-    $('listing-reader-code').value = code;
-    renderReaderLive('Na fila: ' + code, svc[1] + ' · câmera continua aberta.');
-    processReaderQueue();
-    return true;
-  }
   function toggleReaderPause() {
     if (!state.readerStream) return;
     state.readerPaused = !state.readerPaused;
-    renderReaderLive(state.readerPaused ? 'Leitura pausada' : 'Câmera aberta · lendo um por um',
-      state.readerPaused ? 'Toque em Continuar para voltar a ler.' : 'Aponte para o próximo QR Code.');
-    if (!state.readerPaused) processReaderQueue();
+    try { if (navigator.vibrate) navigator.vibrate(state.readerPaused ? [30, 40, 30] : 45); } catch (e) {}
+    if (state.readerPaused) {
+      renderReaderLive('Pausado · não está lendo',
+        'A fila continua registrando. Toque em Continuar para voltar a ler.', 'error');
+      readerFeedback('Leitura pausada. A fila continua registrando.', true);
+    } else {
+      renderReaderLive('Câmera aberta · lendo um por um', 'Aponte para o próximo QR Code.');
+      readerFeedback('');
+    }
+    var action = document.querySelector('.reader-qr-action');
+    if (action) {
+      action.textContent = state.readerPaused ? 'Pausado' : 'Câmera aberta · lendo um por um';
+    }
+    /* Pausa trava a leitura nova, nunca o processamento da fila. */
+    processReaderQueue();
   }
   function renderReaderServices(selectedKey) {
     var day = readerDayInfo();
     var services = visibleReaderServices();
-    var selected = services.some(function (s) { return s[0] === selectedKey; })
-      ? selectedKey : '';
-    $('listing-reader-day').textContent = day.label;
+    var selected = selectedKey != null ? selectedKey : state.readerSelectedServiceKey;
+    if (!services.some(function (s) { return s[0] === selected; })) selected = '';
+    state.readerSelectedServiceKey = selected;
+    $('listing-reader-day').textContent = day.label +
+      (readerSimulatedDate() ? ' · data simulada' : '');
     $('listing-reader-services-label').textContent =
       day.eventDay ? 'Serviço de hoje' : 'Serviço';
     $('listing-reader-services').innerHTML = services.map(function (s) {
-      return '<label class="listing-reader-service">' +
+      var grace = isGraceService(s[0]);
+      return '<label class="listing-reader-service' + (grace ? ' listing-reader-service--grace' : '') + '">' +
         '<input type="radio" name="listing-reader-service" value="' + esc(s[0]) + '"' +
           (s[0] === selected ? ' checked' : '') + '>' +
-        '<span>' + esc(s[1]) + '</span></label>';
+        '<span>' + esc(s[1]) + (grace ? '<small>outro dia · até trocar</small>' : '') + '</span></label>';
     }).join('');
+    renderReaderLive();
   }
-  function clearReaderResult() {
+  function selectReaderService(key, options) {
+    options = options || {};
+    var svc = serviceByKey(key);
+    if (!svc) return;
+    var isToday = dayReaderServices().some(function (s) { return s[0] === key; });
+    if (isToday && !options.keepGrace) state.readerGraceServiceKey = '';
+    if (!isToday) state.readerGraceServiceKey = key;
+    state.readerSelectedServiceKey = key;
+    invalidateReaderPreview();
+    persistReader();
+    var radio = document.querySelector(
+      'input[name="listing-reader-service"][value="' + key + '"]');
+    var visibleKeys = visibleReaderServices().map(function (x) { return x[0]; }).join(',');
+    var domKeys = Array.prototype.map.call(
+      document.querySelectorAll('input[name="listing-reader-service"]'),
+      function (x) { return x.value; }).join(',');
+    if (radio && visibleKeys === domKeys) {
+      radio.checked = true;
+      renderReaderLive();
+    } else {
+      renderReaderServices(key);
+    }
+    var applied = applyPendingToService(svc);
+    if (!applied) {
+      readerFeedback(state.readerStream
+        ? 'Serviço: ' + svc[1] + ' · câmera continua aberta.'
+        : '');
+      renderReaderLive(state.readerStream
+        ? (state.readerPaused ? 'Pausado · não está lendo' : 'Câmera aberta · ' + svc[1])
+        : undefined,
+        state.readerStream ? 'Próximos QR Codes vão para este serviço.' : undefined);
+    }
+  }
+  /* Virada do dia com a tela aberta: serviços de hoje entram, o
+     serviço anterior fica como grace até trocar, fila e câmera
+     não são tocadas. */
+  function checkReaderDay() {
+    var today = readerDateKey();
+    if (state.readerDayKey === today) { renderReaderStatus(); return false; }
+    var selected = state.readerSelectedServiceKey;
+    state.readerDayKey = today;
+    if (selected && !dayReaderServices().some(function (s) { return s[0] === selected; })) {
+      state.readerGraceServiceKey = selected;
+    }
+    invalidateReaderPreview();
+    renderReaderServices(selected);
+    persistReader();
+    readerFeedback(selected && isGraceService(selected)
+      ? 'Virou o dia. ' + serviceByKey(selected)[1] +
+        ' continua valendo até você trocar o serviço.'
+      : 'Virou o dia. Serviços de hoje na tela.');
+    renderReaderLive();
+    processReaderQueue();
+    return true;
+  }
+  function invalidateReaderPreview() {
+    state.readerPreviewToken += 1;
     state.readerPreview = null;
-    $('listing-reader-preview').hidden = true;
-    $('listing-reader-preview').innerHTML = '';
-    $('listing-reader-confirm').hidden = true;
-    $('listing-reader-check').hidden = false;
+    var preview = $('listing-reader-preview');
+    if (preview) { preview.hidden = true; preview.innerHTML = ''; }
+    var confirm = $('listing-reader-confirm');
+    var check = $('listing-reader-check');
+    if (confirm) confirm.hidden = true;
+    if (check) check.hidden = false;
   }
+  function clearReaderResult() { invalidateReaderPreview(); }
+  /* Entrar na aba não apaga nada: seleção, fila, contadores e
+     câmera ficam como estavam. */
   function resetReader() {
-    stopReaderCamera();
-    clearReaderResult();
-    renderReaderServices('');
-    $('listing-reader-code').value = '';
-    readerFeedback('');
+    checkReaderDay();
+    renderReaderServices(state.readerSelectedServiceKey);
+    renderReaderLive();
+    processReaderQueue();
   }
-  function openReader(serviceKey) {
-    stopReaderCamera();
-    clearReaderResult();
-    renderReaderServices(serviceKey || '');
-    $('listing-reader-code').value = '';
-    readerFeedback('');
+  function openReader(serviceKey, options) {
+    options = options || {};
+    checkReaderDay();
+    if (serviceKey && serviceByKey(serviceKey)) {
+      selectReaderService(serviceKey);
+    } else {
+      renderReaderServices(state.readerSelectedServiceKey);
+    }
+    if (options.code) {
+      $('listing-reader-code').value = normalizeReaderCode(options.code, true);
+      invalidateReaderPreview();
+    }
+    if (options.message) readerFeedback(options.message);
     var nav = document.querySelector('.nav-tab[data-tab="tab-reader"]');
     if (nav && !nav.classList.contains('active')) {
       state.suppressReaderReset = true;
       nav.click();
       state.suppressReaderReset = false;
     }
+    renderReaderLive();
+    processReaderQueue();
+    var codeInput = $('listing-reader-code');
+    if (codeInput && !state.readerStream) codeInput.focus();
   }
   function closeReaderWarning() {
     $('listing-reader-warning').hidden = true;
@@ -515,46 +1061,84 @@
     if (btn) btn.focus();
     return false;
   }
+  /* Fechar a câmera só fecha a câmera: fila, pendentes, seleção e
+     contadores ficam, e o processamento continua. */
   function stopReaderCamera() {
+    state.readerCameraGen += 1;
     if (state.readerTimer) { clearInterval(state.readerTimer); state.readerTimer = null; }
     if (state.readerStream) {
       state.readerStream.getTracks().forEach(function (t) { t.stop(); });
       state.readerStream = null;
     }
-    state.readerQueue = [];
     state.readerPaused = false;
+    state.readerPresentCode = '';
+    state.readerPresentHandled = false;
     var video = $('listing-reader-video');
     if (video) video.srcObject = null;
-    $('listing-reader-camera').hidden = true;
-    var btn = $('listing-reader-camera-btn'); if (btn) { btn.disabled = false; btn.textContent = 'Fechar câmera'; }
+    var camera = $('listing-reader-camera');
+    if (camera) camera.hidden = true;
+    var btn = $('listing-reader-camera-btn');
+    if (btn) { btn.disabled = false; btn.textContent = 'Abrir câmera'; }
+    var qr = $('listing-reader-qr');
+    if (qr) qr.disabled = false;
     var action = document.querySelector('.reader-qr-action');
     if (action) action.textContent = 'Toque para ler';
+    renderReaderLive();
+    processReaderQueue();
   }
+  /* Limpar limpa só o código digitado e a conferência. */
   function closeReader() {
-    stopReaderCamera();
-    clearReaderResult();
+    invalidateReaderPreview();
     $('listing-reader-code').value = '';
     readerFeedback('');
+    renderReaderLive();
+    $('listing-reader-code').focus();
+  }
+  function previewIsValid(code, svc) {
+    var p = state.readerPreview;
+    return !!p && p.code === code && svc && p.serviceKey === svc[0] &&
+      Date.now() - p.at < READER_PREVIEW_TTL_MS;
   }
   async function checkReader() {
-    if (!requireReaderService()) return;
-    var svc = readerService();
-    var code = $('listing-reader-code').value.trim().toUpperCase();
+    if (state.readerChecking) return;
+    var code = normalizeReaderCode($('listing-reader-code').value, true);
     if (!code) {
       readerFeedback('Informe ou escaneie o código do voucher.', true);
       $('listing-reader-code').focus();
       return;
     }
+    $('listing-reader-code').value = code;
+    /* Câmera aberta, pausa ou sem serviço: mesma fila da leitura,
+       sem caminho paralelo de conferência. */
+    if (state.readerStream || state.readerPaused || !readerService()) {
+      enqueueReaderCode(code, 'manual');
+      $('listing-reader-code').value = '';
+      invalidateReaderPreview();
+      return;
+    }
+    var svc = readerService();
+    if (findQueued(code, svc[0]) || blockedEntry(code, svc[0])) {
+      enqueueReaderCode(code, 'manual');
+      return;
+    }
+    state.readerChecking = true;
+    var token = ++state.readerPreviewToken;
     var btn = $('listing-reader-check');
     btn.disabled = true;
     readerFeedback('Conferindo…');
     try {
-      var data = await rpc('bdc2027_team_preview_voucher', {
+      var data = await rpcTimeout('bdc2027_team_preview_voucher', {
         p_credential_code: code, p_service_code: svc[2],
         p_device: 'admin-web', p_expected_boarding: svc[3] || null
       });
+      /* Resposta velha (código/serviço mudou no meio) não vale. */
+      if (token !== state.readerPreviewToken) return;
+      if (normalizeReaderCode($('listing-reader-code').value, true) !== code ||
+          !readerService() || readerService()[0] !== svc[0]) return;
       if (data && data.ok) {
-        state.readerPreview = { code: code, service: svc, data: data };
+        state.readerPreview = {
+          code: code, serviceKey: svc[0], service: svc, data: data, at: Date.now()
+        };
         readerFeedback('');
         var preview = $('listing-reader-preview');
         preview.hidden = false;
@@ -565,47 +1149,131 @@
         $('listing-reader-confirm').hidden = false;
         $('listing-reader-confirm').focus();
       } else {
-        state.readerPreview = null;
-        $('listing-reader-preview').hidden = true;
+        invalidateReaderPreview();
+        var dayKey = readerDateKey();
+        var bucket = counterBucket(dayKey, true);
+        bucket.errors += 1;
+        var per = bucket.byService[svc[0]] ||
+          (bucket.byService[svc[0]] = { ok: 0, errors: 0 });
+        per.errors += 1;
+        state.readerBlocked[code + '|' + svc[0]] = {
+          until: Date.now() + READER_RESPIRO_MS, requireExit: false
+        };
+        persistReader();
+        readerSignal(false);
         readerFeedback((data && data.message) || 'Voucher recusado.', true);
+        renderReaderLive();
       }
     } catch (e) {
-      readerFeedback((e && e.message) || 'Não foi possível conferir.', true);
-    } finally { btn.disabled = false; }
+      if (token !== state.readerPreviewToken) return;
+      if (isTransientError(e)) {
+        /* Sem rede na conferência não perde a leitura: vai para a
+           fila e o confirm decide com retry. */
+        enqueueReaderCode(code, 'manual');
+        $('listing-reader-code').value = '';
+        invalidateReaderPreview();
+      } else {
+        readerFeedback((e && e.message) || 'Não foi possível conferir.', true);
+      }
+    } finally {
+      state.readerChecking = false;
+      btn.disabled = false;
+    }
   }
-  async function confirmReader() {
-    if (!state.readerPreview) return;
-    var preview = state.readerPreview;
+  /* Confirmar sempre entra na mesma fila (com o código e o serviço
+     atuais, nunca os de uma conferência vencida). */
+  function confirmReader() {
+    var code = normalizeReaderCode($('listing-reader-code').value, true) ||
+      (state.readerPreview && state.readerPreview.code) || '';
+    if (!code) return;
     var btn = $('listing-reader-confirm');
     btn.disabled = true;
-    try {
-      var data = await rpc('bdc2027_team_confirm_voucher', {
-        p_credential_code: preview.code, p_service_code: preview.service[2],
-        p_device: 'admin-web', p_expected_boarding: preview.service[3] || null,
-        p_place_label: preview.service[4] || null
-      });
-      if (data && data.ok) {
-        clearReaderResult();
-        $('listing-reader-code').value = '';
-        readerFeedback('Presença confirmada: ' + (data.participant_name || '') + ' · ' +
-          (data.service_label || preview.service[1]) + '.');
-        load(); loadCounts();
-      } else {
-        readerFeedback((data && data.message) || 'Confirmação recusada.', true);
-      }
-    } catch (e) {
-      readerFeedback((e && e.message) || 'Não foi possível confirmar.', true);
-    } finally { btn.disabled = false; }
+    enqueueReaderCode(code, 'manual');
+    invalidateReaderPreview();
+    $('listing-reader-code').value = '';
+    btn.disabled = false;
   }
-  async function toggleReaderCamera() {
-    var btn = $('listing-reader-camera-btn');
-    if (state.readerStream) { stopReaderCamera(); return; }
-    if (!requireReaderService()) return;
+  function readerEnter() {
+    if (state.readerChecking) return;
+    var code = normalizeReaderCode($('listing-reader-code').value, true);
+    var svc = readerService();
+    if (code && svc && state.readerPreview &&
+        state.readerPreview.code === code &&
+        state.readerPreview.serviceKey === svc[0]) {
+      /* Conferência válida ou vencida: confirmar vai para a fila. */
+      confirmReader();
+      return;
+    }
+    checkReader();
+  }
+  function noteQrExit(code) {
+    Object.keys(state.readerBlocked).forEach(function (key) {
+      if (key.indexOf(code + '|') === 0 && state.readerBlocked[key].requireExit) {
+        state.readerBlocked[key].requireExit = false;
+      }
+    });
+  }
+  /* QR parado na frente da câmera é uma apresentação só: entra uma
+     vez, e só volta a entrar depois de sair do quadro e passar o
+     respiro da conclusão. Trocar o serviço com o QR na frente não
+     registra a mesma pessoa no serviço novo. */
+  function handleQrFrame(rawValue, frameServiceKey) {
+    var code = normalizeReaderCode(rawValue, false);
+    if (!code) return;
+    var now = Date.now();
+    if (state.readerPresentCode && state.readerPresentCode !== code) {
+      noteQrExit(state.readerPresentCode);
+      state.readerPresentHandled = false;
+    }
+    var samePresentation = state.readerPresentCode === code &&
+      now - state.readerLastFrameCodeAt < READER_EXIT_MS + 600;
+    state.readerPresentCode = code;
+    state.readerLastFrameCodeAt = now;
+    if (samePresentation && state.readerPresentHandled) return;
+    if (state.readerPaused) {
+      state.readerPresentHandled = false;
+      var titleEl = $('listing-reader-live-title');
+      if (!titleEl || titleEl.textContent !== 'Pausado · QR na frente') {
+        renderReaderLive('Pausado · QR na frente',
+          code + ' não entrou. Toque em Continuar para ler.', 'error');
+      }
+      return;
+    }
+    var svc = readerService();
+    if (svc && frameServiceKey && svc[0] !== frameServiceKey) {
+      state.readerPresentHandled = true;
+      return;
+    }
+    state.readerPresentHandled = true;
+    $('listing-reader-code').value = code;
+    enqueueReaderCode(code, 'qr');
+  }
+  function handleQrEmptyFrame() {
+    if (state.readerPresentCode &&
+        Date.now() - state.readerLastFrameCodeAt > READER_EXIT_MS) {
+      noteQrExit(state.readerPresentCode);
+      state.readerPresentCode = '';
+      state.readerPresentHandled = false;
+    }
+  }
+  async function openReaderCamera() {
+    if (state.readerStream) {
+      var cam = $('listing-reader-camera');
+      if (cam) cam.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    if (state.readerCameraOpening) return;
+    checkReaderDay();
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       readerFeedback('Câmera só abre em endereço seguro (https). Digite o código.', true);
       return;
     }
+    state.readerCameraOpening = true;
+    var gen = ++state.readerCameraGen;
+    var btn = $('listing-reader-camera-btn');
+    var qrBtn = $('listing-reader-qr');
     btn.disabled = true;
+    if (qrBtn) qrBtn.disabled = true;
     var action = document.querySelector('.reader-qr-action');
     if (action) action.textContent = 'Abrindo câmera…';
     readerFeedback('');
@@ -615,30 +1283,57 @@
         { video: { facingMode: 'environment' }, audio: false },
         { video: true, audio: false }
       ];
-      var lastError = null;
-      for (var i = 0; i < attempts.length && !state.readerStream; i++) {
-        try { state.readerStream = await navigator.mediaDevices.getUserMedia(attempts[i]); }
-        catch (e) {
+      var stream = null, lastError = null;
+      for (var i = 0; i < attempts.length && !stream; i++) {
+        try {
+          var timedOut = false;
+          var gum = navigator.mediaDevices.getUserMedia(attempts[i]);
+          gum.then(function (late) {
+            if (timedOut) late.getTracks().forEach(function (t) { t.stop(); });
+          }, function () {});
+          stream = await Promise.race([
+            gum,
+            new Promise(function (resolve, reject) {
+              setTimeout(function () {
+                timedOut = true;
+                var e = new Error('camera-timeout'); e.name = 'TimeoutError';
+                reject(e);
+              }, 10000);
+            })
+          ]);
+        } catch (e) {
           lastError = e;
           if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) break;
         }
+        if (gen !== state.readerCameraGen && stream) {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          stream = null;
+          return;
+        }
       }
-      if (!state.readerStream) throw lastError || new Error('camera');
+      if (!stream) throw lastError || new Error('camera');
+      state.readerStream = stream;
+      state.readerPaused = false;
       var video = $('listing-reader-video');
       video.muted = true;
+      video.setAttribute('muted', '');
       video.setAttribute('playsinline', '');
-      video.srcObject = state.readerStream;
+      video.srcObject = stream;
       $('listing-reader-camera').hidden = false;
       btn.textContent = 'Fechar câmera';
       if (action) action.textContent = 'Câmera aberta · lendo um por um';
-      renderReaderLive('Câmera aberta · lendo um por um', 'Aponte para o próximo QR Code.');
+      renderReaderLive('Câmera aberta · lendo um por um',
+        readerService()
+          ? 'Aponte para o próximo QR Code.'
+          : 'Sem serviço: a leitura fica aguardando a escolha abaixo.');
       await video.play();
+      if (gen !== state.readerCameraGen) return;
       $('listing-reader-camera').scrollIntoView({ block: 'center', behavior: 'smooth' });
-      state.readerStream.getVideoTracks().forEach(function (track) {
+      stream.getVideoTracks().forEach(function (track) {
         track.addEventListener('ended', function () {
-          if (state.readerStream) {
+          if (state.readerStream === stream && gen === state.readerCameraGen) {
             stopReaderCamera();
-            readerFeedback('Câmera fechou. Toque em Câmera para abrir de novo.', true);
+            readerFeedback('Câmera fechou. A fila continua registrando.', true);
           }
         });
       });
@@ -647,16 +1342,38 @@
         try { detector = new global.BarcodeDetector({ formats: ['qr_code'] }); }
         catch (e) { detector = null; }
       }
+      if (!detector && typeof global.jsQR !== 'function') {
+        stopReaderCamera();
+        readerFeedback('Este navegador não lê QR Code. Digite o código.', true);
+        return;
+      }
       var canvas = document.createElement('canvas');
       var scanning = false;
       state.readerTimer = setInterval(async function () {
-        if (scanning || !video.videoWidth) return;
+        if (scanning || gen !== state.readerCameraGen || !state.readerStream) return;
+        if (!video.videoWidth) return;
         scanning = true;
+        var frameServiceKey = readerService() ? readerService()[0] : '';
         var value = '';
+        var frameOk = false;
         try {
-          if (detector) {
-            var codes = await detector.detect(video);
-            if (codes && codes.length) value = codes[0].rawValue || '';
+          if (detector && Date.now() >= state.readerDetectorMuteUntil) {
+            try {
+              var codes = await Promise.race([
+                detector.detect(video),
+                new Promise(function (resolve, reject) {
+                  setTimeout(function () { reject(new Error('detector-timeout')); }, 1500);
+                })
+              ]);
+              frameOk = true;
+              if (codes && codes.length) value = codes[0].rawValue || '';
+            } catch (e) {
+              /* Detector travado fica mudo um tempo e o jsQR assume,
+                 em vez de congelar a leitura para sempre. */
+              state.readerDetectorTimeouts += 1;
+              state.readerDetectorMuteUntil = Date.now() +
+                Math.min(5000 * state.readerDetectorTimeouts, 30000);
+            }
           }
           if (!value && typeof global.jsQR === 'function') {
             var scale = Math.min(1, 960 / video.videoWidth);
@@ -666,24 +1383,42 @@
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
             var found = global.jsQR(img.data, img.width, img.height);
+            frameOk = true;
             if (found) value = found.data || '';
           }
         } catch (e) { /* próximo quadro */ }
         scanning = false;
-        if (value) enqueueReaderCode(value);
+        if (gen !== state.readerCameraGen || !state.readerStream) return;
+        if (value) handleQrFrame(value, frameServiceKey);
+        else if (frameOk) handleQrEmptyFrame();
       }, 220);
     } catch (e) {
-      stopReaderCamera();
-      var name = e && e.name;
-      readerFeedback(
-        name === 'NotAllowedError' || name === 'SecurityError'
-          ? 'Permissão da câmera negada. Libere a câmera no navegador ou digite o código.'
-          : name === 'NotFoundError' || name === 'OverconstrainedError'
-            ? 'Nenhuma câmera encontrada. Digite o código.'
-            : name === 'NotReadableError'
-              ? 'Câmera ocupada por outro aplicativo. Feche-o ou digite o código.'
-              : 'Câmera indisponível. Digite o código.', true);
-    } finally { btn.disabled = false; }
+      if (gen === state.readerCameraGen) {
+        stopReaderCamera();
+        var name = e && e.name;
+        readerFeedback(
+          name === 'NotAllowedError' || name === 'SecurityError'
+            ? 'Permissão da câmera negada. Libere a câmera no navegador ou digite o código.'
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+              ? 'Nenhuma câmera encontrada. Digite o código.'
+              : name === 'NotReadableError'
+                ? 'Câmera ocupada por outro aplicativo. Feche-o ou digite o código.'
+                : 'Câmera indisponível. Digite o código.', true);
+      }
+    } finally {
+      state.readerCameraOpening = false;
+      btn.disabled = false;
+      if (qrBtn) qrBtn.disabled = false;
+      if (!state.readerStream && action &&
+          action.textContent === 'Abrindo câmera…') {
+        action.textContent = 'Toque para ler';
+      }
+    }
+  }
+  function toggleReaderCamera() {
+    if (state.readerCameraOpening) return;
+    if (state.readerStream) { stopReaderCamera(); return; }
+    openReaderCamera();
   }
 
   /* Vínculos estabelecimento x serviço */
@@ -804,10 +1539,10 @@
       });
     });
     $('listing-search').addEventListener('input', render);
-    $('listing-refresh').addEventListener('click', load);
+    $('listing-refresh').addEventListener('click', function () { scheduleLoad(150); scheduleCounts(150); });
     $('listing-add').addEventListener('click', function () { openModal(null); });
     $('listing-excel').addEventListener('click', exportExcel);
-    $('listing-reader-qr').addEventListener('click', toggleReaderCamera);
+    $('listing-reader-qr').addEventListener('click', openReaderCamera);
     $('listing-links').addEventListener('click', openLinks);
     $('listing-reader-cancel').addEventListener('click', closeReader);
     $('listing-reader-check').addEventListener('click', checkReader);
@@ -815,18 +1550,25 @@
     $('listing-reader-camera-btn').addEventListener('click', toggleReaderCamera);
     $('listing-reader-pause-btn').addEventListener('click', toggleReaderPause);
     $('listing-reader-code').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); checkReader(); }
+      if (e.key === 'Enter') { e.preventDefault(); readerEnter(); }
     });
-    $('listing-reader-services').addEventListener('change', function () {
-      state.readerPreview = null;
-      $('listing-reader-preview').hidden = true;
-      $('listing-reader-confirm').hidden = true;
-      $('listing-reader-check').hidden = false;
-      var svc = readerService();
-      if (state.readerStream && svc) {
-        readerFeedback('Serviço: ' + svc[1] + ' · câmera continua aberta.');
-        renderReaderLive('Câmera aberta · ' + svc[1], 'Próximos QR Codes vão para este serviço.');
-      } else readerFeedback('');
+    $('listing-reader-code').addEventListener('input', function () {
+      var code = normalizeReaderCode(this.value, true);
+      if (state.readerPreview && state.readerPreview.code !== code) {
+        invalidateReaderPreview();
+      }
+    });
+    var discardPending = $('listing-reader-pending-discard');
+    if (discardPending) discardPending.addEventListener('click', function () {
+      state.readerPending = [];
+      persistReader();
+      readerFeedback('Leituras aguardando serviço descartadas.');
+      renderReaderLive();
+    });
+    $('listing-reader-services').addEventListener('change', function (e) {
+      if (e.target && e.target.name === 'listing-reader-service') {
+        selectReaderService(e.target.value);
+      }
     });
     $('listing-links-cancel').addEventListener('click', closeLinks);
     $('listing-links-list').addEventListener('click', function (e) {
@@ -883,7 +1625,17 @@
           })[0];
           if (match) readerKey = match[0];
         }
-        openReader(readerKey);
+        var vcode = vrow && (vrow.credential_code || vrow.voucher_code ||
+          vrow.code || vrow.short_code ||
+          (firstAvailable && (firstAvailable.credential_code ||
+            firstAvailable.voucher_code || firstAvailable.code)));
+        var vsvc = serviceByKey(readerKey);
+        openReader(readerKey, {
+          code: vcode || '',
+          message: 'Validando ' + (vrow ? vrow.full_name : '') +
+            (vsvc ? ' · ' + vsvc[1] : '') +
+            (vcode ? ' · confira e confirme.' : ' · leia ou digite o código.')
+        });
       }
       if (voidBtn) {
         var prow = state.rows.filter(function (r) {
@@ -908,9 +1660,41 @@
       b.addEventListener('click', function () { stopReaderCamera(); });
     });
     var nav = document.querySelector('.nav-tab[data-tab="tab-listing"]');
-    if (nav) nav.addEventListener('click', function () { load(); loadCounts(); });
+    if (nav) nav.addEventListener('click', function () { scheduleLoad(0); scheduleCounts(0); });
+    restoreReader();
     resetReader();
     loadCounts();
+    /* Reload retoma a fila de onde parou. */
+    processReaderQueue();
+    setInterval(checkReaderDay, 15000);
+    global.addEventListener('online', function () {
+      state.readerQueue.forEach(function (i) { i.nextAttemptAt = 0; });
+      persistReader(); renderReaderLive(); processReaderQueue();
+    });
+    global.addEventListener('offline', function () { renderReaderLive(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        checkReaderDay(); processReaderQueue();
+      } else persistReader();
+    });
+    global.addEventListener('pagehide', persistReader);
+    global.addEventListener('storage', function (e) {
+      if (e.key !== READER_QUEUE_KEY || !e.newValue) return;
+      /* Outra aba mexeu na fila: adota o estado dela sem perder o
+         item que esta aba está processando agora. */
+      var processingId = state.readerProcessingId;
+      var mine = state.readerQueue.filter(function (i) {
+        return i.scanId === processingId;
+      })[0];
+      restoreReader();
+      if (mine && !state.readerQueue.some(function (i) {
+        return i.scanId === processingId;
+      }) && state.readerProcessing) {
+        /* outra aba concluiu: não recoloca, conclusão local não conta */
+      }
+      renderReaderLive();
+      processReaderQueue();
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -918,6 +1702,10 @@
     load: load, loadCounts: loadCounts, setService: setService,
     openReader: openReader, openLinks: openLinks, resetReader: resetReader,
     _readerDayInfo: readerDayInfo, _visibleReaderServices: visibleReaderServices,
+    _enqueueReaderCode: enqueueReaderCode, _processReaderQueue: processReaderQueue,
+    _normalizeReaderCode: normalizeReaderCode, _checkReaderDay: checkReaderDay,
+    _selectReaderService: selectReaderService, _stopReaderCamera: stopReaderCamera,
+    _readerService: readerService, _isTransientError: isTransientError,
     _state: state, _exportExcel: exportExcel, _presenceLabel: presenceLabel
   };
 })(window);

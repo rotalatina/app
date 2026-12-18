@@ -33,7 +33,7 @@
   
   <!-- Estilos do Painel -->
   <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=2327570">
-  <link rel="stylesheet" href="css/admin.css?v=4fb604a">
+  <link rel="stylesheet" href="css/admin.css?v=leitorfila18dez">
   <link rel="stylesheet" href="componentes/css/admin-partners.css?v=1913a70">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
@@ -362,9 +362,12 @@
               </span>
             </button>
 
+            <div id="listing-reader-simulation" class="reader-simulation" hidden role="alert"></div>
+
             <div id="listing-reader-camera" class="listing-reader-camera" hidden>
               <video id="listing-reader-video" autoplay playsinline muted></video>
               <div id="listing-reader-live" class="reader-live" role="status" aria-live="polite">
+                <strong id="listing-reader-live-service">Sem serviço · escolha abaixo</strong>
                 <strong id="listing-reader-live-title">Câmera aberta · lendo um por um</strong>
                 <span id="listing-reader-live-detail">Aponte para o próximo QR Code.</span>
                 <span id="listing-reader-live-count">0 registrados · 0 recusados · 0 na fila</span>
@@ -375,6 +378,12 @@
               </div>
             </div>
 
+            <div id="listing-reader-status" class="reader-status" role="status" aria-live="polite">
+              <strong id="listing-reader-status-main">Sem serviço · escolha abaixo</strong>
+              <span id="listing-reader-status-detail">0 registrados · 0 recusados · 0 na fila</span>
+              <button type="button" id="listing-reader-pending-discard" class="reader-pending-discard" hidden>Descartar aguardando serviço</button>
+            </div>
+
             <span class="form-label" id="listing-reader-services-label">Serviço</span>
             <div id="listing-reader-services" class="listing-reader-services" role="radiogroup" aria-label="Serviço"></div>
 
@@ -383,7 +392,7 @@
             <div id="listing-reader-feedback" class="customer-feedback reader-feedback" hidden></div>
             <div id="listing-reader-preview" class="listing-reader-preview" hidden></div>
             <div class="reader-actions">
-              <button type="button" id="listing-reader-cancel" class="btn btn--secondary">Limpar</button>
+              <button type="button" id="listing-reader-cancel" class="btn btn--secondary">Limpar código</button>
               <button type="button" id="listing-reader-check" class="btn btn--primary">Conferir</button>
               <button type="button" id="listing-reader-confirm" class="btn btn--primary" hidden>Confirmar presença</button>
             </div>
@@ -2110,7 +2119,7 @@
   <script src="componentes/js/admin-lodging.js?v=a2adf3a"></script>
   <script src="componentes/js/admin-lodging-sold.js?v=a2adf3a"></script>
   <script src="gestao-parceiros/componentes/js/vendor/jsQR.js?v=1.4.0"></script>
-  <script src="componentes/js/admin-listing.js?v=4fb604a"></script>
+  <script src="componentes/js/admin-listing.js?v=leitorfila18dez"></script>
   <script src="componentes/js/admin-finance.js?v=d97018e"></script>
   <script src="componentes/js/admin-communications.js?v=172749f"></script>
   <script src="componentes/js/admin-team.js?v=d97018e"></script>
