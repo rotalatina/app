@@ -128,7 +128,12 @@
           name: item.name || u.unit_label || u.label,
           status: u.unit_status || item.status || 'active',
           unit_code: u.unit_code || item.unit_code,
-          photos: mergedPhotos
+          photos: mergedPhotos,
+          has_active_reservation: u.has_active_reservation === true,
+          awaiting_settlement: u.awaiting_settlement === true,
+          room_has_active_reservation: u.room_has_active_reservation === true,
+          event_block: u.event_block || null,
+          is_temporarily_blocked: u.is_temporarily_blocked === true
         });
       });
       available.forEach(function (u) {
@@ -137,12 +142,22 @@
           name: u.unit_label || u.label || u.name,
           unit_code: u.unit_code || u.code,
           status: u.unit_status || u.status || 'active',
-          photos: Array.isArray(u.photos) ? u.photos : []
+          photos: Array.isArray(u.photos) ? u.photos : [],
+          has_active_reservation: u.has_active_reservation === true,
+          awaiting_settlement: u.awaiting_settlement === true,
+          room_has_active_reservation: u.room_has_active_reservation === true,
+          event_block: u.event_block || null,
+          is_temporarily_blocked: u.is_temporarily_blocked === true
         });
       });
       return room;
     });
-    return result.concat(remaining);
+    // Tipo removido (fora de owner_rooms) nao ressuscita pelo JSON
+    // salvo do cadastro; rascunho sem id canonico continua.
+    var kept = remaining.filter(function (room) {
+      return !(room && (room.id || room.catalog_room_id));
+    });
+    return result.concat(kept);
   }
 
   global.GPRoomInventory = { imageUrl: imageUrl, resolveLegacy: resolveLegacy, savePhotos: savePhotos, mergeRooms: mergeRooms, matchUnit: matchUnit, normalizeUnitRecord: normalizeUnitRecord };

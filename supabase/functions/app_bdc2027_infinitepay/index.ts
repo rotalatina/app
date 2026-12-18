@@ -977,21 +977,26 @@ async function handleCharge(req: Request, body: Record<string, unknown>): Promis
   }
 
   // Preço SEMPRE no servidor: cotação do catálogo + prévia do plano.
-  // Nenhum valor vindo do frontend é usado.
+  // Nenhum valor vindo do frontend é usado. O quote também confere a
+  // disponibilidade em vagas ANTES do link (18/12/2026); o session_token
+  // vai no payload para a própria trava de seleção não contar contra si.
+  const payloadWithToken = sessionToken
+    ? { ...payload, session_token: sessionToken }
+    : payload;
   let quote: Record<string, unknown>;
   try {
-    quote = (await rpc("bdc2027_quote_cart", { p_payload: payload }, {
+    quote = (await rpc("bdc2027_quote_cart", { p_payload: payloadWithToken }, {
       apikey: ANON_KEY || SERVICE_ROLE_KEY,
       token: jwt,
     })) as Record<string, unknown>;
   } catch (e) {
-    return json({ ok: false, code: "INVALID_CART", error: truncate(String(e).replace(/^.*?: /, ""), 300) }, 400);
+    return json({ ok: false, code: "INVALID_CART", error: truncate(String(e).replace(/^RPC \S+ falhou \(HTTP \d+\): /, ""), 300) }, 400);
   }
   let preview: Record<string, unknown> | null = null;
   let usedFallback = false;
   try {
     preview = (await rpc("bdc2027_preview_payment_plan_for_cart", {
-      p_payload: payload,
+      p_payload: payloadWithToken,
       p_method: method,
       p_installments: installmentsReq,
     }, { apikey: ANON_KEY || SERVICE_ROLE_KEY, token: jwt })) as Record<string, unknown>;
@@ -1018,18 +1023,24 @@ async function handleCharge(req: Request, body: Record<string, unknown>): Promis
 
   // Envelope do pendente: o carrinho carrega o plano EFETIVO (installments
   // da prévia + payment_method), para a confirmação usar os mesmos valores.
-  const cart = { ...payload, installments: charge.planInstallments, payment_method: method };
+  const cart = { ...payloadWithToken, installments: charge.planInstallments, payment_method: method };
   const lock = body.lock && typeof body.lock === "object" ? (body.lock as Record<string, unknown>) : null;
   const envelope = buildPendingEnvelopeNewOrder(cart, lock);
-  const touched = (await rpc("bdc2027_pending_checkout_touch", {
-    p_nsu: nsuStr,
-    p_payload: envelope,
-    p_amount_cents: charge.amountCents,
-    p_method: method,
-    p_installments: charge.planInstallments,
-    p_pix_quantity: method === "pix" && charge.planInstallments > 1 ? pixQuantity : 1,
-    p_session_token: sessionToken,
-  })) as { ok?: boolean; reason?: string };
+  let touched: { ok?: boolean; reason?: string };
+  try {
+    touched = (await rpc("bdc2027_pending_checkout_touch", {
+      p_nsu: nsuStr,
+      p_payload: envelope,
+      p_amount_cents: charge.amountCents,
+      p_method: method,
+      p_installments: charge.planInstallments,
+      p_pix_quantity: method === "pix" && charge.planInstallments > 1 ? pixQuantity : 1,
+      p_session_token: sessionToken,
+    })) as { ok?: boolean; reason?: string };
+  } catch (e) {
+    // Disponibilidade revalidada no touch: sem vaga, nenhum link nasce.
+    return json({ ok: false, code: "ROOM_UNAVAILABLE", error: truncate(String(e).replace(/^RPC \S+ falhou \(HTTP \d+\): /, ""), 300) }, 409);
+  }
   if (touched?.ok === false) {
     return json({ ok: false, code: touched.reason === "NSU_ALREADY_FINAL" ? "NSU_ALREADY_FINAL" : "PENDING_TOUCH_FAILED", error: "Este NSU já foi finalizado." }, 409);
   }

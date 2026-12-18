@@ -33,12 +33,12 @@
   
   <!-- Estilos do Painel -->
   <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=2327570">
-  <link rel="stylesheet" href="css/admin.css?v=5206b88">
+  <link rel="stylesheet" href="css/admin.css?v=alocacao18dez">
   <link rel="stylesheet" href="componentes/css/admin-partners.css?v=1913a70">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
   <link rel="stylesheet" href="componentes/css/admin-communications.css?v=e93dfc8">
-  <link rel="stylesheet" href="gestao-parceiros/cadastro-estabelecimento/css/cadastro-estabelecimento.css?v=e8675f8">
+  <link rel="stylesheet" href="gestao-parceiros/cadastro-estabelecimento/css/cadastro-estabelecimento.css?v=bloqueio18dez">
 
   <!-- Supabase JS Client v2 (CDN Oficial) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1289,23 +1289,26 @@
                   </div>
                   <div id="alloc-selection-summary" class="alloc-selection-summary" aria-live="polite"></div>
                   <div class="form-group">
-                    <label class="form-label" for="alloc-inn-select">Pousada</label>
-                    <select id="alloc-inn-select" class="form-input"><option value="">Selecione a pousada</option></select>
+                    <label class="form-label" for="alloc-inn-select">Pousada comprada</label>
+                    <select id="alloc-inn-select" class="form-input" disabled><option value="">Selecione o hóspede</option></select>
                   </div>
                   <div class="allocation-destination-grid">
                     <div class="form-group">
-                      <label class="form-label" for="alloc-mode-select">Modalidade</label>
-                      <select id="alloc-mode-select" class="form-input">
-                        <option value="coletivo">Coletivo</option>
-                        <option value="privativo">Privativo</option>
+                      <label class="form-label" for="alloc-mode-select">Modalidade comprada</label>
+                      <select id="alloc-mode-select" class="form-input" disabled>
+                        <option value="">Selecione o hóspede</option>
                       </select>
                     </div>
                     <div class="form-group">
                       <label class="form-label" for="alloc-unit-select">Quarto</label>
-                      <select id="alloc-unit-select" class="form-input" disabled><option value="">Selecione a pousada</option></select>
+                      <select id="alloc-unit-select" class="form-input" disabled><option value="">Selecione o hóspede</option></select>
                     </div>
                   </div>
                   <div id="alloc-unit-occupants" class="alloc-unit-occupants" aria-live="polite"></div>
+                  <div class="form-group" id="alloc-reason-group" hidden>
+                    <label class="form-label" for="alloc-reason">Motivo da troca</label>
+                    <input id="alloc-reason" class="form-input" type="text" autocomplete="off">
+                  </div>
                   <button type="button" id="btn-confirm-allocation" class="btn btn--primary allocation-confirm" disabled>Confirmar alocação</button>
                 </section>
               </div>
@@ -1323,6 +1326,8 @@
                   <div id="allocations-table-empty" class="gp-empty-state allocation-empty"><h4>Nenhuma alocação ativa</h4></div>
                 </div>
               </section>
+
+              <div id="alloc-action-box"></div>
 
               <div id="room-share-detail-alloc" class="allocation-share-slot"></div>
 
@@ -2002,19 +2007,19 @@
   <script src="componentes/js/admin-nav.js?v=672ff43"></script>
   <!-- Formulário Único e Compartilhado de Estabelecimentos (OS Nº 26 / OS 84758) -->
   <script src="componentes/js/form-field-contract.js?v=1913a70"></script>
-  <script src="gestao-parceiros/componentes/js/room-inventory.js?v=1913a70"></script>
+  <script src="gestao-parceiros/componentes/js/room-inventory.js?v=bloqueio18dez"></script>
   <script src="componentes/js/shared-establishment-form.js?v=2327570"></script>
-  <script src="gestao-parceiros/cadastro-estabelecimento/js/cadastro-estabelecimento.js?v=2327570"></script>
+  <script src="gestao-parceiros/cadastro-estabelecimento/js/cadastro-estabelecimento.js?v=bloqueio18dez"></script>
   <script src="componentes/js/admin-partners.js?v=672ff43"></script>
   <script src="componentes/js/xlsx-lite.js?v=1.0"></script>
   <script src="componentes/js/admin-customers.js?v=2327570"></script>
   <script src="componentes/js/qrcode.js?v=1.0"></script>
   <script src="componentes/js/admin-ticket.js?v=2327570"></script>
-  <script src="componentes/js/admin-lodging.js?v=2327570"></script>
-  <script src="componentes/js/admin-lodging-sold.js?v=2327570"></script>
+  <script src="componentes/js/admin-lodging.js?v=alocacao18dez"></script>
+  <script src="componentes/js/admin-lodging-sold.js?v=micro7-18dez"></script>
   <script src="gestao-parceiros/componentes/js/vendor/jsQR.js?v=1.4.0"></script>
   <script src="componentes/js/admin-listing.js?v=a36798b"></script>
-  <script src="componentes/js/admin-finance.js?v=5206b88"></script>
+  <script src="componentes/js/admin-finance.js?v=micro7-18dez"></script>
   <script src="componentes/js/admin-communications.js?v=172749f"></script>
   <script src="componentes/js/admin-team.js?v=6389108"></script>
   <script src="componentes/js/admin-security.js?v=6389108"></script>

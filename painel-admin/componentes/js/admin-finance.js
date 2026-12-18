@@ -125,7 +125,7 @@
     if (num(s.lodging_missing_due) > 0) {
       out.push(num(s.lodging_missing_due) + ' hospedagem(ns) sem valor para a pousada.');
     }
-    var suspended = (d.receivables || []).filter(function (r) { return r.order_status === 'suspended'; }).length;
+    var suspended = (d.receivables || []).filter(function (r) { return r.status === 'suspended'; }).length;
     if (suspended > 0) out.push(suspended + ' venda(s) suspensa(s) por falta de quitação.');
     return out.map(function (w) { return '<div class="finance-warning">' + esc(w) + '</div>'; }).join('');
   }
@@ -218,7 +218,7 @@
       if (state.receivableFilter === 'falta' && num(r.balance) <= 0) return false;
       if (state.receivableFilter === 'atrasado' && num(r.overdue_amount) <= 0) return false;
       if (state.receivableFilter === 'quitado' && num(r.balance) > 0) return false;
-      if (state.receivableFilter === 'suspenso' && r.order_status !== 'suspended') return false;
+      if (state.receivableFilter === 'suspenso' && r.status !== 'suspended') return false;
       if (!q) return true;
       return [r.buyer_name, r.buyer_email, r.order_code].join(' ').toLowerCase().indexOf(q) !== -1;
     });
@@ -228,7 +228,7 @@
   }
   function renderReceivables() {
     var rows = receivableRows().map(function (r) {
-      var status = r.order_status === 'suspended' ? statusDot('Suspenso', 'bad')
+      var status = r.status === 'suspended' ? statusDot('Suspenso', 'bad')
         : num(r.overdue_amount) > 0 ? statusDot('Atrasado', 'bad')
         : num(r.balance) > 0 ? statusDot('Falta pagar', 'warn') : statusDot('Quitado', 'ok');
       return '<tr><td class="finance-name">' + esc(r.buyer_name || 'Sem nome') +
@@ -275,10 +275,10 @@
       return String(r.order_id) === String(state.detailsOrderId);
     })[0] || {};
     var pixActions = rec.is_pix_installment && num(rec.balance) > 0 &&
-      (rec.order_status === 'partially_paid' || rec.order_status === 'suspended')
+      (rec.status === 'partially_paid' || rec.status === 'suspended')
       ? '<div class="finance-pix-actions">' +
         '<button type="button" class="btn btn--secondary btn--sm" data-finance-pix="extend">Prorrogar</button>' +
-        (rec.order_status === 'suspended' ? '' :
+        (rec.status === 'suspended' ? '' :
           '<button type="button" class="btn btn--secondary btn--sm" data-finance-pix="suspend">Suspender</button>') +
         '<button type="button" class="btn btn--secondary btn--sm" data-finance-pix="resend">Reenviar cobrança</button>' +
         '<button type="button" class="btn btn--danger btn--sm" data-finance-pix="cancel">Cancelar venda</button></div>'

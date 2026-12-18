@@ -368,6 +368,76 @@
       .replace(/'/g, '&#039;');
   }
 
+/* Hospedagem coletivo (Micro 5/7, 18/12/2026): estado real da
+     reserva, sem quarto inventado. Antes de alocar: pousada + perfil
+     + aguardando alocacao. Depois: pousada + quarto, uma vez.
+     Codigo do quarto e voucher so apos a quitacao (o servidor ja
+     retem; aqui e a mesma regra na tela). */
+  function lodgingProfileLabel(profile) {
+    var p = String(profile || '').toLowerCase();
+    if (p === 'female' || p === 'feminino') return 'Feminino';
+    if (p === 'male' || p === 'masculino') return 'Masculino';
+    if (p === 'mixed' || p === 'misto') return 'Misto';
+    return '';
+  }
+
+  function lodgingAllocated(res) {
+    return !!(res && res.unit_assigned && res.unit_label);
+  }
+
+  function lodgingPaymentState(res) {
+    if (!res) return '';
+    if (res.payment_state) return String(res.payment_state);
+    var st = String(res.viewer_order_status || res.order_status || '').toLowerCase();
+    if (st === 'confirmed') return 'quitado';
+    if (st === 'suspended') return 'suspenso';
+    if (st === 'partially_paid') return 'aguardando_quitacao';
+    return res.status === 'confirmed' || res.status === 'checked_in' ? 'quitado' : 'aguardando_quitacao';
+  }
+
+  /* Linha curta de estado: ponto + texto, sem pilula e sem
+     explicacao. Ex.: "Aguardando quitacao · Aguardando alocacao ·
+     Coletivo · Perfil Feminino". */
+  function lodgingStateParts(res) {
+    var parts = [];
+    var pay = lodgingPaymentState(res);
+    if (pay === 'suspenso') parts.push('Suspenso');
+    else if (pay === 'aguardando_quitacao') parts.push('Aguardando quitação');
+    if (!lodgingAllocated(res)) parts.push('Aguardando alocação');
+    if (!parts.length) parts.push('Hospedagem confirmada');
+    parts.push(res && res.booking_mode === 'private' ? 'Privativo' : 'Coletivo');
+    var profile = lodgingProfileLabel(res && (res.profile || res.sharing_mode));
+    if (profile && (!res || res.booking_mode !== 'private')) parts.push('Perfil ' + profile);
+    return parts;
+  }
+
+  function lodgingStateClass(res) {
+    var pay = lodgingPaymentState(res);
+    if (pay === 'suspenso') return 'is-cancel';
+    if (pay === 'aguardando_quitacao' || !lodgingAllocated(res)) return 'is-wait';
+    return 'is-ok';
+  }
+
+  /* Quarto uma vez, so depois de alocar. Antes: nada. */
+  function lodgingRoomLine(res) {
+    if (!lodgingAllocated(res)) return '';
+    var unit = String(res.unit_label);
+    return /^quarto\b/i.test(unit) ? unit : 'Quarto ' + unit;
+  }
+
+  function lodgingPhotoUrl(res) {
+    var raw = '';
+    if (lodgingAllocated(res) && Array.isArray(res.room_photos) && res.room_photos.length) {
+      raw = String(res.room_photos[0] || '');
+    } else if (res && Array.isArray(res.inn_photos) && res.inn_photos.length) {
+      var first = res.inn_photos[0];
+      raw = typeof first === 'string' ? first : String((first && (first.url || first.path)) || '');
+    }
+    if (!raw) return '';
+    return /^https?:\/\//.test(raw) ? raw
+      : 'https://dsiyqphktrpjohzpixyx.supabase.co/storage/v1/object/public/event-media/' + raw.replace(/^\/+/, '');
+  }
+
   // QR real (10/12/2026): a biblioteca qrcode-generator, vendada em
   // js/qrcode.js, desenha o QR a partir do código CURTO. O QR codifica
   // só o curto (ex.: BDC-482913); o sistema confere no longo interno.
@@ -1228,33 +1298,30 @@
     // Status do evento na visão geral
     var statusWrap = document.getElementById('ca-overview-status-wrap');
     if (statusWrap) {
-      /* Só mostra "Hospedagem Confirmada" para estadia confirmada (10/12/2026):
-         'hold' é trava temporária do checkout e nunca é reserva confirmada.
-         O RPC já filtra, isto é só uma garantia na tela. */
+      /* Cartao-postal da hospedagem (Micro 5/7): a pousada aparece
+         desde a venda (comprador, participante, acompanhante e Pix
+         parcelado/suspenso). Antes de alocar: pousada + perfil +
+         aguardando alocacao, sem nome do tipo como quarto. Depois:
+         pousada + quarto, uma vez. Foto do quarto so alocado; antes,
+         foto real da pousada quando o backend tem. */
       var firstRes = state.reservations.length > 0 ? state.reservations[0] : null;
-      if (firstRes && (firstRes.status === 'confirmed' || firstRes.status === 'checked_in')) {
+      if (firstRes) {
         var res = firstRes;
-        /* Cartao-postal da hospedagem: foto real do quarto quando o
-           backend tem (room_photos); sem foto, composicao editorial
-           sem imagem inventada. Quarto uma vez so. */
-        var rawPhoto = (Array.isArray(res.room_photos) && res.room_photos.length) ? String(res.room_photos[0] || '') : '';
-        var photoUrl = rawPhoto
-          ? (/^https?:\/\//.test(rawPhoto) ? rawPhoto : 'https://dsiyqphktrpjohzpixyx.supabase.co/storage/v1/object/public/event-media/' + rawPhoto.replace(/^\/+/, ''))
-          : '';
-        var roomOnce = res.unit_label && res.unit_label !== 'A definir pela pousada'
-          ? res.unit_label : (res.room_name || '');
+        var photoUrl = lodgingPhotoUrl(res);
+        var roomLine = lodgingRoomLine(res);
         statusWrap.innerHTML =
           '<article class="ca-postcard">' +
             (photoUrl
               ? '<div class="ca-postcard-photo"><img src="' + escapeHtml(photoUrl) + '" alt="" loading="lazy"></div>'
               : '') +
             '<div class="ca-postcard-body">' +
-              '<p class="ca-postcard-status"><span class="ca-postcard-dot" aria-hidden="true"></span>Hospedagem confirmada</p>' +
+              '<p class="ca-postcard-status ' + lodgingStateClass(res) + '"><span class="ca-postcard-dot" aria-hidden="true"></span>' +
+                escapeHtml(lodgingStateParts(res).join(' · ')) + '</p>' +
               '<h3 class="ca-postcard-inn">' + escapeHtml(res.inn_name || 'Pousada') + '</h3>' +
-              (roomOnce ? '<p class="ca-postcard-room">' + escapeHtml(roomOnce) + ' · Araçatiba</p>' : '<p class="ca-postcard-room">Araçatiba, Ilha Grande</p>') +
+              '<p class="ca-postcard-room">' + escapeHtml(roomLine ? roomLine + ' · Araçatiba' : 'Araçatiba, Ilha Grande') + '</p>' +
               '<div class="ca-postcard-times">' +
-                '<div><span>Check-in</span><strong>' + escapeHtml(formatDateBR(res.check_in_date)) + '</strong><small>sex · a partir das ' + escapeHtml(res.check_in_time || '11:00') + '</small></div>' +
-                '<div><span>Check-out</span><strong>' + escapeHtml(formatDateBR(res.check_out_date)) + '</strong><small>dom · até as ' + escapeHtml(res.check_out_time || '16:00') + '</small></div>' +
+                '<div><span>Check-in</span><strong>' + escapeHtml(formatDateBR(res.check_in_date)) + '</strong><small>sex · a partir das ' + escapeHtml(String(res.check_in_time || '11:00').replace(':00', 'h')) + '</small></div>' +
+                '<div><span>Check-out</span><strong>' + escapeHtml(formatDateBR(res.check_out_date)) + '</strong><small>dom · até as ' + escapeHtml(String(res.check_out_time || '16:00').replace(':00', 'h')) + '</small></div>' +
               '</div>' +
               '<button type="button" class="ca-postcard-btn" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver hospedagem <span aria-hidden="true">→</span></button>' +
             '</div>' +
@@ -2062,8 +2129,8 @@
 
   // -----------------------------------------------------------
   // 5B. QUARTO COMPARTILHADO — MINHA CONTA (§6.5 do design)
-  // Compradora: quarto, código para compartilhar, acompanhantes com
-  // estado e o valor fixo pago pela hospedagem. Acompanhante: o voucher
+  // Compradora: código para compartilhar (apos a quitacao) e
+  // acompanhantes com estado. Acompanhante: o voucher
   // mostra a pousada e o quarto da compradora (ver renderVouchers).
   // Fonte única: bdc2027_my_room_shares(). Sem dados, nada é exibido.
   // -----------------------------------------------------------
@@ -2089,33 +2156,41 @@
     // RPC responder; redesenha só o que já estava carregado.
     if (state.ordersLoaded) renderOrdersList(state.orders);
     if (state.vouchersLoaded) renderVouchers(state.voucherCreds, state.voucherReady);
-    if (state.reservations && state.reservations.length) renderReservationsList(state.reservations);
+    renderReservationsList(state.reservations || []);
+    renderOverview();
     renderItinerary();
   }
 
+  /* Casa do codigo do quarto (13/12/2026) + Micro 5/7: codigo e
+     acompanhantes moram na aba Hospedagem; Compras mantem so o resumo
+     curto. O casamento e por reservation_id/order_id, nunca pelo
+     nome da pousada/quarto. Codigo so apos a quitacao: antes, o
+     servidor nem entrega o codigo e a tela mostra o estado curto. */
   function roomShareForOrder(order) {
     if (!state.roomShares || !Array.isArray(state.roomShares.as_buyer)) return null;
-    var code = String(order && order.order_code || '');
-    if (!code) return null;
+    var orderId = String(order && order.order_id || '');
+    if (!orderId) return null;
     for (var i = 0; i < state.roomShares.as_buyer.length; i++) {
-      if (String(state.roomShares.as_buyer[i].order_code || '') === code) return state.roomShares.as_buyer[i];
+      if (String(state.roomShares.as_buyer[i].order_id || '') === orderId) {
+        return state.roomShares.as_buyer[i];
+      }
     }
     return null;
   }
 
-  /* Casa do codigo do quarto (micro 2 Hospedagem, 13/12/2026, decisao
-     de Max): codigo + acompanhantes moram na aba Hospedagem, no padrao
-     unico premium; Compras mantem so o resumo curto. Fonte unica:
-     bdc2027_my_room_shares(). IDs rs-* e RPCs preservados. */
   function roomShareForReservation(res) {
     if (!state.roomShares || !Array.isArray(state.roomShares.as_buyer)) return null;
+    var reservationId = String(res && res.reservation_id || '');
+    if (!reservationId) return null;
     var list = state.roomShares.as_buyer;
     for (var i = 0; i < list.length; i++) {
-      var sh = list[i];
-      if (res && sh.inn_name && res.inn_name && sh.inn_name === res.inn_name &&
-          (!sh.room_name || !res.room_name || sh.room_name === res.room_name)) return sh;
+      if (String(list[i].reservation_id || '') === reservationId) return list[i];
     }
-    return list.length === 1 ? list[0] : null;
+    return null;
+  }
+
+  function roomShareCodeAvailable(share) {
+    return !!(share && share.code_available && share.code);
   }
 
   function roomShareSummaryHtml(order) {
@@ -2124,10 +2199,14 @@
     var count = (share.companions || []).length;
     var countLabel = count === 0 ? 'Nenhum acompanhante declarado'
       : (count === 1 ? '1 acompanhante' : count + ' acompanhantes');
+    var available = roomShareCodeAvailable(share);
     return (
       '<div class="ca-mc-room-summary">' +
         '<div><span class="ca-mc-room-summary-label">Código do quarto</span>' +
-        '<strong class="ca-mc-room-summary-code">' + escapeHtml(share.code || '—') + '</strong>' +
+        (available
+          ? '<strong class="ca-mc-room-summary-code">' + escapeHtml(share.code) + '</strong>'
+          : '<strong class="ca-mc-room-summary-code is-held">' +
+            (share.payment_state === 'suspenso' ? 'Suspenso' : 'Libera na quitação') + '</strong>') +
         '<small>' + escapeHtml(countLabel) + '</small></div>' +
         '<button type="button" class="ca-mc-room-summary-btn" onclick="window.CUSTOMER_AREA.switchTab(\'lodging\')">Ver na Hospedagem <span aria-hidden="true">→</span></button>' +
       '</div>'
@@ -2136,6 +2215,7 @@
 
   function roomShareBuyerHtml(share) {
     if (!share) return '';
+    var available = roomShareCodeAvailable(share);
 
     var companionsHtml = (share.companions || []).map(function (cp) {
       var isLinked = String(cp.status || '').toLowerCase() === 'linked';
@@ -2150,7 +2230,9 @@
             '<button type="button" class="ca-lodg-text-btn" onclick="window.CUSTOMER_AREA.updateRoomCompanionEmail(\'' + escapeHtml(cp.id) + '\')">Salvar e-mail</button>' +
           '</div>' +
           '<div id="rs-msg-' + escapeHtml(cp.id) + '" class="ca-lodg-msg" role="status"></div>' +
-          '<p class="ca-lodg-note">Se o e-mail estiver errado, o acompanhante não consegue usar o código. Corrija aqui.</p>';
+          '<p class="ca-lodg-note">' + (available
+            ? 'Se o e-mail estiver errado, o acompanhante não consegue usar o código. Corrija aqui.'
+            : 'Se o e-mail estiver errado, corrija aqui.') + '</p>';
       } else if (isLinked && cp.linked_order_code) {
         fixHtml = '<p class="ca-lodg-note">Pedido vinculado: ' + escapeHtml(cp.linked_order_code) + '</p>';
       }
@@ -2165,7 +2247,7 @@
       );
     }).join('');
 
-    var shareTitle = String(share.booking_mode || '').toLowerCase() === 'shared' ? 'Quarto compartilhado' : 'Quarto privativo';
+    var shareTitle = String(share.booking_mode || '').toLowerCase() === 'shared' ? 'Coletivo' : 'Privativo';
     var shareCancelled = String(share.order_status || '').toLowerCase() === 'cancelled';
 
     var declaration = (share.declaration && typeof share.declaration === 'object') ? share.declaration : null;
@@ -2183,7 +2265,7 @@
 
     var remainingVagas = (share.remaining_vagas == null || isNaN(Number(share.remaining_vagas))) ? null : Number(share.remaining_vagas);
     var roomCapacity = (share.room_capacity == null || isNaN(Number(share.room_capacity))) ? null : Number(share.room_capacity);
-    var vagasHtml = remainingVagas != null
+    var vagasHtml = (share.allocation_state === 'alocado' && remainingVagas != null)
       ? '<span class="ca-lodg-vagas">' + (remainingVagas === 1 ? '1 vaga restante' : remainingVagas + ' vagas restantes') +
         (roomCapacity != null ? ' de ' + roomCapacity : '') + '</span>'
       : '';
@@ -2191,8 +2273,8 @@
     var declarationRemaining = (share.declaration_remaining == null || isNaN(Number(share.declaration_remaining)))
       ? remainingVagas : Number(share.declaration_remaining);
     var addFormHtml = '';
-    if (!shareCancelled && declarationRemaining != null && declarationRemaining > 0) {
-      var addKey = String(share.order_code || share.code || '').replace(/[^A-Za-z0-9_-]/g, '');
+    if (available && !shareCancelled && declarationRemaining != null && declarationRemaining > 0) {
+      var addKey = String(share.reservation_id || share.order_code || '').replace(/[^A-Za-z0-9_-]/g, '');
       addFormHtml =
         '<div class="ca-lodg-add">' +
           '<h4 class="ca-lodg-sec-title">Adicionar acompanhante</h4>' +
@@ -2201,21 +2283,25 @@
             '<input type="tel" id="rs-add-phone-' + addKey + '" class="ca-input ca-lodg-input" placeholder="Celular" aria-label="Celular do acompanhante" autocomplete="tel">' +
             '<input type="email" id="rs-add-email-' + addKey + '" class="ca-input ca-lodg-input" placeholder="E-mail" aria-label="E-mail do acompanhante" autocomplete="email">' +
           '</div>' +
-          '<button type="button" id="rs-add-btn-' + addKey + '" class="ca-lodg-cta" onclick="window.CUSTOMER_AREA.addRoomCompanion(\'' + escapeHtml(share.code || '') + '\', \'' + addKey + '\')">Adicionar acompanhante</button>' +
+          '<button type="button" id="rs-add-btn-' + addKey + '" class="ca-lodg-cta" onclick="window.CUSTOMER_AREA.addRoomCompanion(\'' + escapeHtml(share.code) + '\', \'' + addKey + '\')">Adicionar acompanhante</button>' +
           '<span id="rs-add-msg-' + addKey + '" class="ca-lodg-msg" role="status"></span>' +
         '</div>';
     }
+    var codeHtml = available
+      ? '<div class="ca-lodg-code">' +
+          '<div><span>Código do quarto · ' + shareTitle + '</span>' +
+          '<strong>' + escapeHtml(share.code) + '</strong></div>' +
+          '<button type="button" class="ca-lodg-copy" onclick="window.CUSTOMER_AREA.copyRoomShareCode(\'' + escapeHtml(share.code) + '\')">Copiar código</button>' +
+        '</div>' +
+        '<p class="ca-lodg-note">Compartilhe com quem vai dividir o quarto. Sem o código, o quarto não é validado para o acompanhante.</p>'
+      : '<div class="ca-lodg-code is-held">' +
+          '<div><span>Código do quarto · ' + shareTitle + '</span>' +
+          '<strong>' + (shareCancelled ? 'Cancelado'
+            : (share.payment_state === 'suspenso' ? 'Suspenso · libera na quitação' : 'Libera na quitação')) + '</strong></div>' +
+        '</div>';
     return (
       '<div class="ca-lodg-share">' +
-        '<div class="ca-lodg-code">' +
-          '<div><span>Código do quarto · ' + shareTitle + '</span>' +
-          '<strong>' + escapeHtml(share.code || '—') + '</strong>' +
-          (shareCancelled ? '<span class="ca-lodg-dot is-cancel"><i></i>Cancelado</span>' : '') +
-          (share.extra_paid != null ? '<small>Hospedagem paga por você: ' + formatBRL(share.extra_paid) + '</small>' : '') +
-          '</div>' +
-          '<button type="button" class="ca-lodg-copy" onclick="window.CUSTOMER_AREA.copyRoomShareCode(\'' + escapeHtml(share.code || '') + '\')">Copiar código</button>' +
-        '</div>' +
-        '<p class="ca-lodg-note">Compartilhe com quem vai dividir o quarto. Sem o código, o quarto não é validado para o acompanhante.</p>' +
+        codeHtml +
         '<div class="ca-lodg-sec">' +
           '<h4 class="ca-lodg-sec-title">Quem divide com você</h4>' +
           '<div class="ca-lodg-decl"><span class="ca-lodg-dot ' + declarationClass + '"><i></i>' + declarationLabel + '</span>' + vagasHtml + '</div>' +
@@ -2230,10 +2316,16 @@
     if (!state.roomShares || !Array.isArray(state.roomShares.as_companion) || !state.roomShares.as_companion.length) return '';
     var itemsHtml = state.roomShares.as_companion.map(function (s) {
       var isLinked = String(s.status || '').toLowerCase() === 'linked';
+      var roomBit = s.allocation_state === 'alocado' && s.unit_label
+        ? (/^quarto\b/i.test(s.unit_label) ? s.unit_label : 'Quarto ' + s.unit_label)
+        : 'Aguardando alocação';
+      var profile = lodgingProfileLabel(s.profile);
       return (
         '<div class="ca-vch-shared-row">' +
-          '<div><strong>' + escapeHtml(s.inn_name || 'Pousada') + ' — ' + escapeHtml(s.room_name || 'Quarto') + '</strong>' +
-          '<span>Você divide este quarto com ' + escapeHtml(s.buyer_name || 'a compradora') + (s.order_code ? ' · Pedido ' + escapeHtml(s.order_code) : '') + '.</span></div>' +
+          '<div><strong>' + escapeHtml(s.inn_name || 'Pousada') + ' · ' + escapeHtml(roomBit) + '</strong>' +
+          '<span>Você divide este quarto com ' + escapeHtml(s.buyer_name || 'a compradora') +
+            (profile ? ' · Perfil ' + escapeHtml(profile) : '') +
+            (s.order_code ? ' · Pedido ' + escapeHtml(s.order_code) : '') + '.</span></div>' +
           (isLinked ? '<p class="ca-vch-status is-ok"><i aria-hidden="true"></i>Vínculo confirmado</p>' : '') +
         '</div>'
       );
@@ -2248,9 +2340,16 @@
     );
   }
 
-  function singleCompanionShare() {
+  function companionShareForCredential(cred) {
     if (!state.roomShares || !Array.isArray(state.roomShares.as_companion)) return null;
-    return state.roomShares.as_companion.length === 1 ? state.roomShares.as_companion[0] : null;
+    var list = state.roomShares.as_companion;
+    for (var i = 0; i < list.length; i++) {
+      if (cred && cred.participant_id && list[i].my_participant_id &&
+          String(list[i].my_participant_id) === String(cred.participant_id)) return list[i];
+      if (cred && cred.order_id && list[i].order_id &&
+          String(list[i].order_id) === String(cred.order_id)) return list[i];
+    }
+    return null;
   }
 
   function copyRoomShareCode(code) {
@@ -2438,6 +2537,7 @@
       if (badgeCount) badgeCount.textContent = state.reservations.length;
       if (badgeLodging) badgeLodging.textContent = state.reservations.length;
       renderReservationsList(state.reservations);
+      renderOverview();
       renderItinerary();
     } catch (err) {
       console.error('Erro ao carregar reservas:', err);
@@ -2465,30 +2565,19 @@
     }
 
     c.innerHTML = reservations.map(function (res) {
-      /* Cartao-postal (micro 1, 13/12/2026): foto real do quarto
-         quando o backend tem (room_photos, mesmo caminho da Visao
-         Geral); sem foto, faixa editorial sem imagem inventada.
-         Quarto uma vez so, sem endereco, status ponto + texto. */
-      var isPrivate = res.booking_mode === 'private';
-      var modeLabel = isPrivate ? 'Privativo' : 'Coletivo';
-      var isConfirmed = res.status === 'confirmed' || res.status === 'checked_in';
-      var isCancelled = res.status === 'cancelled' || res.status === 'canceled';
-      var statusClass = isConfirmed ? 'is-ok' : (isCancelled ? 'is-cancel' : 'is-wait');
-      var statusLabel = isConfirmed ? 'Hospedagem confirmada'
-        : (isCancelled ? 'Hospedagem cancelada' : 'Reserva em andamento');
-      var rawPhoto = (Array.isArray(res.room_photos) && res.room_photos.length) ? String(res.room_photos[0] || '') : '';
-      var photoUrl = rawPhoto
-        ? (/^https?:\/\//.test(rawPhoto) ? rawPhoto : 'https://dsiyqphktrpjohzpixyx.supabase.co/storage/v1/object/public/event-media/' + rawPhoto.replace(/^\/+/, ''))
-        : '';
-      var roomOnce = (res.unit_assigned && res.unit_label && res.unit_label !== 'A definir pela pousada')
-        ? res.unit_label : (res.room_name || '');
-      var roomLine = roomOnce
-        ? (/^quarto\b/i.test(roomOnce) ? roomOnce : 'Quarto ' + roomOnce) + ' \u00b7 Ara\u00e7atiba'
-        : 'Ara\u00e7atiba, Ilha Grande';
+      /* Cartao-postal premium + Micro 5/7: antes de alocar, pousada
+         + perfil + aguardando alocacao (e aguardando quitacao ou
+         suspenso no Pix parcelado), sem nome do tipo como quarto e
+         sem foto do tipo. Depois de alocar, pousada + quarto uma
+         vez. Sem endereco, status ponto + texto, sem pilula. */
+      var statusClass = lodgingStateClass(res);
+      var statusLabel = lodgingStateParts(res).join(' · ');
+      var photoUrl = lodgingPhotoUrl(res);
+      var roomLine = lodgingRoomLine(res);
       function shortDay(dateStr) {
         var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || ''));
         if (!m) return formatDateBR(dateStr);
-        var days = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 's\u00e1b'];
+        var days = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
         var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
         return days[d.getUTCDay()] + ' ' + m[3] + '/' + m[2];
       }
@@ -2497,9 +2586,11 @@
         return t.replace(/:00$/, 'h').replace(/^(\d{1,2}):(\d{2})$/, '$1h$2');
       }
 
-      /* Hospedes (micro 3): nome + papel real + status da reserva,
-         em linhas editoriais. Documento nao e linguagem de viagem. */
-      var guestStatus = isConfirmed ? 'Confirmado' : (isCancelled ? 'Cancelado' : 'Em andamento');
+      var payState = lodgingPaymentState(res);
+      var guestStatus = payState === 'suspenso' ? 'Suspenso'
+        : (payState === 'aguardando_quitacao' ? 'Aguardando quitação' : 'Confirmado');
+      var guestStatusClass = payState === 'suspenso' ? 'is-cancel'
+        : (payState === 'aguardando_quitacao' ? 'is-wait' : 'is-ok');
       var guestsHtml = (res.guests || []).map(function (g) {
         var guestRole = (g.isHolder || g.is_holder) ? 'Titular da reserva'
           : (g.is_companion ? 'Acompanhante do quarto' : 'Na reserva');
@@ -2507,7 +2598,7 @@
           '<div class="ca-lodg-guest-row">' +
             '<div><b>' + escapeHtml(g.full_name || g.name || 'Hóspede') + '</b>' +
             '<small>' + guestRole + '</small></div>' +
-            '<span class="ca-lodg-dot ' + statusClass + '"><i></i>' + guestStatus + '</span>' +
+            '<span class="ca-lodg-dot ' + guestStatusClass + '"><i></i>' + guestStatus + '</span>' +
           '</div>'
         );
       }).join('');
@@ -2516,14 +2607,13 @@
       if (res.active_exchange) {
         var ex = res.active_exchange;
         var exStatusClass = ex.state === 'approved' ? 'approved' : (ex.state === 'executed' ? 'executed' : (ex.state === 'rejected' ? 'rejected' : 'pending'));
-        var exStatusLabel = ex.state === 'approved' ? 'Solicitação Aprovada pela Pousada (Aguardando Execução)' :
-                            (ex.state === 'executed' ? 'Troca de Quarto Concluída' :
-                            (ex.state === 'rejected' ? 'Solicitação Não Aprovada' : 'Solicitação de Troca em Análise pela Pousada'));
-
+        var exStatusLabel = ex.state === 'approved' ? 'Solicitação aprovada · aguardando execução' :
+                            (ex.state === 'executed' ? 'Troca de quarto concluída' :
+                            (ex.state === 'rejected' ? 'Solicitação não aprovada' : 'Solicitação de troca em análise'));
         exchangeBannerHtml =
           '<section class="ca-lodg-exchange ca-lodg-exchange--' + exStatusClass + '" aria-label="Solicitação de troca de quarto">' +
             '<p class="ca-lodg-dot ' + (ex.state === 'executed' || ex.state === 'approved' ? 'is-ok' : (ex.state === 'rejected' ? 'is-cancel' : 'is-wait')) + '"><i></i>' + exStatusLabel + '</p>' +
-            '<p class="ca-lodg-exchange-meta">Destino solicitado: ' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + (ex.reason ? ' \u00b7 Motivo: ' + escapeHtml(ex.reason) : '') + '</p>' +
+            '<p class="ca-lodg-exchange-meta">Destino solicitado: ' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + (ex.reason ? ' · Motivo: ' + escapeHtml(ex.reason) : '') + '</p>' +
             (ex.can_cancel ? (
               '<button type="button" class="ca-lodg-text-btn ca-lodg-exchange-cancel" onclick="window.CUSTOMER_AREA.cancelExchange(\'' + ex.exchange_id + '\')">' +
                 'Cancelar solicitação' +
@@ -2533,22 +2623,25 @@
       }
 
       return (
-        '<article class="ca-card ca-lodg-post" id="res-card-' + res.reservation_id + '">' +
+        '<article class="ca-card ca-lodg-post" id="res-card-' + escapeHtml(res.reservation_id) + '">' +
           (photoUrl
             ? '<div class="ca-lodg-photo"><img src="' + escapeHtml(photoUrl) + '" alt="" loading="lazy"></div>'
-            : '<div class="ca-lodg-band" aria-hidden="true"><span>Ara\u00e7atiba \u00b7 Ilha Grande</span></div>') +
+            : '<div class="ca-lodg-band" aria-hidden="true"><span>Araçatiba · Ilha Grande</span></div>') +
           '<div class="ca-lodg-body">' +
-            '<p class="ca-lodg-status ' + statusClass + '"><i></i>' + statusLabel + ' \u00b7 ' + modeLabel + '</p>' +
+            '<p class="ca-lodg-status ' + statusClass + '"><i></i>' + escapeHtml(statusLabel) + '</p>' +
             '<h3 class="ca-lodg-inn">' + escapeHtml(res.inn_name || 'Pousada') + '</h3>' +
-            '<p class="ca-lodg-room">' + escapeHtml(roomLine) + '</p>' +
-            (res.room_description ? '<p class="ca-lodg-desc">' + escapeHtml(res.room_description) + '</p>' : '') +
+            '<p class="ca-lodg-room">' + escapeHtml(roomLine ? roomLine + ' · Araçatiba' : 'Araçatiba, Ilha Grande') + '</p>' +
+            (res.preference_partner_with
+              ? '<p class="ca-lodg-desc">Preferência · com ' + escapeHtml(res.preference_partner_with) + '</p>' : '') +
+            (lodgingAllocated(res) && res.room_description
+              ? '<p class="ca-lodg-desc">' + escapeHtml(res.room_description) + '</p>' : '') +
             '<div class="ca-lodg-times">' +
               '<div><span>Check-in</span><strong>' + escapeHtml(shortDay(res.check_in_date)) + '</strong><small>a partir das ' + escapeHtml(shortHour(res.check_in_time, '11:00')) + '<br>chegada 10h30, aulas 14h</small></div>' +
-              '<div><span>Check-out</span><strong>' + escapeHtml(shortDay(res.check_out_date)) + '</strong><small>at\u00e9 as ' + escapeHtml(shortHour(res.check_out_time, '16:00')) + '<br>escuna volta 14h45</small></div>' +
+              '<div><span>Check-out</span><strong>' + escapeHtml(shortDay(res.check_out_date)) + '</strong><small>até as ' + escapeHtml(shortHour(res.check_out_time, '16:00')) + '<br>escuna volta 14h45</small></div>' +
             '</div>' +
-            roomShareBuyerHtml(roomShareForReservation(res)) +
+            (res.viewer_role === 'buyer' ? roomShareBuyerHtml(roomShareForReservation(res)) : '') +
             '<section class="ca-lodg-sec ca-lodg-guests" aria-label="Hóspedes da reserva">' +
-              '<h4 class="ca-lodg-sec-title">Quem fica neste quarto</h4>' +
+              '<h4 class="ca-lodg-sec-title">' + (lodgingAllocated(res) ? 'Quem fica neste quarto' : 'Quem está nesta hospedagem') + '</h4>' +
               '<div class="ca-guest-list">' + (guestsHtml || '<p class="ca-lodg-note">Nenhum hóspede registrado ainda.</p>') + '</div>' +
             '</section>' +
             exchangeBannerHtml +
@@ -2736,8 +2829,9 @@
   // -----------------------------------------------------------
   // 7. MÓDULO 4: PARTICIPANTES (RPC COM TRAVA DE PRIVACIDADE)
   // 13/12/2026 — regra de Max: privativo mostra os dados de quem o
-  // dono cadastrou; coletivo (mesma pousada) só nome, nível da dança,
-  // participações anteriores (14/12), cidade/UF e foto. A trava é do servidor
+  // dono cadastrou; coletivo (mesma pousada, com quarto) só nome,
+  // nível da dança, cidade e participações anteriores. Sem foto.
+  // A trava é do servidor
   // (bdc2027_my_accommodation_participants): CPF inteiro e código
   // curto/longo do voucher não descem mais para o navegador.
   // -----------------------------------------------------------
@@ -2912,7 +3006,7 @@
         '<div class="ca-part-card"><div class="ca-part-grid">' +
         coll.map(function (p, index) {
           return '<article class="ca-part-row is-collective">' +
-            participantAvatarHtml(p, index) +
+            participantAvatarHtml({ full_name: p.full_name }, index) +
             '<div class="ca-part-main">' +
               '<h4 class="ca-part-name">' + escapeHtml(p.full_name || 'Participante') + '</h4>' +
               participantLevelCityHtml(p) +
@@ -3072,39 +3166,47 @@
     return ordered.map(function (k) { return byKey[k] || VOUCHER_ITEM_LABELS[k] || k; });
   }
 
-  // Hospedagem do voucher: reserva do pedido (comprador) ou o quarto da
-  // compradora (acompanhante). Sem reserva e sem quarto, null.
+  // Hospedagem do voucher (Micro 5/7): casa por participant_id/
+  // order_id com a reserva da pessoa (comprador, participante ou
+  // acompanhante), nunca por nome nem pela unica reserva da lista.
+  // Antes de alocar: pousada + modo + perfil + aguardando alocacao.
+  // Depois: quarto uma vez.
   function voucherLodging(cred) {
     var res = null;
     if (Array.isArray(state.reservations)) {
       for (var i = 0; i < state.reservations.length; i++) {
         var r = state.reservations[i];
         if (!r) continue;
-        if (cred.order_code && r.order_code && String(r.order_code) === String(cred.order_code)) { res = r; break; }
-        if (cred.order_id && r.order_id && String(r.order_id) === String(cred.order_id)) { res = r; break; }
+        if (cred && cred.participant_id && r.my_participant_id &&
+            String(r.my_participant_id) === String(cred.participant_id)) { res = r; break; }
+        if (cred && cred.order_id && r.viewer_order_id &&
+            String(r.viewer_order_id) === String(cred.order_id)) { res = r; break; }
+        if (cred && cred.order_id && r.order_id && r.viewer_role !== 'companion' &&
+            String(r.order_id) === String(cred.order_id)) { res = r; break; }
       }
-      if (!res && state.reservations.length === 1) res = state.reservations[0];
     }
     if (res) {
       return {
         inn: res.inn_name || '',
         mode: res.booking_mode === 'private' ? 'Privativo' : 'Coletivo',
-        room: res.room_name || '',
-        unit: res.unit_label || '',
-        profile: res.profile || res.lodging_profile || '',
+        unit: lodgingAllocated(res) ? lodgingRoomLine(res) : '',
+        allocated: lodgingAllocated(res),
+        profile: lodgingProfileLabel(res.profile || res.sharing_mode),
         checkIn: res.check_in_date || '',
         checkOut: res.check_out_date || '',
         sharedWith: ''
       };
     }
-    var share = singleCompanionShare();
+    var share = companionShareForCredential(cred);
     if (share) {
       return {
         inn: share.inn_name || '',
-        mode: 'Privativo',
-        room: share.room_name || '',
-        unit: '',
-        profile: '',
+        mode: share.booking_mode === 'shared' ? 'Coletivo' : 'Privativo',
+        unit: share.allocation_state === 'alocado' && share.unit_label
+          ? (/^quarto\b/i.test(share.unit_label) ? share.unit_label : 'Quarto ' + share.unit_label)
+          : '',
+        allocated: share.allocation_state === 'alocado',
+        profile: lodgingProfileLabel(share.profile),
         checkIn: '',
         checkOut: '',
         sharedWith: share.buyer_name || 'a compradora'
@@ -3192,7 +3294,9 @@
           '<dl class="ca-voucher-dl">' +
             '<div><dt>Pousada</dt><dd>' + escapeHtml(lodging.inn || 'Pousada oficial') + '</dd></div>' +
             '<div><dt>Modo</dt><dd>' + escapeHtml(lodging.mode) + '</dd></div>' +
-            ((lodging.unit || lodging.room) ? '<div><dt>Quarto</dt><dd>' + escapeHtml(lodging.unit || lodging.room) + '</dd></div>' : '') +
+            (lodging.allocated && lodging.unit
+              ? '<div><dt>Quarto</dt><dd>' + escapeHtml(lodging.unit) + '</dd></div>'
+              : '<div><dt>Quarto</dt><dd>Aguardando alocação</dd></div>') +
             (lodging.mode === 'Coletivo' && lodging.profile ? '<div><dt>Perfil</dt><dd>' + escapeHtml(lodging.profile) + '</dd></div>' : '') +
             (lodging.checkIn ? '<div><dt>Check-in</dt><dd>' + escapeHtml(formatDateBR(lodging.checkIn)) + '</dd></div>' : '') +
             (lodging.checkOut ? '<div><dt>Check-out</dt><dd>' + escapeHtml(formatDateBR(lodging.checkOut)) + '</dd></div>' : '') +
@@ -3404,7 +3508,9 @@
       var isOut = code.indexOf('checkout') !== -1 || label.indexOf('out') !== -1;
       var bits = [];
       if (lodging && lodging.inn) bits.push(lodging.inn);
-      if (lodging && (lodging.unit || lodging.room)) bits.push(lodging.unit || lodging.room);
+      if (lodging && lodging.allocated && lodging.unit) bits.push(lodging.unit);
+      else if (lodging) bits.push('Aguardando alocação');
+      if (lodging && lodging.profile) bits.push('Perfil ' + lodging.profile);
       bits.push(isOut ? 'até as 16h' : 'a partir das 11h');
       return bits.join(' · ');
     }
@@ -3478,7 +3584,6 @@
     // Quarto compartilhado (§6.5): o acompanhante não tem reserva própria —
     // a pousada e o quarto do voucher dele são os da compradora.
     var companionBanner = roomShareCompanionBanner();
-    var singleCompanion = singleCompanionShare();
 
     var html = companionBanner;
 
@@ -3496,6 +3601,7 @@
         var pkgName = voucherPackageName(cred);
         var qrSvg = shortCode ? generateQrSvg(shortCode) : '';
         var detailsHtml = renderVoucherDetailsHtml(cred);
+        var singleCompanion = companionShareForCredential(cred);
         var creditsHtml = (Array.isArray(cred.credits) && cred.credits.length)
           ? renderVoucherCreditsHtml(cred.credits) : '';
 

@@ -75,6 +75,32 @@
     return null;
   }
 
+  // Micro 3/7 (18/12/2026): perfil da promessa da compra. Mesma
+  // regra do servidor (bdc2027_collective_profile): preferencias da
+  // reserva; divergencia = misto; sem preferencia, sharing_mode da
+  // reserva; sem nada, misto.
+  function collectiveProfile(item) {
+    var pref = String((item && item.preference) || '').toLowerCase();
+    if (pref === 'female' || pref === 'male' || pref === 'mixed') return pref;
+    var fb = String((item && item.sharingMode) || '').toLowerCase();
+    if (fb === 'female' || fb === 'male' || fb === 'mixed') return fb;
+    return 'mixed';
+  }
+
+  function guestNamesOf(item) {
+    var names = (item && Array.isArray(item.names)) ? item.names.filter(Boolean) : [];
+    if (!names.length && item) names = [item.name || item.guestName || 'Hóspede'];
+    return names;
+  }
+
+  // Selecao atual resolvida (pendentes e, ao mover, alocados).
+  function selectedReservations() {
+    return state.selectedGuestIds.map(function (id) {
+      return state.guests.find(function (g) { return g.id === id; }) ||
+        state.allocations.find(function (a) { return a.guestId === id || a.id === id; });
+    }).filter(Boolean);
+  }
+
   function adminToast(msg, type) {
     if (typeof global.showToast === 'function') global.showToast(msg, type);
   }
@@ -407,6 +433,9 @@
     // cadastro. Um quarto apagado do catálogo some da Central.
     await loadCatalogInventory(client);
     renderInnsCentral();
+    renderGuestsList();
+    renderAllocationsTable();
+    updateCompatibleUnitsSelect();
   }
 
   // Fase 3c (10/12/2026): inventário do catálogo, por pousada (inn_id)
@@ -455,20 +484,29 @@
       // 1. Participantes reais com vaga de hospedagem pendente
       var resPending = await client
         .from('app_bdc2027_lodging_reservations')
-        .select('id, order_id, inn_id, room_id, unit_id, booking_mode, seats, status, guests, unit_assignment_pending, unit_label')
+        .select('id, order_id, inn_id, room_id, unit_id, booking_mode, seats, occupancy, sharing_mode, status, guests, unit_assignment_pending, unit_label')
         .eq('unit_assignment_pending', true);
 
       if (!resPending.error && Array.isArray(resPending.data) && resPending.data.length > 0) {
         state.guests = resPending.data.map(function (r) {
-          var guestInfo = (Array.isArray(r.guests) && r.guests[0]) || {};
+          var guestList = Array.isArray(r.guests) ? r.guests : [];
+          var guestInfo = guestList[0] || {};
+          var names = guestList.map(function (g) {
+            return g && (g.name || g.full_name);
+          }).filter(Boolean);
           return {
             id: r.id,
             reservationId: r.id,
-            name: guestInfo.name || guestInfo.full_name || 'Hóspede',
+            name: names[0] || 'Hóspede',
+            names: names,
             email: guestInfo.email || '—',
             modalidade: isPrivateBookingMode(r.booking_mode) ? 'Privativo' : 'Coletivo',
             bookingMode: r.booking_mode,
-            seats: r.seats || 1,
+            sharingMode: r.sharing_mode || null,
+            seats: r.seats || r.occupancy || 1,
+            innId: r.inn_id,
+            roomId: r.room_id,
+            unitId: r.unit_id || null,
             orderId: r.order_id
           };
         });
@@ -479,13 +517,17 @@
       // 2. Alocações ativas reais persistidas no Supabase
       var resActive = await client
         .from('app_bdc2027_lodging_reservations')
-        .select('id, order_id, inn_id, room_id, unit_id, booking_mode, seats, guests, unit_label, updated_at')
+        .select('id, order_id, inn_id, room_id, unit_id, booking_mode, seats, occupancy, sharing_mode, guests, unit_label, updated_at')
         .eq('unit_assignment_pending', false)
         .not('unit_id', 'is', null);
 
       if (!resActive.error && Array.isArray(resActive.data) && resActive.data.length > 0) {
         state.allocations = resActive.data.map(function (r) {
-          var guestInfo = (Array.isArray(r.guests) && r.guests[0]) || {};
+          var guestList = Array.isArray(r.guests) ? r.guests : [];
+          var guestInfo = guestList[0] || {};
+          var names = guestList.map(function (g) {
+            return g && (g.name || g.full_name);
+          }).filter(Boolean);
           // A reserva guarda o ID da pousada no catálogo (app_bdc2027_inns);
           // o cadastro tem esse ID em inn_id. Comparar só com o ID do
           // cadastro (i.id) nunca achava a pousada e mostrava só "Pousada".
@@ -495,14 +537,17 @@
             reservationId: r.id,
             orderId: r.order_id,
             guestId: r.id,
-            guestName: guestInfo.name || guestInfo.full_name || 'Hóspede',
+            guestName: names[0] || 'Hóspede',
+            names: names,
             guestEmail: guestInfo.email || '—',
             innId: r.inn_id,
             innName: inn ? (inn.display_name || inn.name) : 'Pousada',
+            roomId: r.room_id,
             unitId: r.unit_id,
             unitName: r.unit_label || 'Quarto',
             bookingMode: r.booking_mode,
-            seats: r.seats || 1,
+            sharingMode: r.sharing_mode || null,
+            seats: r.seats || r.occupancy || 1,
             allocatedAt: r.updated_at || new Date().toISOString()
           };
         });
@@ -563,19 +608,90 @@
             .in('reservation_id', allResIds);
           if (!resPrefs.error && Array.isArray(resPrefs.data)) {
             var prefByRes = {};
-            resPrefs.data.forEach(function (p) { prefByRes[p.reservation_id] = p; });
-            state.guests.forEach(function (g) {
-              var p = prefByRes[g.reservationId];
-              if (p) g.preference = p.desired_sharing_mode || null;
+            resPrefs.data.forEach(function (p) {
+              var mode = String(p.desired_sharing_mode || '').toLowerCase();
+              if (mode !== 'female' && mode !== 'male' && mode !== 'mixed') return;
+              (prefByRes[p.reservation_id] = prefByRes[p.reservation_id] || {})[mode] = true;
             });
-            state.allocations.forEach(function (a) {
-              var p2 = prefByRes[a.reservationId];
-              if (p2) a.preference = p2.desired_sharing_mode || null;
-            });
+            var prefOf = function (resId) {
+              var modes = Object.keys(prefByRes[resId] || {});
+              if (modes.length === 1) return modes[0];
+              if (modes.length > 1) return 'mixed';
+              return null;
+            };
+            state.guests.forEach(function (g) { g.preference = prefOf(g.reservationId); });
+            state.allocations.forEach(function (a) { a.preference = prefOf(a.reservationId); });
           }
         }
       } catch (err) {
         console.warn('Preferências de compartilhamento indisponíveis:', err);
+      }
+
+      // Micro 3/7: card e selecionado mostram pousada comprada, tipo
+      // de quarto e TODOS os nomes. Nomes completam com os
+      // participantes do pedido; pousada/tipo vem do catalogo.
+      try {
+        var enrichItems = state.guests.concat(state.allocations);
+        var orderIds2 = [];
+        var innIds = [];
+        var roomIds = [];
+        enrichItems.forEach(function (it) {
+          if (it.orderId && orderIds2.indexOf(it.orderId) === -1) orderIds2.push(it.orderId);
+          if (it.innId && innIds.indexOf(it.innId) === -1) innIds.push(it.innId);
+          if (it.roomId && roomIds.indexOf(it.roomId) === -1) roomIds.push(it.roomId);
+        });
+        var partsByOrder = {};
+        if (orderIds2.length) {
+          var resParts = await client.from('app_bdc2027_participants')
+            .select('order_id, full_name, email').in('order_id', orderIds2);
+          if (!resParts.error && Array.isArray(resParts.data)) {
+            resParts.data.forEach(function (pt) {
+              (partsByOrder[pt.order_id] = partsByOrder[pt.order_id] || []).push(pt);
+            });
+          }
+        }
+        var innNameById = {};
+        if (innIds.length) {
+          var resInns = await client.from('app_bdc2027_inns')
+            .select('id, name').in('id', innIds);
+          if (!resInns.error && Array.isArray(resInns.data)) {
+            resInns.data.forEach(function (i) { innNameById[i.id] = i.name; });
+          }
+        }
+        var roomNameById = {};
+        if (roomIds.length) {
+          var resRooms = await client.from('app_bdc2027_rooms')
+            .select('id, name').in('id', roomIds);
+          if (!resRooms.error && Array.isArray(resRooms.data)) {
+            resRooms.data.forEach(function (rm) { roomNameById[rm.id] = rm.name; });
+          }
+        }
+        enrichItems.forEach(function (it) {
+          var seen = {};
+          var names = [];
+          guestNamesOf(it).concat((partsByOrder[it.orderId] || []).map(function (pt) {
+            return pt.full_name;
+          })).forEach(function (n) {
+            var key = String(n || '').trim().toLowerCase();
+            if (key && !seen[key]) { seen[key] = true; names.push(String(n).trim()); }
+          });
+          if (names.length) {
+            it.names = names;
+            it.name = names[0];
+            it.guestName = names[0];
+          }
+          var parts = partsByOrder[it.orderId] || [];
+          if ((!it.email || it.email === '—') && parts.length && parts[0].email) it.email = parts[0].email;
+          if ((!it.guestEmail || it.guestEmail === '—') && parts.length && parts[0].email) it.guestEmail = parts[0].email;
+          var reg = state.inns.find(function (i) {
+            return String(i.inn_id) === String(it.innId) || String(i.id) === String(it.innId);
+          });
+          it.innRegistrationId = reg ? reg.id : null;
+          it.innName = (reg && (reg.display_name || reg.name)) || innNameById[it.innId] || it.innName || 'Pousada';
+          it.roomName = roomNameById[it.roomId] || null;
+        });
+      } catch (err) {
+        console.warn('Nomes/pousada da alocação indisponíveis:', err);
       }
 
       // 3. Histórico append-only de auditoria real
@@ -1142,8 +1258,15 @@
             var isPrivate = String(r.booking_mode || '').toLowerCase() === 'private';
             if (!isPrivate) {
               sel.innerHTML = '<option value="">Sem unidade — a Central aloca</option>' +
-                rows.filter(function (row) { return !row.blocked && (row.seats_available || 0) >= (r.seats || 1); })
-                  .map(function (row) { return '<option value="' + escHtml(row.unit_id) + '">' + escHtml(row.unit_label || 'Unidade') + ' (' + (row.seats_available || 0) + ' vagas livres)</option>'; }).join('');
+                rows.filter(function (row) {
+                    /* Vaga fisica da unidade: pendente ja consome a do tipo. */
+                    return !row.blocked &&
+                      (Number(row.effective_capacity || 0) - Number(row.seats_taken || 0)) >= (r.seats || 1);
+                  })
+                  .map(function (row) {
+                    var free = Math.max(0, Number(row.effective_capacity || 0) - Number(row.seats_taken || 0));
+                    return '<option value="' + escHtml(row.unit_id) + '">' + escHtml(row.unit_label || 'Unidade') + ' (' + free + ' vagas livres)</option>';
+                  }).join('');
             } else {
               var free = rows.filter(function (row) { return !row.blocked && row.private_available; });
               sel.innerHTML = free.length
@@ -1218,9 +1341,39 @@
     var occupants = allocationOccupants(unitId);
     if (!occupants.length) return '';
     return occupants.map(function (a) {
-      var pref = sharingModeLabel(a.preference);
-      return a.guestName + (pref ? ' (' + pref + ')' : '');
+      var pref = isPrivateBookingMode(a.bookingMode) ? null : sharingModeLabel(collectiveProfile(a));
+      return guestNamesOf(a).join(', ') + (pref ? ' (' + pref + ')' : '');
     }).join(', ');
+  }
+
+  // Micro 3/7 (18/12/2026): destino travado na compra. Pousada e
+  // modalidade vem da selecao e nao se escolhem; Max escolhe so o
+  // quarto. Troca de pousada e outro fluxo (confirmacao do cliente).
+  function syncAllocationDestination(selected) {
+    var innSelect = document.getElementById('alloc-inn-select');
+    var modeSelect = document.getElementById('alloc-mode-select');
+    var reasonGroup = document.getElementById('alloc-reason-group');
+    var first = selected[0] || null;
+    var moving = selected.some(function (g) { return !!g.unitId; });
+    if (innSelect) {
+      innSelect.innerHTML = first
+        ? '<option value="' + escHtml(first.innRegistrationId || first.innId || '') + '">' +
+          escHtml(first.innName || 'Pousada') + '</option>'
+        : '<option value="">Selecione o hóspede</option>';
+      innSelect.disabled = true;
+      if (window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(innSelect);
+    }
+    if (modeSelect) {
+      var priv = first && isPrivateBookingMode(first.bookingMode);
+      modeSelect.innerHTML = first
+        ? '<option value="' + (priv ? 'privativo' : 'coletivo') + '">' +
+          (priv ? 'Privativo' : 'Coletivo') + '</option>'
+        : '<option value="">Selecione o hóspede</option>';
+      modeSelect.disabled = true;
+      if (window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(modeSelect);
+    }
+    if (reasonGroup) reasonGroup.hidden = !moving;
+    return moving;
   }
 
   function renderAllocationSummary() {
@@ -1240,33 +1393,36 @@
     if (historyCount) historyCount.textContent = state.auditLogs.length;
 
     var summary = document.getElementById('alloc-selection-summary');
-    var selected = state.selectedGuestIds.map(function (id) {
-      return state.guests.find(function (g) { return g.id === id; }) ||
-        state.allocations.find(function (a) { return a.guestId === id || a.id === id; });
-    }).filter(Boolean);
+    var selected = selectedReservations();
     if (summary) {
       if (!selected.length) {
         summary.innerHTML = '<span class="allocation-summary-label">Selecionado</span><strong>Ninguém ainda</strong>';
       } else {
         summary.innerHTML = '<span class="allocation-summary-label">Selecionado</span>' + selected.map(function (g) {
-          var name = g.name || g.guestName || 'Hóspede';
-          var pref = sharingModeLabel(g.preference);
+          var priv = isPrivateBookingMode(g.bookingMode);
           var seats = Number(g.seats || 1);
-          return '<div class="allocation-summary-person"><strong>' + escHtml(name) + '</strong><span>' +
-            escHtml(isPrivateBookingMode(g.bookingMode) ? 'Privativo' : 'Coletivo') +
-            ' · ' + seats + (seats === 1 ? ' vaga' : ' vagas') +
-            (pref ? ' · ' + escHtml(pref) : '') + '</span></div>';
+          var facts = [g.innName || 'Pousada', priv ? 'Privativo' : 'Coletivo',
+            seats + (seats === 1 ? ' vaga' : ' vagas')];
+          if (!priv) facts.push(sharingModeLabel(collectiveProfile(g)));
+          if (g.roomName) facts.push(g.roomName);
+          if (g.unitId && g.unitName) facts.push('Hoje: ' + g.unitName);
+          return '<div class="allocation-summary-person"><strong>' +
+            escHtml(guestNamesOf(g).join(', ')) + '</strong><span>' +
+            escHtml(facts.join(' · ')) + '</span></div>';
         }).join('');
       }
     }
 
-    var innSelect = document.getElementById('alloc-inn-select');
+    var moving = syncAllocationDestination(selected);
     var unitSelect = document.getElementById('alloc-unit-select');
+    var reasonInput = document.getElementById('alloc-reason');
     var confirm = document.getElementById('btn-confirm-allocation');
     if (confirm) {
-      var ready = selected.length > 0 && innSelect && innSelect.value && unitSelect && unitSelect.value;
-      confirm.disabled = !ready;
-      confirm.textContent = selected.length > 1 ? 'Confirmar alocação de ' + selected.length : 'Confirmar alocação';
+      var reasonOk = !moving || (reasonInput && reasonInput.value.trim().length >= 5);
+      confirm.disabled = !(selected.length > 0 && unitSelect && unitSelect.value && reasonOk);
+      confirm.textContent = moving
+        ? 'Confirmar troca'
+        : (selected.length > 1 ? 'Confirmar alocação de ' + selected.length : 'Confirmar alocação');
     }
     renderUnitOccupants();
   }
@@ -1286,218 +1442,176 @@
       (free !== null && free !== '' ? '<strong>' + escHtml(free) + (Number(free) === 1 ? ' vaga livre' : ' vagas livres') + '</strong>' : '') + '</div>' +
       (occupants.length
         ? '<ul>' + occupants.map(function (a) {
-            var pref = sharingModeLabel(a.preference);
-            return '<li><strong>' + escHtml(a.guestName) + '</strong>' + (pref ? '<span>' + escHtml(pref) + '</span>' : '') + '</li>';
+            var pref = isPrivateBookingMode(a.bookingMode) ? null : sharingModeLabel(collectiveProfile(a));
+            return '<li><strong>' + escHtml(guestNamesOf(a).join(', ')) + '</strong>' + (pref ? '<span>' + escHtml(pref) + '</span>' : '') + '</li>';
           }).join('') + '</ul>'
         : '<p>Quarto vazio</p>');
   }
 
-  // Preenche select de pousadas na interface de alocação
+  // Micro 3/7: pousada do destino nao se escolhe -- vem travada da
+  // compra na selecao (syncAllocationDestination).
   function populateAllocationInnsSelect() {
-    var selectEl = document.getElementById('alloc-inn-select');
-    if (!selectEl) return;
-    var current = selectEl.value;
-    selectEl.innerHTML = '<option value="">Selecione a pousada</option>' +
-      state.inns.map(function (inn) {
-        return '<option value="' + escHtml(inn.id) + '">' + escHtml(inn.display_name || inn.name || 'Pousada') + '</option>';
-      }).join('');
-    if (current) selectEl.value = current;
-    if (window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(selectEl);
     renderAllocationSummary();
   }
 
-  // Atualiza as unidades compatíveis na interface de alocação (Etapa 6)
-  // Furo 2 + furo 3: as unidades agora vêm da disponibilidade do catálogo
-  // (mesma RPC do site do cliente), com o ID real da unidade, vagas livres
-  // e o bloqueio do dono. O cadastro só é usado como reserva, e só entram
-  // unidades com código do catálogo — sem ele a gravação falharia.
+  // Micro 3/7 (18/12/2026): quartos so do tipo comprado, na pousada
+  // comprada. Opcao desabilitada quando o conjunto nao cabe: bloqueio,
+  // capacidade (ocupantes + vagas da selecao inteira) ou perfil
+  // incompativel (unidade, ocupantes e selecionados entre si) -- a
+  // mesma regra que o servidor revalida na operacao unica.
+  var unitsRequestSeq = 0;
+  function unitCompatibility(row, selected) {
+    var priv = isPrivateBookingMode(selected[0].bookingMode);
+    var selectedIds = selected.map(function (g) { return String(g.reservationId || g.id); });
+    var occupants = allocationOccupants(row.unit_id).filter(function (a) {
+      return selectedIds.indexOf(String(a.reservationId || a.id)) === -1;
+    });
+    var capacity = Number(row.effective_capacity || 0);
+    var taken = occupants.reduce(function (sum, a) {
+      return sum + (isPrivateBookingMode(a.bookingMode) ? capacity : Number(a.seats || 1));
+    }, 0);
+    var free = Math.max(0, capacity - taken);
+    if (selected.some(function (g) { return String(g.unitId || '') === String(row.unit_id); })) {
+      return { disabled: true, label: 'Quarto atual', free: free };
+    }
+        if (row.blocked) return { disabled: true, label: 'Bloqueado' + (row.block_reason ? ' — ' + row.block_reason : ''), free: free };
+    if (priv) {
+      if (!row.private_available && taken > 0) return { disabled: true, label: 'Ocupado', free: free };
+      if (taken > 0) return { disabled: true, label: 'Ocupado', free: free };
+      return { disabled: false, label: 'Privativo livre', free: free };
+    }
+    if (occupants.some(function (a) { return isPrivateBookingMode(a.bookingMode); })) {
+      return { disabled: true, label: 'Ocupado por privativo', free: free };
+    }
+    var needed = selected.reduce(function (sum, g) { return sum + Number(g.seats || 1); }, 0);
+    if (needed > free) {
+      return { disabled: true, label: free + (free === 1 ? ' vaga livre' : ' vagas livres'), free: free };
+    }
+    var tag;
+    if (occupants.length) {
+      var profiles = [];
+      occupants.forEach(function (a) {
+        var pr = collectiveProfile(a);
+        if (profiles.indexOf(pr) === -1) profiles.push(pr);
+      });
+      tag = profiles.length === 1 && profiles[0] === 'female' ? 'female'
+        : profiles.length === 1 && profiles[0] === 'male' ? 'male'
+        : 'occupied_mixed';
+    } else {
+      var unitProfile = String(row.sharing_mode || '').toLowerCase();
+      tag = (unitProfile === 'female' || unitProfile === 'male') ? unitProfile : 'mixed';
+    }
+    for (var i = 0; i < selected.length; i++) {
+      var profile = collectiveProfile(selected[i]);
+      var fits = profile === 'female' ? (tag === 'female' || tag === 'mixed')
+        : profile === 'male' ? (tag === 'male' || tag === 'mixed')
+        : (tag === 'mixed' || tag === 'occupied_mixed');
+      if (!fits) return { disabled: true, label: 'Perfil incompatível', free: free };
+      if (tag === 'mixed') {
+        tag = profile === 'female' ? 'female' : profile === 'male' ? 'male' : 'occupied_mixed';
+      }
+    }
+    return { disabled: false, label: free + (free === 1 ? ' vaga livre' : ' vagas livres'), free: free };
+  }
+
   async function updateCompatibleUnitsSelect() {
-    var innId = (document.getElementById('alloc-inn-select') || {}).value;
     var unitSelect = document.getElementById('alloc-unit-select');
     if (!unitSelect) return;
+    var seq = ++unitsRequestSeq;
+    var selected = selectedReservations();
     var syncUnit = function () {
       if (window.BDC_ADM_CSELECT) window.BDC_ADM_CSELECT.sync(unitSelect);
       renderAllocationSummary();
     };
-
-    if (!innId) {
-      unitSelect.innerHTML = '<option value="">Selecione a pousada</option>';
+    if (!selected.length) {
+      unitSelect.innerHTML = '<option value="">Selecione o hóspede</option>';
       unitSelect.disabled = true;
       syncUnit();
       return;
     }
-
-    var inn = state.inns.find(function (i) { return String(i.id) === String(innId); });
-    if (!inn) return;
-
-    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
-    if (client) {
-      try {
-        var resAvail = await client.rpc('bdc2027_lodging_availability_by_registration', { p_registration_id: innId });
-        if (!resAvail.error && Array.isArray(resAvail.data) && resAvail.data.length > 0) {
-          unitSelect.disabled = false;
-          unitSelect.innerHTML = '<option value="">Selecione o quarto</option>' +
-            resAvail.data.map(function (row) {
-              var blocked = !!row.blocked;
-              var seatsFree = Number(row.seats_available || 0);
-              var isFull = !blocked && seatsFree <= 0 && !row.private_available;
-              var disabled = blocked || isFull;
-              var roomName = row.room_name || 'Quarto';
-              var unitLabel = row.unit_label || '';
-              var label = unitLabel && unitLabel !== roomName ? roomName + ' · ' + unitLabel : roomName;
-              var statusLabel = blocked
-                ? 'Bloqueado' + (row.block_reason ? ' — ' + row.block_reason : '')
-                : (isFull ? 'Lotado' : (seatsFree > 0 ? seatsFree + (seatsFree === 1 ? ' vaga livre' : ' vagas livres') : 'Privativo livre'));
-              var occupantsLabel = allocationOccupantsText(row.unit_id);
-              return '<option value="' + escHtml(row.unit_id) + '" data-name="' + escHtml(unitLabel || roomName) + '" data-free="' + seatsFree + '" ' + (disabled ? 'disabled' : '') + '>' +
-                escHtml(label + ' · ' + statusLabel + (occupantsLabel ? ' · Já lá: ' + occupantsLabel : '')) +
-              '</option>';
-            }).join('');
-          syncUnit();
-          return;
-        }
-      } catch (err) {
-        console.warn('Disponibilidade do catálogo indisponível, usando cadastro:', err);
-      }
-    }
-
-    var op = inn.operational_details || {};
-    if (typeof op === 'string') {
-      try { op = JSON.parse(op); } catch (e) { op = {}; }
-    }
-    var rooms = Array.isArray(op.rooms) ? op.rooms : [];
-    var compatibleUnits = [];
-    rooms.forEach(function (r) {
-      var rUnits = Array.isArray(r.physical_units) ? r.physical_units : [];
-      rUnits.forEach(function (u, uIdx) {
-        var canonicalId = u.canonical_unit_id;
-        if (!canonicalId) return;
-        var allocs = allocationOccupants(canonicalId);
-        var cap = r.commercial_capacity || 2;
-        var vagasLivres = cap - allocs.length;
-        compatibleUnits.push({
-          unitId: canonicalId,
-          name: u.name || (r.name + ' · Quarto ' + (uIdx + 1)),
-          vagasLivres: vagasLivres,
-          isFull: vagasLivres <= 0,
-          occupants: allocationOccupantsText(canonicalId)
-        });
+    var first = selected[0];
+    var registrationId = first.innRegistrationId;
+    if (!registrationId) {
+      var reg = state.inns.find(function (i) {
+        return String(i.inn_id) === String(first.innId) || String(i.id) === String(first.innId);
       });
-    });
-
-    unitSelect.disabled = false;
-    unitSelect.innerHTML = '<option value="">Selecione o quarto</option>' +
-      compatibleUnits.map(function (cu) {
-        var statusLabel = cu.isFull ? 'Lotado' : cu.vagasLivres + (cu.vagasLivres === 1 ? ' vaga livre' : ' vagas livres');
-        return '<option value="' + escHtml(cu.unitId) + '" data-name="' + escHtml(cu.name) + '" data-free="' + Math.max(0, cu.vagasLivres) + '" ' + (cu.isFull ? 'disabled' : '') + '>' +
-          escHtml(cu.name + ' · ' + statusLabel + (cu.occupants ? ' · Já lá: ' + cu.occupants : '')) +
-        '</option>';
-      }).join('');
+      registrationId = reg ? reg.id : null;
+    }
+    var client = getAdminClient();
+    if (!client || !registrationId) {
+      unitSelect.innerHTML = '<option value="">Quartos indisponíveis</option>';
+      unitSelect.disabled = true;
+      syncUnit();
+      return;
+    }
+    unitSelect.innerHTML = '<option value="">Carregando quartos…</option>';
+    unitSelect.disabled = true;
+    syncUnit();
+    try {
+      var resAvail = await client.rpc('bdc2027_lodging_availability_by_registration',
+        { p_registration_id: registrationId });
+      if (seq !== unitsRequestSeq) return;
+      if (resAvail.error) throw resAvail.error;
+      var rows = (Array.isArray(resAvail.data) ? resAvail.data : [])
+        .filter(function (row) { return String(row.room_id) === String(first.roomId); });
+      unitSelect.disabled = false;
+      unitSelect.innerHTML = '<option value="">Selecione o quarto</option>' +
+        rows.map(function (row) {
+          var compat = unitCompatibility(row, selected);
+          var roomName = row.room_name || first.roomName || 'Quarto';
+          var unitLabel = row.unit_label || '';
+          var label = unitLabel && unitLabel !== roomName ? roomName + ' · ' + unitLabel : roomName;
+          var occupantsLabel = allocationOccupantsText(row.unit_id);
+          var unitProfile = sharingModeLabel(String(row.sharing_mode || '').toLowerCase());
+          return '<option value="' + escHtml(row.unit_id) + '" data-name="' +
+            escHtml(unitLabel || roomName) + '" data-free="' + compat.free + '" ' +
+            (compat.disabled ? 'disabled' : '') + '>' +
+            escHtml(label + ' · ' + compat.label +
+              (unitProfile && !isPrivateBookingMode(first.bookingMode) ? ' · ' + unitProfile : '') +
+              (occupantsLabel ? ' · Já lá: ' + occupantsLabel : '')) +
+          '</option>';
+        }).join('');
+    } catch (err) {
+      if (seq !== unitsRequestSeq) return;
+      console.warn('Quartos da pousada comprada indisponíveis:', err);
+      unitSelect.innerHTML = '<option value="">Quartos indisponíveis</option>';
+      unitSelect.disabled = true;
+    }
     syncUnit();
   }
 
-  // Executa a alocação de hóspede(s) (Etapa 6) - Persistência Oficial no Supabase
+  // Micro 3/7: UMA operacao transacional no servidor valida e grava
+  // a selecao inteira (tudo ou nada). Erro mantem a selecao na tela.
   async function executeAllocation() {
-    var innSelect = document.getElementById('alloc-inn-select');
     var unitSelect = document.getElementById('alloc-unit-select');
-    var bookingModeSelect = document.getElementById('alloc-mode-select');
-
-    if (!innSelect || !unitSelect || !bookingModeSelect) return;
-
-    var innId = innSelect.value;
-    var unitId = unitSelect.value;
-    var bookingMode = bookingModeSelect.value || 'coletivo';
-    var selectedOpt = unitSelect.options[unitSelect.selectedIndex];
-    var unitName = selectedOpt ? selectedOpt.getAttribute('data-name') : 'Quarto';
-
-    if (!innId || !unitId) {
-      if (typeof global.showToast === 'function') global.showToast('Selecione a pousada e o quarto.', 'error');
-      return;
-    }
-
-    if (!state.selectedGuestIds.length) {
-      if (typeof global.showToast === 'function') global.showToast('Selecione pelo menos um hóspede para alocar.', 'error');
-      return;
-    }
-
-    var inn = state.inns.find(function (i) { return String(i.id) === String(innId); });
-    var innName = inn ? (inn.display_name || inn.name) : 'Pousada';
-    // Furo 2: a reserva guarda o ID da pousada no catálogo (app_bdc2027_inns),
-    // não o ID do cadastro. O select carrega o ID do cadastro; resolve aqui.
-    var catalogInnId = (inn && inn.inn_id) || innId;
-    // A unidade também precisa ser o ID do catálogo (UUID). IDs locais do
-    // cadastro (ex.: "unit_1_p1") seriam recusados pelo banco.
-    var uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuidRe.test(unitId)) {
-      if (typeof global.showToast === 'function') global.showToast('Quarto indisponível para alocação.', 'error');
-      return;
-    }
-
-    var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
-    var user = (global.AdminAuth && typeof global.AdminAuth.getUser === 'function') ? global.AdminAuth.getUser() : null;
-    var adminEmail = (user && user.email) || 'rotalatina86@gmail.com';
-
-    // Auditoria 12/12/2026: o select fala 'coletivo'/'privativo', mas o
-    // banco so aceita 'shared'/'private' (CHECK) — a alocacao era
-    // recusada sempre. E a reserva precisa do room_id da unidade
-    // nova, senao o gatilho de capacidade recusa a troca de quarto.
-    var dbBookingMode = bookingMode === 'privativo' ? 'private' : 'shared';
-
-    if (client) {
-      var persistError = null;
-      var unitRoomId = null;
-      try {
-        var unitRes = await client
-          .from('app_bdc2027_room_units')
-          .select('room_id')
-          .eq('id', unitId)
-          .maybeSingle();
-        if (!unitRes.error && unitRes.data) unitRoomId = unitRes.data.room_id;
-      } catch (errUnit) { /* sem room_id, o banco recusa troca de quarto */ }
-      try {
-        for (var i = 0; i < state.selectedGuestIds.length; i++) {
-          var guestId = state.selectedGuestIds[i];
-          var guest = state.guests.find(function (g) { return g.id === guestId; });
-          var reservationId = guest ? (guest.reservationId || guest.id) : guestId;
-
-          // Atualização oficial na tabela app_bdc2027_lodging_reservations (dispara triggers bdc2027_unit_capacity e bdc2027_reservation_history_log)
-          var patch = {
-            inn_id: catalogInnId,
-            unit_id: unitId,
-            unit_label: unitName,
-            booking_mode: dbBookingMode,
-            unit_assignment_pending: false,
-            notes: 'Alocado via Central Admin por ' + adminEmail
-          };
-          if (unitRoomId) patch.room_id = unitRoomId;
-          var upd = await client
-            .from('app_bdc2027_lodging_reservations')
-            .update(patch)
-            .eq('id', reservationId);
-          if (upd.error) { persistError = upd.error; break; }
-        }
-      } catch (err) {
-        persistError = err;
-        console.warn('Erro ao persistir alocação no Supabase:', err);
-      }
-      // Antes o toast de sucesso aparecia mesmo quando a gravação falhava.
-      if (persistError) {
-        if (typeof global.showToast === 'function') global.showToast('Não foi possível salvar a alocação. Tente novamente.', 'error');
-        await loadAllocationDataFromSupabase();
-        return;
-      }
+    var selected = selectedReservations();
+    if (!selected.length) { adminToast('Selecione pelo menos um hóspede.', 'error'); return; }
+    if (!unitSelect || !unitSelect.value) { adminToast('Selecione o quarto.', 'error'); return; }
+    var moving = selected.some(function (g) { return !!g.unitId; });
+    var reason = ((document.getElementById('alloc-reason') || {}).value || '').trim();
+    if (moving && reason.length < 5) { adminToast('Informe o motivo da troca.', 'error'); return; }
+    var client = getAdminClient();
+    if (!client) { adminToast('Cliente do painel indisponível.', 'error'); return; }
+    var confirm = document.getElementById('btn-confirm-allocation');
+    if (confirm) confirm.disabled = true;
+    try {
+      var res = await client.rpc('bdc2027_admin_allocate_reservations', {
+        p_reservation_ids: selected.map(function (g) { return g.reservationId || g.id; }),
+        p_unit_id: unitSelect.value,
+        p_reason: moving ? reason : null
+      });
+      if (res && res.error) throw new Error(res.error.message || 'Não foi possível alocar.');
+      var unitName = (res && res.data && res.data.unit_label) || 'quarto';
+      state.selectedGuestIds = [];
+      var reasonInput = document.getElementById('alloc-reason');
+      if (reasonInput) reasonInput.value = '';
+      adminToast((moving ? 'Troca confirmada · ' : 'Alocação confirmada · ') + unitName, 'success');
       await loadAllocationDataFromSupabase();
+    } catch (err) {
+      console.warn('Alocação recusada:', err);
+      adminToast(err.message || 'Não foi possível alocar.', 'error');
+      renderAllocationSummary();
     }
-
-    state.selectedGuestIds = [];
-    if (typeof global.showToast === 'function') {
-      global.showToast('Alocação confirmada · ' + unitName, 'success');
-    }
-
-    renderGuestsList();
-    renderAllocationsTable();
-    renderAuditLogs();
-    updateCompatibleUnitsSelect();
   }
 
   // Mostra quantas reservas estão aguardando pagamento: elas não entram na
@@ -1518,9 +1632,9 @@
     var prefFilter = (document.getElementById('alloc-preference-filter') || {}).value || '';
     var modeFilter = (document.getElementById('alloc-guest-mode-filter') || {}).value || '';
     var filtered = state.guests.filter(function (g) {
-      if (q && g.name.toLowerCase().indexOf(q) === -1 && (g.email || '').toLowerCase().indexOf(q) === -1) return false;
+      if (q && guestNamesOf(g).join(' ').toLowerCase().indexOf(q) === -1 && (g.email || '').toLowerCase().indexOf(q) === -1 && (g.innName || '').toLowerCase().indexOf(q) === -1) return false;
       if (prefFilter === 'none' && g.preference) return false;
-      if (prefFilter && prefFilter !== 'none' && g.preference !== prefFilter) return false;
+      if (prefFilter && prefFilter !== 'none' && collectiveProfile(g) !== prefFilter) return false;
       if (modeFilter === 'private' && !isPrivateBookingMode(g.bookingMode)) return false;
       if (modeFilter === 'shared' && isPrivateBookingMode(g.bookingMode)) return false;
       return true;
@@ -1542,7 +1656,8 @@
     listEl.innerHTML = filtered.map(function (g) {
       var isSelected = state.selectedGuestIds.indexOf(g.id) !== -1;
       var existingAlloc = state.allocations.find(function (a) { return a.guestId === g.id; });
-      var pref = sharingModeLabel(g.preference);
+      var priv = isPrivateBookingMode(g.bookingMode);
+      var pref = priv ? null : sharingModeLabel(collectiveProfile(g));
       var seats = Number(g.seats || 1);
       var roomShareBtn = (isPrivateBookingMode(g.bookingMode) && g.orderId)
         ? '<button type="button" class="btn btn--secondary btn--sm guest-share-btn" data-action="room-share" data-order-id="' + escHtml(g.orderId) + '">Quarto compartilhado</button>'
@@ -1551,10 +1666,12 @@
         '<article class="guest-card' + (isSelected ? ' selected' : '') + '" data-guest-id="' + escHtml(g.id) + '" tabindex="0" role="checkbox" aria-checked="' + (isSelected ? 'true' : 'false') + '" aria-label="Selecionar ' + escHtml(g.name) + '">' +
           '<span class="guest-check" aria-hidden="true">' + (isSelected ? '✓' : '') + '</span>' +
           '<div class="guest-info">' +
-            '<strong>' + escHtml(g.name) + '</strong>' +
+            '<strong>' + escHtml(guestNamesOf(g).join(', ')) + '</strong>' +
+            '<span class="guest-inn">' + escHtml(g.innName || 'Pousada') + '</span>' +
             '<span class="guest-email">' + escHtml(g.email || '—') + '</span>' +
-            '<span class="guest-facts"><span>' + escHtml(g.modalidade || (isPrivateBookingMode(g.bookingMode) ? 'Privativo' : 'Coletivo')) + '</span><span>' + seats + (seats === 1 ? ' vaga' : ' vagas') + '</span>' +
-            (pref ? '<span class="guest-preference">' + escHtml(pref) + '</span>' : '<span>Sem preferência</span>') + '</span>' +
+            '<span class="guest-facts"><span>' + (priv ? 'Privativo' : 'Coletivo') + '</span><span>' + seats + (seats === 1 ? ' vaga' : ' vagas') + '</span>' +
+            (pref ? '<span class="guest-preference">' + escHtml(pref) + '</span>' : '') +
+            (g.roomName ? '<span>' + escHtml(g.roomName) + '</span>' : '') + '</span>' +
             roomShareBtn +
           '</div>' +
           '<span class="gp-status-pill ' + (existingAlloc ? 'gp-status--approved' : 'gp-status--corrections') + '">' + (existingAlloc ? 'Alocado · ' + escHtml(existingAlloc.unitName) : 'Pendente') + '</span>' +
@@ -1565,9 +1682,22 @@
     function toggleGuest(card) {
       var gid = card.getAttribute('data-guest-id');
       var idx = state.selectedGuestIds.indexOf(gid);
-      if (idx === -1) state.selectedGuestIds.push(gid);
-      else state.selectedGuestIds.splice(idx, 1);
+      if (idx !== -1) {
+        state.selectedGuestIds.splice(idx, 1);
+      } else {
+        var guest = state.guests.find(function (g) { return g.id === gid; });
+        var selected = selectedReservations();
+        var first = selected[0];
+        if (guest && first) {
+          if (first.unitId) { adminToast('Seleção de troca em andamento.', 'error'); return; }
+          if (String(guest.innId) !== String(first.innId)) { adminToast('Pousada diferente da seleção.', 'error'); return; }
+          if (String(guest.roomId) !== String(first.roomId)) { adminToast('Tipo de quarto diferente da seleção.', 'error'); return; }
+          if (isPrivateBookingMode(guest.bookingMode) !== isPrivateBookingMode(first.bookingMode)) { adminToast('Modalidade diferente da seleção.', 'error'); return; }
+        }
+        state.selectedGuestIds.push(gid);
+      }
       renderGuestsList();
+      updateCompatibleUnitsSelect();
     }
     listEl.querySelectorAll('.guest-card').forEach(function (card) {
       card.addEventListener('click', function () { toggleGuest(card); });
@@ -1583,6 +1713,57 @@
       });
     });
     renderAllocationSummary();
+  }
+
+  // Micro 3/7: desalocar com motivo, operacao unica no servidor.
+  function openDeallocateBox(alloc) {
+    var box = document.getElementById('alloc-action-box');
+    if (!box) return;
+    var priv = isPrivateBookingMode(alloc.bookingMode);
+    var facts = [alloc.innName || 'Pousada', priv ? 'Privativo' : 'Coletivo',
+      Number(alloc.seats || 1) + (Number(alloc.seats || 1) === 1 ? ' vaga' : ' vagas')];
+    if (!priv) facts.push(sharingModeLabel(collectiveProfile(alloc)));
+    facts.push(alloc.unitName || 'Quarto');
+    box.innerHTML =
+      '<div class="allocation-box alloc-deallocate-box">' +
+        '<div class="allocation-box-head"><div><span class="allocation-eyebrow">Desalocar</span>' +
+        '<h3>' + escHtml(guestNamesOf(alloc).join(', ')) + '</h3></div></div>' +
+        '<p class="alloc-deallocate-facts">' + escHtml(facts.join(' · ')) + '</p>' +
+        '<div class="form-group"><label class="form-label" for="alloc-deallocate-reason">Motivo</label>' +
+        '<input id="alloc-deallocate-reason" class="form-input" type="text" autocomplete="off"></div>' +
+        '<p class="alloc-action-error" id="alloc-deallocate-error" role="alert"></p>' +
+        '<div class="allocation-row-actions">' +
+          '<button type="button" class="btn btn--danger" id="alloc-deallocate-confirm">Desalocar</button>' +
+          '<button type="button" class="btn btn--secondary" id="alloc-deallocate-cancel">Cancelar</button>' +
+        '</div>' +
+      '</div>';
+    try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    var reasonInput = document.getElementById('alloc-deallocate-reason');
+    if (reasonInput) reasonInput.focus();
+    document.getElementById('alloc-deallocate-cancel').addEventListener('click', function () {
+      box.innerHTML = '';
+    });
+    document.getElementById('alloc-deallocate-confirm').addEventListener('click', async function () {
+      var reason = (reasonInput.value || '').trim();
+      var errEl = document.getElementById('alloc-deallocate-error');
+      if (reason.length < 5) { if (errEl) errEl.textContent = 'Informe o motivo (mínimo 5 caracteres).'; return; }
+      var client = getAdminClient();
+      if (!client) { if (errEl) errEl.textContent = 'Cliente do painel indisponível.'; return; }
+      try {
+        var res = await client.rpc('bdc2027_admin_deallocate_reservations', {
+          p_reservation_ids: [alloc.reservationId || alloc.id],
+          p_reason: reason
+        });
+        if (res && res.error) throw new Error(res.error.message || 'Não foi possível desalocar.');
+        box.innerHTML = '';
+        if (state.selectedGuestIds.indexOf(alloc.guestId) !== -1) state.selectedGuestIds = [];
+        adminToast('Desalocado', 'info');
+        await loadAllocationDataFromSupabase();
+      } catch (err) {
+        console.warn('Desalocar recusado:', err);
+        if (errEl) errEl.textContent = err.message || 'Não foi possível desalocar.';
+      }
+    });
   }
 
   // Renderiza a tabela de alocações ativas
@@ -1603,13 +1784,13 @@
       var date = a.allocatedAt ? new Date(a.allocatedAt) : null;
       var day = date && !isNaN(date) ? date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
       var time = date && !isNaN(date) ? date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
-      var pref = sharingModeLabel(a.preference);
+      var pref = isPrivateBookingMode(a.bookingMode) ? null : sharingModeLabel(collectiveProfile(a));
       return (
         '<tr>' +
-          '<td><strong class="customer-name">' + escHtml(a.guestName) + '</strong><span class="customer-row-meta allocation-email">' + escHtml(a.guestEmail || '—') + '</span></td>' +
+          '<td><strong class="customer-name">' + escHtml(guestNamesOf(a).join(', ')) + '</strong><span class="customer-row-meta allocation-email">' + escHtml(a.guestEmail || '—') + '</span></td>' +
           '<td><span class="gp-status-pill ' + (isPrivateBookingMode(a.bookingMode) ? 'gp-status--review' : 'gp-status--approved') + '">' + (isPrivateBookingMode(a.bookingMode) ? 'Privativo' : 'Coletivo') + '</span></td>' +
           '<td>' + escHtml(a.innName || 'Pousada') + '</td>' +
-          '<td><strong>' + escHtml(a.unitName || 'Quarto') + '</strong></td>' +
+          '<td><strong>' + escHtml(a.unitName || 'Quarto') + '</strong>' + (a.roomName ? '<span class="customer-row-meta allocation-email">' + escHtml(a.roomName) + '</span>' : '') + '</td>' +
           '<td>' + (pref ? '<span class="allocation-preference">' + escHtml(pref) + '</span>' : '<span class="allocation-muted">—</span>') + '</td>' +
           '<td><span class="allocation-date">' + escHtml(day) + '</span>' + (time ? '<span class="customer-row-meta">' + escHtml(time) + '</span>' : '') + '</td>' +
           '<td><div class="allocation-row-actions">' +
@@ -1655,53 +1836,18 @@
         if (!alloc) return;
         state.selectedGuestIds = [alloc.guestId];
         renderGuestsList();
-        if (typeof global.showToast === 'function') {
-          global.showToast(alloc.guestName + ' selecionado', 'info');
-        }
+        updateCompatibleUnitsSelect();
+        var dest = document.querySelector('.allocation-destination-box');
+        if (dest) { try { dest.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
       });
     });
 
     tbody.querySelectorAll('[data-action="cancel-alloc"]').forEach(function (btn) {
-      btn.addEventListener('click', async function () {
+      btn.addEventListener('click', function () {
         var allocId = btn.getAttribute('data-alloc-id');
         var alloc = state.allocations.find(function (a) { return a.id === allocId; });
         if (!alloc) return;
-
-        var confirmed = global.AdminNav && typeof global.AdminNav.confirmAction === 'function'
-          ? await global.AdminNav.confirmAction({
-              title: 'Desalocar hóspede?',
-              description: alloc.guestName + ' sai desta unidade e volta para alocação pendente. A reserva não é excluída.',
-              confirmLabel: 'Sim, desalocar'
-            })
-          : false;
-        if (!confirmed) return;
-
-        var client = global.AdminAuth && typeof global.AdminAuth.getClient === 'function' ? global.AdminAuth.getClient() : null;
-        if (client && alloc.reservationId) {
-          var updateRes = await client
-            .from('app_bdc2027_lodging_reservations')
-            .update({
-              unit_id: null,
-              unit_label: null,
-              unit_assignment_pending: true
-            })
-            .eq('id', alloc.reservationId);
-          if (updateRes && updateRes.error) {
-            if (typeof global.showToast === 'function') global.showToast(updateRes.error.message || 'Não foi possível desalocar.', 'error');
-            return;
-          }
-          await loadAllocationDataFromSupabase();
-        } else {
-          var idx = state.allocations.findIndex(function (a) { return a.id === allocId; });
-          if (idx !== -1) {
-            state.allocations.splice(idx, 1);
-            renderAllocationsTable();
-            renderGuestsList();
-            renderAuditLogs();
-            updateCompatibleUnitsSelect();
-          }
-        }
-        if (typeof global.showToast === 'function') global.showToast('Desalocado', 'info');
+        openDeallocateBox(alloc);
       });
     });
     renderAllocationSummary();
@@ -1783,12 +1929,10 @@
     }
 
     // 3. Eventos da interface de alocação
-    var innSelect = document.getElementById('alloc-inn-select');
-    if (innSelect) innSelect.addEventListener('change', updateCompatibleUnitsSelect);
     var unitSelect = document.getElementById('alloc-unit-select');
     if (unitSelect) unitSelect.addEventListener('change', renderAllocationSummary);
-    var modeSelect = document.getElementById('alloc-mode-select');
-    if (modeSelect) modeSelect.addEventListener('change', renderAllocationSummary);
+    var reasonInput = document.getElementById('alloc-reason');
+    if (reasonInput) reasonInput.addEventListener('input', renderAllocationSummary);
     ['alloc-preference-filter', 'alloc-guest-mode-filter'].forEach(function (id) {
       var filter = document.getElementById(id);
       if (filter) filter.addEventListener('change', renderGuestsList);

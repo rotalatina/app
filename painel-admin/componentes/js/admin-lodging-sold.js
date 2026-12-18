@@ -255,8 +255,8 @@
     var address = [data.inn_address, data.inn_city, data.inn_state].filter(Boolean).join(' · ');
     var lodgingValue = Number(data.lodging_total || 0) > 0 ? formatMoney(data.lodging_total) : 'Inclusa no pacote';
     var occupantsRows = occupants.length ? occupants.map(function (oc) {
-      return '<tr><td><strong>' + escapeHtml(oc.full_name || '—') + '</strong>' + (oc.is_buyer ? ' <span>Comprador</span>' : '') + '</td><td>' + escapeHtml(oc.short_code || '—') + '</td><td>' + escapeHtml(oc.bus_boarding ? String(oc.bus_boarding).toUpperCase() : '—') + '</td></tr>';
-    }).join('') : '<tr><td colspan="3">Ocupantes ainda não nomeados.</td></tr>';
+      return '<tr><td><strong>' + escapeHtml(oc.full_name || '—') + '</strong>' + (oc.is_buyer ? ' <span>Comprador</span>' : (oc.is_companion ? ' <span>Acompanhante</span>' : '')) + '</td><td>' + escapeHtml(oc.bus_boarding ? String(oc.bus_boarding).toUpperCase() : '—') + '</td></tr>';
+    }).join('') : '<tr><td colspan="2">Ocupantes ainda não nomeados.</td></tr>';
     var qrText = 'Rota Latina | Comprovante de reserva | ' + (data.verification_code || '') + ' | Pedido ' + (data.order_code || '') + ' | ' + (data.inn_name || '') + ' | ' + formatDate(data.check_in_date) + ' a ' + formatDate(data.check_out_date);
     return '<article class="lodging-receipt">' +
       '<header class="lodging-receipt-head"><div><span>Rota Latina · Bachatas do Caribe 2027</span><h2>Comprovante de reserva de hospedagem</h2><p>Araçatiba, Ilha Grande · Angra dos Reis/RJ · 14 a 16 de maio de 2027</p></div>' +
@@ -282,7 +282,7 @@
         receiptFact('Total do pedido', formatMoney(data.order_total)) +
         receiptFact('Pago / pendente', formatMoney(data.payment_paid) + ' / ' + formatMoney(data.payment_pending)) +
       '</dl></section>' +
-      '<section><h3>Ocupantes</h3><div class="lodging-receipt-table-wrap"><table class="lodging-receipt-table"><thead><tr><th>Nome</th><th>Código</th><th>Ônibus</th></tr></thead><tbody>' + occupantsRows + '</tbody></table></div></section>' +
+      '<section><h3>Ocupantes</h3><div class="lodging-receipt-table-wrap"><table class="lodging-receipt-table"><thead><tr><th>Nome</th><th>Ônibus</th></tr></thead><tbody>' + occupantsRows + '</tbody></table></div></section>' +
       '<section><h3>Organização</h3><dl class="lodging-receipt-facts">' +
         receiptFact('Organizador', 'Maximiliano Salvador Ximenes de Freitas · MEI') +
         receiptFact('CNPJ', '45.073.560/0001-04') + receiptFact('Contato', 'contato@rotalatina.com.br') +
@@ -329,11 +329,15 @@
   }
   async function printReceiptBatch() {
     if (!state.items.length) return;
-    var receipts = [];
+    var receipts = []; var skipped = 0;
     for (var i = 0; i < state.items.length; i++) {
-      receipts.push(await callRpc('bdc2027_admin_lodging_receipt', { p_reservation_id: state.items[i].reservation_id }));
+      try {
+        receipts.push(await callRpc('bdc2027_admin_lodging_receipt', { p_reservation_id: state.items[i].reservation_id }));
+      } catch (err) { skipped++; }
     }
+    if (!receipts.length) throw new Error('Nenhum comprovante disponível na lista (canceladas ou sem pagamento confirmado ficam fora).');
     showReceipts(receipts, true);
+    if (skipped) window.alert(skipped + ' reserva(s) fora do lote: cancelada ou sem pagamento confirmado.');
   }
 
   function renderDetail(data) {

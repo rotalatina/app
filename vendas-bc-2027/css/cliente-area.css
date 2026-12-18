@@ -6544,6 +6544,7 @@ body.customer-area-body #tab-pane-overview .ca-postcard-status {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #3FB8B0;
+  line-height: 1.55;
 }
 body.customer-area-body #tab-pane-overview .ca-postcard-dot {
   width: 8px;
@@ -6552,6 +6553,10 @@ body.customer-area-body #tab-pane-overview .ca-postcard-dot {
   background: #3FB8B0;
   flex: none;
 }
+body.customer-area-body #tab-pane-overview .ca-postcard-status.is-wait { color: #F59E0B; }
+body.customer-area-body #tab-pane-overview .ca-postcard-status.is-wait .ca-postcard-dot { background: #F59E0B; }
+body.customer-area-body #tab-pane-overview .ca-postcard-status.is-cancel { color: #9CA3AF; }
+body.customer-area-body #tab-pane-overview .ca-postcard-status.is-cancel .ca-postcard-dot { background: #9CA3AF; }
 body.customer-area-body #tab-pane-overview .ca-postcard-inn {
   font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
   font-weight: 800;
@@ -7173,6 +7178,12 @@ body.customer-area-body #tab-pane-lodging .ca-lodg-code strong {
   color: #F4C400;
   line-height: 1;
 }
+body.customer-area-body #tab-pane-lodging .ca-lodg-code.is-held strong {
+  font-family: Outfit, sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0;
+  color: #F59E0B;
+}
 body.customer-area-body #tab-pane-lodging .ca-lodg-code small {
   display: block;
   margin-top: 0.5rem;
@@ -7298,6 +7309,12 @@ body.customer-area-body #tab-pane-orders .ca-mc-room-summary-code {
   letter-spacing: 0.05em;
   color: #F4C400;
   line-height: 1;
+}
+body.customer-area-body #tab-pane-orders .ca-mc-room-summary-code.is-held {
+  font-family: Outfit, sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0;
+  color: #F59E0B;
 }
 body.customer-area-body #tab-pane-orders .ca-mc-room-summary small {
   display: block; color: #94A3B8; margin-top: 0.4rem; font-size: 0.85rem;

@@ -1527,13 +1527,21 @@
     return parts.join(' - ');
   }
 
-  function gpBuildUnitSelectOptionsHtml(units) {
+  function gpBuildUnitSelectOptionsHtml(units, forBlock) {
     var counts = {};
     return (Array.isArray(units) ? units : []).map(function (u) {
       var key = String((u && (u.room_name || u.unit_label || u.unit_code)) || 'Quarto').trim().toLowerCase();
       counts[key] = (counts[key] || 0) + 1;
       var label = gpUnitSelectOptionLabel(u, counts[key]);
-      return '<option value="' + u.canonical_unit_id + '">' + gpEscapeHtml(label) + '</option>';
+      var disabled = '';
+      if (forBlock && u && u.has_active_reservation) {
+        label += u.awaiting_settlement ? ' — Aguardando quitação' : ' — Vendido';
+        disabled = ' disabled';
+      } else if (forBlock && u && (u.is_temporarily_blocked || u.unit_status === 'maintenance')) {
+        label += ' — Bloqueado';
+        disabled = ' disabled';
+      }
+      return '<option value="' + u.canonical_unit_id + '"' + disabled + '>' + gpEscapeHtml(label) + '</option>';
     }).join('');
   }
 
@@ -1834,9 +1842,11 @@
     var seatsAvailable = capacity ? Math.max(capacity - seatsTaken, 0) : null;
     var occupiedPeople = gpUnitOccupiedPeople(unit, reservations);
 
+    var blockRange = unit && (unit.event_block || unit.current_block || unit.last_block);
+    var blockRangeLabel = gpUnitBlockRangeLabel(blockRange);
     var status;
     if (unit && (unit.unit_status === 'maintenance' || unit.is_temporarily_blocked)) {
-      status = { key: 'blocked', label: 'Indisponível • Bloqueada', pill: 'gp-status--rejected' };
+      status = { key: 'blocked', label: 'Bloqueado', pill: 'gp-status--rejected' };
     } else if (unit && (unit.unit_status === 'inactive' || unit.is_unavailable)) {
       status = { key: 'unavailable', label: 'Indisponível', pill: 'gp-status--archived' };
     } else if (hasPrivatePeriod || (seatsAvailable !== null && seatsAvailable <= 0 && hasPeriodReservation)) {
@@ -1866,6 +1876,9 @@
       periodGuestCount: periodGuestCount,
       periodModes: periodModes,
       periodGenders: periodGenders,
+      blockRangeLabel: blockRangeLabel,
+      sold: !!(unit && unit.has_active_reservation) || hasPeriodReservation,
+      awaitingSettlement: !!(unit && unit.awaiting_settlement),
       modalityLabel: gpModalityLabel(periodModes),
       genderLabel: periodModes.indexOf('shared') !== -1
         ? (periodGenders.length ? periodGenders.join(' / ') : 'Não informado')
@@ -1955,19 +1968,30 @@
 
   function gpUnitBlockHtml(unit, index) {
     var today = gpLocalTodayIso();
-    var defaultEnd = gpAddDaysIso(today, 1);
     var startId = 'gp-unit-block-start-' + index;
     var endId = 'gp-unit-block-end-' + index;
     var reasonId = 'gp-unit-block-reason-' + index;
     var unitTitle = (unit && (unit.room_name || unit.unit_label || unit.unit_code)) || 'Unidade';
-    var rangeLabel = gpUnitBlockRangeLabel(unit && unit.last_block);
+    var block = unit && (unit.event_block || unit.current_block || unit.last_block);
+    var rangeLabel = gpUnitBlockRangeLabel(block);
+    var isBlocked = !!(unit && (unit.unit_status === 'maintenance' || unit.is_temporarily_blocked));
+    var state = gpUnitCardState(unit);
     var resultHtml;
-    if (rangeLabel) {
-      resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result>Bloqueio confirmado: ' + gpEscapeHtml(rangeLabel) + '</p>';
-    } else if (unit && (unit.unit_status === 'maintenance' || unit.is_temporarily_blocked)) {
-      resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result>Bloqueio ativo.</p>';
+    var actionHtml;
+    if (state.sold) {
+      // Quarto vendido/travado o dono nao mexe (regra de Max).
+      resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result>' +
+        (state.awaitingSettlement ? 'Aguardando quitação' : 'Vendido') + '</p>';
+      actionHtml = '';
+    } else if (isBlocked) {
+      resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result>Bloqueado' +
+        (rangeLabel ? ': ' + gpEscapeHtml(rangeLabel) : '') + '</p>';
+      actionHtml = block && block.block_id
+        ? '<button type="button" class="gp-btn gp-btn-primary gp-map-unit-block-release" data-gp-block-id="' + gpEscapeHtml(block.block_id) + '">Liberar bloqueio</button>'
+        : '';
     } else {
       resultHtml = '<p class="gp-map-unit-block-result" data-gp-block-result hidden></p>';
+      actionHtml = '<button type="button" class="gp-btn gp-btn-secondary gp-map-unit-block-open">Bloquear unidade</button>';
     }
 
     return (
@@ -1976,7 +2000,7 @@
           '<h4>Bloqueio</h4>' +
         '</div>' +
         resultHtml +
-        '<button type="button" class="gp-btn gp-btn-secondary gp-map-unit-block-open">Bloquear unidade</button>' +
+        actionHtml +
         '<div class="gp-map-unit-block-confirm" data-gp-block-confirm hidden>' +
           '<p class="gp-map-unit-block-confirm-title">Confirmar bloqueio de <strong>' + gpEscapeHtml(unitTitle) + '</strong>?</p>' +
           '<div class="gp-map-unit-block-fields">' +
@@ -1986,7 +2010,7 @@
             '</div>' +
             '<div class="gp-field">' +
               '<label class="gp-label" for="' + endId + '">Término</label>' +
-              '<input type="date" id="' + endId + '" class="gp-input" data-gp-block-end value="' + gpEscapeHtml(defaultEnd) + '">' +
+              '<input type="date" id="' + endId + '" class="gp-input" data-gp-block-end value="' + gpEscapeHtml(today) + '">' +
             '</div>' +
             '<div class="gp-field gp-map-unit-block-reason-field">' +
               '<label class="gp-label" for="' + reasonId + '">Motivo</label>' +
@@ -2197,7 +2221,7 @@
 
     try {
       var res = await client.rpc('bdc2027_partner_create_unit_block', {
-        p_inn_id: currentEstId,
+        p_inn_id: gpResolveOperationalInnId(currentEstablishmentData, currentEstId),
         p_unit_id: unit.canonical_unit_id,
         p_start_date: startDate,
         p_end_date: endDate,
@@ -2217,20 +2241,34 @@
       var confirmedStart = String(data.start_date || startDate).slice(0, 10);
       var confirmedEnd = String(data.end_date || endDate).slice(0, 10);
       var confirmedReason = data.reason || reason;
-      unit.last_block = { start_date: confirmedStart, end_date: confirmedEnd, reason: confirmedReason };
-
+      var newBlock = {
+        block_id: data.block_id || null,
+        start_date: confirmedStart, end_date: confirmedEnd, reason: confirmedReason
+      };
+      unit.last_block = newBlock;
+      if (confirmedStart <= '2027-05-16' && confirmedEnd >= '2027-05-14') {
+        unit.event_block = newBlock;
+      }
       var today = gpLocalTodayIso();
       if (confirmedStart <= today && confirmedEnd >= today) {
+        unit.current_block = newBlock;
         unit.unit_status = 'maintenance';
-        unit.is_temporarily_blocked = true;
       }
+      unit.is_temporarily_blocked = true;
+      unit.period_availability = 'blocked';
+      unit.seats_available = 0;
 
       gpRefreshUnitCardStatus(card, unit);
+      if (typeof gpRenderRoomList === 'function') gpRenderRoomList();
 
       var result = card.querySelector('[data-gp-block-result]');
       if (result) {
-        result.textContent = 'Bloqueio confirmado: ' + gpFormatShortDate(confirmedStart) + ' a ' + gpFormatShortDate(confirmedEnd) + ' • ' + confirmedReason;
+        result.textContent = 'Bloqueado: ' + gpFormatShortDate(confirmedStart) + ' a ' + gpFormatShortDate(confirmedEnd) + ' • ' + confirmedReason;
         result.hidden = false;
+      }
+      var openBtn = card.querySelector('.gp-map-unit-block-open');
+      if (openBtn && newBlock.block_id) {
+        openBtn.outerHTML = '<button type="button" class="gp-btn gp-btn-primary gp-map-unit-block-release" data-gp-block-id="' + gpEscapeHtml(newBlock.block_id) + '">Liberar bloqueio</button>';
       }
 
       gpCloseUnitBlockConfirm(card);
@@ -2241,6 +2279,49 @@
       gpShowToast('Falha ao bloquear o quarto.', 'danger');
     } finally {
       gpSetUnitButtonBusy(confirmBtn, false);
+    }
+  }
+
+  async function gpExecuteUnitRelease(card, blockId) {
+    var unit = gpUnitCardUnit(card);
+    if (!unit || !blockId) return;
+    var client = currentClient || (global.GPAuth && global.GPAuth.getClient());
+    if (!client || !currentEstId) {
+      gpSetUnitFeedback(card, 'block', 'Sessão ou estabelecimento não inicializado.', 'error');
+      return;
+    }
+    var releaseBtn = card.querySelector('.gp-map-unit-block-release');
+    gpSetUnitButtonBusy(releaseBtn, true, 'Liberando...');
+    try {
+      var res = await client.rpc('bdc2027_partner_release_unit_block', {
+        p_inn_id: gpResolveOperationalInnId(currentEstablishmentData, currentEstId),
+        p_block_id: blockId,
+        p_notes: null
+      });
+      if (res && res.error) throw res.error;
+      var data = res && res.data;
+      if (!data || data.success !== true) {
+        throw new Error((data && (data.message || data.error)) || 'O servidor não confirmou a liberação.');
+      }
+      unit.event_block = null;
+      unit.current_block = null;
+      unit.last_block = null;
+      unit.is_temporarily_blocked = false;
+      if (unit.unit_status === 'maintenance') unit.unit_status = 'active';
+      unit.period_availability = 'available';
+      gpRefreshUnitCardStatus(card, unit);
+      if (typeof gpRenderRoomList === 'function') gpRenderRoomList();
+      var result = card.querySelector('[data-gp-block-result]');
+      if (result) { result.textContent = ''; result.hidden = true; }
+      if (releaseBtn) {
+        releaseBtn.outerHTML = '<button type="button" class="gp-btn gp-btn-secondary gp-map-unit-block-open">Bloquear unidade</button>';
+      }
+      gpShowToast('Bloqueio liberado.', 'success');
+    } catch (err) {
+      console.warn('Erro ao liberar bloqueio:', err);
+      gpSetUnitFeedback(card, 'block', (err && err.message) || 'Falha ao liberar o bloqueio.', 'error');
+      gpShowToast('Falha ao liberar o bloqueio.', 'danger');
+      gpSetUnitButtonBusy(releaseBtn, false);
     }
   }
 
@@ -2456,6 +2537,13 @@
         gpExecuteUnitBlock(shell);
         return;
       }
+
+      var releaseBtn = e.target.closest('.gp-map-unit-block-release');
+      if (releaseBtn) {
+        e.preventDefault();
+        gpExecuteUnitRelease(shell, releaseBtn.getAttribute('data-gp-block-id'));
+        return;
+      }
     });
 
     if (!document.documentElement.dataset.gpMapModalEscBound) {
@@ -2607,6 +2695,9 @@
             '</div>' +
             '<p class="gp-map-unit-summary">' + gpEscapeHtml(cardCapacityLine) + '</p>' +
             '<p class="gp-map-unit-summary">' + gpEscapeHtml(cardOccupiedLine) + '</p>' +
+            (state.status.key === 'blocked' && state.blockRangeLabel
+              ? '<p class="gp-map-unit-summary gp-map-unit-block-range">' + gpEscapeHtml(state.blockRangeLabel) + '</p>'
+              : '') +
             (state.modalityLabel
               ? '<p class="gp-map-unit-summary gp-map-unit-sale"><span class="gp-status-text gp-status--modality">' + gpEscapeHtml(state.modalityLabel) + (state.genderLabel ? ' • ' + gpEscapeHtml(state.genderLabel) : '') + '</span></p>'
               : '') +
@@ -2899,8 +2990,15 @@
     var blockActionContainer = document.getElementById('unit-modal-block-action-container');
     if (blockActionContainer) {
       var isBlocked = unitInfo && (unitInfo.is_temporarily_blocked || unitInfo.unit_status === 'maintenance');
-      if (isBlocked) {
-        var activeBlock = Array.isArray(currentBlocksData) ? currentBlocksData.find(function (b) { return b.canonical_unit_id === canonicalUnitId && b.status === 'active'; }) : null;
+      var unitSold = !!(unitInfo && unitInfo.has_active_reservation);
+      if (unitSold) {
+        blockActionContainer.innerHTML = '<span class="gp-status-text gp-status--suspended">' +
+          (unitInfo.awaiting_settlement ? 'Aguardando quitação' : 'Vendido') + '</span>';
+      } else if (isBlocked) {
+        var ownBlock = unitInfo.event_block || unitInfo.current_block || unitInfo.last_block;
+        var activeBlock = (ownBlock && ownBlock.block_id)
+          ? ownBlock
+          : (Array.isArray(currentBlocksData) ? currentBlocksData.find(function (b) { return (b.canonical_unit_id === canonicalUnitId || b.unit_id === canonicalUnitId) && b.status === 'active'; }) : null);
         if (activeBlock) {
           blockActionContainer.innerHTML = '<button type="button" class="gp-btn gp-btn-primary btn-action-release-block" data-block-id="' + activeBlock.block_id + '">Liberar bloqueio</button>';
         } else {
@@ -2970,9 +3068,9 @@
           unitFilterSelect.dataset.populated = 'true';
         }
 
-        if (blockModalUnitSelect && (!blockModalUnitSelect.dataset.populated || blockModalUnitSelect.options.length <= 1)) {
+        if (blockModalUnitSelect) {
           var curMVal = blockModalUnitSelect.value;
-          blockModalUnitSelect.innerHTML = '<option value="">Selecione a unidade...</option>' + optionsHtml;
+          blockModalUnitSelect.innerHTML = '<option value="">Selecione a unidade...</option>' + gpBuildUnitSelectOptionsHtml(currentUnitsData, true);
           blockModalUnitSelect.value = curMVal;
           blockModalUnitSelect.dataset.populated = 'true';
         }
@@ -3104,13 +3202,9 @@
       execBtn.textContent = 'Confirmar bloqueio';
     }
 
-    var today = new Date().toISOString().split('T')[0];
+    var today = gpLocalTodayIso();
     if (startDateInput && !startDateInput.value) startDateInput.value = today;
-    if (endDateInput && !endDateInput.value) {
-      var d = new Date();
-      d.setDate(d.getDate() + 3);
-      endDateInput.value = d.toISOString().split('T')[0];
-    }
+    if (endDateInput && !endDateInput.value) endDateInput.value = today;
 
     if (unitSelect && preselectedUnitId) {
       unitSelect.value = preselectedUnitId;
@@ -3162,12 +3256,12 @@
 
     try {
       var res = await client.rpc('bdc2027_partner_create_unit_block', {
-        p_inn_id: currentEstId,
+        p_inn_id: gpResolveOperationalInnId(currentEstablishmentData, currentEstId),
         p_unit_id: unitId,
         p_start_date: startDate,
         p_end_date: endDate,
         p_reason: reason,
-        p_notes: null
+        p_notes: notes || null
       });
 
       if (res.error) {
@@ -3247,7 +3341,7 @@
 
     try {
       var res = await client.rpc('bdc2027_partner_release_unit_block', {
-        p_inn_id: currentEstId,
+        p_inn_id: gpResolveOperationalInnId(currentEstablishmentData, currentEstId),
         p_block_id: pendingBlockActionData.blockId,
         p_notes: notes || null
       });
@@ -4257,6 +4351,7 @@
       });
       var blocked = unit.unit_status === 'maintenance' || unit.is_temporarily_blocked;
       var inactive = unit.unit_status === 'inactive' || unit.is_unavailable;
+      var blockRange = gpUnitBlockRangeLabel(unit.event_block || unit.current_block || unit.last_block);
       return {
         unitId: unit.canonical_unit_id || null,
         name: gpResolveUnitDisplayName(unit),
@@ -4264,7 +4359,10 @@
         // Como foi vendido; quarto nao vendido nao ganha
         // modalidade inventada.
         modeLabel: gpModalityLabel(modes),
-        blockedLabel: blocked ? 'Bloqueado' : (inactive ? 'Indisponível' : ''),
+        blockedLabel: blocked
+          ? 'Bloqueado' + (blockRange ? ' · ' + blockRange : '')
+          : (inactive ? 'Indisponível' : ''),
+        blocked: !!blocked,
         sold: unitRes.length > 0,
         names: names
       };
@@ -4282,6 +4380,7 @@
       });
 
     var vendidos = rooms.filter(function (room) { return room.sold; }).length;
+    var bloqueados = rooms.filter(function (room) { return room.blocked && !room.sold; }).length;
     return {
       rooms: rooms,
       awaiting: awaiting,
@@ -4293,7 +4392,8 @@
         hospedes: hospedes,
         quartos: rooms.length,
         vendidos: vendidos,
-        faltam: rooms.length - vendidos
+        bloqueados: bloqueados,
+        faltam: rooms.length - vendidos - bloqueados
       }
     };
   }
@@ -4318,11 +4418,13 @@
   }
 
   function gpRoomListBlockHtml(room) {
-    var meta = room.modeLabel
-      ? '<span class="gp-status-text gp-status--modality">' + gpEscapeHtml(room.modeLabel) + '</span>'
-      : (room.blockedLabel
-        ? '<span class="gp-lista-blocked">' + gpEscapeHtml(room.blockedLabel) + '</span>'
-        : '');
+    var meta = room.blockedLabel && !room.sold
+      ? '<span class="gp-lista-blocked">' + gpEscapeHtml(room.blockedLabel) + '</span>'
+      : (room.modeLabel
+        ? '<span class="gp-status-text gp-status--modality">' + gpEscapeHtml(room.modeLabel) + '</span>'
+        : (room.blockedLabel
+          ? '<span class="gp-lista-blocked">' + gpEscapeHtml(room.blockedLabel) + '</span>'
+          : ''));
     return (
       '<article class="gp-lista-room">' +
         '<div class="gp-lista-room-head">' +
@@ -5064,8 +5166,9 @@
     var done = !!at;
     var fullName = String(guest.full_name || 'Hóspede').trim() || 'Hóspede';
     var shortName = gpShortGuestName(fullName);
-    var code = String(guest.short_code || '').trim().toUpperCase();
-    var hasCode = !!(guest.participant_id && code);
+    // Micro 7: codigo curto nao desce mais na lista; a recepcao
+    // valida o codigo/QR apresentado pelo hospede no leitor.
+    var hasCode = false;
     var stateText = done ? '✓ ' + gpFormatRedemptionTime(at) : '';
     var byText = (done && by && !gpIsUuidLike(by)) ? ' por ' + String(by).trim() : '';
     var clickable = hasCode && !done;
@@ -5083,9 +5186,7 @@
     var cls = 'gp-checkin-guest' + (done ? ' is-done' : '') + (clickable ? ' is-clickable' : (!done ? ' is-disabled' : ''));
     var title = done
       ? (isIn ? 'Check-in' : 'Check-out') + ' validado às ' + gpFormatRedemptionTime(at) + byText
-      : hasCode
-        ? 'Toque para validar o voucher de ' + fullName + ' no leitor acima'
-        : 'Sem código de voucher para este hóspede';
+      : 'Valide o código/QR apresentado pelo hóspede no leitor acima';
     var inner =
         '<span class="gp-checkin-box" aria-hidden="true">' + (done ? '✓' : '') + '</span>' +
         '<span class="gp-checkin-guest-main">' +
@@ -5108,12 +5209,7 @@
         '</div>'
       );
     }
-    return (
-      '<button type="button" class="' + cls + '" title="' + gpEscapeHtml(title) + '"' +
-        (clickable
-          ? ' data-gp-checkin-code="' + gpEscapeHtml(code) + '" data-gp-checkin-kind="' + (isIn ? 'hospedagem_checkin' : 'hospedagem_checkout') + '"'
-          : ' disabled') + '>' + inner + '</button>'
-    );
+    return '<div class="' + cls + '" title="' + gpEscapeHtml(title) + '">' + inner + '</div>';
   }
 
   // Lista compacta (Max, 12/12/2026): sem card grande por
@@ -5172,6 +5268,18 @@
     }).join('');
   }
 
+  function gpCheckinBlockedRowHtml(unit) {
+    var roomName = String(unit.room_name || 'Quarto').trim();
+    var unitLabel = String(unit.unit_label || '').trim();
+    var displayName = (unitLabel && unitLabel !== roomName) ? unitLabel : roomName;
+    var range = gpUnitBlockRangeLabel(unit);
+    var meta = 'Bloqueado' + (range ? ' · ' + range : '');
+    return '<div class="gp-checkin-guest is-disabled is-blocked-row"><span class="gp-checkin-guest-main">' +
+      '<span class="gp-checkin-guest-name">' + gpEscapeHtml(displayName) + '</span>' +
+      '<span class="gp-checkin-guest-meta">' + gpEscapeHtml(meta) + '</span>' +
+      '</span></div>';
+  }
+
   function gpRenderCheckinList() {
     var data = currentCheckinListData;
     var contentEl = document.getElementById('checkin-list-content');
@@ -5185,7 +5293,8 @@
     if (!contentEl || !data) return;
     var units = Array.isArray(data.units) ? data.units : [];
     var awaiting = Array.isArray(data.awaiting_allocation) ? data.awaiting_allocation : [];
-    if (!units.length && !awaiting.length) {
+    var blockedUnits = Array.isArray(data.blocked_units) ? data.blocked_units : [];
+    if (!units.length && !awaiting.length && !blockedUnits.length) {
       contentEl.hidden = true;
       if (emptyEl) emptyEl.hidden = false;
       return;
@@ -5203,10 +5312,14 @@
     var gridOut = document.getElementById('checkin-grid-out');
     var gridAwaiting = document.getElementById('checkin-grid-awaiting');
     var awaitingSection = document.getElementById('checkin-group-awaiting');
+    var gridBlocked = document.getElementById('checkin-grid-blocked');
+    var blockedSection = document.getElementById('checkin-group-blocked');
     if (gridIn) gridIn.innerHTML = units.map(function (u) { return gpCheckinUnitCardHtml(u, 'in'); }).join('');
     if (gridOut) gridOut.innerHTML = units.map(function (u) { return gpCheckinUnitCardHtml(u, 'out'); }).join('');
     if (awaitingSection) awaitingSection.hidden = !awaiting.length;
     if (gridAwaiting) gridAwaiting.innerHTML = awaiting.map(gpCheckinAwaitingCardHtml).join('');
+    if (blockedSection) blockedSection.hidden = !blockedUnits.length;
+    if (gridBlocked) gridBlocked.innerHTML = blockedUnits.map(gpCheckinBlockedRowHtml).join('');
     // Contadores do seletor: validados / total de hospedes.
     var countFor = function (key) {
       var total = 0;
@@ -5372,13 +5485,13 @@
       return;
     }
     var rows = [];
-    rows.push(['Quarto', 'Unidade', 'Hóspede', 'Código curto', 'Check-in', 'Check-out', 'Data'].map(gpCheckinCsvCell).join(','));
+    rows.push(['Quarto', 'Unidade', 'Hóspede', 'Check-in', 'Check-out', 'Data'].map(gpCheckinCsvCell).join(','));
     var pushUnit = function (unit, unitLabel) {
       var guests = Array.isArray(unit.guests) ? unit.guests : [];
       var room = unit.room_name || 'Quarto';
       var date = gpFormatShortDate(unit.check_in_date);
       if (!guests.length) {
-        rows.push([room, unitLabel, 'Sem hóspedes vinculados', '', '', '', date].map(gpCheckinCsvCell).join(','));
+        rows.push([room, unitLabel, 'Sem hóspedes vinculados', '', '', date].map(gpCheckinCsvCell).join(','));
         return;
       }
       guests.forEach(function (g) {
@@ -5386,7 +5499,6 @@
           room,
           unitLabel,
           g.full_name || 'Hóspede',
-          String(g.short_code || '').toUpperCase(),
           gpFormatRedemptionTime(g.checkin_at),
           gpFormatRedemptionTime(g.checkout_at),
           date
@@ -5398,6 +5510,12 @@
     });
     (Array.isArray(data.awaiting_allocation) ? data.awaiting_allocation : []).forEach(function (u) {
       pushUnit(u, 'Aguardando alocação');
+    });
+    (Array.isArray(data.blocked_units) ? data.blocked_units : []).forEach(function (u) {
+      rows.push([u.room_name || 'Quarto', u.unit_label || u.room_name || 'Quarto',
+        'Bloqueado' + (u.reason ? ' — ' + u.reason : ''), '', '',
+        gpFormatShortDate(u.start_date) + (u.end_date ? ' a ' + gpFormatShortDate(u.end_date) : '')]
+        .map(gpCheckinCsvCell).join(','));
     });
     var now = new Date();
     var pad = function (n) { return String(n).padStart(2, '0'); };

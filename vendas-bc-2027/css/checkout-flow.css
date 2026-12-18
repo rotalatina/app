@@ -6050,3 +6050,23 @@ body[data-page="resumo"] .review-totals-card .review-subtotals {
     box-shadow: inset 0 0 0 3px #071F2B;
   }
 }
+
+/* Vagas por modalidade (18/12/2026): Restam N / Lotado ponto + texto,
+   sem pilula; card lotado apagado como o privativo indisponivel. */
+body[data-page="pousada"] .flow-detail-seats {
+  display: flex; align-items: center; gap: .5rem; margin-top: .45rem;
+  color: #A7E8C5; font-size: .72rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+  border: 0; border-radius: 0; background: none; padding: 0;
+}
+body[data-page="pousada"] .flow-detail-seats-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #34D399; flex: 0 0 auto;
+}
+body[data-page="pousada"] .flow-detail-seats.is-full { color: #D8C7A1; }
+body[data-page="pousada"] .flow-detail-seats.is-full .flow-detail-seats-dot { background: #D8C7A1; }
+body[data-page="pousada"] .flow-detail-room.is-unavailable .flow-detail-room-photo {
+  filter: grayscale(.75) brightness(.72);
+}
+body[data-page="pousada"] .flow-detail-room.is-unavailable .flow-detail-room-name { color: #C9BFA9; }
+body[data-page="pousada"] .flow-detail-room-seats.is-full { color: #D8C7A1; }
+body[data-page="pousada"] .flow-detail-room-seats.is-full .flow-detail-room-seats-dot { background: #D8C7A1; }

@@ -4420,6 +4420,14 @@ input:checked + .slider:before {
 #tab-lodging .alloc-unit-occupants li span { color:#F4C400; font-size:.8rem; font-weight:800; }
 #tab-lodging .allocation-confirm { width:100%; min-height:54px; font-size:1rem; }
 #tab-lodging .allocation-confirm:disabled { opacity:.42; cursor:not-allowed; }
+#tab-lodging .guest-card { flex:0 0 auto; }
+#tab-lodging .guest-inn { display:block; margin-top:.18rem; color:#F4C400; font-size:.86rem; font-weight:800; overflow-wrap:anywhere; }
+#tab-lodging .allocation-summary-person span { white-space:normal; }
+#tab-lodging #alloc-action-box:not(:empty) { margin-top:1rem; }
+#tab-lodging .alloc-deallocate-facts { margin:0 0 .85rem; color:#CBD5E1; }
+#tab-lodging .alloc-deallocate-box .form-group { margin:0 0 .85rem; }
+#tab-lodging .alloc-action-error { min-height:1.2em; margin:0 0 .6rem; color:#F87171; font-size:.88rem; }
+#tab-lodging .alloc-action-error:empty { min-height:0; margin:0; }
 #tab-lodging .allocation-active-box, #tab-lodging .allocation-history-box { margin-top:1rem; }
 #tab-lodging .allocation-share-slot:not(:empty) { margin-top:1rem; }
 #tab-lodging .allocation-table-wrap { box-shadow:none; }

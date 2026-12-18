@@ -5039,3 +5039,14 @@ label.gp-label {
 @media (max-width: 640px) {
   :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-partner-terms { padding: 1.25rem; }
 }
+
+/* Micro 4 (18/12/2026): tipo vendido travado, status em texto. */
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount)
+  .gp-room-item.is-type-locked .gp-input:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+:is(body#partner-cadastro-root, #admin-detail-shared-form-mount)
+  .gp-room-actions-head .gp-unit-status-text {
+  white-space: nowrap;
+}

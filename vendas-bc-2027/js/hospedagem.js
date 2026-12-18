@@ -291,23 +291,68 @@
     return null;
   }
 
+  /* Vagas por modalidade (18/12/2026): o backend devolve coletivo e
+     privativo separados — coletivo é o tipo da tarifa coletiva menos
+     ocupados/pendentes/travas; privativo são as unidades vendáveis
+     agora. Sem dado da RPC, nenhum número é inventado e a seleção
+     segue para a checagem final do servidor. */
+  function innModeAvailability(inn, mode) {
+    if (!inn || !inn.mode_availability) return null;
+    var m = mode === 'coletivo' ? inn.mode_availability.collective
+      : inn.mode_availability.private;
+    return m && typeof m === 'object' ? m : null;
+  }
+  function innModeRemaining(inn, mode) {
+    var m = innModeAvailability(inn, mode);
+    if (!m || m.remaining == null) return null;
+    var n = Number(m.remaining);
+    return isFinite(n) ? n : null;
+  }
+  /* Lotado para ESTA compra: coletivo sem vagas para as pessoas
+     hospedadas; privativo sem unidade livre que comporte o grupo. */
+  function innModeSoldOut(inn, mode) {
+    var m = innModeAvailability(inn, mode);
+    if (!m) return false;
+    if (m.sellable === false) return true;
+    if (mode === 'coletivo') {
+      var rem = innModeRemaining(inn, mode);
+      return rem != null && rem < lodgingPeople();
+    }
+    var units = Array.isArray(m.units) ? m.units : null;
+    if (!units) return m.sold_out === true;
+    return !units.some(function (u) {
+      return Number(u && u.capacity || 0) >= lodgingPeople();
+    });
+  }
+
   /* Filtro "Incluso no pacote" (09/12/2026): qualifica pelos dados de
      tarifa do cadastro, reutilizando lodgingExtraTotal — extra zero para o
      estado atual da venda. Coletivo: a tarifa coletiva dá extra zero.
      Privativo: pelo menos um quarto qualifica — preço de tabela com extra
      zero E capacidade para as pessoas hospedadas (quarto que não comporta
-     o grupo não pode ser escolhido, então não qualifica). */
+     o grupo não pode ser escolhido, então não qualifica). Lotado na
+     modalidade não qualifica (18/12/2026): incluso sem vaga não é opção
+     para esta compra; no privativo o quarto qualificado precisa estar
+     livre agora, não só existir no cadastro. */
   function innQualifiesIncluded(inn, mode) {
     if (!inn) return false;
+    if (innModeSoldOut(inn, mode)) return false;
     if (mode === 'coletivo') {
       var collectivePrice = Number(inn.approved_collective_price || 0);
       return collectivePrice > 0 && lodgingExtraTotal(collectivePrice, 'coletivo') <= 0;
     }
+    var avail = innModeAvailability(inn, mode);
+    var freeUnits = avail && Array.isArray(avail.units) ? avail.units : null;
     var rooms = Array.isArray(inn.rooms_configuration) ? inn.rooms_configuration : [];
     return rooms.some(function (room) {
       var cap = Number(room && room.commercial_capacity || 0) || 0;
       var price = privateRoomPrice(inn, room);
-      return price != null && cap >= lodgingPeople() && lodgingExtraTotal(price, 'privativo') <= 0;
+      if (price == null || cap < lodgingPeople() ||
+          lodgingExtraTotal(price, 'privativo') > 0) return false;
+      if (!freeUnits) return true;
+      return freeUnits.some(function (u) {
+        return Number(u && u.capacity || 0) === cap;
+      });
     });
   }
 
@@ -930,6 +975,17 @@
     if (!innId) return;
     /* Trava do perfil coletivo: sem perfil escolhido não há para onde ir. */
     if (currentMode === 'coletivo' && !currentProfile) return;
+    /* Lotado na modalidade não abre para seleção (18/12/2026) — a
+       pousada já escolhida continua abrindo para desclicar. */
+    var targetInn = null;
+    for (var ti = 0; ti < loadedInns.length; ti++) {
+      if (String(loadedInns[ti].id) === String(innId)) { targetInn = loadedInns[ti]; break; }
+    }
+    var stSel = window.BC_SALE_STATE ? window.BC_SALE_STATE.getState() : {};
+    var selId = stSel && stSel.lodging
+      ? (stSel.lodging.innId || stSel.lodging.publicLodgingId || null) : null;
+    if (targetInn && innModeSoldOut(targetInn, currentMode) &&
+        !(selId && String(selId) === String(innId))) return;
     /* Escolher a própria pousada anula o código do quarto compartilhado:
        o acompanhante passa a comprar o quarto dele (o backend recusa
        lodging + room_share_code juntos). */
@@ -952,10 +1008,10 @@
     }
   }
 
-  // Contagem de vagas (Fase 4, 10/12/2026 — Decisões 23/24): uma chamada
-  // por pousada à RPC do backend (bdc2027_inn_remaining_seats). O número
-  // é o mesmo que o admin vê — total da pousada menos o vendido
-  // (confirmado + trava de 10 min), sem divisão por sexo.
+  // Contagem de vagas (Fase 4, 10/12/2026 — Decisões 23/24; por
+  // modalidade em 18/12/2026): uma chamada por pousada à RPC do
+  // backend (bdc2027_inn_remaining_seats). Coletivo e privativo têm
+  // número próprio — nunca o total da pousada nos dois modos.
   async function loadRemainingSeats() {
     var client = window.BC_SALE_STATE ? window.BC_SALE_STATE.getAuthClient() : null;
     if (!client || !loadedInns.length) return;
@@ -963,8 +1019,11 @@
       try {
         var res = await client.rpc('bdc2027_inn_remaining_seats', { p_inn_id: inn.id });
         if (!res.error && res.data) {
-          inn.remaining_seats = Number(res.data.remaining_seats);
-          inn.sold_out = res.data.sold_out === true;
+          inn.mode_availability = {
+            collective: res.data.collective || null,
+            private: res.data.private || null,
+            units: Array.isArray(res.data.units) ? res.data.units : []
+          };
         }
       } catch (e) {
         console.warn('Contagem de vagas indisponível para ' + (inn.name || inn.id) + ':', e);
@@ -1085,20 +1144,22 @@
         ? ' <span class="flow-inn-selected-badge">Selecionada</span>'
         : '';
       var isSelectedInn = !!(selectedInnId && String(selectedInnId) === String(inn.id));
-      // Decisão 24: "Restam N vagas" no card; no 0, "Esgotado" com o
-      // botão desativado. A pousada continua na lista. A pousada já
-      // escolhida pelo cliente não é bloqueada (ele já segura a vaga).
-      var soldOut = inn.sold_out === true && !isSelectedInn;
-      var seatsBadgeHtml = soldOut
+      // Decisão 24 + vagas por modalidade (18/12/2026): "Restam N
+      // vagas" DA MODALIDADE no card; lotado para esta compra mostra
+      // "Esgotado" (ou o restante curto) com botão e card travados.
+      // A pousada continua na lista. A já escolhida não é bloqueada.
+      var modeRemaining = innModeRemaining(inn, currentMode);
+      var soldOut = innModeSoldOut(inn, currentMode) && !isSelectedInn;
+      var seatsBadgeHtml = soldOut && !(modeRemaining > 0)
         ? '<span class="flow-seats flow-seats--soldout"><span class="flow-seats-dot"></span>Esgotado</span>'
-        : (typeof inn.remaining_seats === 'number'
-          ? '<span class="flow-seats"><span class="flow-seats-dot"></span>Restam ' + inn.remaining_seats + (inn.remaining_seats === 1 ? ' vaga' : ' vagas') + '</span>'
+        : (modeRemaining != null
+          ? '<span class="flow-seats' + (soldOut ? ' flow-seats--soldout' : '') + '"><span class="flow-seats-dot"></span>Restam ' + modeRemaining + (modeRemaining === 1 ? ' vaga' : ' vagas') + '</span>'
           : '');
       var removeBtnHtml = (selectedInnId && String(selectedInnId) === String(inn.id))
         ? '<button type="button" class="btn flow-remove-inn-btn" data-inn-id="' + inn.id + '">Remover</button>'
         : '';
 
-      return '<article class="flow-inn-card' + (soldOut ? ' flow-inn-card--soldout' : '') + '" data-inn-id="' + inn.id + '" tabindex="0" role="button" aria-label="Ver pousada ' + escHtml(inn.name || 'Pousada') + '">' +
+      return '<article class="flow-inn-card' + (soldOut ? ' flow-inn-card--soldout' : '') + '" data-inn-id="' + inn.id + '"' + (soldOut ? ' aria-disabled="true"' : ' tabindex="0" role="button"') + ' aria-label="Ver pousada ' + escHtml(inn.name || 'Pousada') + '">' +
         '<div class="flow-inn-media">' +
           '<img class="flow-inn-img" src="' + escHtml(photoUrl) + '" alt="Foto da pousada ' + escHtml(inn.name || 'parceira') + ' em Araçatiba, Ilha Grande" loading="lazy" decoding="async">' +
           blueSealHtml +
@@ -1112,7 +1173,7 @@
           '<p class="flow-inn-desc">' + escHtml(inn.description || 'Pousada oficial parceira do evento Bachatas do Caribe 2027.') + '</p>' +
           '<div class="flow-inn-foot">' +
             priceBlockHtml +
-            '<button type="button" class="btn flow-view-inn-btn" data-inn-id="' + inn.id + '"' + (soldOut ? ' disabled' : '') + '>' + (soldOut ? 'Esgotado' : 'Ver pousada') + '</button>' +
+            '<button type="button" class="btn flow-view-inn-btn" data-inn-id="' + inn.id + '"' + (soldOut ? ' disabled' : '') + '>' + (soldOut ? (modeRemaining > 0 ? 'Lotado' : 'Esgotado') : 'Ver pousada') + '</button>' +
             removeBtnHtml +
           '</div>' +
         '</div>' +

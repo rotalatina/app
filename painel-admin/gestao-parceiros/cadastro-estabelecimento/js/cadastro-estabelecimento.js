@@ -823,6 +823,18 @@
     group.className = 'gp-room-type-group gp-room-item has-no-children';
     group.dataset.roomIndex = String(index);
 
+    // Micro 4 (regra de Max): tipo/unidade com reserva viva nao
+    // mexe; adicionar unidade nova e mexer nas vazias continua.
+    var loadedUnits = Array.isArray(data.physical_units) ? data.physical_units : [];
+    var typeLocked = loadedUnits.some(function (u) {
+      return u && (u.has_active_reservation === true || u.room_has_active_reservation === true);
+    });
+    var typeAwaiting = loadedUnits.some(function (u) { return u && u.awaiting_settlement === true; })
+      && !loadedUnits.some(function (u) {
+        return u && u.has_active_reservation === true && u.awaiting_settlement !== true;
+      });
+    group.dataset.typeLocked = typeLocked ? 'true' : '';
+
     // Card do Quarto Pai (Formulário completo compacto)
     var parentCard = document.createElement('div');
     parentCard.className = 'gp-room-parent-card';
@@ -852,7 +864,9 @@
       '<div class="gp-room-item-head">' +
         '<strong class="gp-room-heading">' + (data.name || 'Nova acomodação') + '</strong>' +
         '<div class="gp-room-actions-head">' +
-          '<button type="button" class="gp-btn gp-btn-ghost gp-btn-remove-room">Remover tipo</button>' +
+          (typeLocked
+            ? '<span class="gp-unit-status-text gp-unit-status-text--reserved">' + (typeAwaiting ? 'Aguardando quitação' : 'Vendido') + '</span>'
+            : '<button type="button" class="gp-btn gp-btn-ghost gp-btn-remove-room">Remover tipo</button>') +
         '</div>' +
       '</div>' +
       '<div class="gp-form-grid-name-cap">' +
@@ -950,7 +964,12 @@
           name: String(rawChild.name || '').trim(),
           is_parent: false,
           status: (rawChild.status === 'inactive' ? 'inactive' : (rawChild.status === 'maintenance' ? 'maintenance' : 'active')),
-          photos: Array.isArray(rawChild.photos) ? rawChild.photos.slice() : []
+          photos: Array.isArray(rawChild.photos) ? rawChild.photos.slice() : [],
+          has_active_reservation: rawChild.has_active_reservation === true,
+          awaiting_settlement: rawChild.awaiting_settlement === true,
+          room_has_active_reservation: rawChild.room_has_active_reservation === true,
+          event_block: rawChild.event_block || null,
+          is_temporarily_blocked: rawChild.is_temporarily_blocked === true
         });
       }
     } else {
@@ -1008,22 +1027,28 @@
           var safeChildName = currentChildName.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           var headingLabel = currentChildName || 'Novo quarto (sem nome)';
 
+          var childLocked = child.has_active_reservation === true;
+          var childStatusText = childLocked
+            ? (child.awaiting_settlement ? 'Aguardando quitação' : 'Vendido')
+            : ((child.is_temporarily_blocked || child.event_block || child.status === 'maintenance')
+              ? 'Bloqueado' : 'Disponível');
           childCard.innerHTML =
             '<div class="gp-unit-card-head">' +
               '<div class="gp-unit-card-title">' +
                 '<strong class="gp-unit-heading-text">' + headingLabel.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</strong>' +
               '</div>' +
               '<div class="gp-unit-card-actions">' +
-                '<span class="gp-unit-status-text ' + (child.status === 'reserved' ? 'gp-unit-status-text--reserved' : 'gp-unit-status-text--available') + '">' + (child.status === 'reserved' ? 'Reservado' : 'Disponível') + '</span>' +
+                '<span class="gp-unit-status-text ' + (childStatusText === 'Disponível' ? 'gp-unit-status-text--available' : 'gp-unit-status-text--reserved') + '">' + childStatusText + '</span>' +
+                (childLocked ? '' :
                 '<button type="button" class="gp-btn-delete-unit" title="Excluir unidade" aria-label="Excluir unidade">' +
                   'Excluir' +
-                '</button>' +
+                '</button>') +
               '</div>' +
             '</div>' +
             '<div class="gp-unit-card-body">' +
               '<div class="gp-field">' +
                 '<label class="gp-label">Nome do quarto *</label>' +
-                '<input class="gp-input gp-unit-name-input" type="text" value="' + safeChildName + '" placeholder="Nome deste quarto" autocomplete="off" required>' +
+                '<input class="gp-input gp-unit-name-input" type="text" value="' + safeChildName + '" placeholder="Nome deste quarto" autocomplete="off" required' + (childLocked ? ' disabled' : '') + '>' +
               '</div>' +
               '<p class="gp-child-card-desc">Fotos deste quarto:</p>' +
               '<input class="gp-input gp-unit-photos-input" type="file" accept="image/jpeg,image/png,image/webp" multiple title="Selecione fotos reais deste quarto">' +
@@ -1311,8 +1336,9 @@
       if (typeof updateSummaryPanel === 'function') updateSummaryPanel();
     });
 
-    // Remover Tipo
-    parentCard.querySelector('.gp-btn-remove-room').addEventListener('click', function () {
+    // Remover Tipo (tipo vendido nao tem o botao; servidor tambem barra)
+    var removeRoomBtn = parentCard.querySelector('.gp-btn-remove-room');
+    if (removeRoomBtn) removeRoomBtn.addEventListener('click', function () {
       if (group.parentNode) group.parentNode.removeChild(group);
       if (typeof updateRoomsCount === 'function') updateRoomsCount();
       if (typeof updateSummaryPanel === 'function') updateSummaryPanel();
@@ -1326,6 +1352,25 @@
     updateRoomCapacity(group);
     if (typeof initAllCustomSelects === 'function') {
       initAllCustomSelects(parentCard);
+    }
+    if (typeLocked) {
+      group.classList.add('is-type-locked');
+      ['.gp-room-name-input', '.gp-room-capacity-select', '.gp-room-bath-select']
+        .forEach(function (sel) {
+          var el = parentCard.querySelector(sel);
+          if (el) el.disabled = true;
+        });
+      parentCard.querySelectorAll('.gp-beds-builder input, .gp-beds-builder select, .gp-beds-builder button')
+        .forEach(function (el) { el.disabled = true; });
+      // Seletor customizado nao abre campo travado.
+      parentCard.querySelectorAll('.gp-custom-select-trigger').forEach(function (trigger) {
+        var wrap = trigger.closest('.gp-custom-select-wrapper');
+        var native = wrap ? wrap.querySelector('select') : null;
+        if (native && native.disabled) {
+          trigger.disabled = true;
+          trigger.setAttribute('aria-disabled', 'true');
+        }
+      });
     }
     return group;
   }
@@ -3195,7 +3240,7 @@
 
             // Em modo rascunho (isDraft), NÃO chama bdc2027_save_owner_rooms para nunca travar o rascunho por erro de quartos/camas;
             // todos os dados parciais já ficam preservados em operational_details.rooms e physical_units para continuar depois.
-            if (targetEstId && roomsData.length > 0 && !isDraft) {
+            if (targetEstId && estType === 'pousada' && !isDraft) {
               try {
                 var roomsToSave = roomsData.map(function (rm, idx) {
                   var payloadRoom = {
@@ -3311,7 +3356,8 @@
                       var bq = parseInt((br.querySelector('.gp-bed-qty-input') || {}).value || '1', 10) || 1;
                       cSleeps += (BED_SLEEPS[bt] || 0) * bq;
                     });
-                    var isSuspect = (cBedRows.length === 0) || (cCap > 0 && cSleeps !== cCap) || /cama/i.test(roomErrText);
+                    var isSuspect = (cBedRows.length === 0) || (cCap > 0 && cSleeps !== cCap) || /cama/i.test(roomErrText)
+                      || (cName && roomErrText.indexOf(cName) !== -1);
                     if (isSuspect) {
                       var detailMsg = /cama/i.test(roomErrText) && cCap > 0 && cSleeps !== cCap
                         ? (roomErrText + ' (camas somam ' + cSleeps + ' vaga(s) para capacidade de ' + cCap + ' hóspedes).')

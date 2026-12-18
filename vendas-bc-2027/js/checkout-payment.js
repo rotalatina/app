@@ -1206,6 +1206,13 @@
       : null;
     var payload = buildOrderPayload(st, user);
     assertReady(payload, user, { preview: true });
+    /* A prévia confere disponibilidade no servidor (18/12/2026): o
+       token da sessão identifica a própria trava de seleção, que não
+       pode recusar o preço do quarto travado para esta pessoa. */
+    try {
+      var previewToken = sessionStorage.getItem('bdc2027_session_token');
+      if (previewToken) payload.session_token = previewToken;
+    } catch (e) {}
     /* Prévia é só preço no servidor (Max, 12/12/2026): vai o payload
        real, mesmo incompleto — ficha em branco continua em branco e
        declaração sem resposta continua ausente. Nada de preencher vaga
@@ -1543,6 +1550,7 @@
          dentro do lock. */
       var sessionToken = null;
       try { sessionToken = sessionStorage.getItem('bdc2027_session_token'); } catch (e) {}
+      if (sessionToken) payload.session_token = sessionToken;
       var lock = null;
       try { lock = JSON.parse(sessionStorage.getItem('bdc2027_room_selection_lock') || 'null'); } catch (e) { lock = null; }
       if (lock && state.lodging && state.lodging.unitId && !lock.unitId) lock.unitId = state.lodging.unitId;
