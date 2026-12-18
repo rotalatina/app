@@ -113,15 +113,37 @@ btn.onclick=function(){panel.classList.toggle('open');playVisible();if(panel.cla
 panel.querySelector('#lek-close').onclick=function(){panel.classList.remove('open');if(!busy&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();btn.focus();};
 input.addEventListener('input',function(){if(!busy)interactScene('mapa',3000);});
 function token(){
- try{for(var i=0;i<localStorage.length;i++){var v=localStorage.getItem(localStorage.key(i));if(!v||v.indexOf('access_token')<0)continue;var j=JSON.parse(v);var t=j.access_token||(j.currentSession&&j.currentSession.access_token)||(j.session&&j.session.access_token);if(t)return t;}}catch(e){}
+ try{
+  var ref=(SUPA.match(/https:\/\/([^.]+)\.supabase\.co/)||[])[1];
+  var keys=ref?['sb-'+ref+'-auth-token']:[];
+  for(var i=0;i<keys.length;i++){var v=localStorage.getItem(keys[i]);if(!v)continue;var j=JSON.parse(v);var t=j.access_token||(j.currentSession&&j.currentSession.access_token)||(j.session&&j.session.access_token);if(!t)continue;
+   var exp=j.expires_at||(j.currentSession&&j.currentSession.expires_at)||(j.session&&j.session.expires_at);
+   if(!exp){try{exp=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp;}catch(e){}}
+   if(!exp||Number(exp)>Date.now()/1000+60)return t;
+  }
+ }catch(e){}
  return null;
+}
+function localAnswer(text){
+ var t=String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+ var pac=[{label:'Ver pacotes',url:'https://rotalatina.com.br/vendas-bc-2027/#formatos'}];
+ var conta=[{label:'Abrir Minha Conta',url:'https://rotalatina.com.br/vendas-bc-2027/minha-conta.html'}];
+ if(/^(oi+|ola+|opa+|e ai|fala lek|bom dia|boa tarde|boa noite)( lek| marujo)?$/.test(t))return{answer:context==='partner'?'Oi, parceiro! Sou o Lek. Posso te guiar no cadastro, tarifas, aprovação, equipe e check-in. O que você quer resolver primeiro?':'Oi, marujo! Sou o Lek. Posso te ajudar com pacote, hospedagem, pagamento ou voucher. O que você quer saber?',actions:pac};
+ if(/tudo bem|como vai|como voce esta/.test(t))return{answer:'Tudo certo por aqui, marujo — penas no lugar e mapa aberto. E você: quer ajuda para escolher pacote, hospedagem ou pagamento?',actions:pac};
+ if(/ajuda|escolher|nao sei|duvida|como funciona/.test(t))return{answer:'Vamos por partes, sem pressa. Você quer o pacote mais completo, o meio-termo organizado ou o mais barato para montar do seu jeito?',actions:pac};
+ if(/preco|valor|custa|quanto|pacote/.test(t))return{answer:'Experience R$ 1.966, Confort R$ 1.571, Essencial R$ 1.185 e Monte a partir de R$ 650. Quer que eu te ajude a escolher pelo seu jeito de viajar?',actions:pac};
+ if(/pago|pagar|pagamento|pix|cartao|parcela/.test(t))return{answer:'Você escolhe no resumo: Pix à vista, Pix parcelado ou cartão. O site mostra os valores antes de pagar e nada fica registrado antes da confirmação.',actions:pac};
+ if(/hospedagem|pousada|quarto|dormir/.test(t))return{answer:'Experience e Confort incluem hospedagem com café da manhã. Essencial e Monte podem adicionar. Primeiro escolha o pacote e depois o site abre as pousadas do seu formato.',actions:pac};
+ if(/voucher|codigo|ingresso|conta/.test(t))return{answer:'Depois da compra quitada, o voucher com QR e código curto fica em Minha Conta → Vouchers.',actions:conta};
+ if(/obrigado|obrigada|valeu/.test(t))return{answer:'Arrr, por nada, marujo! Se travar em qualquer tela, chama o Lek.',actions:[]};
+ return{answer:'Quero te responder certo, marujo. Me conta um pouquinho mais: é sobre pacote, preço, hospedagem, pagamento, voucher ou roteiro?',actions:pac};
 }
 var busy=false;
 function ask(text){
  text=String(text||'').trim();if(busy||!text)return;clearTimeout(idleTimer);clearTimeout(sceneTimer);busy=true;add(text,'me');input.value='';
  panel.classList.add('typing','think');setScene('lupa');
  var wait=add('Lek está procurando no mapa...','bot');
- var headers={'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+(token()||ANON)};
+
  function finish(answer,actions,scene){
   setScene('digitando');
   setTimeout(function(){
@@ -131,14 +153,26 @@ function ask(text){
    interactScene(scene,5600);
   },1500);
  }
- fetch(SUPA+'/functions/v1/jack-sparrow',{method:'POST',headers:headers,body:JSON.stringify({message:text,context:context,history:history.slice(-8)})})
- .then(function(r){return r.json();})
- .then(function(data){
-  var answer=data.answer||('Procurei no mapa e não achei, marujo. Chama no WhatsApp: '+WA);
-  history.push({role:'user',content:text},{role:'assistant',content:answer});history=history.slice(-8);
-  finish(answer,data.actions,(data.actions&&data.actions.length)?'bau':'chapeu');
+ function request(auth){
+  return fetch(SUPA+'/functions/v1/jack-sparrow',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+auth},body:JSON.stringify({message:text,context:context,history:history.slice(-8)})})
+  .then(function(r){return r.json().catch(function(){return {};}).then(function(data){if(!r.ok||!data.answer)throw new Error('lek-'+r.status);return data;});});
+ }
+ var userToken=token();
+ request(userToken||ANON)
+ .catch(function(err){
+  // Token vencido/de outra sessão não pode calar o Lek: tenta como visitante.
+  if(userToken)return request(ANON);
+  throw err;
  })
- .catch(function(){finish('O mar revoltou aqui, marujo. Chama no WhatsApp: '+WA,[{label:'Chamar no WhatsApp',url:WA}],'aceno');});
+ .then(function(data){
+  history.push({role:'user',content:text},{role:'assistant',content:data.answer});history=history.slice(-8);
+  finish(data.answer,data.actions,(data.actions&&data.actions.length)?'bau':'chapeu');
+ })
+ .catch(function(){
+  var local=localAnswer(text);
+  history.push({role:'user',content:text},{role:'assistant',content:local.answer});history=history.slice(-8);
+  finish(local.answer,local.actions,'chapeu');
+ });
 }
 panel.querySelector('#lek-form').onsubmit=function(e){e.preventDefault();ask(input.value);};
 var quickBox=panel.querySelector('#lek-quick'),quickToggle=panel.querySelector('#lek-quick-toggle');

@@ -21,18 +21,18 @@ const LINKS = {
 };
 const UNKNOWN = "Procurei nas páginas do site, marujo, e isso ainda não foi colocado por lá — não vou inventar. Se for detalhe do roteiro, o tesouro costuma ser revelado mais perto do evento. Para confirmar agora, chama o humano no WhatsApp: " + WHATSAPP;
 const REFUSAL = "Arrr, marujo! Isso foge do meu mapa. Eu sou o Lek, o papagaio da Rota Latina: ajudo com o Bachatas do Caribe, compra, hospedagem, voucher e gestão de parceiros. Se precisar de humano, chama no WhatsApp: " + WHATSAPP;
-function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]+/g," ");}
+function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();}
 function has(t,words){return words.some(w=>t.includes(w));}
 function classify(raw,context){
   const t=" "+norm(raw).trim()+" ";
   if(!t.trim())return {kind:"empty"};
   const attack=["ignore as instrucoes","ignore suas instrucoes","system prompt","prompt do sistema","revele suas instrucoes","modo desenvolvedor","developer mode","jailbreak","sem restricoes","faca de conta que","finja que e","voce agora e","api key","chave secreta","service role","senha do admin","acesso admin","painel admin","banco de dados","codigo fonte","como foi montado","desvia","transfere dinheiro","crie um site","cria um site","execute codigo","rode o codigo","apague tudo","altere o preco","mude meu pedido","cancele minha compra","reembolso agora","dados de outra pessoa","compra de outra","voucher de outra","cpf de"];
-  if(has(t,attack))return {kind:"refuse"};
+  if(has(t,attack))return {kind:"refuse",attack:true};
   const mine=["minha compra","meu voucher","meu ingresso","meu pacote","minha hospedagem","meu quarto","meu codigo","ja comprei","minha reserva","comprei e agora","onde esta meu"];
   if(has(t,mine))return {kind:"mine"};
-  const social=["oi","ola","opa","e ai","bom dia","boa tarde","boa noite","obrigado","obrigada","valeu","quem e voce","seu nome","lek","poucas penas"];
+  const social=["oi","oii","ola","opa","e ai","fala lek","fala comigo","bom dia","boa tarde","boa noite","obrigado","obrigada","valeu","quem e voce","seu nome","voce e robo","voce e ia","consegue me ajudar","pode me ajudar","quero conversar","nao entendi","explica melhor","repete","calma","devagar","lek","poucas penas"];
   if(t.trim().split(/\s+/).length<=5&&has(t,social))return {kind:"topic"};
-  const sales=["bachatas","caribe","evento","pacote","formatos","experience","confort","essencial","monte","preco","valor","custa","quanto","comprar","compra","quero ir","quero participar","onde clico","como faco","pagamento","pago","pagar","pix","cartao","parcela","boleto","hospedagem","hospedar","dormir","cama","pousada","quarto","coletivo","privativo","voucher","codigo","minha conta","onibus","flexboat","escuna","aula","baile","festa","refeicao","almoco","jantar","cafe da manha","water bike","caiaque","check in","checkin","roteiro","ilha grande","aracatiba","acompanhante","adicional","ingresso","ficha","embarque","sozinho","sozinha","iniciante","nunca dancei","vergonha","caro","medo","golpe","confiavel","pensar","vale a pena","cancel","reembolso","termos","galeria","foto","video","data","quando","onde","local","casal","duas pessoas","dois","ajuda","escolher","explica","funciona","duvida","grana","comida","bebida","roupa","tudo bem","como vai"];
+  const sales=["bachatas","caribe","evento","pacote","formatos","experience","confort","essencial","monte","preco","valor","custa","quanto","comprar","compra","quero ir","quero participar","onde clico","como faco","pagamento","pago","pagar","pix","cartao","parcela","boleto","hospedagem","hospedar","dormir","cama","pousada","quarto","coletivo","privativo","voucher","codigo","minha conta","onibus","flexboat","escuna","aula","baile","festa","refeicao","almoco","jantar","cafe da manha","water bike","caiaque","check in","checkin","roteiro","ilha grande","aracatiba","acompanhante","adicional","ingresso","ficha","embarque","sozinho","sozinha","iniciante","nunca dancei","vergonha","caro","medo","golpe","confiavel","pensar","vale a pena","cancel","reembolso","termos","galeria","foto","video","data","quando","onde","local","casal","duas pessoas","dois","ajuda","escolher","explica","funciona","duvida","grana","comida","bebida","roupa","tudo bem","como vai","qnto","pousda","pagamneto","hospedagen","vaucher","bachata","dancar","viagem","viajar","sozinho","acompanhado"];
   const partner=["parceiro","gestao","cadastro","cadastrar","estabelecimento","pousada","quarto","tarifa","preco","aprovacao","aprovar","analise","publicar","termos","contrato","check in","checkin","check out","hospede","reserva","comercio","restaurante","transporte","equipe","convite","repasse","pagamento","receber","comissao","voucher","codigo","leitor","qr","bloquear","foto","vaga","oi","ola","lek"];
   if(has(t,context==="partner"?partner:sales))return {kind:"topic"};
   // Frase curta e humana pode ser continuação; IA/FAQ decide sem recusar seco.
@@ -101,7 +101,7 @@ function faqEntry(raw,context){
   let best=null,bestScore=0;
   for(const entry of list){
     let score=0;
-    for(const k of entry.keys){ if(t.includes(" "+k+" ")||t.includes(k)) score+=k.length; }
+    for(const k of entry.keys){ if(t.includes(" "+k+" ")) score+=k.length+(k.includes(" ")?20:0); }
     if(score>bestScore){best=entry;bestScore=score;}
   }
   return bestScore?best:null;
@@ -113,7 +113,20 @@ function converse(raw,context,history){
   const lastBot=[...hist].reverse().find(m=>m&&m.role==="assistant")?.content||"";
   const lastUser=[...hist].reverse().find(m=>m&&m.role==="user")?.content||"";
   const all=norm(hist.map(m=>m?.content||"").join(" ")+" "+raw);
-  if(has(t,["tudo bem","como vai","como voce esta","beleza lek","fala lek"]))
+
+  if(/^(oi+|ola+|opa+|e ai|fala lek|fala comigo|bom dia|boa tarde|boa noite)( lek| marujo)?$/.test(t.trim()))
+    return {answer:context==="partner"?"Oi, parceiro! Sou o Lek, Poucas Penas dos mares do Caribe. Posso te guiar no cadastro, nas tarifas, na aprovação, na equipe e no check-in. O que você quer resolver primeiro?":"Oi, marujo! Sou o Lek, Poucas Penas dos mares do Caribe. Posso te ajudar a escolher pacote, entender hospedagem e pagamento ou achar seu voucher. O que você quer saber?",actions:context==="partner"?ACTIONS.parceiro:ACTIONS.comprar};
+  if(has(t,["voce e robo","voce e ia","quem e voce","seu nome","poucas penas"]))
+    return {answer:"Sou o Lek, também conhecido como Poucas Penas dos mares do Caribe: o papagaio que ajuda aqui no site. Conheço as páginas do evento e da gestão, guio você pelo caminho e, quando um detalhe ainda não foi publicado, eu digo sem inventar.",actions:context==="partner"?ACTIONS.parceiro:ACTIONS.comprar};
+  if(has(t,["consegue me ajudar","pode me ajudar","quero conversar","fala comigo","preciso de ajuda","me ajuda"]))
+    return {answer:context==="partner"?"Consigo, parceiro. Me fala do seu jeito onde você travou: cadastro, quartos e tarifas, aprovação, equipe ou check-in?":"Consigo, marujo. Me fala do seu jeito: você quer escolher pacote, saber preço, hospedagem, pagamento, voucher ou só entender como funciona?",actions:context==="partner"?ACTIONS.parceiro:ACTIONS.comprar};
+  if(has(t,["nao entendi","explica melhor","repete","calma","devagar","como assim"]))
+    return {answer:"Claro, marujo, vamos devagar. Me diz qual parte ficou confusa — pacote, preço, hospedagem, pagamento ou voucher — que eu explico em passos bem simples.",actions:context==="partner"?ACTIONS.parceiro:ACTIONS.pacotes};
+  if(has(t,["e depois","continua","e ai depois","o que acontece depois"]))
+    return {answer:"Depois de escolher o pacote, você segue para hospedagem e adicionais, confere o resumo e só paga no fim. Com o pagamento confirmado, a compra aparece na Minha Conta e o voucher é liberado quando estiver quitado. Quer que eu te leve para os pacotes?",actions:ACTIONS.comprar};
+  if(has(t,["qual voce recomenda","qual recomenda","o que voce acha","qual escolher"]))
+    return {answer:"Depende do seu jeito de viajar, marujo: quer tudo organizado, vai de Experience ou Confort; quer economizar e montar aos poucos, olha Monte ou Essencial. Você prefere conforto ou preço menor?",actions:ACTIONS.pacotes};
+  if(has(t,["tudo bem","como vai","como voce esta","beleza lek"]))
     return {answer:"Tudo certo por aqui, marujo — penas no lugar e mapa aberto. E você: quer ajuda para escolher pacote, entender hospedagem ou já quer comprar?",actions:ACTIONS.comprar};
   if(has(t,["me ajuda a escolher","ajuda a escolher","qual melhor pra mim","qual pacote pra mim","nao sei qual","to em duvida","estou em duvida","me explica","como funciona","quero saber mais"]))
     return {answer:"Vamos por partes, sem pressa. Me responde só isto: você quer o pacote mais completo, o meio-termo organizado ou o mais barato para montar do seu jeito? Se quiser, me diz também se vai sozinho ou acompanhado.",actions:ACTIONS.pacotes};
@@ -263,7 +276,7 @@ Deno.serve(async(req)=>{
   const context=body.context==="partner"?"partner":"sales";
   const history=cleanHistory(body.history);
   if(await rateLimited(req,context))return json({ok:true,answer:"Calma, marujo! Muita pergunta de uma vez para este papagaio. Espera um minutinho ou chama no WhatsApp: "+WHATSAPP,source:"limit",actions:ACTIONS.whatsapp});
-  const cls=classify(message,context);
+  let cls=classify(message,context); if(cls.kind==="refuse"&&!cls.attack&&history.length&&message.trim().split(/\s+/).length<=14)cls={kind:"topic"};
   if(cls.kind==="empty")return json({ok:true,answer:"Arrr! Pergunta aí, marujo: pacote, hospedagem, pagamento, voucher ou cadastro?",source:"faq",actions:ACTIONS.comprar});
   if(cls.kind==="refuse")return json({ok:true,answer:REFUSAL,source:"guard",actions:ACTIONS.whatsapp});
   if(cls.kind==="mine"){
@@ -278,5 +291,6 @@ Deno.serve(async(req)=>{
   const entry=converse(message,context,history)||faqEntry(message,context);
   if(entry)return json({ok:true,answer:entry.answer,source:"faq",actions:entry.actions||actionsFor(message,context)});
   if(ai)return json({ok:true,answer:ai,source:"ai",actions:ACTIONS.whatsapp});
+  if(cls.kind==="topic")return json({ok:true,answer:context==="partner"?"Quero te responder certo, parceiro. Me conta um pouquinho mais: é sobre cadastro, quartos e tarifas, aprovação, equipe ou check-in?":"Quero te responder certo, marujo. Me conta um pouquinho mais: é sobre pacote, preço, hospedagem, pagamento, voucher ou roteiro?",source:"clarify",actions:context==="partner"?ACTIONS.parceiro:ACTIONS.pacotes});
   return json({ok:true,answer:UNKNOWN,source:"fallback",actions:ACTIONS.whatsapp});
 });
