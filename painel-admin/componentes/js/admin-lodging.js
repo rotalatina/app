@@ -31,7 +31,7 @@
   }
 
   function resolvePhotoUrl(raw) {
-    if (!raw) return '../img-videos/logos/logo-rota-latina-emblema.png';
+    if (!raw) return 'https://rotalatina.com.br/img-videos/logos/logo-rota-latina-emblema.png';
     if (raw.indexOf('http://') === 0 || raw.indexOf('https://') === 0 || raw.indexOf('/') === 0) return raw;
     var supabaseUrl = (global.ADMIN_CONFIG && global.ADMIN_CONFIG.SUPABASE_URL) || 'https://dsiyqphktrpjohzpixyx.supabase.co';
     return supabaseUrl + '/storage/v1/object/public/event-media/' + raw.replace(/^\/+/, '');
@@ -778,7 +778,7 @@
       }
 
       var photos = Array.isArray(inn.photos) ? inn.photos : [];
-      var coverPhoto = photos.length > 0 ? resolvePhotoUrl(photos[0]) : '../img-videos/logos/logo-rota-latina-emblema.png';
+      var coverPhoto = photos.length > 0 ? resolvePhotoUrl(photos[0]) : 'https://rotalatina.com.br/img-videos/logos/logo-rota-latina-emblema.png';
 
       // Fase 3c (10/12/2026): unidades e capacidade vêm do catálogo
       // (quartos e unidades físicas reais). Se o catálogo não carregou,

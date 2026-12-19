@@ -209,7 +209,7 @@ window.Home = (function () {
       categoria: 'Travessia Marítima Rápida',
       resumo: 'Travessia ágil e segura pelas águas abrigadas da baía com desembarque direto no píer de Araçatiba.',
       pratica: [
-        'Embarque em Angra dos Reis na manhã de sexta-feira (até 10h30).',
+        'Embarque em Angra dos Reis às 10h da manhã de sexta-feira; chegada a Araçatiba por volta das 10h30.',
         'Aprox. 25 minutos de travessia rápida até a Enseada de Araçatiba.',
         'Desembarque no píer próximo às pousadas parceiras; voucher e documento em mãos.'
       ],

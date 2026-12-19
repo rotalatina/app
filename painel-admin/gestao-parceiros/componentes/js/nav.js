@@ -12,7 +12,7 @@
     var mode = root.getAttribute('data-mode') || 'public';
     var homeHref = root.getAttribute('data-home-href') || '../criar-conta/index.html';
     var basePrefix = root.getAttribute('data-base-prefix') || '';
-    var logoSrc = root.getAttribute('data-logo-src') || '../../../img-videos/logos/logo-rota-latina-emblema.png';
+    var logoSrc = root.getAttribute('data-logo-src') || 'https://rotalatina.com.br/img-videos/logos/logo-rota-latina-emblema.png';
 
     var navHtml = '';
     if (mode === 'portal') {

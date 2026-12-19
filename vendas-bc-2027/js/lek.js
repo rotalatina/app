@@ -3,7 +3,7 @@
 'use strict';
 if(window.__lekPoucasPenas)return;window.__lekPoucasPenas=true;
 var script=document.currentScript;
-var context=(script&&script.dataset&&script.dataset.context)||(/gestao-parceiros|parceiros/.test(location.pathname)?'partner':'sales');
+var context=(script&&script.dataset&&script.dataset.context)||(/gestao-parceiros|parceiros/.test(location.pathname)||location.hostname.indexOf('parceiros.')===0?'partner':'sales');
 var SUPA=window.SUPABASE_URL||'https://dsiyqphktrpjohzpixyx.supabase.co';
 var ANON=window.SUPABASE_ANON_KEY||'sb_publishable_KoLJpHHpQj7aQA5HUw3Zzg_fR64b77F';
 var WA='https://wa.me/5511994098125';
@@ -123,10 +123,18 @@ function siteUrl(u){
   var root=script&&script.src?new URL('../../',script.src):new URL('/',location.href);
   var path=x.pathname.replace(/^\//,'');
   var parceiro=x.hostname.indexOf('parceiros.')===0;
-  if(parceiro&&location.hostname.indexOf('parceiros.')!==0)path='painel-admin/gestao-parceiros/'+path;
+  var admin=x.hostname.indexOf('admin.')===0;
+  var prod=/(^|\.)rotalatina\.com\.br$/.test(location.hostname)||root.hostname==='rotalatina.com.br';
+  /* Subdominio e raiz propria no Cloudflare Pages: link de parceiro fica em
+     parceiros.rotalatina.com.br, sem o prefixo de pasta do servidor local. */
+  if(parceiro)path=path.replace(/^painel-admin\/gestao-parceiros\//,'');
+  if(admin)path=path.replace(/^painel-admin\//,'');
+  if(parceiro&&!prod)path='painel-admin/gestao-parceiros/'+path;
   /* Arquivo explicito sempre: pasta sem index.html abre indice de diretorio no servidor local do Max. */
   if(parceiro&&(path===''||path==='painel-admin/gestao-parceiros/'))path+='painel-parceiro/index.html';
   else if(path===''||path.charAt(path.length-1)==='/')path+='index.html';
+  if(parceiro&&prod)return 'https://parceiros.rotalatina.com.br/'+path+x.search+x.hash;
+  if(admin&&prod)return 'https://admin.rotalatina.com.br/'+path+x.search+x.hash;
   return new URL(path+x.search+x.hash,root).href;
  }catch(e){return u;}
 }
