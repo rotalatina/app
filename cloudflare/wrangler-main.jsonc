@@ -3,7 +3,7 @@
   "name": "rotalatina",
   "compatibility_date": "2025-12-19",
   "assets": {
-    "directory": "./dist-main",
+    "directory": "../dist-main",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   }
