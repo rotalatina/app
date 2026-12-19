@@ -57,7 +57,7 @@ function withName(answer,name,context){
   const out=String(answer||"").trim(); if(!name||!out)return out;
   if(new RegExp("\\b"+name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(out))return out;
   const greet=out.match(/^(Arrr!|Oi,?|Olá,?|Boa!|Claro,?|Consigo,?|Vamos[^.!?]*[.!?]|Entendi[^.!?]*[.!?]|Boa pergunta,?)/i);
-  if(greet)return greet[0].replace(/[,!]?$/,"")+", "+name+"! "+out.slice(greet[0].length).trimStart();
+  if(greet)return greet[0].replace(/[,.!?]+$/,"")+", "+name+"! "+out.slice(greet[0].length).trimStart();
   return name+", "+out.charAt(0).toLowerCase()+out.slice(1);
 }
 function secondTry(answer,actions,attempts,context){
@@ -1287,6 +1287,12 @@ function converse(raw,context,history){
   const lastBot=[...hist].reverse().find(m=>m&&m.role==="assistant")?.content||"";
   const lastUser=[...hist].reverse().find(m=>m&&m.role==="user")?.content||"";
   const all=norm(hist.map(m=>m?.content||"").join(" ")+" "+raw);
+  // Tema específico vence o genérico: "como funciona a radio/roteiro/pagamento"
+  // é pergunta daquele tema, não pedido de ajuda para escolher pacote.
+  // Sem esta trava, converse() rodava antes do faqEntry e roubava a pergunta.
+  const specificTopic=has(t,["pacote","pacotes","roteiro","programacao","radio","musica","ritmo","ritmos","estacao","pagamento","pagar","pix","cartao","parcela","hospedagem","pousada","quarto","voucher","codigo","minha conta","galeria","depoimento","instagram","youtube","menu","escuna","onibus","flexboat","embarque","check in","checkin","check out","checkout","adicional","ficha","termos","cancel","reembolso","preco","valor","custa","quanto","cadastro","tarifa","aprovacao","equipe","convite","senha","login","check-in"]);
+  const genericHelp=has(t,["consegue me ajudar","pode me ajudar","preciso de ajuda","me ajuda","me ajuda a escolher","ajuda a escolher","nao sei qual","to em duvida","estou em duvida","me explica","como funciona","quero saber mais","nao entendi","explica melhor","como assim"]);
+  if(specificTopic&&genericHelp&&!has(t,["qual pacote","escolher pacote","melhor pacote","pacote pra mim","pacote para mim"]))return null;
 
   if(/^(oi+|ola+|opa+|e ai|fala lek|fala comigo|bom dia|boa tarde|boa noite)( lek| marujo)?$/.test(t.trim()))
     return {answer:context==="partner"?"Oi, parceiro! Sou o Lek, Poucas Penas dos mares do Caribe. Posso te guiar no cadastro, nas tarifas, na aprovação, na equipe e no check-in. O que você quer resolver primeiro?":"Oi, marujo! Sou o Lek, Poucas Penas dos mares do Caribe. Posso te ajudar a escolher pacote, entender hospedagem e pagamento ou achar seu voucher. O que você quer saber?",actions:context==="partner"?ACTIONS.parceiro:ACTIONS.comprar};
