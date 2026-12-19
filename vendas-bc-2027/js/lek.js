@@ -181,7 +181,7 @@ function setChatOpen(open,restore){
   btn.querySelectorAll('video.lek-avatar').forEach(function(v){v.pause();});
   openCount++;preloadScene('lupa');preloadScene('digitando');
   if(!processing)interactScene(openCount%2?'aceno':'luneta',4200);
-  playVisible();if(!restore)input.focus();
+  playVisible();
  }else{
   playVisible();
   if(!processing&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();
@@ -551,7 +551,7 @@ function ask(text){
  text=String(text||'').trim();if(!text)return;
  var saidName=nameFromText(text);if(saidName){rememberName(saidName);askedName=false;refreshGreeting();}
  clearTimeout(idleTimer);clearTimeout(sceneTimer);
- add(text,'me');input.value='';
+ add(text,'me');input.value='';input.blur();
  pendingTexts.push(text);persistChat();
  var waitEl=add('Lek está procurando no mapa...','bot',null,true);
  var job={id:++seq,text:text,wait:waitEl};
@@ -574,7 +574,7 @@ function processQueue(){
    var pi=pendingTexts.indexOf(text);if(pi>=0)pendingTexts.splice(pi,1);persistChat();
    processing=false;
    if(queue.length){processQueue();}
-   else{input.focus();interactScene(scene,5600);}
+   else{interactScene(scene,5600);}
   },420);
  }
  function request(auth){
