@@ -40,7 +40,13 @@ panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas
 document.body.appendChild(btn);document.body.appendChild(panel);
 var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[],personName='',helpAttempts=0,askedName=false,queue=[],processing=false,seq=0;
 var STORE_KEY='lek-chat-'+context+'-v1',chatMessages=[],pendingTexts=[],restoredOpen=false,restoredDraft='',restoredQuick=false;
-try{var saved=JSON.parse(sessionStorage.getItem(STORE_KEY)||'null');
+try{var savedSession=JSON.parse(sessionStorage.getItem(STORE_KEY)||'null'),savedLocal=null;
+ try{savedLocal=JSON.parse(localStorage.getItem(STORE_KEY)||'null');}catch(e2){}
+ /* Link do Lek pode abrir aba nova: sessionStorage nao atravessa aba.
+    Espelho local com validade de 2h faz a conversa atravessar; vale o mais novo. */
+ var nowMs=Date.now();
+ if(savedLocal&&(!savedLocal.savedAt||nowMs-savedLocal.savedAt>2*60*60*1000))savedLocal=null;
+ var saved=(savedLocal&&(!savedSession||(savedLocal.savedAt||0)>(savedSession.savedAt||0)))?savedLocal:savedSession;
  if(saved&&saved.v===1){
   if(Array.isArray(saved.messages))chatMessages=saved.messages.filter(function(m){return m&&(m.who==='me'||m.who==='bot')&&typeof m.text==='string'&&m.text;}).slice(-40);
   if(Array.isArray(saved.history))history=saved.history.filter(function(m){return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string';}).slice(-16);
@@ -50,8 +56,13 @@ try{var saved=JSON.parse(sessionStorage.getItem(STORE_KEY)||'null');
   if(saved.personName)personName=String(saved.personName).slice(0,30);
  }
 }catch(e){}
-function persistChat(){
- try{sessionStorage.setItem(STORE_KEY,JSON.stringify({v:1,messages:chatMessages.slice(-40),history:history.slice(-16),pending:pendingTexts.slice(-4),helpAttempts:helpAttempts,askedName:askedName,seq:seq,open:panel.classList.contains('open'),draft:input.value.slice(0,600),quickOpen:panel.querySelector('#lek-quick').classList.contains('open'),personName:personName||''}));}catch(e){}
+function persistChat(openOverride){
+ var payload=JSON.stringify({v:1,savedAt:Date.now(),messages:chatMessages.slice(-40),history:history.slice(-16),pending:pendingTexts.slice(-4),helpAttempts:helpAttempts,askedName:askedName,seq:seq,open:typeof openOverride==='boolean'?openOverride:panel.classList.contains('open'),draft:input.value.slice(0,600),quickOpen:panel.querySelector('#lek-quick').classList.contains('open'),personName:personName||''});
+ try{sessionStorage.setItem(STORE_KEY,payload);}catch(e){}
+ try{localStorage.setItem(STORE_KEY,payload);}catch(e){}
+}
+function isInternalUrl(u){
+ try{var x=new URL(siteUrl(u),location.href);return x.origin===location.origin||/(^|\.)rotalatina\.com\.br$/.test(x.hostname);}catch(e){return false;}
 }
 var sceneTimer=0,idleTimer=0,currentScene='olhar',openCount=0;
 /* Idle sem interacao: olhar 1min -> espreguica -> danca -> olhar 1min. Nada mais. */
@@ -121,8 +132,8 @@ function siteUrl(u){
 }
 function linkify(s){
  return esc(s)
-  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,function(m,label,u){return '<a href="'+siteUrl(u)+'" target="_blank" rel="noopener">'+label+'</a>';})
-  .replace(/(https:\/\/(?:wa\.me\/5511994098125|rotalatina\.com\.br[^\s<]*|parceiros\.rotalatina\.com\.br[^\s<]*))/g,function(u){return '<a href="'+siteUrl(u)+'" target="_blank" rel="noopener">'+(u===WA?'WhatsApp':'abrir link')+'</a>';});
+  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,function(m,label,u){return isInternalUrl(u)?'<a href="'+siteUrl(u)+'" class="lek-internal">'+label+'</a>':'<a href="'+siteUrl(u)+'" target="_blank" rel="noopener">'+label+'</a>';})
+  .replace(/(https:\/\/(?:wa\.me\/5511994098125|rotalatina\.com\.br[^\s<]*|parceiros\.rotalatina\.com\.br[^\s<]*))/g,function(u){return isInternalUrl(u)?'<a href="'+siteUrl(u)+'" class="lek-internal">abrir link</a>':'<a href="'+siteUrl(u)+'" target="_blank" rel="noopener">WhatsApp</a>';});
 }
 function add(text,who,actions,isWait){
  var d=document.createElement('div');d.className='lek-msg '+who;d.innerHTML=linkify(text);
@@ -130,7 +141,12 @@ function add(text,who,actions,isWait){
   var box=document.createElement('div');box.className='lek-actions';
   actions.slice(0,3).forEach(function(a,i){
    if(!a||!/^https:\/\//.test(a.url||''))return;
-   var link=document.createElement('a');link.href=siteUrl(a.url);link.target='_blank';link.rel='noopener';link.textContent=a.label||'Abrir';
+   var link=document.createElement('a');link.href=siteUrl(a.url);link.textContent=a.label||'Abrir';
+   /* Link interno navega na MESMA aba, com o chat aberto e a conversa
+      salva antes: assim o Lek guia passo a passo sem zerar. Externo
+      (WhatsApp) continua em aba nova. */
+   if(isInternalUrl(a.url)){link.className='lek-internal';link.addEventListener('click',function(){persistChat(true);});}
+   else{link.target='_blank';link.rel='noopener';}
    if(i>0)link.className='secondary';box.appendChild(link);
   });
   if(box.children.length)d.appendChild(box);
@@ -144,6 +160,8 @@ if(chatMessages.length||pendingTexts.length){
  var restoreList=chatMessages.slice();chatMessages=[];
  restoreList.forEach(function(m){add(m.text,m.who,m.actions);});
 }else{greetingEl=add('Arrr! Sou o Lek.','bot');}
+msgs.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('a.lek-internal'):null;if(a)persistChat(true);});
+window.addEventListener('pagehide',function(){persistChat();});
 function setChatOpen(open,restore){
  panel.classList.toggle('open',open);
  btn.classList.toggle('lek-hidden',open);
@@ -430,12 +448,22 @@ function localAnswer(text){
  if(/galeria|foto|video|edicoes anteriores/.test(t))return{answer:'A Galeria de Edições mostra fotos, vídeos e momentos das edições em Ilha Grande, dentro de Bachatas do Caribe no menu.',actions:[{label:'Ver galeria',url:'https://rotalatina.com.br/galeria-bc.html'}]};
  if(/media|drone|audiovisual|dono de hospedagem/.test(t))return{answer:'Para audiovisual, drone e posicionamento de hospedagens, o caminho é a Rota Latina Media — no menu do celular aparece como Donos de Hospedagens.',actions:[{label:'Rota Latina Media',url:'https://media.rotalatina.com.br/home.html'}]};
  if(/tudo bem|como vai|como voce esta/.test(t))return{answer:'Tudo certo por aqui, marujo — penas no lugar e mapa aberto. E você: quer ajuda para escolher pacote, hospedagem ou pagamento?',actions:pac};
+ var pkgFacts={experience:{name:'Experience',price:'R$ 1.966',inc:'hospedagem, ônibus ida e volta e flexboat, almoço e jantar, aulas, os dois bailes, escuna e water bike ou caiaque',miss:''},confort:{name:'Confort',price:'R$ 1.571',inc:'hospedagem, ônibus ida e volta e flexboat, aulas, os dois bailes e escuna',miss:'almoço e jantar não estão inclusos'},essencial:{name:'Essencial',price:'R$ 1.185',inc:'ônibus ida e volta e flexboat, aulas, os dois bailes e escuna',miss:'hospedagem não está inclusa — dá para acrescentar no fluxo ou cuidar da sua'},monte:{name:'Monte seu pacote',price:'a partir de R$ 650',inc:'aulas e os dois bailes',miss:'hospedagem e transporte não estão inclusos na base — você acrescenta só o que quiser'}};
+ var pkgNamed=(t.match(/experience|confort|essencial|monte/)||[])[0]||'';
+ var pkgConfused=/como assim|nao vem|nao tem|nao inclui|sem hospedagem|sem transporte|se vira por fora|por fora/.test(t);
+ var pkgIncludes=/inclui|incluso|inclusa|vem com|tem hospedagem|tem transporte|tem onibus|o que entra|o que vem/.test(t);
+ if(/mais completo/.test(t)&&/quanto|custa|preco|valor|qual|pacote/.test(t))return{answer:'O mais completo é o Experience: R$ 1.966 por pessoa. E sim, ele já vem com hospedagem, ônibus ida e volta e flexboat, além de almoço e jantar, aulas, os dois bailes, escuna e water bike ou caiaque. Quer abrir ele e ver com calma?',actions:pac};
+ if(/mais barato|mais em conta/.test(t)&&/quanto|custa|preco|valor|qual|pacote/.test(t))return{answer:'O mais barato é o Monte seu pacote, a partir de R$ 650 por pessoa. Na base ele tem aulas e os dois bailes; hospedagem e transporte você acrescenta só se quiser. Quer montar do seu jeito ou prefere algo já organizado?',actions:pac};
+ var pkgHist=history.map(function(m){return m.content||'';}).join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ var pkgCode=pkgNamed||((pkgConfused||pkgIncludes)?((pkgHist.match(/experience|confort|essencial|monte/)||[])[0]||''):'');
+ if(pkgCode&&(pkgConfused||pkgIncludes)){var pf=pkgFacts[pkgCode];return{answer:(pkgConfused?(pf.miss?'Boa, vamos separar sem confundir: ':'Vem sim — eu que falei confuso antes, desculpa. '):'')+'No '+pf.name+' ('+pf.price+' por pessoa) já está incluso: '+pf.inc+'.'+(pf.miss?' Só atenção: '+pf.miss+'.':' Não precisa se virar por fora com hospedagem nem transporte.')+' Ficou claro agora ou quer que eu compare com outro pacote?',actions:pac};}
+ if(pkgNamed&&/quanto|custa|preco|valor/.test(t)){var pf2=pkgFacts[pkgNamed];return{answer:'O '+pf2.name+' custa '+pf2.price+' por pessoa e já vem com '+pf2.inc+'.'+(pf2.miss?' Só atenção: '+pf2.miss+'.':'')+' Quer abrir os pacotes?',actions:pac};}
  if(/roteiro|programacao/.test(t))return{answer:'Sexta: check-in, almoço, aulas, jantar e baile. Sábado: aulas de manhã, almoço, tarde livre, jantar e baile. Domingo: escuna, almoço, check-out, flexboat e ônibus. Na Minha Conta, o roteiro mostra só o que você realmente comprou.',actions:conta};
  if(/pago|pagar|pagamento|pix|cartao|parcela/.test(t))return{answer:'Você escolhe no resumo: Pix à vista, Pix parcelado ou cartão. O site mostra os valores antes de pagar e nada fica registrado antes da confirmação.',actions:pac};
  if(/hospedagem|pousada|quarto|dormir/.test(t)&&!/vaga para/.test(t))return{answer:'Experience e Confort incluem hospedagem. Essencial e Monte podem adicionar. Primeiro escolha o pacote e depois o site abre as pousadas do seu formato.',actions:pac};
  if(/voucher|codigo|ingresso/.test(t))return{answer:'Depois da compra quitada, o voucher com QR e código curto fica em Minha Conta → Vouchers.',actions:conta};
  if(/ajuda|escolher|nao sei|duvida|como funciona/.test(t)&&!/vaga|preco|valor|custa|quanto/.test(t))return{answer:'Vamos por partes, sem pressa. Você quer o pacote mais completo, o meio-termo organizado ou o mais barato para montar do seu jeito?',actions:pac};
- if(/preco|valor|custa|quanto|pacote/.test(t))return{answer:'Experience R$ 1.966, Confort R$ 1.571, Essencial R$ 1.185 e Monte a partir de R$ 650. Quer que eu te ajude a escolher pelo seu jeito de viajar?',actions:pac};
+ if(/preco|valor|custa|quanto|pacote/.test(t))return{answer:'São quatro jeitos de ir, marujo: Experience R$ 1.966, Confort R$ 1.571, Essencial R$ 1.185 e Monte a partir de R$ 650, por pessoa. Experience e Confort já vêm com hospedagem e transporte; Essencial vem com transporte, sem hospedagem; Monte é aulas e bailes e você acrescenta o resto. Quer que eu compare pelo que você faz questão de ter?',actions:pac};
  if(/pago|pagar|pagamento|pix|cartao|parcela/.test(t))return{answer:'Você escolhe no resumo: Pix à vista, Pix parcelado ou cartão. O site mostra os valores antes de pagar e nada fica registrado antes da confirmação.',actions:pac};
  if(/(pousada|quarto|hospedagem).*(vaga|para [0-9]|pra [0-9]|quatro|disponivel|cabe)|vaga para/.test(t))return{answer:'Não consegui consultar as vagas reais agora, marujo — não vou inventar disponibilidade. Abre a hospedagem no fluxo para ver pousadas e vagas, ou chama no WhatsApp: '+WA,actions:[{label:'Ver hospedagem',url:'https://rotalatina.com.br/vendas-bc-2027/hospedagem.html'},{label:'Chamar no WhatsApp',url:WA}]};
  if(/hospedagem|pousada|quarto|dormir/.test(t))return{answer:'Experience e Confort incluem hospedagem. Essencial e Monte podem adicionar. Primeiro escolha o pacote e depois o site abre as pousadas do seu formato.',actions:pac};
