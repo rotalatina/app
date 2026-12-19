@@ -861,29 +861,3 @@ window.GALLERY_DATA = {
                               }
              }
 };
-
-window.GALLERY_VIDEOS = {
-    "2025":  [
-
-             ],
-    "2024":  [
-
-             ],
-    "2026":  [
-                 {
-                     "label":  "Sexta",
-                     "title":  "Dancando em Aracatiba",
-                     "src":  "./img-videos/BC/videos/2026/sexta/dancando-aracatiba.mp4"
-                 },
-                 {
-                     "label":  "Sábado",
-                     "title":  "Dancando Bem Natural",
-                     "src":  "./img-videos/BC/videos/2026/sabado/dancando-bem-natural.mp4"
-                 },
-                 {
-                     "label":  "Domingo",
-                     "title":  "Dancando no Barco",
-                     "src":  "./img-videos/BC/videos/2026/domingo/dancando-no-barco.mp4"
-                 }
-             ]
-};

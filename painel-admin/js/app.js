@@ -1712,8 +1712,6 @@ Editar
           }
 
           var targetAddonId = currentEditingServiceId;
-          var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-
           if (!targetAddonId) {
             var order = window.AdminStore.services.length + 1;
             var createdSrv = await window.AdminStore.addService(name, category, order, selectedPkgs, price, false, desc, isActive, null, showOnSite, saleMode);
@@ -1724,41 +1722,37 @@ Editar
           var newPublicUrl = desiredImageUrl;
 
           if (imageFile) {
-            if (isDemo) {
-              newPublicUrl = servicePreviewObjectUrl || '';
-            } else {
-              if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetAddonId || '')) {
-                throw new Error('O item não possui UUID válido para armazenar a imagem.');
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetAddonId || '')) {
+              throw new Error('O item não possui UUID válido para armazenar a imagem.');
+            }
+            var storageClient = window.AdminAuth && window.AdminAuth.getClient();
+            var authSession = window.AdminAuth && window.AdminAuth.session;
+            if (!storageClient || !authSession || !authSession.user) {
+              throw new Error('É necessário autenticar uma sessão para enviar a imagem.');
+            }
+            var extension = (imageFile.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            var allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+            if (allowedExts.indexOf(extension) === -1) {
+              throw new Error('Use uma imagem JPG, PNG, WebP, GIF ou AVIF.');
+            }
+            newUploadedPath = 'addons/' + targetAddonId + '-' + Date.now() + '.' + extension;
+            var uploadRes = await storageClient.storage.from('event-media').upload(newUploadedPath, imageFile, {
+              upsert: false,
+              contentType: imageFile.type
+            });
+            if (uploadRes.error) {
+              throw new Error('Falha ao enviar imagem: ' + uploadRes.error.message);
+            }
+            var urlRes = storageClient.storage.from('event-media').getPublicUrl(newUploadedPath);
+            newPublicUrl = urlRes && urlRes.data && urlRes.data.publicUrl;
+            if (!newPublicUrl) {
+              try {
+                var rFail = await storageClient.storage.from('event-media').remove([newUploadedPath]);
+                if (rFail && rFail.error) console.error('[ORPHAN_CLEANUP_FAIL]', newUploadedPath, new Date().toISOString(), rFail.error);
+              } catch (orphanErr) {
+                console.error('[ORPHAN_CLEANUP_FAIL]', newUploadedPath, new Date().toISOString(), orphanErr);
               }
-              var storageClient = window.AdminAuth && window.AdminAuth.getClient();
-              var authSession = window.AdminAuth && window.AdminAuth.session;
-              if (!storageClient || !authSession || !authSession.user) {
-                throw new Error('É necessário autenticar uma sessão para enviar a imagem.');
-              }
-              var extension = (imageFile.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-              var allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
-              if (allowedExts.indexOf(extension) === -1) {
-                throw new Error('Use uma imagem JPG, PNG, WebP, GIF ou AVIF.');
-              }
-              newUploadedPath = 'addons/' + targetAddonId + '-' + Date.now() + '.' + extension;
-              var uploadRes = await storageClient.storage.from('event-media').upload(newUploadedPath, imageFile, {
-                upsert: false,
-                contentType: imageFile.type
-              });
-              if (uploadRes.error) {
-                throw new Error('Falha ao enviar imagem: ' + uploadRes.error.message);
-              }
-              var urlRes = storageClient.storage.from('event-media').getPublicUrl(newUploadedPath);
-              newPublicUrl = urlRes && urlRes.data && urlRes.data.publicUrl;
-              if (!newPublicUrl) {
-                try {
-                  var rFail = await storageClient.storage.from('event-media').remove([newUploadedPath]);
-                  if (rFail && rFail.error) console.error('[ORPHAN_CLEANUP_FAIL]', newUploadedPath, new Date().toISOString(), rFail.error);
-                } catch (orphanErr) {
-                  console.error('[ORPHAN_CLEANUP_FAIL]', newUploadedPath, new Date().toISOString(), orphanErr);
-                }
-                throw new Error('O Storage não retornou a URL pública da imagem.');
-              }
+              throw new Error('O Storage não retornou a URL pública da imagem.');
             }
           }
 
@@ -1781,7 +1775,7 @@ Editar
             }
           } catch (dbErr) {
             // Ajuste 2: Limpeza imediata de arquivo órfão no Storage se o UPDATE no banco falhar
-            if (newUploadedPath && !isDemo) {
+            if (newUploadedPath) {
               try {
                 var scOrphan = window.AdminAuth && window.AdminAuth.getClient();
                 if (scOrphan) {
@@ -1799,7 +1793,7 @@ Editar
 
           // Condição 1 + Ajuste 3 + Condição 2: Remoção segura da imagem antiga somente após confirmação no banco
           var expectedDbUrl = newPublicUrl || null;
-          if (!isDemo && oldImageUrl && oldImageUrl !== expectedDbUrl) {
+          if (oldImageUrl && oldImageUrl !== expectedDbUrl) {
             var oldPath = extractEventMediaPath(oldImageUrl);
             if (oldPath && oldPath !== newUploadedPath) {
               try {

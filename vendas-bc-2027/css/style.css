@@ -67,7 +67,7 @@ ul, ol { list-style: none; }
 .container--narrow, .narrow { width: 100%; max-width: 820px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
 
 /* Prevenção de estouro de grids e flexbox no mobile */
-.svc-grid > *, .emergir-card, .hosp-item, .ref-item, .aula-card, .pkg-card, .esc-item, .agua-card, .dep-card, .step, .faq-item {
+.pkg-card, .step, .faq-item {
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -177,15 +177,7 @@ ul, ol { list-style: none; }
   max-width: 100%;
   overflow-wrap: break-word;
 }
-.hero-meta-price {
-  font-family: 'Outfit', system-ui, sans-serif;
-  font-size: clamp(1rem, 1.35vw, 1.2rem);
-  font-weight: 800;
-  color: var(--gold);
-  letter-spacing: .2px;
-}
 .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-
 
 /* ============================================================
    ENCERRAMENTO — MAIS DO QUE UMA VIAGEM
@@ -291,38 +283,6 @@ ul, ol { list-style: none; }
     min-height: 180px;
   }
 }
-
-/* ============================================================
-   B10–B13 — SERVIÇOS
-   ============================================================ */
-.sec--svc { border-top: 1px solid rgba(255,255,255,.06); }
-.sec--svc .sec-head { margin-bottom: 40px; }
-.svc-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; }
-.svc-grid--rev .svc-visual { order: -1; }
-.svc-copy .sec-title { margin-bottom: 14px; }
-.svc-price { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 18px; }
-.svc-price b { font-family: 'Outfit', system-ui, sans-serif; font-size: 1.9rem; font-weight: 800; color: var(--gold); }
-.svc-price span { color: var(--muted); font-size: .82rem; font-weight: 700; }
-.svc-price--row { margin: 26px 0; }
-.tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
-.tag-list li { padding: 7px 14px; border-radius: 999px; background: rgba(63,184,176,.1); border: 1px solid rgba(63,184,176,.28); color: #A9E3DE; font-size: .76rem; font-weight: 700; }
-.svc-visual { position: relative; }
-.svc-caption { color: var(--muted-dark); font-size: .78rem; margin-top: 12px; }
-.svc-media-box { border-radius: var(--radius); overflow: hidden; }
-.svc-media-box img, .svc-media-box video { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
-.svc-media-full { border-radius: var(--radius); overflow: hidden; margin: 34px 0 22px; }
-.svc-media-full video, .svc-media-wide video { width: 100%; aspect-ratio: 16/7; object-fit: cover; }
-.svc-media-wide { border-radius: var(--radius); overflow: hidden; margin: 28px 0 22px; }
-.svc-media-wide img { width: 100%; aspect-ratio: 16/7; object-fit: cover; }
-.svc-media-full figcaption, .svc-media-wide figcaption { padding: 12px 16px; font-size: .76rem; color: var(--muted); background: rgba(255,255,255,.03); }
-
-/* B10 — aulas */
-.aula-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 30px; }
-.aula-card { padding: 24px 20px; border-radius: var(--radius); background: rgba(255,255,255,.04); border: 1px solid var(--glass-line); cursor: pointer; transition: border-color .25s var(--ease), transform .25s var(--ease), background .25s var(--ease); }
-.aula-card:hover, .aula-card:focus-visible { border-color: rgba(244,196,0,.45); transform: translateY(-3px); background: rgba(244,196,0,.06); }
-.aula-n { display: block; font-family: 'Outfit', system-ui, sans-serif; font-weight: 800; color: rgba(244,196,0,.6); margin-bottom: 10px; }
-.aula-card h3 { font-size: 1rem; font-weight: 800; margin-bottom: 8px; }
-.aula-card p { color: var(--muted); font-weight: 300; font-size: .86rem; line-height: 1.55; }
 
 /* ============================================================
    B15 — DEPOIMENTOS (RELATOS REAIS — Fidelidade bc.html)
@@ -1022,10 +982,6 @@ ul, ol { list-style: none; }
   color: #E2E8F0;
 }
 
-.cmp-item-sub {
-  display: none !important;
-}
-
 .cmp-col-experience, .cmp-col-confort, .cmp-col-essencial, .cmp-col-monte {
   padding: 14px 12px;
   border-left: 1px solid rgba(255, 255, 255, 0.04);
@@ -1282,9 +1238,7 @@ ul, ol { list-style: none; }
 }
 
 /* Flancos laterais, satélites e preenchimentos exclusivos do mobile */
-.mosaico-flank-lateral,
-.mosaico-satellite,
-.mosaico-mobile-fill {
+.mosaico-satellite, .mosaico-mobile-fill {
   display: none !important;
 }
 
@@ -1496,8 +1450,7 @@ ul, ol { list-style: none; }
   height: 100%;
 }
 
-#mosaico.is-visible .mosaico-item,
-.rl-no-js .mosaico-item {
+#mosaico.is-visible .mosaico-item {
   animation: mosaicoRainDrop 0.85s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--idx, 0) * 35ms) forwards,
              mosaicoSubtleFloat 5s ease-in-out calc(0.9s + var(--idx, 0) * 35ms) infinite alternate;
 }
@@ -1552,7 +1505,6 @@ ul, ol { list-style: none; }
   }
 }
 
-
 /* ---------- Estado vazio ---------- */
 .empty-state { padding: 30px; border-radius: var(--radius); border: 1px solid var(--glass-line); text-align: center; }
 .empty-state h3 { font-family: 'Outfit', system-ui, sans-serif; font-weight: 700; margin-bottom: 10px; }
@@ -1575,9 +1527,6 @@ ul, ol { list-style: none; }
    ============================================================ */
 @media (max-width: 1080px) {
   .pkg-stack { grid-template-columns: repeat(2, 1fr); }
-  .pkg-panel-body { grid-template-columns: 1fr; }
-  .aula-grid { grid-template-columns: repeat(2, 1fr); }
-  .svc-grid { gap: 36px; }
 }
 
 @media (max-width: 900px) {
@@ -1589,14 +1538,6 @@ ul, ol { list-style: none; }
   /* Evita que transformações laterais de revelação empurrem a largura da tela no mobile */
   .rl-js .reveal[data-reveal="side"] { transform: translateY(20px); }
   .rl-js .reveal[data-reveal="side"].is-visible { transform: none; }
-
-  /* serviços em coluna */
-  .svc-grid { grid-template-columns: 1fr; gap: 28px; width: 100%; max-width: 100%; }
-  .svc-grid--rev .svc-visual { order: 0; }
-  .svc-visual { width: 100%; max-width: 100%; }
-
-  /* depoimentos */
-  .dep-track { width: 100%; max-width: 100%; }
 
   /* formatos: empilhamento suave no mobile (fundo sólido, sem vidro) */
   .pkg-stack {
@@ -1634,9 +1575,6 @@ ul, ol { list-style: none; }
     display: block;
   }
   .pkg-detail[hidden] {
-    display: none;
-  }
-  .pkg-panel {
     display: none;
   }
 
@@ -2111,8 +2049,7 @@ ul, ol { list-style: none; }
     transform: translateY(-18px) scale(0.92);
     will-change: transform, opacity;
   }
-  #mosaico.is-visible .mosaico-item,
-  .rl-no-js .mosaico-item {
+  #mosaico.is-visible .mosaico-item {
     animation: mobileCascadeDrop 0.75s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--idx, 0) * 40ms) forwards,
                mosaicoSubtleFloat 5s ease-in-out calc(0.8s + var(--idx, 0) * 40ms) infinite alternate !important;
   }
@@ -2229,9 +2166,7 @@ ul, ol { list-style: none; }
 }
 
 @media (max-width: 560px) {
-  .aula-grid { grid-template-columns: 1fr; width: 100%; }
   .pkg-card-body { padding: 18px 16px 20px; }
-  .dep-card { flex-basis: 84vw; }
   .sec-title { font-size: clamp(1.45rem, 6.5vw, 1.85rem); }
   .manifesto { font-size: clamp(1.4rem, 6vw, 1.85rem); }
   .btn { width: 100%; }
@@ -2247,14 +2182,12 @@ ul, ol { list-style: none; }
 }
 
 /* --- Botões desabilitados --- */
-.btn-disabled, .btn[disabled] {
+.btn[disabled] {
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
   filter: grayscale(0.6);
 }
-
-
 
 /* =========================================================
    SEÇÃO COMO FUNCIONA — TRILHA DA EXPERIÊNCIA
@@ -2357,25 +2290,10 @@ ul, ol { list-style: none; }
     transform: none !important;
     animation: none !important;
   }
-  .trilha-spine-beacon,
-  .beacon-pulse,
-  .beacon-arrow,
-  .trilha-spine-fill {
+  .trilha-spine-beacon, .beacon-arrow, .trilha-spine-fill {
     animation: none !important;
     transition: none !important;
   }
-}
-
-/* --- Frase de Apresentação: Centralizada com Alternância de Cores Claras --- */
-.trilha-lead-shimmer {
-  font-size: clamp(0.96rem, 1.5vw, 1.15rem) !important;
-  line-height: 1.65 !important;
-  font-weight: 500 !important;
-  max-width: 680px !important;
-  margin: 14px auto 0 auto !important;
-  text-align: center !important;
-  color: #FFFFFF;
-  animation: trilhaLeadColorShift 8s ease-in-out infinite;
 }
 
 @keyframes trilhaLeadColorShift {
@@ -2452,14 +2370,6 @@ ul, ol { list-style: none; }
   justify-content: center;
   z-index: 5;
   transition: top 0.1s linear, opacity 0.3s ease;
-}
-
-.beacon-pulse {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(244, 196, 0, 0.4) 0%, transparent 70%);
-  animation: beaconPulse 2s ease-in-out infinite;
 }
 
 .beacon-dot {
@@ -2925,12 +2835,6 @@ ul, ol { list-style: none; }
     text-align: center !important;
   }
 
-  .trilha-lead-shimmer {
-    text-align: center !important;
-    margin: 10px auto 0 auto !important;
-    font-size: 0.94rem !important;
-  }
-
   .trilha-container {
     margin-top: 1.5rem;
   }
@@ -3200,7 +3104,6 @@ ul, ol { list-style: none; }
   }
 }
 
-
 /* ============================================================
    OS 84661 — EXPERIÊNCIA CINEMATOGRÁFICA & CHOREOGRAPH (MARCO 3)
    ============================================================ */
@@ -3226,22 +3129,6 @@ ul, ol { list-style: none; }
   filter: none;
 }
 
-.hero-coords {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(4, 26, 34, 0.72);
-  border: 1px solid rgba(212, 175, 55, 0.42);
-  color: #D4AF37;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 1.6px;
-  text-transform: uppercase;
-  margin-bottom: 18px;
-}
-
 .hero-choreo-lead {
   animation: heroLeadIn 540ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -3255,10 +3142,6 @@ ul, ol { list-style: none; }
 .hero-logo-stage.hero-choreo-lead.is-paused,
 .hero-logo-stage.is-paused {
   animation-play-state: paused;
-}
-
-.hero-choreo-deco {
-  animation: heroDecoIn 380ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
 }
 
 .hero-choreo-support {
@@ -3312,9 +3195,7 @@ ul, ol { list-style: none; }
 }
 
 /* Tabular-nums e feedback tátil */
-.pkg-price,
-.cmp-price,
-.hero-meta-price {
+.pkg-price {
   font-variant-numeric: tabular-nums;
 }
 
@@ -3331,7 +3212,6 @@ ul, ol { list-style: none; }
   min-height: 44px;
 }
 
-
 @media (max-width: 768px) {
   .hero-logo-stage {
     width: 244px;
@@ -3343,12 +3223,6 @@ ul, ol { list-style: none; }
     height: 244px;
     margin-top: -85px;
   }
-  .hero-coords {
-    font-size: 0.65rem;
-    letter-spacing: 1.1px;
-    padding: 5px 12px;
-    margin-bottom: 14px;
-  }
   .hero-actions {
     flex-direction: column;
     align-items: center;
@@ -3357,19 +3231,12 @@ ul, ol { list-style: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-logo-stage,
-  .hero-choreo-lead,
-  .hero-choreo-deco,
-  .hero-choreo-support,
-  .hero-choreo-support-delay,
-  .hero-choreo-actions,
-  .hero-video {
+  .hero-logo-stage, .hero-choreo-lead, .hero-choreo-support, .hero-choreo-support-delay, .hero-choreo-actions, .hero-video {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
 }
-
 
 /* ============================================================
    OS 84661 — RECUPERAÇÃO VISUAL (ENTREGA 1: ATOS I, II E III)
@@ -3434,17 +3301,8 @@ ul, ol { list-style: none; }
   box-shadow: 0 4px 14px rgba(244, 196, 0, 0.35);
 }
 
-.pkg-price,
-.cmp-head-price,
-.cmp-m-price,
-.cmp-chip--opc,
-.hero-meta-price {
+.pkg-price, .cmp-head-price, .cmp-m-price, .cmp-chip--opc {
   font-variant-numeric: tabular-nums;
-}
-
-.cmp-desktop-table th.is-destaque,
-.cmp-desktop-table td.is-destaque {
-  background: rgba(244, 196, 0, 0.06);
 }
 
 .cmp-chip--inc {
@@ -3479,7 +3337,6 @@ ul, ol { list-style: none; }
   -webkit-user-drag: none;
   user-select: none;
 }
-
 
 /* ============================================================
    ADITAMENTO OS 84677 - ABERTURA CINEMATOGRAFICA MOBILE (9:16)
@@ -3694,7 +3551,6 @@ body.tem-abertura-video .hero-logo-stage.logo-scroll-in .hero-logo-img {
   .abertura-ctrl { transition: none !important; }
 }
 
-
 /* Pacotes micro 2 — hero premium (14/12/2026), escopado à home */
 body[data-page="home"] .sec--hero .hero-eyebrow {
   display: flex; align-items: center; gap: 14px;
@@ -3740,7 +3596,6 @@ body[data-page="home"] .sec--hero .hero-cta:focus-visible { outline: 3px solid #
   body[data-page="home"] .sec--hero .hero-cta { transition: none; }
 }
 
-
 /* Pacotes micro 3 — Como funciona premium (14/12/2026), escopado à home.
    Padrão único: petróleo opaco, fio areia, raio 20, ponto + texto sem pílula,
    sem vidro, sem pulso, sem glow. Vizinhos do fluxo não usam .sec--como-funciona. */
@@ -3781,7 +3636,6 @@ body[data-page="home"] .sec--como-funciona .trilha-spine-track {
 body[data-page="home"] .sec--como-funciona .trilha-spine-fill {
   background: #F4C400; border-radius: 0; box-shadow: none;
 }
-body[data-page="home"] .sec--como-funciona .beacon-pulse { display: none; }
 body[data-page="home"] .sec--como-funciona .beacon-dot {
   width: 30px; height: 30px; background: #F4C400;
   border: 1px solid rgba(216,199,161,.8); box-shadow: 0 10px 24px rgba(0,0,0,.4);
@@ -3942,7 +3796,6 @@ body[data-page="home"] .sec--como-funciona .trilha-papel-txt { color: #F3EAD8; }
   body[data-page="home"] .sec--como-funciona .video-cover-card:hover { transform: none; }
 }
 
-
 /* Pacotes micro 4 — mosaico premium (14/12/2026), escopado à home.
    Padrão único: círculo petróleo opaco, fio areia, sem vidro, sem glow,
    botão raio 20. Preguiçoso e parallax intactos; vizinhos não usam
@@ -4066,7 +3919,6 @@ body[data-page="home"] .sec--mosaico .mosaico-glass-shim { display: none; }
   body[data-page="home"] .sec--mosaico .mosaico-circle-btn { transition: none; }
   body[data-page="home"] .sec--mosaico .mosaico-item:hover { transform: none !important; }
 }
-
 
 /* Pacotes micro 5 — depoimentos premium (14/12/2026), escopado à home.
    Cards finos mantidos (185px desktop / 220px mobile), sombra sutil na

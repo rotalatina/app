@@ -279,17 +279,8 @@
     var acc = state.accounts.find(function (a) { return String(a.user_id) === String(userId); });
     if (!acc) return;
     state.selectedAccount = acc;
-    var modal = document.getElementById('modal-partner-account');
-    var summary = document.getElementById('pa-details-summary');
-    var btnToggle = document.getElementById('btn-pa-toggle-block');
 
     var setVal = function (id, v) { var el = document.getElementById(id); if (el) el.value = v || ''; };
-    setVal('pa-edit-name', acc.full_name);
-    setVal('pa-edit-phone', acc.phone);
-    setVal('pa-edit-email', acc.email);
-    setVal('pa-block-reason', acc.block_reason || '');
-
-    // Popula também os campos da tela dedicada
     setVal('pa-edit-name-view', acc.full_name);
     setVal('pa-edit-phone-view', acc.phone);
     setVal('pa-edit-email-view', acc.email);
@@ -316,12 +307,10 @@
         staffLinksHtml +
       '</div>';
 
-    if (summary) summary.innerHTML = summaryHtml;
     var summaryView = document.getElementById('pa-details-summary-view');
     if (summaryView) summaryView.innerHTML = summaryHtml;
 
     var toggleTxt = acc.account_status === 'blocked' ? 'Reativar' : 'Suspender';
-    if (btnToggle) btnToggle.textContent = toggleTxt;
     var btnToggleView = document.getElementById('btn-pa-toggle-block-view');
     if (btnToggleView) btnToggleView.textContent = toggleTxt;
 
@@ -604,13 +593,6 @@
     }
     state.selectedEstablishment = est;
 
-    // Garante que o modal antigo permaneça oculto
-    var modal = document.getElementById('modal-partner-establishment');
-    if (modal) {
-      modal.classList.add('hidden');
-      modal.style.display = 'none';
-    }
-
     // 1. Monta o Formulário Compartilhado Único na Tela Dedicada no TOPO
     var mountEl = document.getElementById('admin-detail-shared-form-mount');
     if (mountEl && typeof global.SharedEstablishmentForm !== 'undefined') {
@@ -754,7 +736,7 @@
 
   function setScopeBusy(scope, busy, snapshot) {
     if (!scope || typeof scope.querySelectorAll !== 'function') return snapshot || [];
-    var selector = '[data-pe-action], #btn-admin-send-curation-msg, #btn-admin-save-est-detail, #btn-admin-modal-save';
+    var selector = '[data-pe-action], #btn-admin-send-curation-msg, #btn-admin-save-est-detail';
     var buttons = Array.prototype.slice.call(scope.querySelectorAll(selector));
     if (!busy) {
       (snapshot || []).forEach(function (item) {
@@ -791,8 +773,8 @@
   function focusAdministrativeError(scope, errorCode) {
     if (!scope) return;
     var field = null;
-    if (errorCode === 'VALIDATION_REQUIRED_MESSAGE') field = findFieldInScope(scope, ['pe-corrections-msg-view', 'pe-corrections-msg']);
-    if (errorCode === 'VALIDATION_REQUIRED_REASON') field = findFieldInScope(scope, ['pe-decision-reason-view', 'pe-decision-reason']);
+    if (errorCode === 'VALIDATION_REQUIRED_MESSAGE') field = findFieldInScope(scope, ['pe-corrections-msg-view']);
+    if (errorCode === 'VALIDATION_REQUIRED_REASON') field = findFieldInScope(scope, ['pe-decision-reason-view']);
     if (field && typeof field.focus === 'function') field.focus();
   }
 
@@ -967,9 +949,9 @@
   // OS 28 — SEÇÃO 6: BOTÃO ENVIAR (COMUNICAÇÃO ADMIN -> PARCEIRO)
   // ============================================================
   async function sendCurationMessageToPartner(scope) {
-    var container = scope || document.getElementById('partner-establishments-detail-view') || document.getElementById('modal-partner-establishment') || document;
-    var msgInput = findFieldInScope(container, ['pe-corrections-msg-view', 'pe-corrections-msg']);
-    var reasonInput = findFieldInScope(container, ['pe-decision-reason-view', 'pe-decision-reason']);
+    var container = scope || document.getElementById('partner-establishments-detail-view') || document;
+    var msgInput = findFieldInScope(container, ['pe-corrections-msg-view']);
+    var reasonInput = findFieldInScope(container, ['pe-decision-reason-view']);
     var text = String(msgInput ? msgInput.value : '').trim();
     var reasonText = String(reasonInput ? reasonInput.value : '').trim();
 
@@ -1649,14 +1631,8 @@
       }
     });
 
-    document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var m = document.getElementById(btn.getAttribute('data-close-modal'));
-        if (m) m.classList.add('hidden');
-      });
-    });
 
-    // Form Edição de Conta de Parceiro (Modal Legado & Tela Dedicada)
+    // Form Edição de Conta de Parceiro (tela dedicada)
     var handlePaSubmit = async function (e, isView) {
       e.preventDefault();
       var acc = state.selectedAccount;
@@ -1668,16 +1644,12 @@
       var res = await updatePartnerAccount(acc.user_id, name, phone, email);
       if (res.ok) {
         if (typeof global.showToast === 'function') global.showToast('Conta de parceiro atualizada com sucesso!', 'success');
-        var m = document.getElementById('modal-partner-account');
-        if (m) m.classList.add('hidden');
         showPartnerView('accounts');
       } else {
         if (typeof global.showToast === 'function') global.showToast('Erro: ' + res.error, 'error');
       }
     };
 
-    var paForm = document.getElementById('form-pa-edit');
-    if (paForm) paForm.addEventListener('submit', function (e) { handlePaSubmit(e, false); });
     var paFormView = document.getElementById('form-pa-edit-view');
     if (paFormView) paFormView.addEventListener('submit', function (e) { handlePaSubmit(e, true); });
 
@@ -1691,13 +1663,9 @@
         return;
       }
       if (typeof global.showToast === 'function') global.showToast('Situação da conta alterada.', 'info');
-      var m = document.getElementById('modal-partner-account');
-      if (m) m.classList.add('hidden');
       showPartnerView('accounts');
     };
 
-    var toggleBlockBtn = document.getElementById('btn-pa-toggle-block');
-    if (toggleBlockBtn) toggleBlockBtn.addEventListener('click', function () { handlePaToggle(false); });
     var toggleBlockBtnView = document.getElementById('btn-pa-toggle-block-view');
     if (toggleBlockBtnView) toggleBlockBtnView.addEventListener('click', function () { handlePaToggle(true); });
 
@@ -1722,69 +1690,13 @@
         return;
       }
       if (typeof global.showToast === 'function') global.showToast('Conta arquivada.', 'info');
-      var m = document.getElementById('modal-partner-account');
-      if (m) m.classList.add('hidden');
       showPartnerView('accounts');
     };
 
-    var archiveAccBtn = document.getElementById('btn-pa-archive');
-    if (archiveAccBtn) archiveAccBtn.addEventListener('click', function () { handlePaArchive(false); });
     var archiveAccBtnView = document.getElementById('btn-pa-archive-view');
     if (archiveAccBtnView) archiveAccBtnView.addEventListener('click', function () { handlePaArchive(true); });
 
-    // Form Edição de Estabelecimento (Modal Legado & Tela Dedicada)
-    var handlePeSubmit = async function (e, isView) {
-      e.preventDefault();
-      var est = state.selectedEstablishment;
-      if (!est) return;
-      var suf = isView ? '-view' : '';
-
-      var cadasturVal = ((document.getElementById('pe-cadastur' + suf) || {}).value || '').replace(/\D/g, '');
-      if (cadasturVal.length > 0 && cadasturVal.length !== 14) {
-        if (typeof global.showToast === 'function') {
-          global.showToast('Cadastur inválido. Informe os 14 dígitos numéricos do registro.', 'error');
-        } else {
-          alert('Cadastur inválido. Informe os 14 dígitos numéricos do registro.');
-        }
-        var cInput = document.getElementById('pe-cadastur' + suf);
-        if (cInput) cInput.focus();
-        return;
-      }
-
-      var payload = {
-        display_name: (document.getElementById('pe-name' + suf) || {}).value || est.display_name,
-        establishment_type: (document.getElementById('pe-type' + suf) || {}).value || est.establishment_type,
-        cnpj: (document.getElementById('pe-cnpj' + suf) || {}).value || '',
-        cadastur: cadasturVal || (document.getElementById('pe-cadastur' + suf) || {}).value || '',
-        whatsapp: (document.getElementById('pe-whatsapp' + suf) || {}).value || '',
-        contact_email: (document.getElementById('pe-contact-email' + suf) || {}).value || '',
-        instagram: (document.getElementById('pe-instagram' + suf) || {}).value || '',
-        maps_url: (document.getElementById('pe-maps' + suf) || {}).value || '',
-        address: (document.getElementById('pe-address' + suf) || {}).value || '',
-        city: (document.getElementById('pe-city' + suf) || {}).value || '',
-        state: (document.getElementById('pe-state' + suf) || {}).value || '',
-        description: (document.getElementById('pe-description' + suf) || {}).value || '',
-        responsible_name: (document.getElementById('pe-resp-name' + suf) || {}).value || '',
-        corrections_message: (document.getElementById('pe-corrections-msg' + suf) || {}).value || null
-      };
-
-      var res = await saveEstablishmentAudit(payload, document.getElementById('modal-partner-establishment'));
-      if (res.ok) {
-        if (typeof global.showToast === 'function') global.showToast('Estabelecimento atualizado com sucesso!', 'success');
-        var m = document.getElementById('modal-partner-establishment');
-        if (m) m.classList.add('hidden');
-        showPartnerView('establishments');
-      } else {
-        if (typeof global.showToast === 'function') global.showToast('Erro: ' + res.error, 'error');
-      }
-    };
-
-    var peForm = document.getElementById('form-pe-audit');
-    if (peForm) peForm.addEventListener('submit', function (e) { handlePeSubmit(e, false); });
-    var peFormView = document.getElementById('form-pe-audit-view');
-    if (peFormView) peFormView.addEventListener('submit', function (e) { handlePeSubmit(e, true); });
-
-    // Um único listener delegado atende tela dedicada, modal e futuras categorias.
+    // Um único listener delegado atende a tela dedicada e futuras categorias.
     section.addEventListener('click', async function (e) {
       var actionBtn = e.target && typeof e.target.closest === 'function'
         ? e.target.closest('[data-pe-action], #btn-admin-send-curation-msg, #btn-admin-save-est-detail')
@@ -1806,8 +1718,8 @@
         return;
       }
 
-      var reasonEl = findFieldInScope(container, ['pe-decision-reason-view', 'pe-decision-reason']);
-      var corrEl = findFieldInScope(container, ['pe-corrections-msg-view', 'pe-corrections-msg']);
+      var reasonEl = findFieldInScope(container, ['pe-decision-reason-view']);
+      var corrEl = findFieldInScope(container, ['pe-corrections-msg-view']);
       var normalizedAction = PE_ACTION_MAP[action] || action;
 
       if (normalizedAction === 'archive') {
@@ -1830,28 +1742,8 @@
       }
 
       showAdministrativeToast(res.message || ('Decisão persistida com sucesso: ' + res.status), 'success');
-      var m = document.getElementById('modal-partner-establishment');
-      if (m) m.classList.add('hidden');
       if (typeof showPartnerView === 'function') showPartnerView('establishments');
     });
-
-    var bindCadasturMask = function (inputEl) {
-      if (!inputEl) return;
-      inputEl.setAttribute('inputmode', 'numeric');
-      inputEl.setAttribute('maxlength', '14');
-      var filterFn = function () {
-        var clean = inputEl.value.replace(/\D/g, '').slice(0, 14);
-        if (inputEl.value !== clean) {
-          inputEl.value = clean;
-        }
-      };
-      inputEl.addEventListener('input', filterFn);
-      inputEl.addEventListener('paste', filterFn);
-      inputEl.addEventListener('blur', filterFn);
-    };
-
-    bindCadasturMask(document.getElementById('pe-cadastur'));
-    bindCadasturMask(document.getElementById('pe-cadastur-view'));
 
     var partnerTabBtn = document.querySelector('[data-tab="tab-partners"]');
     if (partnerTabBtn) {

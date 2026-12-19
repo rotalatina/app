@@ -1829,12 +1829,6 @@
     // Status fica só no cabeçalho. Mensagem/parecer mora na Caixa de
     // entrada e no Histórico de pareceres — sem card duplicado aqui e
     // sem vazar log interno de auditoria (review_notes) na Visão Geral.
-    var alertBox = document.getElementById('est-curation-alert-box');
-    if (alertBox) {
-      alertBox.hidden = true;
-      alertBox.innerHTML = '';
-    }
-
     // 1.1 Fotos do estabelecimento (a primeira e a capa)
     var genPhotosContainer = document.getElementById('est-general-photos-container');
     var genPhotos = Array.isArray(est.photos) ? est.photos : [];

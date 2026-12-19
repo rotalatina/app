@@ -2277,116 +2277,6 @@ body[data-page="hospedagem"] {
   }
 }
 
-/* ============================================================
-   OS 84707 — PAINEL DE RESERVA TEMPORÁRIA (10 MINUTOS)
-   Cronômetro visual alimentado por seconds_remaining do servidor.
-   ============================================================ */
-.checkout-hold-panel {
-  margin: 0 0 1.25rem;
-  padding: 1rem 1.1rem;
-  border-radius: 14px;
-  border: 1px solid rgba(63, 184, 176, 0.35);
-  background: linear-gradient(145deg, rgba(7, 31, 43, 0.95), rgba(7, 31, 43, 0.92));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px rgba(0, 0, 0, 0.35);
-}
-
-.checkout-hold-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.55rem;
-}
-
-.checkout-hold-kicker {
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: var(--turq, #3FB8B0);
-  text-transform: uppercase;
-}
-
-.checkout-hold-state {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--gold, #F4C400);
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(244, 196, 0, 0.1);
-  border: 1px solid rgba(244, 196, 0, 0.28);
-  white-space: nowrap;
-}
-
-.checkout-hold-state--active {
-  color: #6EE7B7;
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.32);
-}
-
-.checkout-hold-state--expired,
-.checkout-hold-state--released {
-  color: #FCA5A5;
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.32);
-}
-
-.checkout-hold-timer {
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(2.1rem, 8vw, 3rem);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: #FFF;
-  text-align: center;
-  margin: 0.35rem 0 0.6rem;
-  text-shadow: 0 0 22px rgba(63, 184, 176, 0.28);
-}
-
-.checkout-hold-track {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  margin-bottom: 0.85rem;
-}
-
-.checkout-hold-bar {
-  height: 100%;
-  width: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--turq, #3FB8B0), var(--gold, #F4C400));
-  transition: width 0.9s linear;
-}
-
-.checkout-hold-bar--expired,
-.checkout-hold-bar--released {
-  background: linear-gradient(90deg, #EF4444, #F97316);
-}
-
-.checkout-hold-message {
-  font-size: 0.84rem;
-  line-height: 1.5;
-  color: #E2E8F0;
-  margin: 0 0 0.65rem;
-  text-align: center;
-}
-
-.checkout-hold-note {
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: var(--gold, #F4C400);
-  text-align: center;
-  margin: 0 0 0.8rem;
-}
-
-.checkout-hold-retry {
-  margin-top: 0.15rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .checkout-hold-bar { transition: none; }
-}
-
 /* --- REMOVER HOSPEDAGEM (08/12/2026): desclicar da pousada/quarto --- */
 .flow-remove-lodging-btn {
   background: transparent;
@@ -5681,88 +5571,16 @@ body[data-page="resumo"] .rp-status {
 body[data-page="resumo"] .rp-status--error { border-left-color: #F0A35E; color: #F5C99B; }
 body[data-page="resumo"] .rp-status--success { border-left-color: #5ED6A5; color: #B9EBD4; }
 body[data-page="resumo"] .rp-status--notice { margin-bottom: .9rem; }
-body[data-page="resumo"] .checkout-hold-panel {
-  box-sizing: border-box; margin: 0 0 1.1rem; padding: 1.1rem 1.15rem;
-  background: linear-gradient(180deg, #0A2636, #071F2B);
-  border: 1px solid rgba(216,199,161,.45); border-radius: 20px;
-  box-shadow: 0 18px 40px rgba(0,0,0,.35); text-align: left;
-}
-body[data-page="resumo"] .checkout-hold-head {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 1rem; margin-bottom: .35rem;
-}
-body[data-page="resumo"] .checkout-hold-kicker {
-  color: #D8C7A1; font-size: .7rem; font-weight: 700;
-  letter-spacing: .14em; text-transform: uppercase;
-}
-body[data-page="resumo"] .checkout-hold-state {
-  display: inline-flex; align-items: center; gap: .45rem;
-  padding: 0; background: none; border: 0; border-radius: 0;
-  color: #F4C400; font-size: .74rem; font-weight: 700;
-  letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
-}
-body[data-page="resumo"] .checkout-hold-state::before {
-  content: ""; width: 7px; height: 7px; border-radius: 50%;
-  background: currentColor; flex: none;
-}
-body[data-page="resumo"] .checkout-hold-state--active,
-body[data-page="resumo"] .checkout-hold-state--confirmed { color: #5ED6A5; }
-body[data-page="resumo"] .checkout-hold-state--expired,
-body[data-page="resumo"] .checkout-hold-state--released { color: #F0A35E; }
-body[data-page="resumo"] .checkout-hold-timer {
-  color: #F4C400; text-align: left; margin: .2rem 0 .75rem;
-  font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
-  font-size: clamp(2.3rem, 8vw, 3rem); font-weight: 800; line-height: 1;
-  letter-spacing: .02em; font-variant-numeric: tabular-nums;
-  text-shadow: none;
-}
-body[data-page="resumo"] .checkout-hold-track {
-  height: 4px; border-radius: 2px; margin-bottom: .85rem;
-  background: rgba(216,199,161,.22); overflow: hidden;
-}
-body[data-page="resumo"] .checkout-hold-bar {
-  height: 100%; border-radius: 2px; background: #F4C400;
-  transition: width .9s linear;
-}
-body[data-page="resumo"] .checkout-hold-bar--expired,
-body[data-page="resumo"] .checkout-hold-bar--released { background: #F0A35E; }
-body[data-page="resumo"] .checkout-hold-message {
-  margin: 0 0 .5rem; color: #E9DCC0;
-  font-size: .88rem; line-height: 1.5; text-align: left;
-}
-body[data-page="resumo"] .checkout-hold-note {
-  margin: 0 0 .7rem; color: #D8C7A1;
-  font-size: .82rem; line-height: 1.5; text-align: left;
-}
-body[data-page="resumo"] .checkout-hold-retry {
-  display: block; width: 100%; min-height: 52px; margin-top: .8rem;
-  padding: .8rem 1.25rem; cursor: pointer;
-  background: none; color: #FFF;
-  border: 1px solid rgba(216,199,161,.55); border-radius: 20px;
-  font-family: 'Outfit', sans-serif; font-size: .95rem; font-weight: 800;
-  transition: border-color .2s ease, color .2s ease;
-}
-body[data-page="resumo"] .checkout-hold-retry:hover { border-color: #F4C400; color: #F4C400; }
-body[data-page="resumo"] .rp-option:focus-within,
-body[data-page="resumo"] .rp-installments-toggle:focus-visible,
-body[data-page="resumo"] .rp-installment-option:focus-visible,
-body[data-page="resumo"] .checkout-hold-retry:focus-visible {
+body[data-page="resumo"] .rp-option:focus-within, body[data-page="resumo"] .rp-installments-toggle:focus-visible, body[data-page="resumo"] .rp-installment-option:focus-visible {
   outline: 2px solid #F4C400; outline-offset: 3px;
 }
 @media (max-width: 560px) {
   body[data-page="resumo"] .flow-payment-plan { padding: 1.15rem 1.1rem; }
   body[data-page="resumo"] .rp-option { padding: .8rem .9rem; }
   body[data-page="resumo"] .rp-installments-toggle { min-height: 52px; }
-  body[data-page="resumo"] .checkout-hold-panel { padding: 1rem 1.1rem; }
-  body[data-page="resumo"] .checkout-hold-head { flex-wrap: wrap; gap: .35rem 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-page="resumo"] .rp-option,
-  body[data-page="resumo"] .rp-installments-toggle,
-  body[data-page="resumo"] .rp-chevron,
-  body[data-page="resumo"] .rp-installment-option,
-  body[data-page="resumo"] .checkout-hold-bar,
-  body[data-page="resumo"] .checkout-hold-retry { transition: none; }
+  body[data-page="resumo"] .rp-option, body[data-page="resumo"] .rp-installments-toggle, body[data-page="resumo"] .rp-chevron, body[data-page="resumo"] .rp-installment-option { transition: none; }
 }
 
 /* --- Resumo micro 9: selos de confiança + modais premium (14/12/2026) ---
@@ -6127,49 +5945,7 @@ body[data-page="resumo"] .review-addon-main,
 body[data-page="resumo"] .review-who-name,
 body[data-page="resumo"] .review-day-services,
 body[data-page="resumo"] .rp-option-text { min-width: 0; overflow-wrap: anywhere; }
-body[data-page="resumo"] .review-items-title,
-body[data-page="resumo"] .review-item-name,
-body[data-page="resumo"] .review-item-desc,
-body[data-page="resumo"] .review-addons-empty,
-body[data-page="resumo"] .review-extra-detail,
-body[data-page="resumo"] .review-day-flex,
-body[data-page="resumo"] .review-detail-line > span,
-body[data-page="resumo"] .review-detail-line > strong,
-body[data-page="resumo"] .review-pkg-line > span:not(.review-pkg-check):not(.review-pkg-tag),
-body[data-page="resumo"] .review-subtotal-row > span,
-body[data-page="resumo"] .review-total-label,
-body[data-page="resumo"] .review-payment-line > span,
-body[data-page="resumo"] .review-payment-line > strong,
-body[data-page="resumo"] .bus-boarding-lead,
-body[data-page="resumo"] .bus-boarding-buyer-name,
-body[data-page="resumo"] .participants-lead,
-body[data-page="resumo"] .participant-card-title,
-body[data-page="resumo"] .participant-room-status,
-body[data-page="resumo"] .participant-error,
-body[data-page="resumo"] .room-declaration-lead,
-body[data-page="resumo"] .room-declaration-note,
-body[data-page="resumo"] .room-declaration-error,
-body[data-page="resumo"] .rs-hint,
-body[data-page="resumo"] .rs-title,
-body[data-page="resumo"] .rs-meta,
-body[data-page="resumo"] .rs-discount > span,
-body[data-page="resumo"] .rs-notice,
-body[data-page="resumo"] .ra-note,
-body[data-page="resumo"] .rp-title,
-body[data-page="resumo"] .rp-note,
-body[data-page="resumo"] .rp-option-text strong,
-body[data-page="resumo"] .rp-option-text small,
-body[data-page="resumo"] .rp-preview-note,
-body[data-page="resumo"] .rp-row > span,
-body[data-page="resumo"] .checkout-hold-message,
-body[data-page="resumo"] .checkout-hold-note,
-body[data-page="resumo"] .rt-title,
-body[data-page="resumo"] .rt-line,
-body[data-page="resumo"] .rt-mail,
-body[data-page="resumo"] .rm-brand-name,
-body[data-page="resumo"] .rm-brand-sub,
-body[data-page="resumo"] .flow-modal-title,
-body[data-page="resumo"] .flow-modal-desc { min-width: 0; overflow-wrap: anywhere; }
+body[data-page="resumo"] .review-items-title, body[data-page="resumo"] .review-item-name, body[data-page="resumo"] .review-item-desc, body[data-page="resumo"] .review-addons-empty, body[data-page="resumo"] .review-extra-detail, body[data-page="resumo"] .review-day-flex, body[data-page="resumo"] .review-detail-line > span, body[data-page="resumo"] .review-detail-line > strong, body[data-page="resumo"] .review-pkg-line > span:not(.review-pkg-check):not(.review-pkg-tag), body[data-page="resumo"] .review-subtotal-row > span, body[data-page="resumo"] .review-total-label, body[data-page="resumo"] .review-payment-line > span, body[data-page="resumo"] .review-payment-line > strong, body[data-page="resumo"] .bus-boarding-lead, body[data-page="resumo"] .bus-boarding-buyer-name, body[data-page="resumo"] .participants-lead, body[data-page="resumo"] .participant-card-title, body[data-page="resumo"] .participant-room-status, body[data-page="resumo"] .participant-error, body[data-page="resumo"] .room-declaration-lead, body[data-page="resumo"] .room-declaration-note, body[data-page="resumo"] .room-declaration-error, body[data-page="resumo"] .rs-hint, body[data-page="resumo"] .rs-title, body[data-page="resumo"] .rs-meta, body[data-page="resumo"] .rs-discount > span, body[data-page="resumo"] .rs-notice, body[data-page="resumo"] .ra-note, body[data-page="resumo"] .rp-title, body[data-page="resumo"] .rp-note, body[data-page="resumo"] .rp-option-text strong, body[data-page="resumo"] .rp-option-text small, body[data-page="resumo"] .rp-preview-note, body[data-page="resumo"] .rp-row > span, body[data-page="resumo"] .rt-title, body[data-page="resumo"] .rt-line, body[data-page="resumo"] .rt-mail, body[data-page="resumo"] .rm-brand-name, body[data-page="resumo"] .rm-brand-sub, body[data-page="resumo"] .flow-modal-title, body[data-page="resumo"] .flow-modal-desc { min-width: 0; overflow-wrap: anywhere; }
 /* Texto da linha encolhe (base 0) para o preco ficar a direita;
    so desce de linha quando nem encolhendo cabe. */
 body[data-page="resumo"] .review-addon-main,
@@ -6193,16 +5969,7 @@ body[data-page="resumo"] .participant-fields {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 body[data-page="resumo"] .rp-options { grid-template-columns: minmax(0, 1fr); }
-body[data-page="resumo"] .bus-boarding-option,
-body[data-page="resumo"] .room-declaration-option,
-body[data-page="resumo"] .rp-option,
-body[data-page="resumo"] .rp-installments-toggle,
-body[data-page="resumo"] .rp-installment-option,
-body[data-page="resumo"] .ra-proceed,
-body[data-page="resumo"] .ra-switch,
-body[data-page="resumo"] .rs-clear,
-body[data-page="resumo"] .checkout-hold-retry,
-body[data-page="resumo"] .rm-btn {
+body[data-page="resumo"] .bus-boarding-option, body[data-page="resumo"] .room-declaration-option, body[data-page="resumo"] .rp-option, body[data-page="resumo"] .rp-installments-toggle, body[data-page="resumo"] .rp-installment-option, body[data-page="resumo"] .ra-proceed, body[data-page="resumo"] .ra-switch, body[data-page="resumo"] .rs-clear, body[data-page="resumo"] .rm-btn {
   min-width: 0; max-width: 100%; overflow-wrap: anywhere;
 }
 body[data-page="resumo"] .rp-installments-toggle > strong,

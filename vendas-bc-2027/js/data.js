@@ -34,9 +34,9 @@
       'A música conecta.',
       'As histórias ficam.'
     ],
-    precoEntrada: 650,
-    precoEntradaRotulo: 'A partir de R$ 650 por pessoa',
-    precoEntradaRotuloCurto: 'Formatos a partir de R$ 650'
+    precoEntrada: null,
+    precoEntradaRotulo: '',
+    precoEntradaRotuloCurto: ''
   };
 
   /* ---------------------------------------------------------
@@ -50,7 +50,7 @@
       chave: 'onibus', rotulo: 'Ônibus de ida e volta', curto: 'Ônibus',
       descricao: 'O transporte rodoviário de ida e volta conecta o grupo à experiência, com saídas de São Paulo e do Rio de Janeiro.',
       incluso: ['experience', 'confort', 'essencial'],
-      opcional: true, avulso: 300, avulsoRotulo: 'R$ 300',
+      opcional: true, avulso: null, avulsoRotulo: null,
       icone: 'logos/onibus.png'
     },
     {
@@ -71,7 +71,7 @@
       chave: 'refeicoes', rotulo: 'Pacote de refeições: almoço e jantar', curto: 'Refeições',
       descricao: 'O pacote de refeições contempla almoço e jantar durante a experiência.',
       incluso: ['experience'],
-      opcional: true, avulso: 370, avulsoRotulo: 'R$ 370',
+      opcional: true, avulso: null, avulsoRotulo: null,
       icone: 'logos/icone Bachatas do Caribe.png'
     },
     {
@@ -99,7 +99,7 @@
       chave: 'agua', rotulo: 'Water Bike ou caiaque', curto: 'Atividades aquáticas',
       descricao: 'Opções para aproveitar o cenário de Araçatiba sobre a água, conforme disponibilidade.',
       incluso: ['experience'],
-      opcional: true, avulso: 70, avulsoRotulo: 'R$ 70 cada · R$ 140 ambas',
+      opcional: true, avulso: null, avulsoRotulo: null,
       icone: null
     }
   ];
@@ -109,7 +109,7 @@
      --------------------------------------------------------- */
   var FORMATOS = [
     {
-      codigo: 'experience', nome: 'Experience', preco: 1967,
+      codigo: 'experience', nome: 'Experience', preco: null,
       imagem: 'BC/fotos/2025/escuna/Bachatas do Caribe-742 (convert.io).jpg',
       tagline: 'A experiência mais completa do evento.',
       badge: 'A experiência mais completa', destaque: true, ordem: 1,
@@ -127,7 +127,7 @@
       ]
     },
     {
-      codigo: 'confort', nome: 'Confort', preco: 1571,
+      codigo: 'confort', nome: 'Confort', preco: null,
       imagem: 'BC/fotos/2025/escuna/Bachatas do Caribe-796 (convert.io).jpg',
       tagline: 'Conforto e praticidade para curtir.',
       badge: null, destaque: false, ordem: 2,
@@ -148,7 +148,7 @@
       ]
     },
     {
-      codigo: 'essencial', nome: 'Essencial', preco: 1180,
+      codigo: 'essencial', nome: 'Essencial', preco: null,
       imagem: 'BC/fotos/2025/escuna/Bachatas do Caribe-665 (convert.io).jpg',
       tagline: 'O essencial para viver o evento.',
       badge: null, destaque: false, ordem: 3,
@@ -169,9 +169,9 @@
       ]
     },
     {
-      codigo: 'monte', nome: 'Monte seu pacote', preco: 650,
+      codigo: 'monte', nome: 'Monte seu pacote', preco: null,
       imagem: 'BC/fotos/2025/sabado/Bachatas do Caribe-416 (convert.io).jpg',
-      precoRotulo: 'A partir de R$ 650', precoMinimo: true,
+      precoRotulo: null, precoMinimo: false,
       tagline: 'Você monta a sua experiência.',
       badge: 'Mais liberdade para escolher', destaque: false, ordem: 4, flexivel: true,
       descricao: 'Prefere decidir cada detalhe da viagem? Comece pela base do evento, com as aulas de bachata e os dois bailes, e escolha os serviços adicionais de acordo com o que deseja viver na ilha.',

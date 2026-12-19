@@ -11,8 +11,6 @@
   var Auth = {
     user: null,
     session: null,
-    // Compatibilidade com módulos antigos: Preview não existe mais.
-    isDemo: false,
     isInitialized: false,
     isAuthorizedAdmin: false,
     adminAccess: null,

@@ -214,71 +214,6 @@
     }).join('');
   }
 
-  function renderTrash(listEl, emptyEl, items) {
-    if (!listEl || !emptyEl) return;
-    if (!items || !items.length) {
-      listEl.hidden = true;
-      listEl.innerHTML = '';
-      emptyEl.hidden = false;
-      return;
-    }
-    emptyEl.hidden = true;
-    listEl.hidden = false;
-
-    listEl.innerHTML = items.map(function (est) {
-      var id = est.id || '';
-      var name = est.display_name || est.name || 'Sem nome';
-      var rawType = est.establishment_type || est.type || 'pousada';
-      var typeLabel = TYPE_LABELS[rawType] || rawType;
-      var op = est.operational_details || {};
-      if (typeof op === 'string') { try { op = JSON.parse(op); } catch (_) { op = {}; } }
-      var softDel = op.soft_delete || {};
-
-      var deletedAt = softDel.deleted_at || est.updated_at || est.created_at;
-      var deletedDateFormatted = deletedAt
-        ? new Date(deletedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-        : 'Recente';
-
-      var expiresAt = softDel.expires_at || (deletedAt ? new Date(new Date(deletedAt).getTime() + 5 * 24 * 60 * 60 * 1000).toISOString() : null);
-      var diffMs = expiresAt ? new Date(expiresAt).getTime() - Date.now() : 0;
-      var isExpired = diffMs <= 0;
-
-      var countdownHtml = '';
-      if (isExpired) {
-        countdownHtml = '<span class="gp-status-text gp-status--rejected">Prazo expirado</span>';
-      } else {
-        var days = Math.floor(diffMs / (24 * 60 * 60 * 1000));
-        var hours = Math.floor((diffMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
-        var mins = Math.floor((diffMs % (60 * 60 * 1000)) / (60 * 1000));
-        if (days >= 1) {
-          countdownHtml = '<span class="gp-status-text gp-status--review">Expira em ' + days + ' dia' + (days > 1 ? 's' : '') + (hours > 0 ? ', ' + hours + 'h' : '') + '</span>';
-        } else {
-          countdownHtml = '<span class="gp-status-text gp-status--rejected">Expira em ' + hours + 'h ' + mins + 'min</span>';
-        }
-      }
-
-      return (
-        '<article class="gp-trash-card" data-est-id="' + id + '">' +
-          '<div class="gp-trash-card-head">' +
-            '<h3 class="gp-trash-card-title">' + name + '</h3>' +
-            '<span class="gp-status-text gp-status--archived">Na lixeira</span>' +
-          '</div>' +
-          '<div class="gp-trash-meta-grid">' +
-            '<div>' + typeLabel + '</div>' +
-            '<div>Excluído em ' + deletedDateFormatted + '</div>' +
-            '<div>' + countdownHtml + '</div>' +
-          '</div>' +
-          '<div class="gp-trash-card-actions">' +
-            (isExpired
-              ? '<button type="button" class="gp-btn gp-btn-ghost gp-btn-sm" disabled title="Prazo de 5 dias expirado.">Prazo expirado</button>'
-              : '<button type="button" class="gp-btn gp-btn-primary gp-btn-sm gp-btn-restore-est" data-est-id="' + id + '" data-est-name="' + name.replace(/"/g, '&quot;') + '">Recuperar</button>'
-            ) +
-          '</div>' +
-        '</article>'
-      );
-    }).join('');
-  }
-
   function showToast(msg, type) {
     if (typeof document === 'undefined') return;
     var toast = document.createElement('div');
@@ -794,13 +729,11 @@
     }
 
     if (isNewPartnerDashboard) {
-      document.querySelectorAll('#gp-portal-nav a[href*="#caixa-entrada"], #gp-portal-nav a[href*="#lixeira"]').forEach(function (lnk) {
+      document.querySelectorAll('#gp-portal-nav a[href*="#caixa-entrada"]').forEach(function (lnk) {
         lnk.style.display = 'none';
       });
       var npInboxLink = document.getElementById('sidebar-inbox-link');
       if (npInboxLink) npInboxLink.style.display = 'none';
-      var npTrashLink = document.getElementById('sidebar-trash-link');
-      if (npTrashLink) npTrashLink.style.display = 'none';
       var npBellWrap = document.getElementById('partner-bell-container');
       if (npBellWrap) npBellWrap.style.display = 'none';
       var npMetrics = document.querySelector('.gp-metrics-grid');
@@ -809,8 +742,6 @@
       if (npFilters) npFilters.hidden = true;
       var npInboxSec = document.getElementById('caixa-entrada');
       if (npInboxSec) npInboxSec.hidden = true;
-      var npTrashSec = document.getElementById('lixeira');
-      if (npTrashSec) npTrashSec.hidden = true;
 
       var npEyebrow = document.querySelector('.gp-dash-hero .gp-eyebrow');
       if (npEyebrow) npEyebrow.textContent = 'NOVO PARCEIRO';
@@ -836,14 +767,10 @@
           lnk.style.display = 'none';
         });
       }
-      var trashLinkEl = document.getElementById('sidebar-trash-link');
-      if (trashLinkEl) trashLinkEl.style.display = 'none';
-      var trashSectionEl = document.getElementById('lixeira');
-      if (trashSectionEl) trashSectionEl.hidden = true;
     }
 
     if (isScannerOnlyDashboard) {
-      document.querySelectorAll('#gp-portal-nav a[href*="#caixa-entrada"], #gp-portal-nav a[href*="#lixeira"]').forEach(function (lnk) {
+      document.querySelectorAll('#gp-portal-nav a[href*="#caixa-entrada"]').forEach(function (lnk) {
         lnk.style.display = 'none';
       });
       var inboxLinkEl = document.getElementById('sidebar-inbox-link');
@@ -989,30 +916,6 @@
     });
     applyFilters();
 
-    // Renderiza Seção Lixeira (OS 84626)
-    var trashListEl = document.getElementById('trash-list');
-    var trashEmptyEl = document.getElementById('trash-empty');
-    var trashCountBadge = document.getElementById('trash-count-badge');
-    var sidebarTrashBadge = document.getElementById('sidebar-trash-badge');
-    var navTrashBadge = document.getElementById('nav-trash-badge');
-
-    function updateTrashUI() {
-      renderTrash(trashListEl, trashEmptyEl, trashEstablishments);
-      var count = trashEstablishments.length;
-      if (trashCountBadge) {
-        trashCountBadge.textContent = count + (count === 1 ? ' item' : ' itens');
-        trashCountBadge.style.display = count > 0 ? 'inline-block' : 'none';
-      }
-      if (sidebarTrashBadge) {
-        sidebarTrashBadge.textContent = String(count);
-        sidebarTrashBadge.style.display = count > 0 ? 'inline-flex' : 'none';
-      }
-      if (navTrashBadge) {
-        navTrashBadge.textContent = String(count);
-        navTrashBadge.style.display = count > 0 ? 'inline-block' : 'none';
-      }
-    }
-    updateTrashUI();
 
     // Renderiza Caixa de Entrada & Pareceres da Curadoria (Persistida)
     var inboxEl = document.getElementById('inbox-list');
@@ -1289,7 +1192,6 @@
           updatePartition();
           applyFilters();
           updateMetricsUI();
-          updateTrashUI();
 
           closeTrashModal();
           showToast('"' + estName + '" excluído.', 'success');
@@ -1321,7 +1223,6 @@
         updatePartition();
         updateMetricsUI();
         applyFilters();
-        updateTrashUI();
         inboxMessages = extractInboxMessages(establishments);
         var refreshNotifs = await loadLodgingSoldNotifications(client, establishments);
         inboxMessages = inboxMessages.concat(extractLodgingSoldMessages(refreshNotifs, establishments));
@@ -1353,29 +1254,6 @@
       });
     }
 
-    // Hash navigation para #lixeira (OS 84753: bloqueado para colaboradores sem propriedade)
-    function handleHashRoute() {
-      var hash = global.location.hash || '';
-      var trashSection = document.getElementById('lixeira');
-      var sidebarTrashLink = document.getElementById('sidebar-trash-link');
-      if (trashSection) {
-        if (!hasOwnedOrAdmin || isCollaboratorDashboard) {
-          trashSection.hidden = true;
-          return;
-        }
-        if (hash === '#lixeira') {
-          trashSection.hidden = false;
-          trashSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          if (sidebarTrashLink) sidebarTrashLink.classList.add('is-active');
-        } else {
-          if (trashEstablishments.length > 0) {
-            trashSection.hidden = false;
-          }
-        }
-      }
-    }
-    global.addEventListener('hashchange', handleHashRoute);
-    handleHashRoute();
 
     loadingEl.hidden = true;
     contentEl.hidden = false;
@@ -1393,7 +1271,6 @@
     computeMetrics: computeMetrics,
     filterEstablishments: filterEstablishments,
     renderEstablishments: renderEstablishments,
-    renderTrash: renderTrash,
     partitionEstablishments: partitionEstablishments,
     extractInboxMessages: extractInboxMessages,
     renderInbox: renderInbox,

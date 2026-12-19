@@ -4,7 +4,7 @@
    Controlador Frontend / UX para os 6 Módulos da Minha Conta:
    1. Visão Geral (Resumo da Conta & Ações Rápidas)
    2. Minhas Compras (Pedidos, Parcelas e Histórico)
-   3. Minha Hospedagem (Acomodação, Regras e Solicitações de Troca)
+   3. Minha Hospedagem (acomodação e troca já solicitada)
    4. Participantes (Hóspedes vinculados via RLS)
    5. Meus Vouchers (Credencial Oficial & QR Code com Trava Financeira)
    6. Meu Perfil (Dados Cadastrais, Edição e Logout Seguro)
@@ -68,7 +68,6 @@
     extraTargets: [],
     paymentPlans: {},
     reservations: [],
-    exchanges: [],
     participants: [],
     credential: null,
     messages: [],
@@ -547,7 +546,6 @@
         loadProfile(),
         loadOrders(),
         loadReservations(),
-        loadExchanges(),
         loadParticipants(),
         loadVouchers(),
         loadMessages(),
@@ -2652,164 +2650,6 @@
     }).join('');
   }
 
-  // RPC 6: bdc2027_customer_list_room_exchanges
-  async function loadExchanges() {
-    var listContainer = document.getElementById('ca-exchanges-list');
-    if (!listContainer) return;
-    var client = getClient();
-    var badgeCount = document.getElementById('tab-badge-exchanges');
-    try {
-      var res = await client.rpc('bdc2027_customer_list_room_exchanges');
-      if (res.data && res.data.success) {
-        state.exchanges = res.data.exchanges || [];
-        if (badgeCount) badgeCount.textContent = state.exchanges.length;
-        renderExchangesList(state.exchanges);
-      }
-    } catch (err) {
-      console.warn('Erro ao carregar solicitações de troca:', err);
-    }
-  }
-
-  function renderExchangesList(exchanges) {
-    var c = document.getElementById('ca-exchanges-list');
-    if (!c) return;
-
-    if (!exchanges || exchanges.length === 0) {
-      c.innerHTML =
-        '<section class="ca-lodg-empty">' +
-          '<span class="ca-lodg-empty-eyebrow">Troca de quarto</span>' +
-          '<h3>Nenhuma solicitação de troca</h3>' +
-          '<p>Você não possui solicitações de mudança de acomodação registradas.</p>' +
-        '</section>';
-      return;
-    }
-
-    c.innerHTML = exchanges.map(function (ex) {
-      var statusMap = {
-        pending: { label: 'Em análise pela pousada', cls: 'is-wait' },
-        approved: { label: 'Aprovada — aguardando execução', cls: 'is-ok' },
-        executed: { label: 'Troca executada', cls: 'is-ok' },
-        rejected: { label: 'Recusada pela pousada', cls: 'is-cancel' },
-        cancelled: { label: 'Cancelada', cls: 'is-cancel' }
-      };
-      var st = statusMap[ex.state] || { label: ex.state, cls: 'is-cancel' };
-
-      return (
-        '<article class="ca-card ca-lodg-exchange-card">' +
-          '<p class="ca-lodg-dot ' + st.cls + '"><i></i>' + escapeHtml(st.label) + '</p>' +
-          '<h3>' + escapeHtml(ex.inn_name || 'Pousada') + '</h3>' +
-          '<p class="ca-lodg-exchange-meta">Solicitado em ' + formatDateBR(ex.requested_at) + '</p>' +
-          '<div class="ca-lodg-exchange-route">' +
-            '<div><span>Quarto atual</span><strong>' + escapeHtml(ex.from_unit_label || 'Unidade atual') + '</strong></div>' +
-            '<div><span>Destino solicitado</span><strong>' + escapeHtml(ex.to_unit_label || 'A definir pela pousada') + '</strong></div>' +
-          '</div>' +
-          (ex.reason ? '<p class="ca-lodg-exchange-meta">Motivo: ' + escapeHtml(ex.reason) + '</p>' : '') +
-          (ex.request_notes ? '<p class="ca-lodg-exchange-meta">Observações: ' + escapeHtml(ex.request_notes) + '</p>' : '') +
-          (ex.can_cancel ? (
-            '<button type="button" class="ca-lodg-text-btn ca-lodg-exchange-cancel" onclick="window.CUSTOMER_AREA.cancelExchange(\'' + ex.exchange_id + '\')">' +
-              'Cancelar solicitação' +
-            '</button>'
-          ) : '') +
-        '</article>'
-      );
-    }).join('');
-  }
-
-  // RPC 5: bdc2027_customer_request_room_exchange
-  function openExchangeModal(reservationId, innName, currentUnitLabel) {
-    var existing = document.getElementById('ca-exchange-modal');
-    if (existing) existing.remove();
-
-    var modal = document.createElement('div');
-    modal.id = 'ca-exchange-modal';
-    modal.className = 'ca-modal-backdrop';
-    modal.innerHTML = 
-      '<div class="ca-modal-card" role="dialog" aria-modal="true" aria-labelledby="ca-ex-title">' +
-        '<button type="button" class="ca-modal-close" id="btn-close-ex-modal">✕</button>' +
-        '<div class="ca-lodg-modal-eyebrow">Sua hospedagem</div>' +
-        '<h2 id="ca-ex-title" class="ca-lodg-modal-title">Trocar de quarto</h2>' +
-        '<div class="ca-modal-desc">' +
-          'A solicitação vai para análise da pousada <strong>' + escapeHtml(innName) + '</strong> e da coordenação do festival.' +
-          '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a troca de acomodação">i</summary>' +
-          '<span class="ca-info-tip">Ela não altera seu quarto imediatamente nem garante a vaga até que seja avaliada e aprovada pela pousada.</span></details>' +
-        '</div>' +
-
-        '<form id="form-customer-exchange">' +
-          '<div class="ca-field ca-modal-field">' +
-            '<label class="ca-label">Unidade Atual</label>' +
-            '<input type="text" class="ca-input" value="' + escapeHtml(currentUnitLabel) + '" readonly>' +
-          '</div>' +
-
-          '<div class="ca-field ca-modal-field">' +
-            '<label class="ca-label" for="ex-reason">Motivo da Solicitação *</label>' +
-            '<select id="ex-reason" class="ca-select" required>' +
-              '<option value="">Selecione o motivo...</option>' +
-              '<option value="Preferência por andar térreo / mobilidade">Preferência por andar térreo / mobilidade</option>' +
-              '<option value="Preferência por quarto mais silencioso">Preferência por quarto mais silencioso</option>' +
-              '<option value="Preferência por cama de casal">Preferência por cama de casal</option>' +
-              '<option value="Ficar próximo(a) de amigos/grupo">Ficar próximo(a) de amigos/grupo</option>' +
-              '<option value="Outro motivo">Outro motivo</option>' +
-            '</select>' +
-          '</div>' +
-
-          '<div class="ca-field ca-modal-field ca-modal-field--last">' +
-            '<label class="ca-label" for="ex-notes">Observações Complementares (Opcional)</label>' +
-            '<textarea id="ex-notes" class="ca-textarea" rows="3" placeholder="Detalhes que ajudem a pousada a compreender sua solicitação..."></textarea>' +
-          '</div>' +
-
-          '<div class="ca-modal-note">' +
-            'A troca não é imediata nem garantida.' +
-            '<details class="ca-info"><summary class="ca-info-btn" aria-label="Mais detalhes sobre a análise da troca">i</summary>' +
-            '<span class="ca-info-tip">A pousada analisará a viabilidade conforme a capacidade do quarto e a disponibilidade no evento (14/05 a 16/05/2027). Caso aprovada, a atualização refletirá na sua conta.</span></details>' +
-          '</div>' +
-
-          '<div class="ca-modal-actions">' +
-            '<button type="button" class="btn-ca btn-ca-outline" id="btn-cancel-ex-modal">Cancelar</button>' +
-            '<button type="submit" class="btn-ca btn-ca-gold" id="btn-submit-ex">Enviar Solicitação</button>' +
-          '</div>' +
-        '</form>' +
-      '</div>';
-
-    document.body.appendChild(modal);
-
-    var closeBtn = document.getElementById('btn-close-ex-modal');
-    var cancelBtn = document.getElementById('btn-cancel-ex-modal');
-    closeBtn.onclick = function () { modal.remove(); };
-    cancelBtn.onclick = function () { modal.remove(); };
-    modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
-
-    var form = document.getElementById('form-customer-exchange');
-    form.onsubmit = async function (e) {
-      e.preventDefault();
-      var btnSubmit = document.getElementById('btn-submit-ex');
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = 'Enviando...';
-
-      var reason = document.getElementById('ex-reason').value;
-      var notes = document.getElementById('ex-notes').value.trim();
-
-      var client = getClient();
-      try {
-        var res = await client.rpc('bdc2027_customer_request_room_exchange', {
-          p_reservation_id: reservationId,
-          p_target_unit_id: null,
-          p_reason: reason,
-          p_notes: notes || null
-        });
-
-        if (res.error) throw res.error;
-
-        modal.remove();
-        showToast('Solicitação de troca enviada.', 'success');
-        await Promise.all([loadReservations(), loadExchanges()]);
-      } catch (err) {
-        showToast('Não foi possível enviar a solicitação: ' + (err.message || 'Erro desconhecido'), 'error');
-        btnSubmit.disabled = false;
-        btnSubmit.textContent = 'Enviar Solicitação';
-      }
-    };
-  }
-
   // RPC 7: bdc2027_customer_cancel_room_exchange
   async function cancelExchange(exchangeId) {
     if (!confirm('Deseja realmente cancelar esta solicitação de troca?')) return;
@@ -2821,7 +2661,7 @@
       });
       if (res.error) throw res.error;
       showToast('Solicitação de troca cancelada.', 'info');
-      await Promise.all([loadReservations(), loadExchanges()]);
+      await loadReservations();
     } catch (err) {
       showToast('Erro ao cancelar solicitação: ' + (err.message || 'Tente novamente'), 'error');
     }
@@ -6494,7 +6334,6 @@
   // -----------------------------------------------------------
   global.CUSTOMER_AREA = {
     init: initCustomerArea,
-    openExchangeModal: openExchangeModal,
     cancelExchange: cancelExchange,
     switchTab: switchTab,
     logout: doLogout,

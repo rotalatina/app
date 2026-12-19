@@ -399,15 +399,10 @@
       }
     }
 
-    var alertBox = document.getElementById('est-curation-alert-box');
     var curList = document.getElementById('niche-curation-list');
     var notes = est.corrections_message || est.review_notes || est.suspension_reason || '';
     if (/\[\d{4}-\d{2}-\d{2}[^\]]*\]|auditoria automatizada|homologação|\bOS\s*\d+|restaurado para|pós-teste|transição interna|auto-curation/i.test(notes)) notes = '';
     // Status só no cabeçalho; mensagem mora na Caixa de entrada.
-    if (alertBox) {
-      alertBox.hidden = true;
-      alertBox.innerHTML = '';
-    }
     if (curList) {
       curList.innerHTML = notes
         ? '<div class="gp-info-box"><span class="gp-niche-label">Último parecer</span><p class="gp-muted gp-niche-text">' + escapeHtml(notes) + '</p></div>'

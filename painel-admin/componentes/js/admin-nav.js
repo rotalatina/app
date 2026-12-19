@@ -58,8 +58,6 @@
         document.querySelectorAll('.team-cost-modal-head [data-team-cost-modal-close]').forEach(function (btn) {
           fixModalClose(btn, btn.closest('form'));
         });
-        var partner = document.querySelector('#modal-partner-account .modal-header [data-close-modal]');
-        if (partner) fixModalClose(partner, partner.closest('.modal-dialog'));
       }
       fixModalCloses(document);
       if (window.MutationObserver) {

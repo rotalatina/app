@@ -59,16 +59,6 @@
     getStatus: 'app_bdc2027_infinitepay'
   };
 
-  /* O hold pré-pagamento não existe mais no fluxo pós-pagamento: não há
-     pedido nem hold antes do pagamento. A única trava pré-pagamento é a
-     trava de seleção de quarto (10 min), que viaja na cobrança e é
-     adotada na confirmação. As constantes abaixo ficam só como
-     referência histórica — nenhuma chamada a elas é feita. */
-  var HOLD_FUNCTIONS = {
-    start: 'bdc2027_start_lodging_hold',
-    get: 'bdc2027_get_lodging_hold'
-  };
-
   /* OS 84719: contratos de plano de pagamento já aplicados no backend.
      Todo valor comercial vem destas RPCs; o navegador apenas formata.
      A prévia agora é SEM pedido (Decisão 74):
@@ -86,10 +76,9 @@
      da cobrança (Decisão 73) e vive em NSU_STORAGE_KEY. */
   var ORDER_STORAGE_KEY = 'bdc2027_checkout_order';
   var NSU_STORAGE_KEY = 'bdc2027_checkout_nsu';
-  var HOLD_STORAGE_KEY = 'bdc2027_lodging_hold';
   var PLAN_STORAGE_KEY = 'bdc2027_checkout_plan';
   var PROVISIONAL_MESSAGE = 'Pagamento online temporariamente indisponível. Estamos finalizando a liberação.';
-  var HOLD = { busy: false, timer: null, seconds: 0, expiresAt: null, orderId: null, lastState: null };
+  var HOLD = { busy: false };
   var STATUS_LABEL = {
     awaiting_payment: 'Aguardando confirmação do pagamento. Você também pode consultar em Minha Conta.',
     paid: 'Pagamento confirmado. Seus vouchers serão emitidos em Minha Conta.',
@@ -445,22 +434,6 @@
     return record;
   }
 
-  function readHold() {
-    try {
-      var raw = global.sessionStorage.getItem(HOLD_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function writeHold(record) {
-    try {
-      global.sessionStorage.setItem(HOLD_STORAGE_KEY, JSON.stringify(record));
-    } catch (e) {}
-    return record;
-  }
-
   /* A escolha da modalidade sobrevive a recarregamento sem inventar valores.
      O backend continua sendo a única fonte de limites e valores. */
   function currentPlan() {
@@ -514,25 +487,6 @@
     var res = await supa.rpc(name, params);
     if (res && res.error) throw new Error(res.error.message || 'Não foi possível consultar a hospedagem.');
     return (res && res.data) || null;
-  }
-
-  function holdMessage(reason, fallback) {
-    var messages = {
-      STARTED: 'Sua hospedagem está reservada enquanto você finaliza.',
-      ALREADY_ACTIVE: 'Sua reserva temporária ainda está ativa.',
-      ALREADY_CONFIRMED: 'Esta reserva já foi confirmada no sistema oficial.',
-      PRICE_PENDING: 'A hospedagem ainda aguarda precificação oficial. Escolha outra hospedagem ou tente mais tarde; o restante da compra foi preservado.',
-      NO_LODGING: 'Este pedido não possui hospedagem associada.',
-      ORDER_NOT_OPEN: 'Este pedido não está aberto para pagamento.',
-      NO_PRIVATE_UNIT: 'Não há unidade privativa disponível neste momento. Suas demais escolhas foram preservadas.',
-      UNIT_NOT_AVAILABLE: 'A unidade informada não está disponível. Suas demais escolhas foram preservadas.',
-      CAPACITY: 'A capacidade da modalidade coletiva foi reduzida. Suas demais escolhas foram preservadas.',
-      UNAVAILABLE: 'Não foi possível manter a hospedagem neste instante. Suas demais escolhas foram preservadas.',
-      EXPIRED: 'O prazo do bloqueio terminou. Você pode tentar novamente sem reiniciar a compra.',
-      RELEASED: 'O bloqueio foi liberado pela equipe. Você pode tentar novamente.',
-      LATE_PAYMENT_ADMIN_REVIEW: 'Pagamento registrado após o prazo da reserva. A confirmação depende de revisão administrativa; não considere a reserva confirmada antes da consulta oficial.'
-    };
-    return messages[reason] || fallback || 'Não foi possível reservar a hospedagem agora. Tente novamente.';
   }
 
   /* opts.preview: a prévia de preços é só preço e roda com o payload
@@ -1232,164 +1186,6 @@
     return preview;
   }
 
-  function holdPanel() {
-    var modal = doc.getElementById('payment-redirect-modal');
-    if (!modal) return null;
-    var card = modal.querySelector('.flow-modal-card') || modal;
-    var panel = doc.getElementById('checkout-hold-panel');
-    if (!panel) {
-      panel = doc.createElement('div');
-      panel.id = 'checkout-hold-panel';
-      panel.className = 'checkout-hold-panel';
-      panel.setAttribute('role', 'status');
-      panel.setAttribute('aria-live', 'polite');
-      panel.innerHTML =
-        '<div class="checkout-hold-head">' +
-          '<span class="checkout-hold-kicker">RESERVA TEMPORÁRIA</span>' +
-          '<span id="checkout-hold-state" class="checkout-hold-state">—</span>' +
-        '</div>' +
-        '<div class="checkout-hold-timer" id="checkout-hold-timer" aria-label="Tempo restante">--:--</div>' +
-        '<div class="checkout-hold-track"><div id="checkout-hold-bar" class="checkout-hold-bar"></div></div>' +
-        '<p id="checkout-hold-message" class="checkout-hold-message"></p>' +
-        '<p id="checkout-hold-note" class="checkout-hold-note" hidden></p>' +
-        '<button type="button" id="checkout-hold-retry" class="btn btn-outline btn-block btn-sm checkout-hold-retry" hidden>Tentar novamente</button>';
-      var target = doc.getElementById('checkout-payment-status') || doc.getElementById('btn-close-pay-modal');
-      card.insertBefore(panel, target || null);
-    }
-    return panel;
-  }
-
-  function setHoldText(id, text) {
-    var node = doc.getElementById(id);
-    if (node) node.textContent = text || '';
-  }
-
-  function formatTimer(seconds) {
-    var n = Math.max(0, Math.floor(Number(seconds) || 0));
-    var m = Math.floor(n / 60);
-    var s = n % 60;
-    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-  }
-
-  function clearHoldTimer() {
-    if (HOLD.timer) {
-      global.clearInterval(HOLD.timer);
-      HOLD.timer = null;
-    }
-  }
-
-  function startHoldTimer(seconds) {
-    clearHoldTimer();
-    HOLD.seconds = Math.max(0, Math.floor(Number(seconds) || 0));
-    setHoldText('checkout-hold-timer', formatTimer(HOLD.seconds));
-    HOLD.timer = global.setInterval(function () {
-      if (HOLD.seconds > 0) HOLD.seconds -= 1;
-      setHoldText('checkout-hold-timer', formatTimer(HOLD.seconds));
-      /* O relógio local é apenas visual: ao zerar, o backend decide. */
-      if (HOLD.seconds <= 0) refreshHold(true);
-    }, 1000);
-  }
-
-  function renderHold(view) {
-    var panel = holdPanel();
-    if (!panel || !view) return;
-    var state = String(view.state || HOLD.lastState || 'draft');
-    HOLD.lastState = state;
-    HOLD.orderId = view.order_id || HOLD.orderId;
-    HOLD.expiresAt = view.expires_at || null;
-
-    var label = {
-      draft: 'Aguardando confirmação',
-      active: 'Reserva ativa',
-      expired: 'Prazo encerrado',
-      released: 'Reserva liberada',
-      confirmed: 'Reserva confirmada',
-      checked_in: 'Check-in realizado',
-      checked_out: 'Check-out realizado'
-    }[state] || state;
-    var badge = doc.getElementById('checkout-hold-state');
-    if (badge) {
-      badge.textContent = label;
-      badge.className = 'checkout-hold-state checkout-hold-state--' + state;
-    }
-
-    var seconds = Number(view.seconds_remaining || 0);
-    var total = Number(view.hold_minutes || 10) * 60;
-    var bar = doc.getElementById('checkout-hold-bar');
-    if (bar) {
-      var ratio = state === 'active' ? Math.max(0, Math.min(1, seconds / total)) : (state === 'draft' ? 1 : 0);
-      bar.style.width = (ratio * 100).toFixed(2) + '%';
-      bar.className = 'checkout-hold-bar checkout-hold-bar--' + state;
-    }
-
-    var reason = view.reason || (state === 'active' ? 'STARTED' : state.toUpperCase());
-    setHoldText('checkout-hold-message', holdMessage(reason, view.message));
-
-    if (state === 'active') {
-      startHoldTimer(seconds);
-    } else {
-      clearHoldTimer();
-      setHoldText('checkout-hold-timer', state === 'draft' ? '--:--' : '00:00');
-    }
-
-    var note = doc.getElementById('checkout-hold-note');
-    if (note) {
-      if (state === 'active' && !ENABLED) {
-        note.textContent = PROVISIONAL_MESSAGE;
-        note.hidden = false;
-      } else {
-        note.hidden = true;
-      }
-    }
-
-    var retry = doc.getElementById('checkout-hold-retry');
-    if (retry) {
-      var canRetry = state === 'expired' || state === 'released' || view.available === false;
-      retry.hidden = !canRetry;
-      retry.onclick = canRetry ? function () { confirmFinalStep(null); } : null;
-    }
-
-    var unitNote = doc.getElementById('checkout-hold-unit-note');
-    if (unitNote) unitNote.remove();
-    if (view.unit_assignment_pending && state !== 'draft') {
-      unitNote = doc.createElement('p');
-      unitNote.id = 'checkout-hold-unit-note';
-      unitNote.className = 'checkout-hold-note';
-      unitNote.textContent = 'A unidade física será atribuída manualmente pela Administração. Nenhum quarto foi escolhido pelo navegador.';
-      var msg = doc.getElementById('checkout-hold-message');
-      if (msg && msg.parentNode) msg.parentNode.insertBefore(unitNote, msg.nextSibling);
-    }
-
-    writeHold({
-      orderId: HOLD.orderId,
-      state: state,
-      reservationId: view.reservation_id || null,
-      expiresAt: HOLD.expiresAt,
-      secondsRemaining: seconds,
-      bookingMode: view.booking_mode || null,
-      checkedAt: new Date().toISOString()
-    });
-  }
-
-  async function refreshHold(silent) {
-    var record = readHold();
-    var orderId = HOLD.orderId || (record && record.orderId);
-    if (!orderId) return null;
-    try {
-      var view = await callRpc(HOLD_FUNCTIONS.get, { p_order_id: orderId });
-      if (!view) return null;
-      renderHold(view);
-      if (!silent) openModal();
-      return view;
-    } catch (err) {
-      if (!silent) {
-        openModal();
-        showStatus(err && err.message ? err.message : 'Não foi possível consultar a reserva.', true, false);
-      }
-      return null;
-    }
-  }
-
   function setBusy(button, busy) {
     if (!button) return;
     button.disabled = busy;
@@ -1594,18 +1390,8 @@
     }, true);
   }
 
-  function bindHoldSync() {
-    /* DESATIVADO (11/12/2026 — fluxo pós-pagamento): o polling do hold
-       pré-pagamento não faz mais sentido — não há pedido nem hold antes
-       do pagamento. A trava de seleção de quarto continua sendo gerida
-       por hospedagem.js/auth-state.js e expira sozinha. Função mantida
-       como no-op para não quebrar chamadores; não faz polling nenhum. */
-    return;
-  }
-
   function init() {
     bindFinalButton();
-    bindHoldSync();
     renderPaymentSelector();
     refreshPreview().catch(function (err) {
       setPreviewText((err && err.message) ? err.message : 'Não foi possível consultar o plano de pagamento.', true);
@@ -1635,7 +1421,6 @@
     validatePayload: assertReady,
     interpretStatus: interpretStatus,
     functions: FUNCTIONS,
-    holdFunctions: HOLD_FUNCTIONS,
     planFunctions: PLAN_FUNCTIONS,
     chargeFunction: CHARGE_FUNCTION,
     refreshPreview: refreshPreview,
@@ -1643,10 +1428,8 @@
     requestCharge: requestCharge,
     storageKey: ORDER_STORAGE_KEY,
     nsuStorageKey: NSU_STORAGE_KEY,
-    holdStorageKey: HOLD_STORAGE_KEY,
     provisionalMessage: PROVISIONAL_MESSAGE,
     transitionMinMs: TRANSITION_MIN_MS,
-    startHold: confirmFinalStep,
-    refreshHold: refreshHold
+    startHold: confirmFinalStep
   };
 })(typeof window !== 'undefined' ? window : this, document);

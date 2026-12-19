@@ -3471,9 +3471,6 @@ label.gp-label {
 }
 
 
-
-
-
 /* ============================================================
    OS 28 — SEÇÃO 4: CHECK-IN E CHECK-OUT ALINHADOS NO MOBILE
    ============================================================ */
@@ -3612,16 +3609,7 @@ label.gp-label {
   background: transparent;
   text-decoration: none;
 }
-:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-nav-badge {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
-  margin-left: 0.35rem !important;
-  font-size: 0.85rem !important;
-  font-weight: 800 !important;
-  color: var(--rl-yellow) !important;
-}
+
 :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-menu-toggle {
   min-width: 52px;
   min-height: 52px;

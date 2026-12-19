@@ -8,9 +8,8 @@
    - Inclusões: app_bdc2027_package_items
    
    ISOLAMENTO E SEGURANÇA:
-   1. Modo Preview opera 100% offline em chave isolada do localStorage.
-   2. Bloqueio total de escrita (POST, PATCH, PUT, DELETE) ao Supabase no Preview.
-   3. Dados de Preview nunca sobrescrevem dados reais do banco nem vice-versa.
+   1. O catálogo real vem do Supabase; o cache local é só fallback de leitura.
+   2. Toda escrita exige sessão administrativa autenticada.
    ============================================================ */
 (function () {
   'use strict';
@@ -74,9 +73,7 @@
     }
   ];
 
-  /* OS 84691 — residuo exclusivo do Modo Preview/offline.
-     NUNCA usado como fonte do catalogo real: no modo Supabase a lista vem apenas
-     da RPC administrativa. Nenhum item excluido e semeado aqui. */
+  /* Catálogo local de reserva; a fonte real é a RPC administrativa. */
   var DEFAULT_SERVICES = [
     {
       id: '9c018bc5-1bec-4f6e-9bd6-b89605eb583a',
@@ -450,7 +447,7 @@
     packageItems: [],
     rawPackageItems: [],
     deletedServiceIds: [],
-    backendStatus: 'verificando', // 'preview' | 'supabase-somente-leitura' | 'supabase-leitura-escrita'
+    backendStatus: 'verificando', // 'supabase-somente-leitura' | 'supabase-leitura-escrita'
     listeners: [],
 
     init: function () {
@@ -470,11 +467,6 @@
       });
     },
 
-    getStorageKey: function () {
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-      return isDemo ? window.ADMIN_CONFIG.STORAGE_KEY_PREVIEW : window.ADMIN_CONFIG.STORAGE_KEY_MOCK;
-    },
-
     /* Vista administrativa: bloqueados/excluídos são distintos da lista ativa. */
     isServiceBlocked: function (service) {
       return isAditamentoBlockedService(service);
@@ -488,7 +480,6 @@
 
     loadFromLocalStorage: function () {
       var keys = [
-        window.ADMIN_CONFIG && window.ADMIN_CONFIG.STORAGE_KEY_PREVIEW,
         window.ADMIN_CONFIG && window.ADMIN_CONFIG.STORAGE_KEY_MOCK
       ].filter(Boolean);
 
@@ -529,9 +520,6 @@
         updated_at: new Date().toISOString()
       });
       try {
-        if (window.ADMIN_CONFIG && window.ADMIN_CONFIG.STORAGE_KEY_PREVIEW) {
-          localStorage.setItem(window.ADMIN_CONFIG.STORAGE_KEY_PREVIEW, payload);
-        }
         if (window.ADMIN_CONFIG && window.ADMIN_CONFIG.STORAGE_KEY_MOCK) {
           localStorage.setItem(window.ADMIN_CONFIG.STORAGE_KEY_MOCK, payload);
         }
@@ -541,19 +529,9 @@
     },
 
     loadData: async function () {
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-
       // 1. Carrega dados persistidos do localStorage primeiro (fonte local segura)
       this.loadFromLocalStorage();
       sortServicesBySortOrder(this.services);
-
-      // Se estiver no Preview, NÃO faz nenhuma consulta ao Supabase!
-      if (isDemo) {
-        this.backendStatus = 'preview';
-        this.updateBadge();
-        this.notify();
-        return;
-      }
 
       /* OS 84691 — no modo real o cache local nunca é catálogo. A lista
          autoritativa é a RPC administrativa; se ela falhar, nenhum item
@@ -652,7 +630,7 @@
       this.packageItems.sort(function (left, right) {
         return (Number(left.sort_order) || 0) - (Number(right.sort_order) || 0);
       });
-      if (!isDemo && client && catalogLoaded) {
+      if (client && catalogLoaded) {
         this.saveToLocalStorage();
       }
 
@@ -682,17 +660,6 @@
       var badge = document.getElementById('backend-status-badge');
       if (!badge) return;
 
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-
-      if (isDemo) {
-        // Preview: texto curto visível, não é dado real
-        badge.className = 'status-pill status-pill--preview';
-        badge.title = 'Modo Preview — dados locais, nada é gravado';
-        badge.setAttribute('aria-label', badge.title);
-        badge.innerHTML = '<span class="status-indicator" aria-hidden="true"></span><span class="status-text">Preview</span>';
-        return;
-      }
-
       if (this.backendStatus === 'supabase-leitura-escrita') {
         // Saudável: só o ponto verde; detalhe no hover/foco
         badge.className = 'status-pill status-pill--readwrite';
@@ -714,28 +681,19 @@
       throw new Error('A criação de novos pacotes está suspensa.');
     },
 
-    /* Mutações de Pacotes (com bloqueio total de escrita no Preview e gravação real no Supabase) */
+    /* Mutações de Pacotes (gravação real no Supabase) */
     updatePackage: async function (pkgId, updates) {
       updates = updates || {};
       if (updates.image_url !== undefined) {
         var normalizedImage = String(updates.image_url === null ? '' : updates.image_url).trim();
         updates.image_url = normalizedImage ? normalizedImage : null;
       }
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-      if (!isDemo) requireUuid(pkgId, 'A edição de pacote');
-      var pkg = this.packages.find(p => p.id === pkgId || (isDemo && p.code === pkgId));
+      requireUuid(pkgId, 'A edição de pacote');
+      var pkg = this.packages.find(p => p.id === pkgId);
+
       if (!pkg) throw new Error('Pacote não encontrado: ' + pkgId);
 
-      // 1. MODO PREVIEW / DEMO:
-      // Opera exclusivamente com persistência local sem enviar nenhuma mutação de rede ao Supabase.
-      if (isDemo) {
-        Object.assign(pkg, updates);
-        this.saveToLocalStorage();
-        this.notify();
-        return pkg;
-      }
-
-      // 2. MODO SUPABASE REAL:
+      // Gravação real no Supabase:
       var client = window.AdminAuth ? window.AdminAuth.getClient() : null;
       var session = window.AdminAuth ? window.AdminAuth.session : null;
 
@@ -811,26 +769,7 @@
       this.packages.sort((a, b) => a.sort_order - b.sort_order);
       this.saveToLocalStorage();
 
-      // PROTEÇÃO ESTRITA: Bloqueio de rede no Preview
-      if (window.AdminAuth && window.AdminAuth.isDemo) {
-        this.notify();
-        return;
-      }
-
       this.notify();
-    },
-
-    /* ========================================================
-       Simulação & Impacto de Precificação Comercial Inteligente
-       (Nota: Preço de pacotes é gerido exclusivamente na aba Pacotes)
-       ======================================================== */
-    previewServiceImpact: function (price, selectedPackageCodes) {
-      var numPrice = parseFloat(price) || 0;
-      return {
-        price: numPrice,
-        impacts: [],
-        hasImpact: false
-      };
     },
 
     /* ========================================================
@@ -839,8 +778,6 @@
     addService: async function (name, category, sortOrder, includedPkgCodes, price, applyPriceImpact, description, isActive, imageUrl, showOnSite, saleMode) {
       name = (name || '').trim();
       if (!name) throw new Error('Nome do serviço é obrigatório.');
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-
       var self = this;
       var srvCode = normalizeCatalogLabel(name);
       if (!srvCode) throw new Error('Nome do item inválido.');
@@ -879,26 +816,6 @@
         sale_mode: saleMode === 'incluso' ? 'incluso' : 'avulso',
         image_url: normalizedImageUrl
       };
-
-      if (isDemo) {
-        this.services.push(newSrv);
-        (includedPkgCodes || []).forEach(function (pCode) {
-          var pkg = self.packages.find(p => p.code === pCode || p.id === pCode);
-          self.packageItems.push({
-            id: 'it-' + Date.now() + '-' + (pkg ? pkg.code : pCode),
-            package_id: pkg ? pkg.id : pCode,
-            package_code: pkg ? pkg.code : pCode,
-            service_code: srvCode,
-            label: name,
-            category: cat,
-            sort_order: order,
-            included: true
-          });
-        });
-        this.saveToLocalStorage();
-        this.notify();
-        return newSrv;
-      }
 
       var client = window.AdminAuth ? window.AdminAuth.getClient() : null;
       var session = window.AdminAuth ? window.AdminAuth.session : null;
@@ -951,8 +868,8 @@
     },
 
     updateService: async function (serviceIdOrName, updates, includedPkgCodes, applyPriceImpact) {
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-      var srv = this.services.find(s => s.id === serviceIdOrName || (isDemo && (s.name === serviceIdOrName || s.code === serviceIdOrName)));
+      var srv = this.services.find(s => s.id === serviceIdOrName);
+
       if (!srv) throw new Error('Serviço não encontrado: ' + serviceIdOrName);
 
       updates = updates || {};
@@ -1001,52 +918,6 @@
       var relatedRows = isGroup
         ? currentPackageItemRows(this).filter(item => canonicalIds.includes(item.id))
         : currentPackageItemRows(this).filter(function (item) { return packageItemMatchesService(item, srv, self.services); });
-
-      if (isDemo) {
-        srv.name = newName;
-        srv.category = newCat;
-        srv.sort_order = newOrder;
-        srv.description = newDesc;
-        srv.price = newPrice;
-        srv.price_pending = newPrice === null;
-        srv.image_url = newImageUrl;
-        srv.is_active = newActive;
-        srv.show_on_site = newSite;
-        srv.sale_mode = newSaleMode;
-
-        relatedRows.forEach(function (item) {
-          item.label = newName;
-          item.description = newDesc;
-          item.category = newCat;
-          item.sort_order = newOrder;
-          if (Array.isArray(includedPkgCodes)) item.included = includedPkgCodes.includes(item.package_code) || includedPkgCodes.includes(item.package_id);
-        });
-
-        if (Array.isArray(includedPkgCodes)) {
-          this.packages.forEach(function (pkg) {
-            var shouldInclude = includedPkgCodes.includes(pkg.code) || includedPkgCodes.includes(pkg.id);
-            var existing = packageItemForPackage(self.packageItems, pkg.id, srv, self.services, pkg.code);
-            existing.forEach(item => { item.included = shouldInclude; item.label = newName; });
-            if (shouldInclude && existing.length === 0) {
-              self.packageItems.push({
-                id: 'it-' + Date.now() + '-' + pkg.code,
-                package_id: pkg.id,
-                package_code: pkg.code,
-                service_code: srv.code,
-                label: newName,
-                description: newDesc,
-                category: newCat,
-                sort_order: newOrder,
-                included: true
-              });
-            }
-          });
-        }
-
-        this.saveToLocalStorage();
-        this.notify();
-        return srv;
-      }
 
       var client = window.AdminAuth ? window.AdminAuth.getClient() : null;
       var session = window.AdminAuth ? window.AdminAuth.session : null;
@@ -1133,18 +1004,9 @@
     },
 
     deleteService: async function (serviceIdOrName) {
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-      var srv = this.services.find(s => s.id === serviceIdOrName || (isDemo && (s.name === serviceIdOrName || s.code === serviceIdOrName)));
-      if (!srv) throw new Error('Serviço não encontrado: ' + serviceIdOrName);
+      var srv = this.services.find(s => s.id === serviceIdOrName);
 
-      if (isDemo) {
-        this.services = this.services.filter(service => service.id !== srv.id);
-        this.packageItems = (this.packageItems || []).filter(item => !packageItemMatchesService(item, srv, this.services));
-        this.rawPackageItems = (this.rawPackageItems || []).filter(item => !packageItemMatchesService(item, srv, this.services));
-        this.saveToLocalStorage();
-        this.notify();
-        return;
-      }
+      if (!srv) throw new Error('Serviço não encontrado: ' + serviceIdOrName);
 
       // Exclusão definitiva por RPC: apaga no Supabase e libera nome/código.
       // Item vendido/incluso em pacote vendido é recusado pelo servidor.
@@ -1160,7 +1022,6 @@
 
     reorderServices: async function (orderedIds) {
       var self = this;
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
       /* A vista ativa é um subconjunto do catálogo: itens excluídos preservam
          sua posição e não participam da reordenação visível. */
       if (!Array.isArray(orderedIds) || orderedIds.length === 0 || orderedIds.some(function (id) {
@@ -1169,37 +1030,35 @@
         throw new Error('Reordenação cancelada: todos os itens visíveis precisam ter um UUID válido.');
       }
 
-      if (!isDemo) {
-        var client = window.AdminAuth && window.AdminAuth.getClient();
-        var session = window.AdminAuth && window.AdminAuth.session;
-        if (!client || !session || !session.user) throw new Error('Sessão não autenticada para reordenar o catálogo.');
-        var pendingUpdates = [];
-        orderedIds.forEach(function (id, idx) {
-          var service = self.services.find(item => item.id === id);
-          var packageItemIds = service && service.source === 'package_item'
-            ? (service.package_item_ids && service.package_item_ids.length ? service.package_item_ids : [id])
-            : null;
-          var table = packageItemIds ? 'app_bdc2027_package_items' : 'app_bdc2027_addons';
-          var targetIds = packageItemIds || [id];
-          targetIds.forEach(function (targetId) {
-            requireUuid(targetId, 'A identidade persistida do item');
-            pendingUpdates.push({ id: targetId, table: table, sort_order: idx + 1 });
-          });
+      var client = window.AdminAuth && window.AdminAuth.getClient();
+      var session = window.AdminAuth && window.AdminAuth.session;
+      if (!client || !session || !session.user) throw new Error('Sessão não autenticada para reordenar o catálogo.');
+      var pendingUpdates = [];
+      orderedIds.forEach(function (id, idx) {
+        var service = self.services.find(item => item.id === id);
+        var packageItemIds = service && service.source === 'package_item'
+          ? (service.package_item_ids && service.package_item_ids.length ? service.package_item_ids : [id])
+          : null;
+        var table = packageItemIds ? 'app_bdc2027_package_items' : 'app_bdc2027_addons';
+        var targetIds = packageItemIds || [id];
+        targetIds.forEach(function (targetId) {
+          requireUuid(targetId, 'A identidade persistida do item');
+          pendingUpdates.push({ id: targetId, table: table, sort_order: idx + 1 });
         });
-        if (new Set(pendingUpdates.map(update => update.table + ':' + update.id)).size !== pendingUpdates.length) {
-          throw new Error('Reordenação cancelada: um UUID aparece em mais de um item do catálogo.');
-        }
-        var results = await Promise.all(pendingUpdates.map(function (operation) {
-          return client.from(operation.table)
-            .update({ sort_order: operation.sort_order })
-            .eq('id', operation.id);
-        }));
-        var failure = results.find(function (result) { return result && result.error; });
-        if (failure) throw new Error('Falha ao salvar ordem do catálogo: ' + failure.error.message);
-        await this.loadData();
+      });
+      if (new Set(pendingUpdates.map(update => update.table + ':' + update.id)).size !== pendingUpdates.length) {
+        throw new Error('Reordenação cancelada: um UUID aparece em mais de um item do catálogo.');
       }
+      var results = await Promise.all(pendingUpdates.map(function (operation) {
+        return client.from(operation.table)
+          .update({ sort_order: operation.sort_order })
+          .eq('id', operation.id);
+      }));
+      var failure = results.find(function (result) { return result && result.error; });
+      if (failure) throw new Error('Falha ao salvar ordem do catálogo: ' + failure.error.message);
+      await this.loadData();
 
-      // 2. Somente após confirmação do banco (ou em modo Demo/Preview), atualiza estado local
+      // Somente após confirmação do banco, atualiza o estado local
       orderedIds.forEach(function (id, idx) {
         var s = self.services.find(function (item) {
           return item.id === id;
@@ -1271,31 +1130,6 @@
       var srv = this.services.find(s => s.name === serviceNameOrCode || s.code === serviceNameOrCode || s.id === serviceNameOrCode);
       if (!srv) throw new Error('Serviço não encontrado: ' + serviceNameOrCode);
 
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-
-      if (isDemo) {
-        var existing = packageItemForPackage(this.packageItems, pkg.id, srv, this.services, pkg.code);
-        if (existing.length) {
-          existing.forEach(item => { item.included = true; });
-        } else {
-          this.packageItems.push({
-            id: 'it-' + Date.now(),
-            package_id: pkg.id,
-            package_code: pkg.code,
-            service_code: srv.code,
-            label: srv.name,
-            category: srv.category,
-            sort_order: srv.sort_order,
-            included: true
-          });
-        }
-
-        // Preço do pacote nunca é alterado por inclusão de serviço
-        this.saveToLocalStorage();
-        this.notify();
-        return;
-      }
-
       var client = window.AdminAuth ? window.AdminAuth.getClient() : null;
       var session = window.AdminAuth ? window.AdminAuth.session : null;
       if (!client || !session || !session.user) {
@@ -1330,16 +1164,6 @@
 
       var srv = findCatalogService(serviceNameOrCode, this.services);
       if (!srv) throw new Error('Serviço não encontrado: ' + serviceNameOrCode);
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-
-      if (isDemo) {
-        packageItemForPackage(this.packageItems, pkg.id, srv, this.services, pkg.code).forEach(item => { item.included = false; });
-        // Preço do pacote nunca é alterado por desassociação de serviço
-        this.saveToLocalStorage();
-        this.notify();
-        return;
-      }
-
       var client = window.AdminAuth ? window.AdminAuth.getClient() : null;
       var session = window.AdminAuth ? window.AdminAuth.session : null;
       if (!client || !session || !session.user) {
@@ -1375,29 +1199,6 @@
       var srv = findCatalogService(srvNameOrCode, this.services);
       if (!srv) throw new Error('Serviço não encontrado: ' + srvNameOrCode);
       var srvName = srv.name;
-
-      var isDemo = window.AdminAuth && window.AdminAuth.isDemo;
-
-      if (isDemo) {
-        var existing = packageItemForPackage(this.packageItems, pkg.id, srv, this.services, pkg.code);
-        if (existing.length) {
-          existing.forEach(item => { item.included = Boolean(isIncluded); });
-        } else if (isIncluded) {
-          this.packageItems.push({
-            id: 'it-' + Date.now(),
-            package_code: pkg.code,
-            package_id: pkg.id,
-            service_code: srv.code,
-            label: srvName,
-            category: srv.category || 'experiencia',
-            sort_order: srv.sort_order || 0,
-            included: true
-          });
-        }
-        this.saveToLocalStorage();
-        this.notify();
-        return;
-      }
 
       var client = window.AdminAuth ? window.AdminAuth.getClient() : null;
       var session = window.AdminAuth ? window.AdminAuth.session : null;

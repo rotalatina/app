@@ -105,7 +105,7 @@
           return it && String(it.partner_role || '').toLowerCase() === 'scanner';
         });
         if (isScannerOnly) {
-          document.querySelectorAll('#gp-portal-nav a[href*="#caixa-entrada"], #gp-portal-nav a[href*="#lixeira"]').forEach(function (lnk) {
+          document.querySelectorAll('#gp-portal-nav a[href*="#caixa-entrada"]').forEach(function (lnk) {
             lnk.style.display = 'none';
           });
         }

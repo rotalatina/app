@@ -7,10 +7,6 @@
   
   <!-- PWA Metadata -->
   <meta name="theme-color" content="#080C15">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Painel BC2027">
-  <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="../img-videos/logos/3.png">
   <link rel="apple-touch-icon" href="../img-videos/logos/3.png">
   <script>
@@ -32,13 +28,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Estilos do Painel -->
-  <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=2327570">
-  <link rel="stylesheet" href="css/admin.css?v=21dfa3c">
+  <link rel="stylesheet" href="gestao-parceiros/componentes/css/base.css?v=limpeza18dez">
+  <link rel="stylesheet" href="css/admin.css?v=limpeza18dez">
   <link rel="stylesheet" href="componentes/css/admin-partners.css?v=1913a70">
   <link rel="stylesheet" href="componentes/css/admin-customers.css">
   <link rel="stylesheet" href="componentes/css/admin-lodging.css">
   <link rel="stylesheet" href="componentes/css/admin-communications.css?v=e93dfc8">
-  <link rel="stylesheet" href="gestao-parceiros/cadastro-estabelecimento/css/cadastro-estabelecimento.css?v=6ef50de">
+  <link rel="stylesheet" href="gestao-parceiros/cadastro-estabelecimento/css/cadastro-estabelecimento.css?v=limpeza18dez">
 
   <!-- Supabase JS Client v2 (CDN Oficial) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1974,107 +1970,6 @@
     </div>
   </div>
 
-  <!-- Modal: Detalhes da Conta de Parceiro -->
-  <div id="modal-partner-account" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pa-title">
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 id="modal-pa-title">Conta de parceiro</h3>
-        <button type="button" class="btn btn--secondary btn--sm" data-close-modal="modal-partner-account">✕</button>
-      </div>
-      <form id="form-pa-edit">
-        <div class="modal-body">
-          <div id="pa-details-summary"></div>
-          <h4 class="adm-modal-subheading">Dados do titular</h4>
-          <div class="form-group">
-            <label class="form-label" for="pa-edit-name">Nome completo</label>
-            <input type="text" id="pa-edit-name" class="form-input" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="pa-edit-phone">Telefone / WhatsApp</label>
-            <input type="text" id="pa-edit-phone" class="form-input" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="pa-edit-email">E-mail de acesso</label>
-            <input type="email" id="pa-edit-email" class="form-input" required>
-          </div>
-          <div class="form-group" style="margin-top: 1rem;">
-            <label class="form-label" for="pa-block-reason">Motivo do bloqueio</label>
-            <input type="text" id="pa-block-reason" class="form-input" placeholder="Motivo da suspensão ou reativação">
-          </div>
-        </div>
-        <div class="modal-footer adm-modal-footer">
-          <button type="button" class="btn btn--secondary" data-close-modal="modal-partner-account">Fechar</button>
-          <button type="submit" id="btn-pa-save-account" class="btn btn--primary adm-btn-save">Salvar</button>
-          <button type="button" id="btn-pa-toggle-block" class="btn btn--secondary">Suspender</button>
-          <button type="button" id="btn-pa-archive" class="btn btn--secondary adm-btn-danger">Arquivar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Auditoria e Edição de Estabelecimento -->
-  <div id="modal-partner-establishment" class="modal-backdrop hidden" style="display:none !important;" role="dialog" aria-modal="true" aria-labelledby="modal-pe-title">
-    <div class="modal-dialog" style="max-width: 980px; width: 95%;">
-      <div class="modal-header">
-        <h3 id="modal-pe-title">Estabelecimento</h3>
-        <button type="button" class="btn btn--secondary btn--sm" data-close-modal="modal-partner-establishment">✕</button>
-      </div>
-      <div class="modal-body" style="max-height: 82vh; overflow-y: auto; padding: 1.25rem;">
-        <!-- Container de Montagem da Definição Única e Compartilhada dos 4 Formulários (OS Nº 26) -->
-        <div id="modal-pe-shared-form-mount"></div>
-
-        <!-- Barra Administrativa de Decisão da Curadoria -->
-        <div class="admin-audit-decision-box adm-decision-box">
-          <h4 class="adm-decision-title">Decisão</h4>
-          <div class="form-group">
-            <label class="form-label" for="pe-decision-reason">Parecer</label>
-            <input type="text" id="pe-decision-reason" class="form-input" placeholder="Descreva o motivo da aprovação, correções ou recusa...">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="pe-corrections-msg">Mensagem de correções</label>
-            <input type="text" id="pe-corrections-msg" class="form-input" placeholder="Ex.: Favor anexar fotos nítidas da fachada...">
-          </div>
-          <div class="modal-footer adm-decision-actions">
-            <button type="button" id="btn-admin-modal-save" class="btn btn--secondary">Salvar edição</button>
-            <button type="button" class="btn btn--primary adm-btn-save" data-pe-action="approved">Aprovar e publicar</button>
-            <button type="button" class="btn btn--secondary adm-btn-warn" data-pe-action="awaiting_corrections">Solicitar correções</button>
-            <button type="button" class="btn btn--secondary adm-btn-danger" data-pe-action="rejected">Rejeitar</button>
-            <button type="button" class="btn btn--secondary" data-pe-action="suspended">Suspender</button>
-            <button type="button" class="btn btn--secondary" data-pe-action="reactivate">Reativar</button>
-            <button type="button" class="btn btn--secondary" data-pe-action="archived">Arquivar</button>
-          </div>
-        </div>
-
-        <!-- Estrutura compatível com verificações legadas (oculta) -->
-        <form id="form-pe-audit" style="display:none !important;" aria-hidden="true">
-          <input type="text" id="pe-name" class="form-input">
-          <select id="pe-type" class="form-input">
-            <option value="pousada">Pousada / Hospedagem</option>
-            <option value="restaurante">Restaurante / Bar</option>
-            <option value="flexboat">Transporte Marítimo</option>
-            <option value="outros">Outros Serviços</option>
-          </select>
-          <input type="text" id="pe-cnpj" class="form-input">
-          <input type="text" id="pe-cadastur" class="form-input" inputmode="numeric" maxlength="14" placeholder="Ex.: 19000000000100 (14 números)">
-          <input type="tel" id="pe-whatsapp" class="form-input">
-          <input type="email" id="pe-contact-email" class="form-input">
-          <input type="text" id="pe-instagram" class="form-input">
-          <input type="url" id="pe-maps" class="form-input">
-          <input type="text" id="pe-address" class="form-input">
-          <input type="text" id="pe-city" class="form-input">
-          <input type="text" id="pe-state" class="form-input">
-          <textarea id="pe-description" class="form-input"></textarea>
-          <input type="text" id="pe-resp-name" class="form-input">
-          <input type="text" id="pe-resp-phone" class="form-input">
-          <div id="pe-pousada-box"></div>
-          <div id="pe-photos-box"></div>
-          <div id="pe-rooms-box"></div>
-          <button type="submit" style="display:none;"></button>
-        </form>
-      </div>
-    </div>
-  </div>
-
   <div id="admin-confirm-modal" class="admin-confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-desc">
     <div class="admin-confirm-card">
       <button type="button" class="modal-close-top" data-modal-close-cancel="admin-confirm-cancel" aria-label="Fechar">×</button>
@@ -2103,15 +1998,15 @@
   </div>
 
   <script src="js/config.js"></script>
-  <script src="js/auth.js?v=6389108"></script>
-  <script src="js/store.js?v=2327570"></script>
-  <script src="componentes/js/admin-nav.js?v=d6e5833"></script>
+  <script src="js/auth.js?v=limpeza18dez"></script>
+  <script src="js/store.js?v=limpeza18dez"></script>
+  <script src="componentes/js/admin-nav.js?v=limpeza18dez"></script>
   <!-- Formulário Único e Compartilhado de Estabelecimentos (OS Nº 26 / OS 84758) -->
   <script src="componentes/js/form-field-contract.js?v=1913a70"></script>
   <script src="gestao-parceiros/componentes/js/room-inventory.js?v=6ef50de"></script>
   <script src="componentes/js/shared-establishment-form.js?v=2327570"></script>
-  <script src="gestao-parceiros/cadastro-estabelecimento/js/cadastro-estabelecimento.js?v=6ef50de"></script>
-  <script src="componentes/js/admin-partners.js?v=672ff43"></script>
+  <script src="gestao-parceiros/cadastro-estabelecimento/js/cadastro-estabelecimento.js?v=limpeza18dez"></script>
+  <script src="componentes/js/admin-partners.js?v=limpeza18dez"></script>
   <script src="componentes/js/xlsx-lite.js?v=1.0"></script>
   <script src="componentes/js/admin-customers.js?v=d97018e"></script>
   <script src="componentes/js/qrcode.js?v=1.0"></script>
@@ -2127,18 +2022,7 @@
   <script src="componentes/js/admin-security.js?v=6389108"></script>
   <script src="componentes/js/admin-drag-scroll.js?v=77235ff"></script>
   <script src="componentes/js/admin-package-cost.js?v=4f8b709"></script>
-  <script src="js/app.js?v=0aebc0f"></script>
-
-  <!-- Service Worker PWA -->
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function (e) {
-          console.warn('[PWA] Service Worker não registrado neste host:', e);
-        });
-      });
-    }
-  </script>
+  <script src="js/app.js?v=limpeza18dez"></script>
 </body>
 </html>
 
