@@ -150,12 +150,12 @@ function add(text,who,actions,isWait){
   actions.slice(0,3).forEach(function(a,i){
    if(!a||!/^https:\/\//.test(a.url||''))return;
    var link=document.createElement('a');link.href=siteUrl(a.url);link.textContent=a.label||'Abrir';
-   /* Link interno navega na MESMA aba, com o chat aberto e a conversa
-      salva antes: assim o Lek guia passo a passo sem zerar. Externo
-      (WhatsApp) continua em aba nova. */
-   if(isInternalUrl(a.url)){link.className='lek-internal';link.addEventListener('click',function(){persistChat(true);});}
+   /* Link interno navega na MESMA aba e fecha o chat para a pessoa ver
+      a tela de destino; a conversa fica salva e volta ao reabrir.
+      Externo (WhatsApp) continua em aba nova. */
+   if(isInternalUrl(a.url)){link.className='lek-internal';link.addEventListener('click',closeForInternalLink);}
    else{link.target='_blank';link.rel='noopener';}
-   if(i>0)link.className='secondary';box.appendChild(link);
+   if(i>0)link.classList.add('secondary');box.appendChild(link);
   });
   if(box.children.length)d.appendChild(box);
  }
@@ -168,7 +168,8 @@ if(chatMessages.length||pendingTexts.length){
  var restoreList=chatMessages.slice();chatMessages=[];
  restoreList.forEach(function(m){add(m.text,m.who,m.actions);});
 }else{greetingEl=add('Arrr! Sou o Lek.','bot');}
-msgs.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('a.lek-internal'):null;if(a)persistChat(true);});
+function closeForInternalLink(e){if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0))return;setChatOpen(false);}
+msgs.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('a.lek-internal'):null;if(a)closeForInternalLink(e);});
 window.addEventListener('pagehide',function(){persistChat();});
 function setChatOpen(open,restore){
  panel.classList.toggle('open',open);
