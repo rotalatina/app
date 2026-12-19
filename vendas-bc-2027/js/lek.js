@@ -39,6 +39,20 @@ var quick=context==='partner'?['Dashboard','Cadastrar','Minha conta','Aceitar co
 panel.innerHTML='<div id="lek-head">'+avatar+'<div><b>Lek</b><small>Poucas Penas dos mares do Caribe · 24h</small></div><button id="lek-close" type="button" aria-label="Fechar">×</button></div><div id="lek-msgs" aria-live="polite"></div><div id="lek-quick"><button id="lek-quick-toggle" type="button" aria-expanded="false" aria-controls="lek-quick-list"><span>Dúvidas rápidas</span><small>toque para abrir</small><span class="lek-chev" aria-hidden="true">⌄</span></button><div id="lek-quick-list"><div id="lek-quick-inner"><div id="lek-quick-grid">'+quick.map(function(q){return '<button type="button">'+q+'</button>'}).join('')+'</div></div></div></div><form id="lek-form"><input id="lek-input" maxlength="600" autocomplete="off" placeholder="Pergunta aí, marujo..."><button id="lek-send" type="submit">Enviar</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
 var msgs=panel.querySelector('#lek-msgs'),input=panel.querySelector('#lek-input'),history=[],personName='',helpAttempts=0,askedName=false,queue=[],processing=false,seq=0;
+var STORE_KEY='lek-chat-'+context+'-v1',chatMessages=[],pendingTexts=[],restoredOpen=false,restoredDraft='',restoredQuick=false;
+try{var saved=JSON.parse(sessionStorage.getItem(STORE_KEY)||'null');
+ if(saved&&saved.v===1){
+  if(Array.isArray(saved.messages))chatMessages=saved.messages.filter(function(m){return m&&(m.who==='me'||m.who==='bot')&&typeof m.text==='string'&&m.text;}).slice(-40);
+  if(Array.isArray(saved.history))history=saved.history.filter(function(m){return m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string';}).slice(-16);
+  if(Array.isArray(saved.pending))pendingTexts=saved.pending.filter(function(t){return typeof t==='string'&&t.trim();}).slice(-4);
+  helpAttempts=Math.max(0,Number(saved.helpAttempts)||0);askedName=!!saved.askedName;seq=Math.max(0,Number(saved.seq)||0);
+  restoredOpen=!!saved.open;restoredDraft=typeof saved.draft==='string'?saved.draft.slice(0,600):'';restoredQuick=!!saved.quickOpen;
+  if(saved.personName)personName=String(saved.personName).slice(0,30);
+ }
+}catch(e){}
+function persistChat(){
+ try{sessionStorage.setItem(STORE_KEY,JSON.stringify({v:1,messages:chatMessages.slice(-40),history:history.slice(-16),pending:pendingTexts.slice(-4),helpAttempts:helpAttempts,askedName:askedName,seq:seq,open:panel.classList.contains('open'),draft:input.value.slice(0,600),quickOpen:panel.querySelector('#lek-quick').classList.contains('open'),personName:personName||''}));}catch(e){}
+}
 var sceneTimer=0,idleTimer=0,currentScene='olhar',openCount=0;
 /* Idle sem interacao: olhar 1min -> espreguica -> danca -> olhar 1min. Nada mais. */
 var IDLE_LOOK_MS=60000,IDLE_STRETCH_MS=6500,IDLE_DANCE_MS=9500;
@@ -110,7 +124,7 @@ function linkify(s){
   .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,function(m,label,u){return '<a href="'+siteUrl(u)+'" target="_blank" rel="noopener">'+label+'</a>';})
   .replace(/(https:\/\/(?:wa\.me\/5511994098125|rotalatina\.com\.br[^\s<]*|parceiros\.rotalatina\.com\.br[^\s<]*))/g,function(u){return '<a href="'+siteUrl(u)+'" target="_blank" rel="noopener">'+(u===WA?'WhatsApp':'abrir link')+'</a>';});
 }
-function add(text,who,actions){
+function add(text,who,actions,isWait){
  var d=document.createElement('div');d.className='lek-msg '+who;d.innerHTML=linkify(text);
  if(actions&&actions.length){
   var box=document.createElement('div');box.className='lek-actions';
@@ -121,10 +135,16 @@ function add(text,who,actions){
   });
   if(box.children.length)d.appendChild(box);
  }
- msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
+ msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
+ if(!isWait){chatMessages.push({who:who,text:String(text||'').slice(0,4000),actions:(actions||[]).filter(function(a){return a&&/^https:\/\//.test(a.url||'');}).slice(0,3).map(function(a){return{label:String(a.label||'Abrir').slice(0,60),url:String(a.url).slice(0,500)};})});chatMessages=chatMessages.slice(-40);persistChat();}
+ return d;
 }
-var greetingEl=add('Arrr! Sou o Lek.','bot');
-function setChatOpen(open){
+var greetingEl=null;
+if(chatMessages.length||pendingTexts.length){
+ var restoreList=chatMessages.slice();chatMessages=[];
+ restoreList.forEach(function(m){add(m.text,m.who,m.actions);});
+}else{greetingEl=add('Arrr! Sou o Lek.','bot');}
+function setChatOpen(open,restore){
  panel.classList.toggle('open',open);
  btn.classList.toggle('lek-hidden',open);
  btn.setAttribute('aria-expanded',open?'true':'false');
@@ -134,16 +154,17 @@ function setChatOpen(open){
   btn.querySelectorAll('video.lek-avatar').forEach(function(v){v.pause();});
   openCount++;preloadScene('lupa');preloadScene('digitando');
   if(!processing)interactScene(openCount%2?'aceno':'luneta',4200);
-  playVisible();input.focus();
+  playVisible();if(!restore)input.focus();
  }else{
   playVisible();
   if(!processing&&['olhar','espreguica','danca'].indexOf(currentScene)>=0)startIdle();
  }
+ persistChat();
 }
 btn.onclick=function(){setChatOpen(true);};
 panel.querySelector('#lek-close').onclick=function(){setChatOpen(false);btn.focus();};
 panel.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.classList.contains('open')){setChatOpen(false);btn.focus();}});
-input.addEventListener('input',function(){if(!processing)interactScene('mapa',3000);});
+input.addEventListener('input',function(){persistChat();if(!processing)interactScene('mapa',3000);});
 function token(){
  try{
   var ref=(SUPA.match(/https:\/\/([^.]+)\.supabase\.co/)||[])[1];
@@ -162,7 +183,7 @@ function loggedName(){
 }
 function rememberName(name){
  name=cleanPersonName(name);if(!name)return '';personName=name;
- try{sessionStorage.setItem('lek-person-name-'+context,name);}catch(e){}
+ try{sessionStorage.setItem('lek-person-name-'+context,name);}catch(e){}persistChat();
  return name;
 }
 function knownName(){
@@ -184,6 +205,7 @@ function withName(answer){
  return name+', '+out.charAt(0).toLowerCase()+out.slice(1);
 }
 function refreshGreeting(){
+ if(!greetingEl)return;
  var name=knownName();
  var onAcc=context!=='partner'&&/minha-conta\.html$/.test(location.pathname);
  var onSum=context!=='partner'&&/resumo\.html$/.test(location.pathname);
@@ -197,8 +219,9 @@ function refreshGreeting(){
  var onHome=context!=='partner'&&!/vendas-bc-2027|painel-admin/.test(location.pathname)&&/(^|\/)(index\.html)?$/.test(location.pathname)&&!/(bc|galeria-bc|termos)\.html$/.test(location.pathname);
  var onInvite=context==='partner'&&/aceitar-convite/.test(location.pathname);
  var onReset=context==='partner'&&/redefinir-senha/.test(location.pathname);var onDashboard=context==='partner'&&/painel-parceiro\/(index\.html)?$/.test(location.pathname);var onRegister=context==='partner'&&/cadastro-estabelecimento/.test(location.pathname);var onAccount=context==='partner'&&/painel-parceiro\/minha-conta/.test(location.pathname);var onEstablishment=context==='partner'&&/painel-parceiro\/estabelecimento/.test(location.pathname);var onRestaurant=context==='partner'&&/gestao-parceiros\/restaurantes/.test(location.pathname);var onTransport=context==='partner'&&/gestao-parceiros\/transporte-maritimo/.test(location.pathname);var onTerms=context==='partner'&&/termos-compromisso-parceiro/.test(location.pathname);var onUsageTerms=context==='partner'&&/termos-de-uso/.test(location.pathname);var onPrivacy=context==='partner'&&/politica-de-privacidade/.test(location.pathname);var onOther=context==='partner'&&/gestao-parceiros\/outros-parceiros/.test(location.pathname);
- if(name){greetingEl.innerHTML=linkify(onPrivacy?'Arrr, '+name+'! Sou o Lek. Você está lendo a Política de Privacidade da gestão, versão preliminar: aqui não aceita nada — o aceite é a caixinha na criação da conta. Qual seção você quer que eu explique?':onUsageTerms?'Arrr, '+name+'! Sou o Lek. Você está lendo os Termos de Uso da gestão, versão preliminar: aqui não aceita nada — o aceite é a caixinha na criação da conta. Qual seção você quer que eu explique?':onTerms?'Arrr, '+name+'! Sou o Lek. Você está lendo os Termos de Compromisso do Parceiro, versão 1.1: aqui não aceita nada — o aceite é a caixinha no cadastro. Qual cláusula você quer que eu explique?':onOther?'Arrr, '+name+'! Sou o Lek. Você está na área de outros parceiros: Visão Geral confere serviço e disponibilidade; Atendimentos lê voucher e escolhe o atendimento no cartão. Qual aba está aberta?':onTransport?'Arrr, '+name+'! Sou o Lek. Você está na área de transporte marítimo: Visão Geral confere embarcação, rotas e píer; Embarque lê voucher e escolhe o serviço no cartão. Qual aba está aberta?':onRestaurant?'Arrr, '+name+'! Sou o Lek. Você está na área do restaurante: Visão Geral confere horários e cadastro; Validação lê a refeição do dia. Qual aba está aberta?':onEstablishment?'Arrr, '+name+'! Sou o Lek. Você está na área do estabelecimento: me diz a aba — Visão Geral, Hóspedes & Reservas ou Check-in / Check-out — que eu te guio.':onRegister?'Arrr, '+name+'! Sou o Lek. Você está no cadastro de estabelecimento: me diz seu segmento e em qual etapa travou que eu te guio campo a campo.':onAccount?'Arrr, '+name+'! Sou o Lek. Você está na Minha conta da gestão: e-mail é só leitura, nome e telefone se corrigem nos campos e guardam no Salvar alterações. O que você quer mudar?':onDashboard?'Arrr, '+name+'! Sou o Lek. Você está no dashboard da gestão: me diz se quer achar um estabelecimento, entender uma situação ou abrir a Caixa de entrada que eu te guio.':onReset?'Arrr, '+name+'! Sou o Lek. Você está em Redefinir senha: me diz o que a tela mostra — validando, link inválido, campos da nova senha ou senha redefinida — que eu te guio. Nunca manda sua senha aqui.':onInvite?'Arrr, '+name+'! Sou o Lek. Você está no convite de colaborador: confere o resumo e me diz o que a tela mostra que eu te guio no aceite.':onAcc?'Arrr, '+name+'! Sou o Lek. Você está na sua conta: pagar parcela é em Compras, credencial em Vouchers, código do quarto em Hospedagem. Travou, me chama.':onSum?'Arrr, '+name+'! Sou o Lek. Você está no resumo, última etapa: confere itens e fichas, escolhe o pagamento e entra na conta. Travou, me chama.':onAdd?'Arrr, '+name+'! Sou o Lek. Você está nos adicionais, etapa 3 de 4: tudo opcional, pode avançar sem nenhum. Quer acrescentar algo?':onInn?'Arrr, '+name+'! Sou o Lek. Você está na página da pousada: privativo escolhe o quarto no card, coletivo escolhe a pousada no cartão de tarifa. Travou, me chama.':onLod?'Arrr, '+name+'! Sou o Lek. Você está na hospedagem: compartilhado ou privativo? Se travar em algum passo, me chama.':onPkg?'Arrr, '+name+'! Sou o Lek. Você está nos pacotes: quer o mais completo, o meio-termo ou montar do seu jeito?':onTerms?'Arrr, '+name+'! Sou o Lek. Você está nos Termos: me diz o tema — cancelamento, bagagem, idade, quórum — que eu explico simples e aponto a seção.':onGal?'Arrr, '+name+'! Sou o Lek. Você está na galeria das edições passadas: quer ver foto de qual ano e dia, ou vídeo completo?':onBc?'Arrr, '+name+'! Sou o Lek. Você está na página da próxima edição, 14 a 16 de maio de 2027 em Araçatiba: quer depoimento, entender a vivência ou escolher pacote?':onHome?'Arrr, '+name+'! Sou o Lek. Você está na página inicial: daqui eu te levo ao evento, à galeria, aos depoimentos, à rádio ou direto aos pacotes. O que você quer fazer?':context==='partner'?'Arrr, '+name+'! Sou o Lek. Te ajudo com cadastro, tarifas, aprovação, equipe e check-in. Por onde começamos?':'Arrr, '+name+'! Sou o Lek. Te guio nos pacotes, hospedagem, pagamento e voucher. Por onde quer começar?');}
- else{askedName=true;greetingEl.innerHTML=linkify(onPrivacy?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: quer que eu explique alguma seção da Política de Privacidade ou onde fica o aceite?':onUsageTerms?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: quer que eu explique alguma seção dos Termos de Uso ou onde fica o aceite?':onTerms?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: quer que eu explique alguma cláusula dos Termos ou onde fica o aceite?':onOther?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer validar atendimento, ver histórico ou autorizar equipe?':onTransport?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer validar embarque, ver histórico ou autorizar equipe?':onRestaurant?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer validar refeição, ver histórico ou autorizar equipe?':onEstablishment?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer ver hóspedes, bloquear quarto, troca ou check-in?':onRegister?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: qual é o segmento e em qual etapa do cadastro você travou?':onAccount?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer mudar nome, telefone, e-mail ou senha?':onDashboard?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer achar um estabelecimento, entender uma situação ou abrir a Caixa de entrada?':onReset?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: a tela mostra validando, link inválido ou os campos da nova senha?':onInvite?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: a tela do convite mostra criar senha, entrar ou Aceitar convite?':onAcc?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer entrar, criar conta ou recuperar a senha?':onSum?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: travou em qual parte do resumo?':onAdd?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: quer acrescentar algum serviço ou seguir para o resumo?':onInn?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer quarto só seu ou dividir?':onLod?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: quarto compartilhado ou privativo?':onPkg?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer hospedagem e transporte pelo site ou prefere montar?':onTerms?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E qual regra você quer entender?':onGal?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: foto de qual edição você quer ver?':onBc?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer depoimento, entender a vivência ou escolher pacote?':onHome?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer conhecer o evento, ver fotos, ouvir a rádio ou escolher pacote?':context==='partner'?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer entrar, criar conta ou recuperar senha?':'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: pacote, hospedagem, pagamento ou voucher?');}
+ if(name){greetingEl.innerHTML=linkify(onPrivacy?'Arrr, '+name+'! Sou o Lek. Você está lendo a Política de Privacidade da gestão, versão preliminar: aqui não aceita nada — o aceite é a caixinha na criação da conta. Qual seção você quer que eu explique?':onUsageTerms?'Arrr, '+name+'! Sou o Lek. Você está lendo os Termos de Uso da gestão, versão preliminar: aqui não aceita nada — o aceite é a caixinha na criação da conta. Qual seção você quer que eu explique?':onTerms?'Arrr, '+name+'! Sou o Lek. Você está lendo os Termos de Compromisso do Parceiro, versão 1.1: aqui não aceita nada — o aceite é a caixinha no cadastro. Qual cláusula você quer que eu explique?':onOther?'Arrr, '+name+'! Sou o Lek. Você está na área de outros parceiros: Visão Geral confere serviço e disponibilidade; Atendimentos lê voucher e escolhe o atendimento no cartão. Qual aba está aberta?':onTransport?'Arrr, '+name+'! Sou o Lek. Você está na área de transporte marítimo: Visão Geral confere embarcação, rotas e píer; Embarque lê voucher e escolhe o serviço no cartão. Qual aba está aberta?':onRestaurant?'Arrr, '+name+'! Sou o Lek. Você está na área do restaurante: Visão Geral confere horários e cadastro; Validação lê a refeição do dia. Qual aba está aberta?':onEstablishment?'Arrr, '+name+'! Sou o Lek. Você está na área do estabelecimento: me diz a aba — Visão Geral, Hóspedes & Reservas ou Check-in / Check-out — que eu te guio.':onRegister?'Arrr, '+name+'! Sou o Lek. Você está no cadastro de estabelecimento: me diz seu segmento e em qual etapa travou que eu te guio campo a campo.':onAccount?'Arrr, '+name+'! Sou o Lek. Você está na Minha conta da gestão: e-mail é só leitura, nome e telefone se corrigem nos campos e guardam no Salvar alterações. O que você quer mudar?':onDashboard?'Arrr, '+name+'! Sou o Lek. Você está no dashboard da gestão: me diz se quer achar um estabelecimento, entender uma situação ou abrir a Caixa de entrada que eu te guio.':onReset?'Arrr, '+name+'! Sou o Lek. Você está em Redefinir senha: me diz o que a tela mostra — validando, link inválido, campos da nova senha ou senha redefinida — que eu te guio. Nunca manda sua senha aqui.':onInvite?'Arrr, '+name+'! Sou o Lek. Você está no convite de colaborador: confere o resumo e me diz o que a tela mostra que eu te guio no aceite.':context!=='partner'?'Arrr, '+name+'! Sou o Lek, um só para o site inteiro: rádio, roteiro, pacotes, hospedagem, pagamento, voucher ou Minha Conta — pergunta o tema que eu respondo, esteja você onde estiver. Travou numa tela, me diz onde clico aqui que eu guio.':'Arrr, '+name+'! Sou o Lek. Te ajudo com cadastro, tarifas, aprovação, equipe e check-in. Por onde começamos?');}
+ else{askedName=true;greetingEl.innerHTML=linkify(onPrivacy?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: quer que eu explique alguma seção da Política de Privacidade ou onde fica o aceite?':onUsageTerms?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: quer que eu explique alguma seção dos Termos de Uso ou onde fica o aceite?':onTerms?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: quer que eu explique alguma cláusula dos Termos ou onde fica o aceite?':onOther?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer validar atendimento, ver histórico ou autorizar equipe?':onTransport?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer validar embarque, ver histórico ou autorizar equipe?':onRestaurant?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer validar refeição, ver histórico ou autorizar equipe?':onEstablishment?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer ver hóspedes, bloquear quarto, troca ou check-in?':onRegister?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: qual é o segmento e em qual etapa do cadastro você travou?':onAccount?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer mudar nome, telefone, e-mail ou senha?':onDashboard?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer achar um estabelecimento, entender uma situação ou abrir a Caixa de entrada?':onReset?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: a tela mostra validando, link inválido ou os campos da nova senha?':onInvite?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: a tela do convite mostra criar senha, entrar ou Aceitar convite?':context!=='partner'?'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe, um só para o site inteiro. Como posso te chamar? E me conta: rádio, roteiro, pacote, hospedagem, pagamento ou voucher?':'Arrr! Sou o Lek, Poucas Penas dos mares do Caribe. Como posso te chamar? E me conta: você quer entrar, criar conta ou recuperar senha?');}
+ if(chatMessages.length&&chatMessages[0].who==='bot'){chatMessages[0].text=greetingEl.textContent;}persistChat();
 }
 refreshGreeting();
 
@@ -385,18 +408,19 @@ function localAnswer(text){
   return{answer:'Quero te responder certo, parceiro. É sobre cadastro, quartos e tarifas, hóspedes e reservas, equipe, check-in ou alguma página da gestão?',actions:gestao};
  }
  if(/^(oi+|ola+|opa+|e ai|fala lek|bom dia|boa tarde|boa noite)( lek| marujo)?$/.test(t))return{answer:context==='partner'?'Oi, parceiro! Sou o Lek. Posso te guiar no cadastro, tarifas, aprovação, equipe e check-in. O que você quer resolver primeiro?':'Oi, marujo! Sou o Lek. Posso te ajudar com pacote, hospedagem, pagamento ou voucher. O que você quer saber?',actions:pac};
+ if(/onde clico|o que faco aqui|to perdido|estou perdido|nessa tela|nesta tela|nessa pagina|nesta pagina|o que tem aqui|me ajuda aqui/.test(t)){var pc0=pageContext();if(/minha-conta/.test(pc0.path))return{answer:'Você está na Minha Conta, marujo. Use as abas para Roteiro, Compras, Hospedagem, Participantes, Vouchers, Mensagens, Ficha e Perfil. Me diz o que quer achar que eu te levo pela mão.',actions:conta};if(/resumo/.test(pc0.path))return{answer:'Você está no resumo. Confira pacote, hospedagem, adicionais, participantes, embarque e pagamento; só pague quando o total estiver certo.',actions:pac};if(/adicionais/.test(pc0.path))return{answer:'Você está nos adicionais, etapa 3 de 4: tudo opcional, pode avançar sem nenhum para o resumo.',actions:pac};if(/pousada/.test(pc0.path))return{answer:'Você está na página da pousada: privativo escolhe o quarto no card, coletivo escolhe a pousada no cartão de tarifa. Depois avance e confira o total.',actions:pac};if(/hospedagem/.test(pc0.path))return{answer:'Aqui você escolhe coletivo ou privativo; no coletivo, feminino, masculino ou misto. Depois toque numa pousada para ver quartos e vagas.',actions:pac};if(/vendas-bc-2027/.test(pc0.path))return{answer:'Você está nos pacotes: compare Experience, Confort, Essencial e Monte e toque no pacote para seguir. Quer o mais completo, o meio-termo ou montar do seu jeito?',actions:pac};if(/galeria-bc/.test(pc0.path))return{answer:'Você está na galeria: filtre edição e dia, toque numa foto para ampliar e use Ver mais momentos para carregar mais.',actions:[{label:'Ver galeria',url:'https://rotalatina.com.br/galeria-bc.html'}]};if(/termos/.test(pc0.path))return{answer:'Você está nos Termos: página de leitura. Me diz o tema — cancelamento, bagagem, idade, quórum — que eu explico simples.',actions:[{label:'Ler os termos',url:'https://rotalatina.com.br/termos.html'}]};if(/(^|\/)bc\.html$/.test(pc0.path))return{answer:'Você está na página da próxima edição: vivência, fotos de momentos e depoimentos; preço e compra ficam em Escolher meu pacote.',actions:[{label:'Ver Bachatas do Caribe',url:'https://rotalatina.com.br/bc.html'}].concat(pac)};return{answer:'Você está na página inicial: no topo ficam menu, rádio e Minha Conta; o botão amarelo leva ao evento e rolando tem essência, galeria e depoimentos. O que você quer fazer?',actions:[{label:'Ver Bachatas do Caribe',url:'https://rotalatina.com.br/bc.html'}].concat(pac)};}
  if(/gestao de parceiros|painel do parceiro|caixa de entrada|meus estabelecimentos|minha pousada ja tem reserva|reservas da minha pousada/.test(t))return{answer:'Isso fica na gestão de parceiros, marujo, e o Lek do site dos clientes não entra lá. Aqui eu te ajudo com pacotes, hospedagem, pagamento, voucher e Minha Conta.',actions:pac};
  if(/garantir acesso prioritario|tres dimensoes|quem viveu conta|professor de 2027|dj de 2027|quando e o bachatas|quando e o evento|escuna privativa/.test(t)){
   if(/professor|dj de 2027/.test(t))return{answer:'Os nomes dessa página são de depoimentos de edições passadas, marujo — não é escalação de 2027. Professor e DJ da próxima edição ainda não foram colocados nas páginas do site; esse tesouro deve ser revelado mais perto do evento.',actions:[{label:'Ver depoimentos',url:'https://rotalatina.com.br/bc.html#depoimentos'}]};
-  return{answer:'O Bachatas do Caribe 2027 é de 14 a 16 de maio de 2027, em Araçatiba, Ilha Grande. Nesta página você vê a vivência, as fotos de momentos e os depoimentos; preço e pacotes ficam em Garantir acesso prioritário ou Escolher meu pacote.',actions:[{label:'Ver Bachatas do Caribe',url:'https://rotalatina.com.br/bc.html'}].concat(pac)};
+  return{answer:'O Bachatas do Caribe 2027 é de 14 a 16 de maio de 2027, em Araçatiba, Ilha Grande. A página da próxima edição mostra a vivência, as fotos de momentos e os depoimentos; preço e pacotes ficam em Escolher meu pacote.',actions:[{label:'Ver Bachatas do Caribe',url:'https://rotalatina.com.br/bc.html'}].concat(pac)};
  }
  if(/o que tem aqui|onde compro aqui|cade o preco|nao tem preco|conhecer o bachatas|conhecer a proxima edicao|nossa essencia|explorar album|album completo|815 fotos|cursor escuna|barquinho no mouse|escuna no mouse|video sem som|dono de hospedagem|negocio turistico|o que e esse site|pagina inicial/.test(t)){
   var onHomeLocal=!/vendas-bc-2027|painel-admin/.test(location.pathname)&&/(^|\/)(index\.html)?$/.test(location.pathname)&&!/(bc|galeria-bc|termos)\.html$/.test(location.pathname);
-  if(/onde compro|cade o preco|nao tem preco/.test(t))return{answer:'Nesta página inicial não compra nem mostra preço, marujo — ela é a apresentação. Para comprar: menu Bachatas do Caribe → Escolher meu pacote. No celular: menu do topo → 02 Bachatas do Caribe → Escolher meu pacote.',actions:pac};
+  if(/onde compro|cade o preco|nao tem preco/.test(t))return{answer:'Compra é pelo menu Bachatas do Caribe → Escolher meu pacote, marujo. No celular: menu do topo → 02 Bachatas do Caribe → Escolher meu pacote.',actions:pac};
   if(/cursor|barquinho|escuna no mouse/.test(t))return{answer:'Não é vírus, marujo: é o cursor escuna de enfeite das páginas principais, só no computador. Não baixa nada e não aparece na compra nem na Minha Conta.',actions:[{label:'Ir para o início',url:'https://rotalatina.com.br/'}]};
   if(/album|815 fotos|600 fotos/.test(t))return{answer:'É a galeria da página inicial com as edições 2024 a 2026; são 815 momentos no álbum completo. Toca em Explorar álbum completo para ver tudo.',actions:[{label:'Ver galeria',url:'https://rotalatina.com.br/galeria-bc.html'}]};
   if(/dono de hospedagem|negocio turistico/.test(t))return{answer:'Essa parte é para dono de hospedagem ou negócio turístico: o botão Conhecer a Rota Latina Media abre audiovisual com drone e posicionamento em outra aba. Não é compra de pacote nem cadastro de parceiro do evento; parceria no evento é com o humano no WhatsApp: '+WA,actions:[{label:'Rota Latina Media',url:'https://media.rotalatina.com.br/home.html'},{label:'Chamar no WhatsApp',url:WA}]};
-  if(/video sem som/.test(t))return{answer:'O vídeo do começo da página inicial é sem som mesmo, marujo — só imagem do clima da ilha. Som aqui é a rádio: play no topo no computador, ou menu → Rádio Ao Vivo no celular.',actions:[{label:'Abrir o site e ouvir',url:'https://rotalatina.com.br/'}]};
+  if(/video sem som/.test(t))return{answer:'Vídeo de abertura do site é sem som mesmo, marujo — só imagem do clima da ilha. Som é a rádio: play no topo no computador, ou menu → Rádio Ao Vivo no celular.',actions:[{label:'Abrir o site e ouvir',url:'https://rotalatina.com.br/'}]};
   if(onHomeLocal)return{answer:'Você está na página inicial, marujo. No topo ficam menu, rádio e Minha Conta; o botão amarelo Conhecer o Bachatas do Caribe leva ao evento; rolando tem Nossa essência, o cartão do evento, a galeria das edições, depoimentos e a parte de donos de hospedagem. O que você quer fazer?',actions:[{label:'Ver Bachatas do Caribe',url:'https://rotalatina.com.br/bc.html'}].concat(pac)};
  }
  if(/radio|musica|ritmo|estacao|sintonizador|ouvir|escutar/.test(t))return{answer:'Tem rádio no topo das páginas principais, marujo. No computador, aperte o play ao lado da estação e toque em Ritmos para trocar entre Bachata, Reggaeton, Bachata Fusion, Samba, Pagode, Merengue, Salsa, Sertanejo e Vanera ou Forró eletrônico. No celular, abra o menu do topo e toque em Rádio Ao Vivo.',actions:[{label:'Abrir o site e ouvir',url:'https://rotalatina.com.br/'}]};
@@ -414,7 +438,6 @@ function localAnswer(text){
  if(/preco|valor|custa|quanto|pacote/.test(t))return{answer:'Experience R$ 1.966, Confort R$ 1.571, Essencial R$ 1.185 e Monte a partir de R$ 650. Quer que eu te ajude a escolher pelo seu jeito de viajar?',actions:pac};
  if(/pago|pagar|pagamento|pix|cartao|parcela/.test(t))return{answer:'Você escolhe no resumo: Pix à vista, Pix parcelado ou cartão. O site mostra os valores antes de pagar e nada fica registrado antes da confirmação.',actions:pac};
  if(/(pousada|quarto|hospedagem).*(vaga|para [0-9]|pra [0-9]|quatro|disponivel|cabe)|vaga para/.test(t))return{answer:'Não consegui consultar as vagas reais agora, marujo — não vou inventar disponibilidade. Abre a hospedagem no fluxo para ver pousadas e vagas, ou chama no WhatsApp: '+WA,actions:[{label:'Ver hospedagem',url:'https://rotalatina.com.br/vendas-bc-2027/hospedagem.html'},{label:'Chamar no WhatsApp',url:WA}]};
- if(/onde clico|o que faco aqui|to perdido|estou perdido|nessa tela|nesta tela|nessa pagina|nesta pagina/.test(t)){var pc=pageContext();if(/minha-conta/.test(pc.path))return{answer:'Você está na Minha Conta, marujo. Use as abas para Roteiro, Compras, Hospedagem, Participantes, Vouchers, Mensagens, Ficha e Perfil. Me diz o que quer achar que eu te levo pela mão.',actions:conta};if(/resumo/.test(pc.path))return{answer:'Você está no resumo. Confira pacote, hospedagem, adicionais, participantes, embarque e pagamento; só pague quando o total estiver certo.',actions:pac};if(/hospedagem|pousada/.test(pc.path))return{answer:'Aqui você escolhe coletivo ou privativo; no coletivo, feminino, masculino ou misto. Depois toque numa pousada para ver quartos e vagas.',actions:pac};}
  if(/hospedagem|pousada|quarto|dormir/.test(t))return{answer:'Experience e Confort incluem hospedagem. Essencial e Monte podem adicionar. Primeiro escolha o pacote e depois o site abre as pousadas do seu formato.',actions:pac};
  if(/voucher|codigo|ingresso|conta/.test(t))return{answer:'Depois da compra quitada, o voucher com QR e código curto fica em Minha Conta → Vouchers.',actions:conta};
  if(/obrigado|obrigada|valeu/.test(t))return{answer:'Arrr, por nada, marujo! Se travar em qualquer tela, chama o Lek.',actions:[]};
@@ -460,8 +483,10 @@ function ask(text){
  var saidName=nameFromText(text);if(saidName){rememberName(saidName);askedName=false;refreshGreeting();}
  clearTimeout(idleTimer);clearTimeout(sceneTimer);
  add(text,'me');input.value='';
- var job={id:++seq,text:text,wait:add('Lek está procurando no mapa...','bot')};
- queue.push(job);
+ pendingTexts.push(text);persistChat();
+ var waitEl=add('Lek está procurando no mapa...','bot',null,true);
+ var job={id:++seq,text:text,wait:waitEl};
+ queue.push(job);persistChat();
  processQueue();
 }
 function processQueue(){
@@ -475,8 +500,9 @@ function processQueue(){
    wait.remove();panel.classList.remove('think','typing');
    var finalAnswer=withName(answer);
    add(finalAnswer,'bot',actions);
-   history.push({role:'user',content:text},{role:'assistant',content:finalAnswer});history=history.slice(-8);
+   history.push({role:'user',content:text},{role:'assistant',content:finalAnswer});history=history.slice(-16);
    helpAttempts=unresolved?helpAttempts+1:0;
+   var pi=pendingTexts.indexOf(text);if(pi>=0)pendingTexts.splice(pi,1);persistChat();
    processing=false;
    if(queue.length){processQueue();}
    else{input.focus();interactScene(scene,5600);}
@@ -508,6 +534,14 @@ function processQueue(){
 }
 panel.querySelector('#lek-form').onsubmit=function(e){e.preventDefault();ask(input.value);};
 var quickBox=panel.querySelector('#lek-quick'),quickToggle=panel.querySelector('#lek-quick-toggle');
-quickToggle.onclick=function(){var open=quickBox.classList.toggle('open');quickToggle.setAttribute('aria-expanded',open?'true':'false');quickToggle.querySelector('small').textContent=open?'toque para fechar':'toque para abrir';};
-panel.querySelectorAll('#lek-quick-grid button').forEach(function(b){b.onclick=function(){quickBox.classList.remove('open');quickToggle.setAttribute('aria-expanded','false');quickToggle.querySelector('small').textContent='toque para abrir';ask(b.textContent);};});
+quickToggle.onclick=function(){var open=quickBox.classList.toggle('open');quickToggle.setAttribute('aria-expanded',open?'true':'false');quickToggle.querySelector('small').textContent=open?'toque para fechar':'toque para abrir';persistChat();};
+panel.querySelectorAll('#lek-quick-grid button').forEach(function(b){b.onclick=function(){quickBox.classList.remove('open');quickToggle.setAttribute('aria-expanded','false');quickToggle.querySelector('small').textContent='toque para abrir';persistChat();ask(b.textContent);};});
+if(restoredDraft)input.value=restoredDraft;
+if(restoredQuick){quickBox.classList.add('open');quickToggle.setAttribute('aria-expanded','true');quickToggle.querySelector('small').textContent='toque para fechar';}
+if(restoredOpen)setChatOpen(true,true);
+if(pendingTexts.length){
+ var resume=pendingTexts.slice();pendingTexts=[];
+ resume.forEach(function(t){var w=add('Lek está procurando no mapa...','bot',null,true);pendingTexts.push(t);queue.push({id:++seq,text:t,wait:w});});
+ persistChat();processQueue();
+}
 })();
