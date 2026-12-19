@@ -1,0 +1,10 @@
+{
+  // admin.rotalatina.com.br — painel admin (config.js gerado no build)
+  "name": "rotalatina-admin",
+  "compatibility_date": "2025-12-19",
+  "assets": {
+    "directory": "./dist-admin",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

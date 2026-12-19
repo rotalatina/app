@@ -2,6 +2,10 @@
 # (arquivos que ja estao no repositorio continuam la; isto so
 # esconde os arquivos novos/nao rastreados da pasta do projeto)
 node_modules/
+dist-main/
+dist-admin/
+dist-parceiros/
+painel-admin/js/config.js
 .vscode/
 .idea/
 *.bak
