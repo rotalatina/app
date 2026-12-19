@@ -69,6 +69,25 @@ function secondTry(answer,actions,attempts,context){
   if(!acts.some(a=>a.url===WHATSAPP))acts.push({label:"Chamar no WhatsApp",url:WHATSAPP});
   return {answer:answer.includes(WHATSAPP)?answer:answer+extra,actions:acts.slice(0,3),unresolved:true};
 }
+// Aprendizado semanal: o registro guarda só pergunta/resposta redigidas.
+// Nome conhecido, e-mail, telefone, documento, código e identificador saem
+// antes de gravar; compra, conta, sessão e IP nunca entram no registro.
+function redactLearningText(raw,personName=""){
+  let out=String(raw||"");
+  out=out.replace(/https:\/\/wa\.me\/\d+/gi,"[whatsapp]");
+  out=out.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[email]");
+  out=out.replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g,"[documento]");
+  out=out.replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g,"[documento]");
+  out=out.replace(/\bBDC[-\s]?\d{4,}\b/gi,"[codigo]");
+  out=out.replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi,"[identificador]");
+  out=out.replace(/([?&](?:token|code|email|cpf|telefone|phone)=)[^&\s]+/gi,"$1[removido]");
+  out=out.replace(/(?:\+?55[\s.-]?)?(?:\(?\d{2}\)?[\s.-]?)?9?\d{4}[\s.-]?\d{4}\b/g,"[telefone]");
+  out=out.replace(/\b\d{8,}\b/g,"[numero]");
+  out=out.replace(/((?:meu nome (?:é|e)|me chamo|pode me chamar de)\s+)[\p{L}'-]+/giu,"$1[nome]");
+  const name=cleanPersonName(personName||"");
+  if(name)out=out.replace(new RegExp("\\b"+name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","gi"),"[nome]");
+  return out.trim();
+}
 function classify(raw,context){
   const t=" "+norm(raw).trim()+" ";
   if(!t.trim())return {kind:"empty"};
@@ -1870,6 +1889,41 @@ async function rateLimited(req,context){
   }catch(_e){/* conversa segue mesmo se limite falhar */}
   return false;
 }
+async function logLearningConversation({message,answer,source,outcome,resolved,context,page,attempts,actions,personName}){
+  const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!url||!key||!String(message||"").trim())return;
+  let pagePath=String(page?.path||"").split(/[?#]/)[0].slice(0,200)||null;
+  try{if(pagePath&&/^https?:\/\//i.test(pagePath))pagePath=new URL(pagePath).pathname.slice(0,200);}catch(_e){pagePath=null;}
+  const row={
+    context,
+    page_path:pagePath,
+    page_tab:String(page?.tab||"").slice(0,80)||null,
+    page_step:String(page?.step||"").slice(0,80)||null,
+    package_code:String(page?.packageCode||"").slice(0,80)||null,
+    lodging_mode:String(page?.mode||"").slice(0,80)||null,
+    lodging_profile:String(page?.profile||"").slice(0,80)||null,
+    ticket_count:Number(page?.ticketCount)>=1&&Number(page?.ticketCount)<=20?Number(page.ticketCount):null,
+    question:redactLearningText(message,personName).slice(0,600),
+    answer:redactLearningText(answer,personName).slice(0,4000),
+    source:String(source||"unknown").slice(0,80),
+    outcome,
+    resolved:!!resolved,
+    help_attempts:attempts,
+    action_labels:(actions||[]).map(a=>String(a?.label||"").slice(0,80)).filter(Boolean).slice(0,3),
+  };
+  if(!row.question||!row.answer)return;
+  await fetch(`${url}/rest/v1/app_bdc2027_lek_conversations`,{
+    method:"POST",
+    headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=minimal"},
+    body:JSON.stringify(row),
+  });
+}
+function scheduleLearningConversation(payload){
+  // waitUntil mantém a gravação viva sem atrasar a resposta para a pessoa.
+  const pending=logLearningConversation(payload).catch(()=>{});
+  const runtime=globalThis.EdgeRuntime;
+  if(runtime&&typeof runtime.waitUntil==="function")runtime.waitUntil(pending);
+}
 async function ownSummary(req){
   const auth=req.headers.get("authorization")||"";
   const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY");
@@ -2154,7 +2208,10 @@ Deno.serve(async(req)=>{
   let personName=cleanPersonName(body.personName||"")||nameFromMessage(message);
   const reply=(answer,source,actions,unresolved=false)=>{
     const shaped=unresolved?secondTry(answer,actions,attempts,context):{answer,actions,unresolved:false};
-    return json({ok:true,answer:withName(shaped.answer,personName,context),source,actions:shaped.actions,unresolved:!!shaped.unresolved,personName:personName||null});
+    const finalAnswer=withName(shaped.answer,personName,context);
+    const outcome=source==="limit"?"limit":source==="guard"?"refused":source==="scope"?"scope":source==="name"?"name":shaped.unresolved?"unresolved":"resolved";
+    scheduleLearningConversation({message,answer:finalAnswer,source,outcome,resolved:outcome==="resolved",context,page,attempts,actions:shaped.actions,personName});
+    return json({ok:true,answer:finalAnswer,source,actions:shaped.actions,unresolved:!!shaped.unresolved,personName:personName||null});
   };
   if(await rateLimited(req,context))return reply("Calma! Muita pergunta de uma vez para este papagaio. Espera um minutinho ou chama no WhatsApp: "+WHATSAPP,"limit",ACTIONS.whatsapp,true);
   if(personName&&norm(message).split(/\s+/).length<=6&&(has(norm(message),["meu nome","me chamo","pode me chamar"])||/^sou (o |a )?[a-z\u00e0-\u00ff-]+$/.test(norm(message).trim())))
