@@ -2115,10 +2115,12 @@
     // o dono está atualizando um cadastro já enviado/aprovado. O admin
     // (Max) não precisa informar motivo para a própria edição.
     function updateChangeReasonVisibility() {
+      // Regra Max 21/12/2026: edição livre, sem motivo nem reaprovação.
       var wrap = document.getElementById('gp-change-reason-wrap');
-      if (!wrap) return;
+      if (wrap) wrap.hidden = true;
       var alreadyBeyond = Boolean(editId && currentRecordStatus && currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress');
-      wrap.hidden = !alreadyBeyond || isAdmin;
+      var draftBtnEl = document.getElementById('btn-save-draft');
+      if (draftBtnEl && alreadyBeyond && !isAdmin) draftBtnEl.hidden = true;
     }
     var PARTNER_TERMS_VERSION = '1.2';
     var partnerTermsAcceptedThisSave = false;
@@ -2976,20 +2978,6 @@
         currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress'
       );
       if (updatingApproved) {
-        var changeReasonEl = document.getElementById('est-change-reason');
-        var changeReason = ((changeReasonEl || {}).value || '').trim();
-        if (changeReason.length < 5) {
-          if (submitBtn) submitBtn.disabled = false;
-          if (draftBtn) draftBtn.disabled = false;
-          if (changeReasonEl) markFieldError(changeReasonEl, 'Informe o motivo da alteração (mínimo 5 caracteres).');
-          renderValidationSummary(statusEl, [{
-            el: changeReasonEl,
-            label: 'Motivo da alteração',
-            message: 'Informe o motivo da alteração (mínimo 5 caracteres).'
-          }]);
-          focusFieldSmoothly(changeReasonEl);
-          return;
-        }
         var changedSections = [];
         var sameJson = function (a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); };
         var origOp = originalDetails || {};
@@ -3029,10 +3017,10 @@
           actor: changeActor,
           submitted_at: changeNowIso,
           created_at: changeNowIso,
-          reason: changeReason,
+          reason: '',
           changes: changedSections,
           changes_text: changedSections.join(', '),
-          text: 'Cadastro atualizado. Motivo: ' + changeReason
+          text: 'Cadastro atualizado: ' + changedSections.join(', ')
         });
       }
 
