@@ -601,14 +601,14 @@
         roleInput.placeholder = 'Ex.: Proprietário';
       }
 
-      var PARTNER_TERMS_VERSION = '1.1';
+      var PARTNER_TERMS_VERSION = '1.2';
       var partnerTermsStatus = null;
       var termsCheckbox = form.querySelector('#partner-terms-accept');
       var termsLabel = form.querySelector('#partner-terms-check-label');
       var termsLink = form.querySelector('#partner-terms-link');
       var termsStatusEl = form.querySelector('#partner-terms-acceptance-status');
       if (isStaff && termsLabel) {
-        termsLabel.textContent = 'Confirmo que o parceiro leu e aceitou os Termos de Compromisso do Parceiro, versão 1.2, e que posso registrar esta confirmação. *';
+        termsLabel.textContent = 'Aceite dos Termos de Compromisso do Parceiro registrado pelo próprio parceiro.';
       }
       if (isStaff && termsLink) termsLink.href = 'gestao-parceiros/termos-compromisso-parceiro/index.html';
       function renderPartnerTermsStatus(data) {
@@ -616,16 +616,25 @@
         if (!termsStatusEl) return;
         if (!data || !data.accepted) {
           termsStatusEl.hidden = false;
-          termsStatusEl.textContent = 'Aceite da versão ' + PARTNER_TERMS_VERSION + ' ainda não registrado.';
-          if (termsCheckbox) { termsCheckbox.disabled = false; }
+          termsStatusEl.textContent = isStaff
+            ? 'O parceiro ainda não aceitou os Termos. O aceite é feito por ele na gestão de parceiros.'
+            : 'Aceite da versão ' + PARTNER_TERMS_VERSION + ' ainda não registrado.';
+          if (termsCheckbox) { termsCheckbox.checked = false; termsCheckbox.disabled = isStaff; }
           return;
         }
         var when = data.accepted_at ? new Date(data.accepted_at).toLocaleString('pt-BR') : '';
         var who = data.responsible_name || data.accepted_email || 'responsável';
         var origin = data.origin === 'admin_attestation' ? ' · confirmação registrada no painel admin' : '';
+        var outdated = data.needs_new_acceptance || (data.current_version && data.terms_version !== data.current_version);
         termsStatusEl.hidden = false;
-        termsStatusEl.textContent = 'Termos v' + data.terms_version + ' aceitos em ' + when + ' por ' + who + origin + '.';
-        if (termsCheckbox) { termsCheckbox.checked = true; termsCheckbox.disabled = true; }
+        termsStatusEl.textContent = 'Termos v' + data.terms_version + ' aceitos em ' + when + ' por ' + who + origin + '.'
+          + (outdated ? ' A versão atual é a v' + (data.current_version || PARTNER_TERMS_VERSION) + ': o parceiro aceita a nova versão no próximo envio; este envio segue pelo aceite da época.' : '');
+        if (termsCheckbox) {
+          // Admin nunca aceita pelo parceiro: caixinha só reflete o aceite real.
+          // Parceiro com aceite antigo marca de novo para aceitar a versão atual.
+          termsCheckbox.checked = isStaff || !outdated;
+          termsCheckbox.disabled = isStaff || !outdated;
+        }
       }
       async function loadPartnerTermsStatus(registrationId) {
         if (!registrationId || !client || typeof client.rpc !== 'function') return null;
@@ -636,9 +645,13 @@
         return null;
       }
       async function ensurePartnerTermsAccepted(registrationId) {
-        if (partnerTermsStatus && partnerTermsStatus.accepted) return partnerTermsStatus;
+        var okStatus = function (d) { return d && d.accepted && (isStaff || !d.needs_new_acceptance); };
+        if (okStatus(partnerTermsStatus)) return partnerTermsStatus;
         var loaded = await loadPartnerTermsStatus(registrationId);
-        if (loaded && loaded.accepted) return loaded;
+        if (okStatus(loaded)) return loaded;
+        if (isStaff) {
+          throw new Error('O parceiro ainda não aceitou os Termos de Compromisso. O aceite precisa ser feito por ele na gestão de parceiros.');
+        }
         if (!termsCheckbox || !termsCheckbox.checked) {
           if (termsCheckbox && typeof termsCheckbox.focus === 'function') termsCheckbox.focus();
           throw new Error('Marque a caixinha dos Termos de Compromisso do Parceiro para salvar ou aprovar.');

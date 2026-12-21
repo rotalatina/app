@@ -2120,7 +2120,7 @@
       var alreadyBeyond = Boolean(editId && currentRecordStatus && currentRecordStatus !== 'draft' && currentRecordStatus !== 'in_progress');
       wrap.hidden = !alreadyBeyond || isAdmin;
     }
-    var PARTNER_TERMS_VERSION = '1.1';
+    var PARTNER_TERMS_VERSION = '1.2';
     var partnerTermsAcceptedThisSave = false;
     function partnerTermsCheckbox() { return document.getElementById('partner-terms-accept'); }
     function renderPartnerTermsStatus(data) {
@@ -2135,7 +2135,10 @@
       var who = data.responsible_name || data.accepted_email || 'responsável';
       var origin = data.origin === 'admin_attestation' ? ' · confirmação registrada no painel admin' : '';
       el.hidden = false;
-      el.textContent = 'Termos v' + data.terms_version + ' aceitos em ' + when + ' por ' + who + origin + '.';
+      el.textContent = 'Termos v' + data.terms_version + ' aceitos em ' + when + ' por ' + who + origin + '.'
+        + (data.needs_new_acceptance ? ' A versão atual é a v' + (data.current_version || PARTNER_TERMS_VERSION) + ': marque a caixinha para aceitar a nova versão neste envio.' : '');
+      var cb = partnerTermsCheckbox();
+      if (cb) { cb.checked = !data.needs_new_acceptance; cb.disabled = !data.needs_new_acceptance; }
     }
     async function loadPartnerTermsStatus(registrationId) {
       if (!registrationId || !client || typeof client.rpc !== 'function') return null;
