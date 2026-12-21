@@ -962,7 +962,7 @@
       }).join('');
     }
 
-    // Hospedagem: tarifa e extra, um item por linha — o crédito de R$ 350
+    // Hospedagem: tarifa e extra, um item por linha — o crédito de R$ 400
     // NUNCA aparece para o cliente (decisão do Max, 08/12/2026): só a
     // tarifa e o extra entram no resumo; o crédito vive só no cálculo.
     var detailLine = function (label, value, cls) {

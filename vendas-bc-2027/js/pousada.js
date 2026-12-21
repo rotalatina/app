@@ -192,13 +192,13 @@
   }
 
   /* Regra de hospedagem (08/12/2026, quantidade do adicional Hospedagem):
-     o pacote já cobre R$ 350 por pessoa com crédito — Experience/Confort
-     no preço base (crédito 350 x ingressos); Essencial/Monte no adicional
+     o pacote já cobre R$ 400 por pessoa com crédito — Experience/Confort
+     no preço base (crédito 400 x ingressos); Essencial/Monte no adicional
      de R$ 500 para as pessoas do pedido (sem seletor de quantidade;
-     crédito 350 x ingressos). Pessoas hospedadas = ingressos. O card mostra só o extra acima do crédito; tarifa
+     crédito 400 x ingressos). Pessoas hospedadas = ingressos. O card mostra só o extra acima do crédito; tarifa
      coberta aparece como "Incluso no pacote". No privativo o preço do tier
-     é o total do quarto e o extra é quarto − 350 x crédito; no coletivo a
-     tarifa é por pessoa e o extra total é P x tarifa − 350 x crédito. */
+     é o total do quarto e o extra é quarto − 400 x crédito; no coletivo a
+     tarifa é por pessoa e o extra total é P x tarifa − 400 x crédito. */
   function ticketCount() {
     try {
       if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function') {
@@ -245,15 +245,15 @@
     if (!Number.isFinite(listed) || listed <= 0) return 0;
     /* 0 pessoas com crédito = tarifa cheia (09/12/2026): sem o adicional
        Hospedagem não há crédito — o mínimo antigo de 1 pessoa inventava
-       R$ 350 de crédito no preço exibido do quarto. */
-    return Math.max(0, listed - 350 * Math.max(0, Number(persons || 0) || 0));
+       R$ 400 de crédito no preço exibido do quarto. */
+    return Math.max(0, listed - 400 * Math.max(0, Number(persons || 0) || 0));
   }
 
   /* Extra total da hospedagem para a compra. */
   function lodgingExtraTotal(listedPrice, mode) {
     var listed = Number(listedPrice || 0);
     if (!Number.isFinite(listed) || listed <= 0) return 0;
-    var credit = 350 * lodgingCreditPersons();
+    var credit = 400 * lodgingCreditPersons();
     if (mode === 'privativo') return Math.max(0, listed - credit);
     return Math.max(0, lodgingPeople() * listed - credit);
   }
@@ -1480,7 +1480,7 @@
           pricedRooms.push({ capacity: cap, price: price });
           if (isSelected) { currentDetailRoom = entry; currentDetailPrice = price; currentDetailGuests = cap; }
         }
-        /* Extra do quarto com o crédito de 350 x pessoas com crédito. */
+        /* Extra do quarto com o crédito de 400 x pessoas com crédito. */
         var extra = price != null ? lodgingExtraFor(price, lodgingCreditPersons()) : 0;
         /* Filtro "Incluso no pacote" (09/12/2026): com o filtro ligado só
            aparecem os quartos qualificados — a mesma regra da lista
@@ -1970,7 +1970,7 @@
      botão "Selecionar quarto" (ou no card) marca o quarto, salva a
      hospedagem com o quarto (id do catálogo + nome) e mostra no resumo
      lá embaixo quanto o total subiu — o acréscimo é o valor da tabela
-     menos R$ 350 por ingresso da compra. Tocar DE NOVO no mesmo quarto
+     menos R$ 400 por ingresso da compra. Tocar DE NOVO no mesmo quarto
      desliga: o botão volta a transparente, o quarto sai do resumo e do
      total e a trava de 15 min é liberada. Tocar em OUTRO quarto TROCA:
      o anterior é desligado primeiro (trava liberada) e o novo é ligado,

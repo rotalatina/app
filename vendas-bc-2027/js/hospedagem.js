@@ -213,13 +213,13 @@
   }
 
   /* Regra de hospedagem (08/12/2026, quantidade do adicional Hospedagem):
-     o pacote já cobre R$ 350 por pessoa com crédito — Experience/Confort
-     no preço base (crédito 350 x ingressos); Essencial/Monte no adicional
+     o pacote já cobre R$ 400 por pessoa com crédito — Experience/Confort
+     no preço base (crédito 400 x ingressos); Essencial/Monte no adicional
      de R$ 500 para as pessoas do pedido (sem seletor de quantidade;
-     crédito 350 x ingressos). Pessoas hospedadas = ingressos. O card mostra só o extra acima do crédito; tarifa
+     crédito 400 x ingressos). Pessoas hospedadas = ingressos. O card mostra só o extra acima do crédito; tarifa
      coberta aparece como "Incluso no pacote". No privativo o preço do tier
-     é o total do quarto e o extra é quarto − 350 x crédito; no coletivo a
-     tarifa é por pessoa e o extra total é P x tarifa − 350 x crédito. */
+     é o total do quarto e o extra é quarto − 400 x crédito; no coletivo a
+     tarifa é por pessoa e o extra total é P x tarifa − 400 x crédito. */
   function ticketCount() {
     try {
       if (window.BC_SALE_STATE && typeof window.BC_SALE_STATE.ticketCount === 'function') {
@@ -266,15 +266,15 @@
     if (!Number.isFinite(listed) || listed <= 0) return 0;
     /* 0 pessoas com crédito = tarifa cheia (09/12/2026): sem o adicional
        Hospedagem não há crédito — o mínimo antigo de 1 pessoa inventava
-       R$ 350 de crédito no preço exibido do quarto. */
-    return Math.max(0, listed - 350 * Math.max(0, Number(persons || 0) || 0));
+       R$ 400 de crédito no preço exibido do quarto. */
+    return Math.max(0, listed - 400 * Math.max(0, Number(persons || 0) || 0));
   }
 
   /* Extra total da hospedagem para a compra. */
   function lodgingExtraTotal(listedPrice, mode) {
     var listed = Number(listedPrice || 0);
     if (!Number.isFinite(listed) || listed <= 0) return 0;
-    var credit = 350 * lodgingCreditPersons();
+    var credit = 400 * lodgingCreditPersons();
     if (mode === 'privativo') return Math.max(0, listed - credit);
     return Math.max(0, lodgingPeople() * listed - credit);
   }

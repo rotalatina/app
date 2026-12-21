@@ -1077,7 +1077,7 @@
         people += num(r.credit_persons);
       }
     });
-    return people > 0 ? Math.round(due / people * 100) / 100 : 350;
+    return people > 0 ? Math.round(due / people * 100) / 100 : 400;
   }
   function scenarioDefaultBusRj() {
     var rj = 0, sp = 0;
@@ -1262,7 +1262,7 @@
     var occupied = lodgingPeople * occupancy;
     var tariff = Math.max(0, num(sc.lodging_tariff));
     var lodgingDue = occupied * tariff;
-    var lodgingExtra = occupied * Math.max(0, tariff - 350);
+    var lodgingExtra = occupied * Math.max(0, tariff - 400);
     var revenue = (packageRevenue + addonRevenue) * (1 - discount) + lodgingExtra;
     var costAdjustment = lodgingDue;
     var partial = num(s.missing_item_costs) > 0 || num(s.lodging_missing_due) > 0;

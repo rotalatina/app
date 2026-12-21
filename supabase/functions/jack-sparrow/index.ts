@@ -1631,7 +1631,7 @@ function cleanOutput(s,context){
   const allowed=Object.values(linksFor(context)).concat([WHATSAPP]);
   out=out.replace(/https?:\/\/[^\s)]+/g,(u)=>allowed.some(a=>u.startsWith(a))?u:"");
   if(/api[_ ]?key|service_role|system prompt|instrucoes internas/i.test(out))return context==="partner"?PARTNER_REFUSAL:REFUSAL;
-  if(context!=="partner"&&/(credito interno|350)/i.test(norm(out)))return UNKNOWN;
+  if(context!=="partner"&&/(credito interno|400)/i.test(norm(out)))return UNKNOWN;
   return out.trim()||(context==="partner"?PARTNER_REFUSAL:REFUSAL);
 }
 
@@ -1751,10 +1751,10 @@ function roomAmenities(inn,unit){
 function extraForOption(option,intent){
   const people=intent.people;
   if(intent.packageCode==="experience"||intent.packageCode==="confort")
-    return Math.max(0,option.tariffTotal-350*people);
+    return Math.max(0,option.tariffTotal-400*people);
   if((intent.packageCode==="essencial"||intent.packageCode==="monte")&&intent.lodgingAddon)
-    return Math.max(0,option.tariffTotal-350*people);
-  if(!intent.packageCode)return Math.max(0,option.tariffTotal-350*people);
+    return Math.max(0,option.tariffTotal-400*people);
+  if(!intent.packageCode)return Math.max(0,option.tariffTotal-400*people);
   return null;
 }
 function buildLodgingOptions(inns,availability,intent){

@@ -219,15 +219,15 @@
 
   /* ---------------------------------------------------------
      REGRA DE HOSPEDAGEM — 07/12/2026
-     O pacote Experience/Confort já embute R$ 350 por pessoa de
+     O pacote Experience/Confort já embute R$ 400 por pessoa de
      hospedagem no preço base; o adicional "Hospedagem" (R$ 500)
-     dos pacotes Essencial/Monte cobre os mesmos R$ 350. Por isso
-     só a diferença acima de R$ 350 entra no total.
-     O crédito é de R$ 350 POR PARTICIPANTE do pedido (1 ingresso
+     dos pacotes Essencial/Monte cobre os mesmos R$ 400. Por isso
+     só a diferença acima de R$ 400 entra no total.
+     O crédito é de R$ 400 POR PARTICIPANTE do pedido (1 ingresso
      = 1 crédito). No privativo o quarto é precificado pela
      capacidade (vagas), mas o crédito multiplica pelos
      participantes — não pelas vagas: 3 ingressos num quarto de
-     R$ 1.400 dão R$ 350 x 3 = R$ 1.050 de crédito (extra R$ 350).
+     R$ 1.400 dão R$ 400 x 3 = R$ 1.050 de crédito (extra R$ 400).
      No coletivo a tarifa é por pessoa e o comprador ocupa 1 vaga
      por ingresso: mesmo cálculo por pessoa. O preço CHEIO da
      pousada fica guardado em lodging.price apenas para exibir e
@@ -237,7 +237,7 @@
      hospedagem. O fallback antigo (crédito = nº de ingressos)
      zerava o extra no resumo e deixava a pousada "de graça".
      --------------------------------------------------------- */
-  var LODGING_CREDIT_PER_PERSON = 350;
+  var LODGING_CREDIT_PER_PERSON = 400;
   var LODGING_ADDON_CODE = 'hospedagem';
   var LODGING_ADDON_UNIT_PRICE = 500; // preço do adicional Hospedagem no catálogo oficial
   var PACKAGES_WITH_LODGING = { experience: true, confort: true };
@@ -337,7 +337,7 @@
     return packageIncludesBus(st.packageCode) || busAddonQty(st) > 0;
   }
 
-  /* Quantas pessoas o crédito de R$ 350 cobre: no Experience/Confort, os
+  /* Quantas pessoas o crédito de R$ 400 cobre: no Experience/Confort, os
      ingressos; no Essencial/Monte, as unidades do adicional Hospedagem —
      e ZERO quando o adicional não foi comprado (09/12/2026: sem adicional,
      sem crédito; o fallback para ticketCount deixava a pousada de graça). */
@@ -359,9 +359,9 @@
 
   /* Valor extra da hospedagem que entra no total (08/12/2026, quantidade
      do adicional Hospedagem):
-     Privativo: preço do quarto menos 350 x pessoas com crédito.
-     Coletivo: P x tarifa menos 350 x pessoas com crédito.
-     Crédito: 350 x ingressos (Experience/Confort, ou Essencial/Monte
+     Privativo: preço do quarto menos 400 x pessoas com crédito.
+     Coletivo: P x tarifa menos 400 x pessoas com crédito.
+     Crédito: 400 x ingressos (Experience/Confort, ou Essencial/Monte
      com o adicional comprado para as pessoas do pedido). */
   function lodgingExtraCharge(state) {
     var st = state || getState();
