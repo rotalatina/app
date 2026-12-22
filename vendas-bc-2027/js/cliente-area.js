@@ -467,6 +467,10 @@
   // 3. INICIALIZAÇÃO DA SESSÃO E VERIFICAÇÃO DE AUTENTICAÇÃO
   // -----------------------------------------------------------
   async function initCustomerArea() {
+    /* Drawer ligado já no início (22/12/2026): o hambúrguer aparece
+       também deslogado, mas o setupDrawer só rodava no fim do caminho
+       logado — na tela de login o botão não abria nada. */
+    setupDrawer();
     /* Catálogo vivo (16/12/2026): voucher/compras leem BC_CATALOG; sem
        carregar, item novo do painel não aparecia aqui. */
     if (window.Catalog && typeof window.Catalog.carregar === 'function') {
@@ -559,7 +563,6 @@
       if (window.location.hash === '#compras') switchTab('orders');
       setupTabs();
       setupProfileForm();
-      setupDrawer();
       setupNotificationBell();
       setupMessagesLiveUpdates();
       initHeroVideo();
@@ -626,6 +629,13 @@
     if (notifBell) notifBell.hidden = true;
     if (sidebar) sidebar.style.display = 'none';
     if (wrapper) wrapper.style.gridTemplateColumns = '1fr';
+    /* Deslogado o drawer abre, mas sem identidade inventada nem
+       "Encerrar Sessão" sem sessão — mesmo padrão do drawer global,
+       que esconde o bloco do usuário. Sobra "Voltar para o site". */
+    var drawerUser = document.querySelector('.ca-drawer-user');
+    if (drawerUser) drawerUser.style.display = 'none';
+    var drawerLogout = document.getElementById('ca-drawer-logout');
+    if (drawerLogout) drawerLogout.style.display = 'none';
 
     if (main) {
       main.innerHTML =
@@ -6305,7 +6315,11 @@
       };
     }
 
-    // Teclado: ESC fecha e Tab mantém o foco dentro do drawer
+    // Teclado: ESC fecha e Tab mantém o foco dentro do drawer.
+    // Uma vez só: setupDrawer agora roda no início do init e o init
+    // pode ser chamado de novo sem empilhar listener.
+    if (state.drawerKeydownAttached) return;
+    state.drawerKeydownAttached = true;
     document.addEventListener('keydown', function (e) {
       if (!state.drawerOpen) return;
       if (e.key === 'Escape') {
