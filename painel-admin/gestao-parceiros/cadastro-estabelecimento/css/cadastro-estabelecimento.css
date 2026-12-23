@@ -4765,9 +4765,6 @@ label.gp-label {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-qty-wrap { display: flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; }
-:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-qty-label { font-size: 0.8rem; font-weight: 700; color: #e8dcc3; white-space: nowrap; }
-:is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-qty-input { display: block !important; width: 58px !important; min-width: 58px; text-align: center; padding-left: 0.25rem; padding-right: 0.25rem; }
 .gp-form-error-summary { border: 2px solid #ef4444; background: rgba(239,68,68,.12); color: #fecaca; border-radius: 10px; padding: 0.8rem 1rem; margin: 0 0 1rem; font-weight: 700; line-height: 1.5; }
 .gp-form-error-summary button { display: block; background: none; border: 0; color: #fecaca; font: inherit; font-weight: 700; text-align: left; padding: 0.15rem 0; cursor: pointer; text-decoration: underline; }
 :is(body#partner-cadastro-root, #admin-detail-shared-form-mount) .gp-bed-remove-btn { flex: 0 0 auto; }

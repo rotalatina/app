@@ -51,10 +51,10 @@
     var capEl = roomDiv.querySelector('.gp-room-capacity-select') || roomDiv.querySelector('.gp-room-capacity-input');
     var cap = parseInt((capEl || {}).value || '0', 10) || 0;
     var sleeps = 0, beds = 0;
+    // Cada linha é UMA cama (sem campo Qtd): soma linha a linha.
     roomDiv.querySelectorAll('.gp-bed-row').forEach(function (row) {
       var sel = row.querySelector('.gp-bed-type-select');
-      var qty = parseInt((row.querySelector('.gp-bed-qty-input') || {}).value || '1', 10) || 0;
-      if (sel && BED_SLEEPS[sel.value] && qty > 0) { sleeps += BED_SLEEPS[sel.value] * qty; beds += qty; }
+      if (sel && BED_SLEEPS[sel.value]) { sleeps += BED_SLEEPS[sel.value]; beds += 1; }
     });
     return { cap: cap, sleeps: sleeps, beds: beds, valid: beds > 0 && cap > 0 && sleeps === cap, capEl: capEl };
   }
@@ -66,6 +66,7 @@
       roomDiv.classList.add('gp-room-logic-invalid');
       if (logic.capEl) { logic.capEl.classList.add('gp-is-invalid'); logic.capEl.setAttribute('aria-invalid','true'); }
       if (bedsBox) bedsBox.classList.add('gp-beds-invalid');
+      roomDiv.querySelectorAll('.gp-bed-type-select').forEach(function (sel) { sel.classList.add('gp-is-invalid'); sel.setAttribute('aria-invalid','true'); });
       if (alertEl) {
         alertEl.style.display = 'block';
         alertEl.textContent = logic.beds === 0
@@ -76,6 +77,7 @@
       roomDiv.classList.remove('gp-room-logic-invalid');
       if (logic.capEl) { logic.capEl.classList.remove('gp-is-invalid'); logic.capEl.removeAttribute('aria-invalid'); }
       if (bedsBox) bedsBox.classList.remove('gp-beds-invalid');
+      roomDiv.querySelectorAll('.gp-bed-type-select').forEach(function (sel) { sel.classList.remove('gp-is-invalid'); sel.removeAttribute('aria-invalid'); });
       if (alertEl) { alertEl.style.display = 'none'; alertEl.textContent = ''; }
     }
     return logic;
@@ -470,11 +472,8 @@
     var bedRows = roomDiv.querySelectorAll('.gp-bed-row');
     bedRows.forEach(function (row) {
       var sel = row.querySelector('.gp-bed-type-select');
-      var qtyInput = row.querySelector('.gp-bed-qty-input');
       var bedType = sel ? sel.value : 'casal';
-      var qty = parseInt(qtyInput ? qtyInput.value : '1', 10) || 1;
-      var sleeps = BED_SLEEPS[bedType] || 1;
-      totalSleeps += sleeps * qty;
+      totalSleeps += BED_SLEEPS[bedType] || 1;
     });
 
     if (totalSleeps > 0 && (!capInput.value || capInput.dataset.manual !== 'true')) {
@@ -494,7 +493,7 @@
     markRoomLogic(roomDiv);
   }
 
-  function addBedRow(bedsList, roomDiv, initialType, initialQty) {
+  function addBedRow(bedsList, roomDiv, initialType) {
     var row = document.createElement('div');
     row.className = 'gp-bed-row';
     row.innerHTML =
@@ -508,8 +507,6 @@
         '<option value="colchao_adicional"' + (initialType === 'colchao_adicional' ? ' selected' : '') + '>Colchão adicional (1 pessoa)</option>' +
         '<option value="outros"' + (initialType === 'outros' ? ' selected' : '') + '>Outros</option>' +
       '</select>' +
-      '<label class="gp-bed-qty-wrap"><span class="gp-bed-qty-label">Qtd</span>' +
-      '<input class="gp-input gp-bed-qty-input" type="number" min="1" max="10" name="roomBedQty[]" value="' + (initialQty || 1) + '" aria-label="Quantidade desta cama"></label>' +
       '<button type="button" class="gp-bed-remove-btn" title="Remover cama" aria-label="Remover cama">✕</button>';
 
     row.querySelector('.gp-bed-remove-btn').addEventListener('click', function () {
@@ -524,11 +521,6 @@
       updateRoomCapacity(roomDiv);
       if (typeof updateSummaryPanel === 'function') updateSummaryPanel();
     });
-    row.querySelector('.gp-bed-qty-input').addEventListener('input', function () {
-      updateRoomCapacity(roomDiv);
-      if (typeof updateSummaryPanel === 'function') updateSummaryPanel();
-    });
-
     bedsList.appendChild(row);
     var bedSel = row.querySelector('.gp-bed-type-select');
     if (bedSel && typeof initCustomSelect === 'function') {
@@ -1359,7 +1351,9 @@
     });
 
     var capInput = parentCard.querySelector('.gp-room-capacity-select') || parentCard.querySelector('.gp-room-capacity-input');
-    if (data.commercial_capacity != null) capInput.dataset.manual = 'true';
+    // Quarto já salvo: capacidade cadastrada não é sobrescrita pela soma
+    // das camas — se não fechar, abre em vermelho (não corrige sozinho).
+    if (data.commercial_capacity != null || data.capacity != null || data.id || data.catalog_room_id) capInput.dataset.manual = 'true';
     function onCapacityChange() {
       capInput.dataset.manual = 'true';
       updateRoomCapacity(group);
@@ -1383,16 +1377,17 @@
       ? data.beds_configuration
       : (data.id || data.catalog_room_id ? [] : [{ bed_type: 'casal', quantity: 1 }]);
 
+    // Cada registro salvo é UMA linha/cama, mesmo com quantity > 1 antigo:
+    // não inventar linhas a partir da quantidade — se não fechar com a
+    // capacidade, o erro aparece em vermelho nos campos (ex.: 1 casal,
+    // capacidade 6). Ao salvar, grava quantity: 1 por linha.
     bedsConfig.forEach(function (b) {
       var bType = (b && (b.bed_type || b.bed_code)) || 'casal';
-      var bQty = Math.max(1, parseInt((b && b.quantity) || '1', 10) || 1);
-      for (var qIdx = 0; qIdx < bQty; qIdx++) {
-        addBedRow(bedsList, group, bType, 1);
-      }
+      addBedRow(bedsList, group, bType);
     });
 
     addBedBtn.addEventListener('click', function () {
-      addBedRow(bedsList, group, 'solteiro', 1);
+      addBedRow(bedsList, group, 'solteiro');
       updateRoomCapacity(group);
       if (typeof updateSummaryPanel === 'function') updateSummaryPanel();
     });
@@ -2825,18 +2820,16 @@
               var hasInvalidBed = false;
               bedRowsCheck.forEach(function (bRow) {
                 var bSel = bRow.querySelector('.gp-bed-type-select');
-                var bQtyInp = bRow.querySelector('.gp-bed-qty-input');
                 var bTypeVal = String((bSel || {}).value || '').trim();
-                var bQtyVal = parseInt((bQtyInp || {}).value || '0', 10);
-                if (!bTypeVal || allowedBedTypes.indexOf(bTypeVal) === -1 || !bQtyVal || bQtyVal < 1) {
+                if (!bTypeVal || allowedBedTypes.indexOf(bTypeVal) === -1) {
                   hasInvalidBed = true;
                   if (bSel) markFieldError(bSel, 'Selecione um tipo de cama válido.');
                 } else {
-                  totalBedSleeps += (BED_SLEEPS[bTypeVal] || 1) * bQtyVal;
+                  totalBedSleeps += BED_SLEEPS[bTypeVal] || 1;
                 }
               });
               if (hasInvalidBed) {
-                markRoomCardError(rEl, 'Confira o tipo e a quantidade de camas.');
+                markRoomCardError(rEl, 'Confira o tipo de cama.');
                 validationErrors.push({ el: rEl, label: roomLabel, message: 'Configuração de camas inválida.' });
               } else if (rCapVal > 0 && totalBedSleeps !== rCapVal) {
                 var msgCap = 'Configuração de camas inválida: as camas somam ' + totalBedSleeps + ' vaga(s), mas a capacidade selecionada é de ' + rCapVal + ' hóspedes. Adicione camas ou ajuste a capacidade.';
@@ -2943,19 +2936,12 @@
           var rBath = (rEl.querySelector('.gp-room-bath-select') || {}).value || 'privativo';
           var rExtraAmen = (rEl.querySelector('.gp-room-extra-amenities') || {}).value || '';
 
-          var bedMap = {};
-          var bedOrder = [];
+          // Uma linha = uma cama = um registro com quantity: 1
+          // (quarto misto: 1 casal + 2 beliches = 3 registros).
+          var bedConfigs = [];
           rEl.querySelectorAll('.gp-bed-row').forEach(function (bRow) {
             var bType = String((bRow.querySelector('.gp-bed-type-select') || {}).value || 'casal').trim() || 'casal';
-            var bQty = Math.max(1, parseInt((bRow.querySelector('.gp-bed-qty-input') || {}).value || '1', 10) || 1);
-            if (!bedMap[bType]) {
-              bedMap[bType] = 0;
-              bedOrder.push(bType);
-            }
-            bedMap[bType] += bQty;
-          });
-          var bedConfigs = bedOrder.map(function (bt) {
-            return { bed_type: bt, quantity: bedMap[bt] };
+            bedConfigs.push({ bed_type: bType, quantity: 1 });
           });
 
           var checkedAmenities = [];
@@ -3452,8 +3438,7 @@
                     var cSleeps = 0;
                     cBedRows.forEach(function (br) {
                       var bt = String((br.querySelector('.gp-bed-type-select') || {}).value || '');
-                      var bq = parseInt((br.querySelector('.gp-bed-qty-input') || {}).value || '1', 10) || 1;
-                      cSleeps += (BED_SLEEPS[bt] || 0) * bq;
+                      cSleeps += BED_SLEEPS[bt] || 0;
                     });
                     var isSuspect = (cBedRows.length === 0) || (cCap > 0 && cSleeps !== cCap) || /cama/i.test(roomErrText)
                       || (cName && roomErrText.indexOf(cName) !== -1);
