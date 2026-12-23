@@ -1546,6 +1546,68 @@
           additionalEl.textContent = JSON.stringify(contract.getAdditionalData(data).extraOperationalDetails || {}, null, 2);
         }
         updateSummaryPanel();
+        markExistingErrorsOnOpen();
+      }
+
+      // Cadastro existente com erro já abre em vermelho (admin e parceiro),
+      // sem esperar tentar salvar: fotos externas faltando/excedendo e
+      // capacidade que não fecha com as camas.
+      function markExistingErrorsOnOpen() {
+        var BED_SLEEPS = { solteiro: 1, casal: 2, queen: 2, king: 2, beliche: 2, sofa_cama: 1, colchao_adicional: 1, outros: 1 };
+        function fieldError(el, message) {
+          if (!el) return;
+          el.classList.add('gp-is-invalid');
+          el.setAttribute('aria-invalid', 'true');
+          var next = el.nextElementSibling;
+          if (next && next.classList.contains('gp-field-error-msg')) next.remove();
+          var err = document.createElement('div');
+          err.className = 'gp-field-error-msg';
+          err.setAttribute('role', 'alert');
+          err.textContent = message;
+          if (el.parentNode) el.parentNode.insertBefore(err, el.nextSibling);
+        }
+        var extInput = form.querySelector('#est-photos-input');
+        if (generalPhotos.length < 3 || generalPhotos.length > 12) {
+          fieldError(extInput, generalPhotos.length < 3
+            ? 'Envie pelo menos 3 fotos externas do estabelecimento (fachada, entrada e área comum). Agora: ' + generalPhotos.length + '.'
+            : 'Fotos externas: máximo 12. Agora: ' + generalPhotos.length + '. Remova o excesso.');
+          var extSec = extInput ? extInput.closest('.gp-photos-section') : null;
+          if (extSec) extSec.classList.add('gp-photo-box-invalid');
+        }
+        form.querySelectorAll('.gp-room-item').forEach(function (roomEl) {
+          var capEl = roomEl.querySelector('.gp-room-capacity-select') || roomEl.querySelector('.gp-room-capacity-input');
+          var cap = parseInt((capEl || {}).value || '0', 10) || 0;
+          var sleeps = 0, beds = 0;
+          roomEl.querySelectorAll('.gp-bed-row').forEach(function (row) {
+            var sel = row.querySelector('.gp-bed-type-select');
+            var qty = parseInt((row.querySelector('.gp-bed-qty-input') || {}).value || '1', 10) || 0;
+            if (sel && BED_SLEEPS[sel.value] && qty > 0) { sleeps += BED_SLEEPS[sel.value] * qty; beds += qty; }
+          });
+          if (cap > 0 && (beds === 0 || sleeps !== cap)) {
+            roomEl.classList.add('gp-room-logic-invalid', 'gp-room-invalid');
+            if (capEl) { capEl.classList.add('gp-is-invalid'); capEl.setAttribute('aria-invalid', 'true'); }
+            var bedsBox = roomEl.querySelector('.gp-beds-builder');
+            if (bedsBox) bedsBox.classList.add('gp-beds-invalid');
+            var banner = roomEl.querySelector('.gp-room-error-banner');
+            if (banner) banner.remove();
+            banner = document.createElement('div');
+            banner.className = 'gp-room-error-banner';
+            banner.setAttribute('role', 'alert');
+            banner.textContent = beds === 0
+              ? 'Adicione camas: a capacidade é ' + cap + ' e não há cama cadastrada.'
+              : 'Não fecha: capacidade ' + cap + ', camas para ' + sleeps + '. Corrija para finalizar.';
+            roomEl.insertBefore(banner, roomEl.firstChild);
+          }
+          var roomThumbs = roomEl.querySelectorAll('.gp-room-photo-thumb, .gp-unit-photo-thumb');
+          if (roomThumbs.length > 8) {
+            roomEl.classList.add('gp-room-invalid');
+            var pBanner = document.createElement('div');
+            pBanner.className = 'gp-room-error-banner';
+            pBanner.setAttribute('role', 'alert');
+            pBanner.textContent = 'Máximo de 8 fotos por quarto. Agora: ' + roomThumbs.length + '. Remova o excesso.';
+            roomEl.insertBefore(pBanner, roomEl.firstChild);
+          }
+        });
       }
 
       if (options.registrationData) {
