@@ -592,6 +592,27 @@
       var isStaff = Boolean(options.isStaff || options.context === 'admin');
       initAllCustomSelects(form);
 
+      // Setinhas de explicação (sanfonas): o admin monta esta ficha pelo
+      // SharedEstablishmentForm e nunca chamava o initAccordions da página
+      // do parceiro, então a setinha não abria na ficha do admin.
+      // Delegação única no documento, idempotente.
+      if (document.documentElement.dataset.gpAccordionsBound !== 'true') {
+        document.documentElement.dataset.gpAccordionsBound = 'true';
+        document.addEventListener('click', function (e) {
+          var trigger = e.target.closest ? e.target.closest('.gp-accordion-trigger') : null;
+          if (!trigger) return;
+          var box = trigger.closest('.gp-accordion-box');
+          if (!box) return;
+          e.preventDefault();
+          var isOpen = box.classList.toggle('is-open');
+          trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          var content = box.querySelector('.gp-accordion-content');
+          if (content) content.hidden = !isOpen;
+          var icon = trigger.querySelector('.gp-accordion-icon');
+          if (icon) icon.textContent = isOpen ? '▴' : '▾';
+        });
+      }
+
       // Decisão de Max (11/12/2026, pergunta 8 do jogo): a função do
       // responsável é editável na ficha do admin. No formulário do
       // parceiro o campo continua somente leitura (readonly do template).
@@ -930,7 +951,7 @@
               '<option value="compartilhado"' + ((data.bathroom_type === 'shared' || data.bathroom_type === 'compartilhado') ? ' selected' : '') + '>Compartilhado</option>' +
             '</select>' +
           '</div>' +
-          '<div class="gp-field" style="margin-top:0.65rem;">' +
+          '<div class="gp-field gp-beds-builder" style="margin-top:0.65rem;">' +
             '<div class="gp-beds-section-head" style="display:flex;justify-content:flex-start;margin-bottom:0.4rem;">' +
               '<button type="button" class="gp-btn gp-btn-ghost gp-btn-add-bed" style="padding:0.25rem 0.65rem;font-size:0.82rem;color:var(--cyan-primary);border:1px solid rgba(56,189,248,0.3);border-radius:4px;">+ Adicionar cama</button>' +
             '</div>' +
@@ -1298,7 +1319,8 @@
               '<option value="colchao_adicional"' + (selType === 'colchao_adicional' ? ' selected' : '') + '>Colchão adicional (1 pessoa)</option>' +
               '<option value="outros"' + (selType === 'outros' ? ' selected' : '') + '>Outros</option>' +
             '</select>' +
-            '<input type="number" class="gp-input gp-bed-qty-input" min="1" max="10" value="' + selQty + '" style="width:70px;">' +
+            '<label class="gp-bed-qty-wrap"><span class="gp-bed-qty-label">Qtd</span>' +
+            '<input type="number" class="gp-input gp-bed-qty-input" min="1" max="10" value="' + selQty + '" aria-label="Quantidade desta cama"></label>' +
             '<button type="button" class="gp-btn gp-btn-ghost gp-btn-remove-bed" style="color:#FCA5A5;padding:0.25rem 0.5rem;">✕</button>';
 
           row.querySelector('.gp-btn-remove-bed').addEventListener('click', function () {
@@ -1553,6 +1575,13 @@
       // sem esperar tentar salvar: fotos externas faltando/excedendo e
       // capacidade que não fecha com as camas.
       function markExistingErrorsOnOpen() {
+        // Limpa marcas da rodada anterior para o vermelho acompanhar a correção.
+        form.querySelectorAll('.gp-room-error-banner, .gp-field-error-msg, .gp-form-error-summary').forEach(function (el) { el.remove(); });
+        form.querySelectorAll('.gp-room-logic-invalid, .gp-room-invalid, .gp-beds-invalid, .gp-photo-box-invalid').forEach(function (el) {
+          el.classList.remove('gp-room-logic-invalid', 'gp-room-invalid', 'gp-beds-invalid', 'gp-photo-box-invalid');
+        });
+        form.querySelectorAll('.gp-is-invalid').forEach(function (el) { el.classList.remove('gp-is-invalid'); el.removeAttribute('aria-invalid'); });
+        var foundErrors = [];
         var BED_SLEEPS = { solteiro: 1, casal: 2, queen: 2, king: 2, beliche: 2, sofa_cama: 1, colchao_adicional: 1, outros: 1 };
         function fieldError(el, message) {
           if (!el) return;
@@ -1573,6 +1602,9 @@
             : 'Fotos externas: máximo 12. Agora: ' + generalPhotos.length + '. Remova o excesso.');
           var extSec = extInput ? extInput.closest('.gp-photos-section') : null;
           if (extSec) extSec.classList.add('gp-photo-box-invalid');
+          foundErrors.push({ el: extSec || extInput, message: generalPhotos.length < 3
+            ? 'Fotos externas faltando: envie pelo menos 3 (agora: ' + generalPhotos.length + ').'
+            : 'Fotos externas acima do máximo de 12 (agora: ' + generalPhotos.length + ').' });
         }
         form.querySelectorAll('.gp-room-item').forEach(function (roomEl) {
           var capEl = roomEl.querySelector('.gp-room-capacity-select') || roomEl.querySelector('.gp-room-capacity-input');
@@ -1597,6 +1629,8 @@
               ? 'Adicione camas: a capacidade é ' + cap + ' e não há cama cadastrada.'
               : 'Não fecha: capacidade ' + cap + ', camas para ' + sleeps + '. Corrija para finalizar.';
             roomEl.insertBefore(banner, roomEl.firstChild);
+            var roomNameEl = roomEl.querySelector('.gp-room-name-input');
+            foundErrors.push({ el: roomEl, message: 'Quarto "' + ((roomNameEl && roomNameEl.value) || 'sem nome') + '": ' + banner.textContent });
           }
           var roomThumbs = roomEl.querySelectorAll('.gp-room-photo-thumb, .gp-unit-photo-thumb');
           if (roomThumbs.length > 8) {
@@ -1606,8 +1640,40 @@
             pBanner.setAttribute('role', 'alert');
             pBanner.textContent = 'Máximo de 8 fotos por quarto. Agora: ' + roomThumbs.length + '. Remova o excesso.';
             roomEl.insertBefore(pBanner, roomEl.firstChild);
+            foundErrors.push({ el: roomEl, message: pBanner.textContent });
           }
         });
+        if (foundErrors.length > 0) {
+          var summary = document.createElement('div');
+          summary.className = 'gp-form-error-summary';
+          summary.setAttribute('role', 'alert');
+          var title = document.createElement('div');
+          title.textContent = 'Corrija para finalizar (' + foundErrors.length + (foundErrors.length === 1 ? ' erro' : ' erros') + '):';
+          summary.appendChild(title);
+          foundErrors.forEach(function (item) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = '• ' + item.message;
+            btn.addEventListener('click', function () {
+              if (item.el) item.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+            summary.appendChild(btn);
+          });
+          form.insertBefore(summary, form.firstChild);
+        }
+      }
+
+      // Vermelho ao vivo: mexer em capacidade, tipo ou quantidade de cama
+      // revalida na hora (some quando fecha, aparece quando quebra).
+      if (!form.dataset.gpLogicWatchBound) {
+        form.dataset.gpLogicWatchBound = 'true';
+        var revalidate = function (e) {
+          if (e.target.closest && e.target.closest('.gp-room-capacity-select, .gp-bed-type-select, .gp-bed-qty-input')) {
+            markExistingErrorsOnOpen();
+          }
+        };
+        form.addEventListener('change', revalidate);
+        form.addEventListener('input', revalidate);
       }
 
       if (options.registrationData) {

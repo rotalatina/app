@@ -508,7 +508,8 @@
         '<option value="colchao_adicional"' + (initialType === 'colchao_adicional' ? ' selected' : '') + '>Colchão adicional (1 pessoa)</option>' +
         '<option value="outros"' + (initialType === 'outros' ? ' selected' : '') + '>Outros</option>' +
       '</select>' +
-      '<input class="gp-input gp-bed-qty-input" type="hidden" name="roomBedQty[]" value="' + (initialQty || 1) + '">' +
+      '<label class="gp-bed-qty-wrap"><span class="gp-bed-qty-label">Qtd</span>' +
+      '<input class="gp-input gp-bed-qty-input" type="number" min="1" max="10" name="roomBedQty[]" value="' + (initialQty || 1) + '" aria-label="Quantidade desta cama"></label>' +
       '<button type="button" class="gp-bed-remove-btn" title="Remover cama" aria-label="Remover cama">✕</button>';
 
     row.querySelector('.gp-bed-remove-btn').addEventListener('click', function () {
