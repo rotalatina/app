@@ -494,14 +494,14 @@
   }
 
   function addBedRow(bedsList, roomDiv, initialType) {
+    // Legado queen/king (opções retiradas): mostra como casal (2 pessoas).
+    if (initialType === 'queen' || initialType === 'king') initialType = 'casal';
     var row = document.createElement('div');
     row.className = 'gp-bed-row';
     row.innerHTML =
       '<select class="gp-input gp-bed-type-select" name="roomBedType[]">' +
         '<option value="casal"' + (initialType === 'casal' ? ' selected' : '') + '>Cama de Casal (2 pessoas)</option>' +
         '<option value="solteiro"' + (initialType === 'solteiro' ? ' selected' : '') + '>Cama de Solteiro (1 pessoa)</option>' +
-        '<option value="queen"' + (initialType === 'queen' ? ' selected' : '') + '>Cama Queen (2 pessoas)</option>' +
-        '<option value="king"' + (initialType === 'king' ? ' selected' : '') + '>Cama King (2 pessoas)</option>' +
         '<option value="beliche"' + (initialType === 'beliche' ? ' selected' : '') + '>Beliche (2 pessoas)</option>' +
         '<option value="sofa_cama"' + (initialType === 'sofa_cama' ? ' selected' : '') + '>Sofá-cama (1 pessoa)</option>' +
         '<option value="colchao_adicional"' + (initialType === 'colchao_adicional' ? ' selected' : '') + '>Colchão adicional (1 pessoa)</option>' +
