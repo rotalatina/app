@@ -2370,6 +2370,11 @@
               selectedPhotos = loadedPhotos.slice();
               renderGeneralPhotos();
             }
+            if (selectedPhotos.length < MIN_EXTERNAL_PHOTOS && photosInput) {
+              markFieldError(photosInput, 'Envie pelo menos ' + MIN_EXTERNAL_PHOTOS + ' fotos externas do estabelecimento (fachada, entrada e área comum). Agora: ' + selectedPhotos.length + '.');
+              var extSec = photosInput.closest('.gp-photos-section');
+              if (extSec) extSec.classList.add('gp-photo-box-invalid');
+            }
           }
 
           // Carregar quartos existentes (fonte única via bundle canônico ou fallback Supabase, sem travar conta nova)
