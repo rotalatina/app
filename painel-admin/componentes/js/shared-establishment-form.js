@@ -1577,10 +1577,11 @@
         markExistingErrorsOnOpen();
       }
 
-      // Cadastro existente com erro já abre em vermelho (admin e parceiro),
-      // sem esperar tentar salvar: fotos externas faltando/excedendo e
-      // capacidade que não fecha com as camas.
-      function markExistingErrorsOnOpen() {
+      // Validação completa do cadastro (auditoria 23/12, bloco 1):
+      // cadastro existente com erro já abre em vermelho com resumo
+      // clicável, e salvar/aprovar (não-rascunho) é barrado com erro.
+      // Rascunho nunca passa por aqui como trava.
+      function validateEstablishmentForm() {
         // Limpa marcas da rodada anterior para o vermelho acompanhar a correção.
         form.querySelectorAll('.gp-room-error-banner, .gp-field-error-msg, .gp-form-error-summary').forEach(function (el) { el.remove(); });
         form.querySelectorAll('.gp-room-logic-invalid, .gp-room-invalid, .gp-beds-invalid, .gp-photo-box-invalid').forEach(function (el) {
@@ -1601,6 +1602,100 @@
           err.textContent = message;
           if (el.parentNode) el.parentNode.insertBefore(err, el.nextSibling);
         }
+
+        function el(id) { return form.querySelector('#' + id); }
+        function val(id) { var e = el(id); return e ? String(e.value || '').trim() : ''; }
+        function req(id, label, message) {
+          if (!val(id)) { fieldError(el(id), message || 'Campo obrigatório.'); foundErrors.push({ el: el(id), message: label + ': ' + (message || 'campo obrigatório.') }); return false; }
+          return true;
+        }
+        function bad(id, label, message) { fieldError(el(id), message); foundErrors.push({ el: el(id), message: label + ': ' + message }); }
+        function money(id) { var v = val(id); if (v === '') return null; if (v.indexOf(',') !== -1) v = v.replace(/\./g, '').replace(',', '.'); var n = parseFloat(v); return isNaN(n) ? NaN : n; }
+        function validCnpj(raw) {
+          var clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (!/^[A-Z0-9]{12}[0-9]{2}$/.test(clean) || /^(\d)\1{13}$/.test(clean)) return false;
+          var w1 = [5,4,3,2,9,8,7,6,5,4,3,2], w2 = [6,5,4,3,2,9,8,7,6,5,4,3,2], sum = 0, i, r, dv;
+          for (i = 0; i < 12; i++) sum += (clean.charCodeAt(i) - 48) * w1[i];
+          r = sum % 11; dv = r < 2 ? 0 : 11 - r;
+          if (parseInt(clean.charAt(12), 10) !== dv) return false;
+          sum = 0;
+          for (i = 0; i < 12; i++) sum += (clean.charCodeAt(i) - 48) * w2[i];
+          sum += dv * w2[12]; r = sum % 11;
+          return parseInt(clean.charAt(13), 10) === (r < 2 ? 0 : 11 - r);
+        }
+        function shiftCheck(dayLabel, openId, s1, e1, s2, e2) {
+          var openEl = el(openId);
+          if (openEl && !openEl.checked) return;
+          var a = val(s1), b = val(e1), c = val(s2), d = val(e2);
+          if (!a || !b) { bad(!a ? s1 : e1, dayLabel, 'Informe início e fim do turno.'); return; }
+          if (b <= a) { bad(e1, dayLabel, 'Fim do turno deve ser depois do início.'); return; }
+          if ((c && !d) || (!c && d)) { bad(!c ? s2 : e2, dayLabel, 'Informe início e fim do 2º turno.'); return; }
+          if (c && d) {
+            if (d <= c) bad(e2, dayLabel, 'Fim do 2º turno deve ser depois do início.');
+            else if (c < b) bad(s2, dayLabel, 'Turnos sobrepostos: o 2º turno começa antes de o 1º terminar.');
+          }
+        }
+        var estType = val('est-type') || val('est-type-select') || 'pousada';
+        req('est-name', 'Nome do estabelecimento');
+        if (req('est-cnpj', 'CNPJ / MEI') && !validCnpj(val('est-cnpj'))) bad('est-cnpj', 'CNPJ / MEI', 'CNPJ inválido. Confira as 14 posições.');
+        req('est-description', 'Apresentação do estabelecimento');
+        if (req('est-biz-phone', 'WhatsApp Comercial')) {
+          var phoneDigits = val('est-biz-phone').replace(/\D/g, '');
+          if (phoneDigits.length < 10 || phoneDigits.length > 11) bad('est-biz-phone', 'WhatsApp Comercial', 'Informe DDD + número válido.');
+        }
+        if (req('est-biz-email', 'E-mail Comercial') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('est-biz-email'))) bad('est-biz-email', 'E-mail Comercial', 'Informe um endereço de e-mail válido.');
+        if (estType === 'pousada') {
+          req('est-address-street', 'Logradouro');
+          req('est-address-neighborhood', 'Bairro / Localidade');
+          req('est-address-city', 'Cidade');
+          if (req('est-address-state', 'Estado (UF)') && !/^[A-Za-z]{2}$/.test(val('est-address-state'))) bad('est-address-state', 'Estado (UF)', 'Informe a UF com 2 letras.');
+          if (el('est-address-cep') && val('est-address-cep').replace(/\D/g, '').length !== 8) bad('est-address-cep', 'CEP', 'Informe os 8 dígitos do CEP.');
+          var ci = val('est-checkin'), co = val('est-checkout');
+          if (!ci) bad('est-checkin', 'Check-in', 'Campo obrigatório.');
+          if (!co) bad('est-checkout', 'Check-out', 'Campo obrigatório.');
+          if (ci && co && ci >= co) bad('est-checkout', 'Check-out', 'Horário invertido: check-out deve ser depois do check-in.');
+          var sys = val('est-hospitality-system');
+          if (['coletivo', 'privativo', 'hibrido'].indexOf(sys) === -1) {
+            var sysBox = form.querySelector('.gp-system-accordion') || el('est-hospitality-system');
+            foundErrors.push({ el: sysBox, message: 'Forma de reservas: escolha coletivo, privativo ou híbrido.' });
+          } else {
+            if (sys !== 'privativo') {
+              var col = money('est-price-collective');
+              if (col == null || !(col > 0)) bad('est-price-collective', 'Tarifa Coletiva', 'Informe uma tarifa maior que zero.');
+            }
+            if (sys !== 'coletivo') {
+              var anyPriv = false;
+              for (var t = 1; t <= 6; t++) {
+                var pv = money('est-price-priv-' + t);
+                if (pv != null) {
+                  if (!(pv > 0)) bad('est-price-priv-' + t, 'Preço privativo (' + t + ' pessoa' + (t > 1 ? 's' : '') + ')', 'Preço deve ser maior que zero.');
+                  else anyPriv = true;
+                }
+              }
+              if (!anyPriv) bad('est-price-priv-1', 'Preços privativos', 'Informe pelo menos um preço privativo maior que zero.');
+            }
+          }
+          if (form.querySelectorAll('.gp-room-item').length === 0) {
+            var roomsSec = form.querySelector('#section-pousada-rooms') || form.querySelector('#rooms-list');
+            if (roomsSec) roomsSec.classList.add('gp-photo-box-invalid');
+            foundErrors.push({ el: roomsSec, message: 'Pousada sem quartos: adicione pelo menos um tipo de quarto.' });
+          }
+        } else if (estType === 'restaurante') {
+          req('rest-cuisine', 'Especialidade / Culinária');
+          var rc = parseInt(val('rest-capacity'), 10);
+          if (!(rc > 0)) bad('rest-capacity', 'Capacidade de lugares sentados', 'Informe uma capacidade maior que zero.');
+          shiftCheck('Sexta-feira', 'rest-fri-open', 'rest-fri-start1', 'rest-fri-end1', 'rest-fri-start2', 'rest-fri-end2');
+          shiftCheck('Sábado', 'rest-sat-open', 'rest-sat-start1', 'rest-sat-end1', 'rest-sat-start2', 'rest-sat-end2');
+        } else if (estType === 'flexboat') {
+          req('flex-vessel-type', 'Tipo de Embarcação');
+          req('flex-vessel-name', 'Nome da Embarcação');
+          var fc = parseInt(val('flex-capacity'), 10);
+          if (!(fc > 0)) bad('flex-capacity', 'Capacidade de passageiros', 'Informe uma capacidade maior que zero.');
+          req('flex-pier', 'Píer / Local de embarque');
+          req('flex-routes', 'Rotas e Travessias Atendidas');
+        } else if (estType === 'outros') {
+          req('outros-service-type', 'Tipo de serviço oferecido');
+        }
         var extInput = form.querySelector('#est-photos-input');
         if (generalPhotos.length < 3 || generalPhotos.length > 12) {
           fieldError(extInput, generalPhotos.length < 3
@@ -1614,13 +1709,23 @@
         }
         form.querySelectorAll('.gp-room-item').forEach(function (roomEl) {
           var capEl = roomEl.querySelector('.gp-room-capacity-select') || roomEl.querySelector('.gp-room-capacity-input');
+          var roomNameCheck = roomEl.querySelector('.gp-room-name-input');
+          if (roomNameCheck && !String(roomNameCheck.value || '').trim()) {
+            fieldError(roomNameCheck, 'Informe o nome desta acomodação.');
+            foundErrors.push({ el: roomNameCheck, message: 'Quarto sem nome: informe o nome da acomodação.' });
+          }
+          var unitsEl = roomEl.querySelector('.gp-room-units-input') || roomEl.querySelector('.gp-room-units-select');
+          if (unitsEl && !(parseInt(unitsEl.value, 10) > 0)) {
+            fieldError(unitsEl, 'Informe quantas unidades deste quarto existem (maior que zero).');
+            foundErrors.push({ el: unitsEl, message: 'Quarto "' + ((roomNameCheck && roomNameCheck.value) || 'sem nome') + '": quantidade de unidades deve ser maior que zero.' });
+          }
           var cap = parseInt((capEl || {}).value || '0', 10) || 0;
           var sleeps = 0, beds = 0;
           roomEl.querySelectorAll('.gp-bed-row').forEach(function (row) {
             var sel = row.querySelector('.gp-bed-type-select');
             if (sel && BED_SLEEPS[sel.value]) { sleeps += BED_SLEEPS[sel.value]; beds += 1; }
           });
-          if (cap > 0 && (beds === 0 || sleeps !== cap)) {
+          if (cap <= 0 || beds === 0 || sleeps !== cap) {
             roomEl.classList.add('gp-room-logic-invalid', 'gp-room-invalid');
             if (capEl) { capEl.classList.add('gp-is-invalid'); capEl.setAttribute('aria-invalid', 'true'); }
             var bedsBox = roomEl.querySelector('.gp-beds-builder');
@@ -1631,9 +1736,11 @@
             banner = document.createElement('div');
             banner.className = 'gp-room-error-banner';
             banner.setAttribute('role', 'alert');
-            banner.textContent = beds === 0
-              ? 'Adicione camas: a capacidade é ' + cap + ' e não há cama cadastrada.'
-              : 'Não fecha: capacidade ' + cap + ', camas para ' + sleeps + '. Corrija para finalizar.';
+            banner.textContent = cap <= 0
+              ? 'Informe a capacidade do quarto (maior que zero) e as camas.'
+              : (beds === 0
+                ? 'Adicione camas: a capacidade é ' + cap + ' e não há cama cadastrada.'
+                : 'Não fecha: capacidade ' + cap + ', camas para ' + sleeps + '. Corrija para finalizar.');
             roomEl.insertBefore(banner, roomEl.firstChild);
             var roomNameEl = roomEl.querySelector('.gp-room-name-input');
             foundErrors.push({ el: roomEl, message: 'Quarto "' + ((roomNameEl && roomNameEl.value) || 'sem nome') + '": ' + banner.textContent });
@@ -1667,14 +1774,16 @@
           });
           form.insertBefore(summary, form.firstChild);
         }
+        return foundErrors;
       }
+      function markExistingErrorsOnOpen() { return validateEstablishmentForm(); }
 
       // Vermelho ao vivo: mexer em capacidade ou tipo de cama
       // revalida na hora (some quando fecha, aparece quando quebra).
       if (!form.dataset.gpLogicWatchBound) {
         form.dataset.gpLogicWatchBound = 'true';
         var revalidate = function (e) {
-          if (e.target.closest && e.target.closest('.gp-room-capacity-select, .gp-bed-type-select')) {
+          if (e.target.closest && (e.target.closest('.gp-room-capacity-select, .gp-bed-type-select') || e.target.classList.contains('gp-is-invalid'))) {
             markExistingErrorsOnOpen();
           }
         };
@@ -1700,6 +1809,26 @@
         var statusAlert = form.querySelector('#est-form-status');
         var submitBtn = form.querySelector('#btn-submit-est');
         if (submitBtn) submitBtn.disabled = true;
+
+        // Salvar/aprovar com erro é barrado antes de qualquer gravação;
+        // rascunho salva sempre. O resumo clicável já está no topo.
+        if (!isDraft) {
+          var validationErrors = validateEstablishmentForm();
+          if (validationErrors.length > 0) {
+            if (statusAlert) {
+              statusAlert.hidden = false;
+              statusAlert.className = 'gp-alert gp-alert-danger gp-form-status';
+              statusAlert.textContent = 'Não salvou: corrija os ' + validationErrors.length + ' campos destacados em vermelho (resumo no topo do formulário).';
+            }
+            var summaryEl = form.querySelector('.gp-form-error-summary');
+            if (summaryEl) summaryEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (submitBtn) submitBtn.disabled = false;
+            var verr = new Error('Cadastro com ' + validationErrors.length + ' erro(s) de validação: ' + validationErrors.map(function (e) { return e.message; }).join(' '));
+            verr.code = 'VALIDATION_ERRORS';
+            verr.validationErrors = validationErrors;
+            throw verr;
+          }
+        }
 
         if (statusAlert) {
           statusAlert.hidden = false;
@@ -1966,6 +2095,7 @@
       var instance = {
         populate: populateData,
         save: saveFormAction,
+        validate: validateEstablishmentForm,
         createRoomCard: createRoomCard,
         updateCategoryView: updateCategoryView,
         ensurePartnerTermsAccepted: ensurePartnerTermsAccepted,

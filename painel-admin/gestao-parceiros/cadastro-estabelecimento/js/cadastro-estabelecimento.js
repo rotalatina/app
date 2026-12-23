@@ -2667,6 +2667,101 @@
     form.addEventListener('input', onFormCorrection);
     form.addEventListener('change', onFormCorrection);
 
+    // Cadastro existente com erro já abre em vermelho com resumo
+    // clicável (auditoria 23/12), sem esperar tentar finalizar.
+    // Cadastro novo não abre vermelho; rascunho continua salvando.
+    if (editId && found) {
+      var openErrors = [];
+      function ov(id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }
+      function oBad(id, label, message) {
+        var e = document.getElementById(id);
+        if (e) markFieldError(e, message);
+        openErrors.push({ el: e, label: label, message: message });
+      }
+      function oReq(id, label) { if (!ov(id)) { oBad(id, label, 'Campo obrigatório.'); return false; } return true; }
+      function oMoney(id) { var v = ov(id); if (v === '') return null; if (v.indexOf(',') !== -1) v = v.replace(/\./g, '').replace(',', '.'); var n = parseFloat(v); return isNaN(n) ? NaN : n; }
+      function oShift(dayLabel, openId, s1, e1, s2, e2) {
+        var openEl = document.getElementById(openId);
+        if (openEl && !openEl.checked) return;
+        var a = ov(s1), b = ov(e1), c = ov(s2), d = ov(e2);
+        if (!a || !b) { oBad(!a ? s1 : e1, dayLabel, 'Informe início e fim do turno.'); return; }
+        if (b <= a) { oBad(e1, dayLabel, 'Fim do turno deve ser depois do início.'); return; }
+        if ((c && !d) || (!c && d)) { oBad(!c ? s2 : e2, dayLabel, 'Informe início e fim do 2º turno.'); return; }
+        if (c && d) {
+          if (d <= c) oBad(e2, dayLabel, 'Fim do 2º turno deve ser depois do início.');
+          else if (c < b) oBad(s2, dayLabel, 'Turnos sobrepostos: o 2º turno começa antes de o 1º terminar.');
+        }
+      }
+      var oType = ov('est-type') || 'pousada';
+      oReq('est-name', 'Nome do estabelecimento');
+      if (oReq('est-cnpj', 'CNPJ / MEI') && !isValidCNPJ(ov('est-cnpj'))) oBad('est-cnpj', 'CNPJ / MEI', 'CNPJ inválido. Confira as 14 posições.');
+      oReq('est-description', 'Apresentação do estabelecimento');
+      if (oReq('est-biz-phone', 'WhatsApp Comercial')) {
+        var pd = ov('est-biz-phone').replace(/\D/g, '');
+        if (pd.length < 10 || pd.length > 11) oBad('est-biz-phone', 'WhatsApp Comercial', 'Informe DDD + número válido.');
+      }
+      if (ov('est-biz-email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ov('est-biz-email'))) oBad('est-biz-email', 'E-mail Comercial', 'Informe um endereço de e-mail válido.');
+      if (selectedPhotos.length < MIN_EXTERNAL_PHOTOS || selectedPhotos.length > MAX_GENERAL_PHOTOS) {
+        var extEl = document.getElementById('est-photos-input');
+        var extMsg2 = selectedPhotos.length < MIN_EXTERNAL_PHOTOS
+          ? 'Envie pelo menos ' + MIN_EXTERNAL_PHOTOS + ' fotos externas. Agora: ' + selectedPhotos.length + '.'
+          : 'Fotos externas: máximo ' + MAX_GENERAL_PHOTOS + '. Agora: ' + selectedPhotos.length + '. Remova o excesso.';
+        if (extEl) { markFieldError(extEl, extMsg2); var extSec2 = extEl.closest('.gp-photos-section'); if (extSec2) extSec2.classList.add('gp-photo-box-invalid'); }
+        openErrors.push({ el: extEl, label: 'Fotos externas', message: extMsg2 });
+      }
+      if (oType === 'pousada') {
+        oReq('est-address-street', 'Logradouro');
+        oReq('est-address-neighborhood', 'Bairro / Localidade');
+        oReq('est-address-city', 'Cidade');
+        if (oReq('est-address-state', 'Estado (UF)') && !/^[A-Za-z]{2}$/.test(ov('est-address-state'))) oBad('est-address-state', 'Estado (UF)', 'Informe a UF com 2 letras.');
+        var oci = ov('est-checkin'), oco = ov('est-checkout');
+        if (!oci) oBad('est-checkin', 'Check-in', 'Campo obrigatório.');
+        if (!oco) oBad('est-checkout', 'Check-out', 'Campo obrigatório.');
+        if (oci && oco && oci >= oco) oBad('est-checkout', 'Check-out', 'Horário invertido: check-out deve ser depois do check-in.');
+        var osys = ov('est-hospitality-system');
+        if (['coletivo', 'privativo', 'hibrido'].indexOf(osys) === -1) {
+          openErrors.push({ el: form.querySelector('.gp-system-accordion'), label: 'Forma de reservas', message: 'Escolha coletivo, privativo ou híbrido.' });
+        } else {
+          if (osys !== 'privativo') { var ocol = oMoney('est-price-collective'); if (ocol == null || !(ocol > 0)) oBad('est-price-collective', 'Tarifa Coletiva', 'Informe uma tarifa maior que zero.'); }
+          if (osys !== 'coletivo') {
+            var oAny = false;
+            for (var ot = 1; ot <= 6; ot++) { var opv = oMoney('est-price-priv-' + ot); if (opv != null) { if (!(opv > 0)) oBad('est-price-priv-' + ot, 'Preço privativo (' + ot + ')', 'Preço deve ser maior que zero.'); else oAny = true; } }
+            if (!oAny) oBad('est-price-priv-1', 'Preços privativos', 'Informe pelo menos um preço privativo maior que zero.');
+          }
+        }
+        var roomItems = form.querySelectorAll('.gp-room-item');
+        if (roomItems.length === 0) {
+          var rSec = document.getElementById('section-pousada-rooms');
+          if (rSec) rSec.classList.add('gp-photo-box-invalid');
+          openErrors.push({ el: rSec, label: 'Quartos', message: 'Pousada sem quartos: adicione pelo menos um tipo de quarto.' });
+        }
+        roomItems.forEach(function (rEl) {
+          var logic = markRoomLogic(rEl);
+          var rn = rEl.querySelector('.gp-room-name-input');
+          if (rn && !String(rn.value || '').trim()) { markFieldError(rn, 'Informe o nome desta acomodação.'); openErrors.push({ el: rn, label: 'Quarto', message: 'Informe o nome da acomodação.' }); }
+          if (!logic.valid) openErrors.push({ el: rEl, label: 'Quarto "' + ((rn && rn.value) || 'sem nome') + '"', message: logic.beds === 0 ? 'Adicione camas para a capacidade ' + logic.cap + '.' : 'Não fecha: capacidade ' + logic.cap + ', camas para ' + logic.sleeps + '.' });
+          var rp = typeof rEl._getRoomPhotos === 'function' ? rEl._getRoomPhotos() : [];
+          if (rp.length > MAX_ROOM_PHOTOS) { markRoomCardError(rEl, 'Máximo de ' + MAX_ROOM_PHOTOS + ' fotos por quarto. Agora: ' + rp.length + '.'); openErrors.push({ el: rEl, label: 'Fotos do quarto', message: 'Máximo ' + MAX_ROOM_PHOTOS + ' fotos por quarto. Agora: ' + rp.length + '.' }); }
+        });
+      } else if (oType === 'restaurante') {
+        oReq('rest-cuisine', 'Especialidade / Culinária');
+        if (!(parseInt(ov('rest-capacity'), 10) > 0)) oBad('rest-capacity', 'Capacidade de lugares sentados', 'Informe uma capacidade maior que zero.');
+        oShift('Sexta-feira', 'rest-fri-open', 'rest-fri-start1', 'rest-fri-end1', 'rest-fri-start2', 'rest-fri-end2');
+        oShift('Sábado', 'rest-sat-open', 'rest-sat-start1', 'rest-sat-end1', 'rest-sat-start2', 'rest-sat-end2');
+      } else if (oType === 'flexboat') {
+        oReq('flex-vessel-type', 'Tipo de Embarcação');
+        oReq('flex-vessel-name', 'Nome da Embarcação');
+        if (!(parseInt(ov('flex-capacity'), 10) > 0)) oBad('flex-capacity', 'Capacidade de passageiros', 'Informe uma capacidade maior que zero.');
+        oReq('flex-pier', 'Píer / Local de embarque');
+        oReq('flex-routes', 'Rotas e Travessias Atendidas');
+      } else if (oType === 'outros') {
+        oReq('outros-service-type', 'Tipo de serviço oferecido');
+      }
+      if (openErrors.length > 0) {
+        renderValidationSummary(document.getElementById('est-form-status'), openErrors);
+      }
+    }
+
     // ============================================================
     // SALVAMENTO DE FORMULÁRIO (Rascunho ou Envio Final)
     // ============================================================
@@ -2888,6 +2983,89 @@
               addValidationError(dupUnitInput || rEl, roomLabel, dupMsg);
             }
           });
+        }
+        // ---- Auditoria 23/12 (bloco 1): campos * por categoria,
+        // pousada sem quartos/tarifa/horário/endereço barrados.
+        // Só no envio final; rascunho continua salvando sempre.
+        function fieldVal(id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }
+        function reqField(id, label) {
+          if (!fieldVal(id)) { addValidationError(document.getElementById(id), label, 'Campo obrigatório.'); return false; }
+          return true;
+        }
+        function moneyVal(id) { var v = fieldVal(id); if (v === '') return null; if (v.indexOf(',') !== -1) v = v.replace(/\./g, '').replace(',', '.'); var n = parseFloat(v); return isNaN(n) ? NaN : n; }
+        function shiftCheck(dayLabel, openId, s1, e1, s2, e2) {
+          var openEl = document.getElementById(openId);
+          if (openEl && !openEl.checked) return;
+          var a = fieldVal(s1), b = fieldVal(e1), c = fieldVal(s2), d = fieldVal(e2);
+          if (!a || !b) { addValidationError(document.getElementById(!a ? s1 : e1), dayLabel, 'Informe início e fim do turno.'); return; }
+          if (b <= a) { addValidationError(document.getElementById(e1), dayLabel, 'Fim do turno deve ser depois do início.'); return; }
+          if ((c && !d) || (!c && d)) { addValidationError(document.getElementById(!c ? s2 : e2), dayLabel, 'Informe início e fim do 2º turno.'); return; }
+          if (c && d) {
+            if (d <= c) addValidationError(document.getElementById(e2), dayLabel, 'Fim do 2º turno deve ser depois do início.');
+            else if (c < b) addValidationError(document.getElementById(s2), dayLabel, 'Turnos sobrepostos: o 2º turno começa antes de o 1º terminar.');
+          }
+        }
+        if (estType === 'pousada') {
+          reqField('est-address-street', 'Logradouro');
+          reqField('est-address-neighborhood', 'Bairro / Localidade');
+          reqField('est-address-city', 'Cidade');
+          if (reqField('est-address-state', 'Estado (UF)') && !/^[A-Za-z]{2}$/.test(fieldVal('est-address-state'))) {
+            addValidationError(document.getElementById('est-address-state'), 'Estado (UF)', 'Informe a UF com 2 letras.');
+          }
+          var ci = fieldVal('est-checkin'), co = fieldVal('est-checkout');
+          if (!ci) addValidationError(document.getElementById('est-checkin'), 'Check-in', 'Campo obrigatório.');
+          if (!co) addValidationError(document.getElementById('est-checkout'), 'Check-out', 'Campo obrigatório.');
+          if (ci && co && ci >= co) addValidationError(document.getElementById('est-checkout'), 'Check-out', 'Horário invertido: check-out deve ser depois do check-in.');
+          var sysRaw = fieldVal('est-hospitality-system');
+          if (['coletivo', 'privativo', 'hibrido'].indexOf(sysRaw) === -1) {
+            validationErrors.push({ el: form.querySelector('.gp-system-accordion') || document.getElementById('est-hospitality-system'), label: 'Forma de reservas', message: 'Escolha coletivo, privativo ou híbrido.' });
+          } else {
+            if (sysRaw !== 'privativo') {
+              var col = moneyVal('est-price-collective');
+              if (col == null || !(col > 0)) addValidationError(document.getElementById('est-price-collective'), 'Tarifa Coletiva', 'Informe uma tarifa maior que zero.');
+            }
+            if (sysRaw !== 'coletivo') {
+              var anyPriv = false;
+              for (var pt = 1; pt <= 6; pt++) {
+                var pv = moneyVal('est-price-priv-' + pt);
+                if (pv != null) {
+                  if (!(pv > 0)) addValidationError(document.getElementById('est-price-priv-' + pt), 'Preço privativo (' + pt + ' pessoa' + (pt > 1 ? 's' : '') + ')', 'Preço deve ser maior que zero.');
+                  else anyPriv = true;
+                }
+              }
+              if (!anyPriv) addValidationError(document.getElementById('est-price-priv-1'), 'Preços privativos', 'Informe pelo menos um preço privativo maior que zero.');
+            }
+          }
+          if (form.querySelectorAll('.gp-room-item').length === 0) {
+            var roomsSec = document.getElementById('section-pousada-rooms') || document.getElementById('rooms-list');
+            if (roomsSec) roomsSec.classList.add('gp-photo-box-invalid');
+            validationErrors.push({ el: roomsSec, label: 'Quartos', message: 'Pousada sem quartos: adicione pelo menos um tipo de quarto.' });
+          }
+          form.querySelectorAll('.gp-room-item').forEach(function (rEl) {
+            var capEl2 = rEl.querySelector('.gp-room-capacity-select') || rEl.querySelector('.gp-room-capacity-input');
+            if (capEl2 && !(parseInt(capEl2.value, 10) > 0)) {
+              markRoomCardError(rEl, 'Informe a capacidade do quarto (maior que zero).');
+              addValidationError(capEl2, 'Capacidade do quarto', 'Capacidade deve ser maior que zero.');
+            }
+            var unitsEl2 = rEl.querySelector('.gp-room-units-input') || rEl.querySelector('.gp-room-units-select');
+            if (unitsEl2 && !(parseInt(unitsEl2.value, 10) > 0)) {
+              markRoomCardError(rEl, 'Informe quantas unidades deste quarto existem (maior que zero).');
+              addValidationError(unitsEl2, 'Unidades do quarto', 'Quantidade deve ser maior que zero.');
+            }
+          });
+        } else if (estType === 'restaurante') {
+          reqField('rest-cuisine', 'Especialidade / Culinária');
+          if (!(parseInt(fieldVal('rest-capacity'), 10) > 0)) addValidationError(document.getElementById('rest-capacity'), 'Capacidade de lugares sentados', 'Informe uma capacidade maior que zero.');
+          shiftCheck('Sexta-feira', 'rest-fri-open', 'rest-fri-start1', 'rest-fri-end1', 'rest-fri-start2', 'rest-fri-end2');
+          shiftCheck('Sábado', 'rest-sat-open', 'rest-sat-start1', 'rest-sat-end1', 'rest-sat-start2', 'rest-sat-end2');
+        } else if (estType === 'flexboat') {
+          reqField('flex-vessel-type', 'Tipo de Embarcação');
+          reqField('flex-vessel-name', 'Nome da Embarcação');
+          if (!(parseInt(fieldVal('flex-capacity'), 10) > 0)) addValidationError(document.getElementById('flex-capacity'), 'Capacidade de passageiros', 'Informe uma capacidade maior que zero.');
+          reqField('flex-pier', 'Píer / Local de embarque');
+          reqField('flex-routes', 'Rotas e Travessias Atendidas');
+        } else if (estType === 'outros') {
+          reqField('outros-service-type', 'Tipo de serviço oferecido');
         }
       } else {
         // Modo Rascunho: SEMPRE permite salvar mesmo com campos vazios ou preenchidos incorretamente

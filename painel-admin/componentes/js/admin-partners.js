@@ -870,6 +870,14 @@
       if (!client || typeof client.rpc !== 'function') throw new Error('Conexão autenticada obrigatória.');
 
       if (contractAction === 'approve' || contractAction === 'reactivate') {
+        // Aprovar com erro de validação é barrado (auditoria 23/12):
+        // o formulário aberto é conferido antes de qualquer decisão.
+        if (state.activeSharedForm && typeof state.activeSharedForm.validate === 'function') {
+          var formErrors = state.activeSharedForm.validate();
+          if (formErrors && formErrors.length > 0) {
+            throw new Error('Não aprovou: corrija os ' + formErrors.length + ' campos destacados em vermelho no formulário. ' + formErrors.map(function (e) { return e.message; }).join(' '));
+          }
+        }
         if (state.activeSharedForm && typeof state.activeSharedForm.ensurePartnerTermsAccepted === 'function') {
           await state.activeSharedForm.ensurePartnerTermsAccepted(registrationId);
         } else {
