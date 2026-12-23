@@ -5038,3 +5038,13 @@ label.gp-label {
   .gp-room-actions-head .gp-unit-status-text {
   white-space: nowrap;
 }
+
+/* Validação parceiro 23/12/2026: erro em vermelho visível */
+.gp-room-item.gp-room-logic-invalid,
+.gp-room-item.gp-room-invalid { border: 2px solid #ef4444 !important; box-shadow: 0 0 0 3px rgba(239,68,68,.18); }
+.gp-beds-builder.gp-beds-invalid { outline: 2px solid #ef4444; outline-offset: 4px; border-radius: 8px; }
+.gp-capacity-alert { color: #fca5a5; font-weight: 700; }
+.gp-custom-select-wrapper:has(select.gp-is-invalid) .gp-custom-select-trigger { border: 2px solid #ef4444 !important; box-shadow: 0 0 0 3px rgba(239,68,68,.2); }
+.gp-photo-box-invalid { outline: 2px solid #ef4444; outline-offset: 4px; border-radius: 10px; }
+.gp-photo-limit-msg { color: #fca5a5; font-weight: 700; margin-top: .5rem; }
+.gp-room-photo-thumb, .gp-unit-photo-thumb, .gp-photo-thumb { content-visibility: auto; contain-intrinsic-size: 120px 90px; }

@@ -11,6 +11,75 @@
   var selectedPhotos = [];
   var ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
   var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+  var MAX_ROOM_PHOTOS = 8;
+  var MAX_UNIT_PHOTOS = 8;
+  var MAX_GENERAL_PHOTOS = 12;
+  var MIN_EXTERNAL_PHOTOS = 3;
+
+  function photoLimitMessage(limit) {
+    return 'Máximo de ' + limit + ' fotos aqui. Remova o excesso para continuar.';
+  }
+  function addPhotosWithLimit(list, files, limit, boxEl) {
+    var rejected = 0;
+    Array.from(files || []).forEach(function (file) {
+      var check = validatePhotoFile(file);
+      if (!check.valid) { rejected++; return; }
+      if (list.length >= limit) { rejected++; return; }
+      list.push(file);
+    });
+    if (boxEl) {
+      var msg = boxEl.querySelector('.gp-photo-limit-msg');
+      if (!msg) {
+        msg = document.createElement('p');
+        msg.className = 'gp-photo-limit-msg';
+        msg.setAttribute('role', 'alert');
+        boxEl.appendChild(msg);
+      }
+      if (rejected > 0 || list.length > limit) {
+        msg.textContent = photoLimitMessage(limit) + ' Agora: ' + list.length + '.';
+        msg.style.display = 'block';
+        boxEl.classList.add('gp-photo-box-invalid');
+      } else {
+        msg.textContent = list.length + ' de ' + limit + ' fotos.';
+        msg.style.display = 'block';
+        boxEl.classList.remove('gp-photo-box-invalid');
+      }
+    }
+    return rejected;
+  }
+  function roomBedLogic(roomDiv) {
+    var capEl = roomDiv.querySelector('.gp-room-capacity-select') || roomDiv.querySelector('.gp-room-capacity-input');
+    var cap = parseInt((capEl || {}).value || '0', 10) || 0;
+    var sleeps = 0, beds = 0;
+    roomDiv.querySelectorAll('.gp-bed-row').forEach(function (row) {
+      var sel = row.querySelector('.gp-bed-type-select');
+      var qty = parseInt((row.querySelector('.gp-bed-qty-input') || {}).value || '1', 10) || 0;
+      if (sel && BED_SLEEPS[sel.value] && qty > 0) { sleeps += BED_SLEEPS[sel.value] * qty; beds += qty; }
+    });
+    return { cap: cap, sleeps: sleeps, beds: beds, valid: beds > 0 && cap > 0 && sleeps === cap, capEl: capEl };
+  }
+  function markRoomLogic(roomDiv) {
+    var logic = roomBedLogic(roomDiv);
+    var alertEl = roomDiv.querySelector('.gp-capacity-alert');
+    var bedsBox = roomDiv.querySelector('.gp-beds-builder');
+    if (!logic.valid) {
+      roomDiv.classList.add('gp-room-logic-invalid');
+      if (logic.capEl) { logic.capEl.classList.add('gp-is-invalid'); logic.capEl.setAttribute('aria-invalid','true'); }
+      if (bedsBox) bedsBox.classList.add('gp-beds-invalid');
+      if (alertEl) {
+        alertEl.style.display = 'block';
+        alertEl.textContent = logic.beds === 0
+          ? 'Adicione camas: a capacidade é ' + logic.cap + ' e não há cama cadastrada.'
+          : 'Não fecha: capacidade ' + logic.cap + ', camas para ' + logic.sleeps + '. Corrija para finalizar.';
+      }
+    } else {
+      roomDiv.classList.remove('gp-room-logic-invalid');
+      if (logic.capEl) { logic.capEl.classList.remove('gp-is-invalid'); logic.capEl.removeAttribute('aria-invalid'); }
+      if (bedsBox) bedsBox.classList.remove('gp-beds-invalid');
+      if (alertEl) { alertEl.style.display = 'none'; alertEl.textContent = ''; }
+    }
+    return logic;
+  }
 
   var photoScope = {};
   function previewUrl(photo) {
@@ -422,15 +491,7 @@
       }
     }
 
-    if (alertEl) {
-      var informedCap = parseInt(capInput.value || '0', 10);
-      if (informedCap > 0 && totalSleeps > 0 && informedCap !== totalSleeps) {
-        alertEl.style.display = 'block';
-        alertEl.textContent = 'Capacidade (' + informedCap + ') diferente das vagas das camas (' + totalSleeps + ').';
-      } else {
-        alertEl.style.display = 'none';
-      }
-    }
+    markRoomLogic(roomDiv);
   }
 
   function addBedRow(bedsList, roomDiv, initialType, initialQty) {
@@ -619,21 +680,20 @@
   // CAIXAS SANFONADAS (ACCORDIONS) NOS TEXTOS EXPLICATIVOS
   // ============================================================
   function initAccordions() {
-    var accordionBoxes = document.querySelectorAll('.gp-accordion-box');
-    accordionBoxes.forEach(function (box) {
-      var trigger = box.querySelector('.gp-accordion-trigger');
+    if (document.documentElement.dataset.gpAccordionsBound === 'true') return;
+    document.documentElement.dataset.gpAccordionsBound = 'true';
+    document.addEventListener('click', function (e) {
+      var trigger = e.target.closest ? e.target.closest('.gp-accordion-trigger') : null;
+      if (!trigger) return;
+      var box = trigger.closest('.gp-accordion-box');
+      if (!box) return;
+      e.preventDefault();
+      var isOpen = box.classList.toggle('is-open');
+      trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       var content = box.querySelector('.gp-accordion-content');
-      if (!trigger || !content) return;
-
-      trigger.addEventListener('click', function (e) {
-        e.preventDefault();
-        var isOpen = box.classList.toggle('is-open');
-        trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        var icon = trigger.querySelector('.gp-accordion-icon');
-        if (icon) {
-          icon.textContent = isOpen ? '▴' : '▾';
-        }
-      });
+      if (content) content.hidden = !isOpen;
+      var icon = trigger.querySelector('.gp-accordion-icon');
+      if (icon) icon.textContent = isOpen ? '▴' : '▾';
     });
   }
 
@@ -1096,7 +1156,7 @@
               thumb.className = 'gp-unit-photo-thumb';
               var src = previewUrl(pItem);
               thumb.innerHTML =
-                (src ? '<img src="' + src + '" alt="Foto do quarto">' : '<span>Reenvie a foto original</span>') +
+                (src ? '<img loading="lazy" decoding="async" src="' + src + '" alt="Foto do quarto">' : '<span>Reenvie a foto original</span>') +
                 '<button type="button" class="gp-unit-photo-remove" title="Remover foto">✕</button>';
               thumb.querySelector('.gp-unit-photo-remove').addEventListener('click', function () {
                 child.photos.splice(pIdx, 1);
@@ -1107,15 +1167,12 @@
             });
           }
           renderChildPhotos();
+          if (child.photos.length > MAX_UNIT_PHOTOS) addPhotosWithLimit(child.photos, [], MAX_UNIT_PHOTOS, childCard);
 
           if (unitPhotosInput) {
             unitPhotosInput.addEventListener('change', function () {
-              Array.from(unitPhotosInput.files || []).forEach(function (file) {
-                var check = validatePhotoFile(file);
-                if (check.valid) {
-                  child.photos.push(file);
-                }
-              });
+              addPhotosWithLimit(child.photos, unitPhotosInput.files, MAX_UNIT_PHOTOS, childCard);
+              unitPhotosInput.value = '';
               renderChildPhotos();
             });
           }
@@ -1135,6 +1192,12 @@
 
       addUnitsBtn.addEventListener('click', function () {
         if (addUnitsBtn.disabled) return;
+        var logicCheck = markRoomLogic(group);
+        if (!logicCheck.valid) {
+          group.classList.add('gp-room-invalid');
+          if (logicCheck.capEl) logicCheck.capEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
         addUnitsBtn.disabled = true;
         setTimeout(function () { addUnitsBtn.disabled = false; }, 350);
 
@@ -1215,7 +1278,7 @@
         thumb.className = 'gp-room-photo-thumb';
         var src = previewUrl(photoItem);
         thumb.innerHTML =
-          (src ? '<img src="' + src + '" alt="Foto da acomodação">' : '<span>Reenvie a foto original</span>') +
+          (src ? '<img loading="lazy" decoding="async" src="' + src + '" alt="Foto da acomodação">' : '<span>Reenvie a foto original</span>') +
           '<button type="button" class="gp-room-photo-remove" title="Remover foto">✕</button>';
         thumb.querySelector('.gp-room-photo-remove').addEventListener('click', function () {
           roomPhotos.splice(pIdx, 1);
@@ -1226,15 +1289,12 @@
       });
     }
     renderRoomPhotos();
+    if (roomPhotos.length > MAX_ROOM_PHOTOS) addPhotosWithLimit(roomPhotos, [], MAX_ROOM_PHOTOS, parentCard.querySelector('.gp-room-photos-box'));
 
     if (roomPhotosInput) {
       roomPhotosInput.addEventListener('change', function () {
-        Array.from(roomPhotosInput.files || []).forEach(function (file) {
-          var check = validatePhotoFile(file);
-          if (check.valid) {
-            roomPhotos.push(file);
-          }
-        });
+        addPhotosWithLimit(roomPhotos, roomPhotosInput.files, MAX_ROOM_PHOTOS, parentCard.querySelector('.gp-room-photos-box'));
+        roomPhotosInput.value = '';
         renderRoomPhotos();
       });
     }
@@ -1848,6 +1908,15 @@
 
     function addNewRoomType() {
       if (!roomsList) return;
+      var invalidRoom = null;
+      roomsList.querySelectorAll('.gp-room-item').forEach(function (rEl) {
+        if (!invalidRoom && !markRoomLogic(rEl).valid) invalidRoom = rEl;
+      });
+      if (invalidRoom) {
+        invalidRoom.classList.add('gp-room-invalid');
+        invalidRoom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       roomCounter += 1;
       var newCard = createRoomCard(roomCounter);
       roomsList.appendChild(newCard);
@@ -1940,7 +2009,7 @@
         thumb.setAttribute('draggable', 'true');
         thumb.dataset.photoIndex = String(pIdx);
         thumb.innerHTML =
-          (src ? '<img src="' + src + '" alt="Foto do estabelecimento" draggable="false">' : '<span>Reenvie a foto original</span>') +
+          (src ? '<img loading="lazy" decoding="async" src="' + src + '" alt="Foto do estabelecimento" draggable="false">' : '<span>Reenvie a foto original</span>') +
           '<button type="button" class="gp-photo-drag-handle" title="Arrastar para reordenar" aria-label="Arrastar para reordenar">⋮⋮</button>' +
           '<button type="button" class="gp-photo-remove" aria-label="Remover foto">✕</button>' +
           (isCover ? '' : '<button type="button" class="gp-photo-set-cover" title="Definir como foto de capa">Definir capa</button>');
@@ -2073,11 +2142,7 @@
     if (photosInput && photosPreview && !photosInput.dataset.gpPhotosBound) {
       photosInput.dataset.gpPhotosBound = 'true';
       photosInput.addEventListener('change', function () {
-        Array.from(photosInput.files || []).forEach(function (file) {
-          var check = validatePhotoFile(file);
-          if (!check.valid) return;
-          selectedPhotos.push(file);
-        });
+        addPhotosWithLimit(selectedPhotos, photosInput.files, MAX_GENERAL_PHOTOS, photosInput.closest('.gp-photos-section'));
         photosInput.value = '';
         renderGeneralPhotos();
       });
@@ -2496,6 +2561,9 @@
       formEl.querySelectorAll('.gp-room-invalid').forEach(function (card) {
         card.classList.remove('gp-room-invalid');
       });
+      formEl.querySelectorAll('.gp-photo-box-invalid').forEach(function (el) {
+        el.classList.remove('gp-photo-box-invalid');
+      });
       formEl.querySelectorAll('.gp-room-error-banner').forEach(function (banner) {
         banner.remove();
       });
@@ -2580,20 +2648,19 @@
     }
 
     // Limpa o destaque vermelho assim que o usuário corrige o campo ou o quarto
-    form.addEventListener('input', function (e) {
+    function onFormCorrection(e) {
+      var roomEl = e.target && e.target.closest ? e.target.closest('.gp-room-item') : null;
+      if (roomEl) {
+        var logic = markRoomLogic(roomEl);
+        if (!logic.valid) return;
+        clearRoomCardError(roomEl);
+      }
       if (e.target && e.target.classList && e.target.classList.contains('gp-is-invalid')) {
         clearSingleFieldError(e.target);
       }
-      var parentRoom = e.target && e.target.closest ? e.target.closest('.gp-room-item.gp-room-invalid') : null;
-      if (parentRoom) clearRoomCardError(parentRoom);
-    });
-    form.addEventListener('change', function (e) {
-      if (e.target && e.target.classList && e.target.classList.contains('gp-is-invalid')) {
-        clearSingleFieldError(e.target);
-      }
-      var parentRoom = e.target && e.target.closest ? e.target.closest('.gp-room-item.gp-room-invalid') : null;
-      if (parentRoom) clearRoomCardError(parentRoom);
-    });
+    }
+    form.addEventListener('input', onFormCorrection);
+    form.addEventListener('change', onFormCorrection);
 
     // ============================================================
     // SALVAMENTO DE FORMULÁRIO (Rascunho ou Envio Final)
@@ -2765,12 +2832,30 @@
               if (hasInvalidBed) {
                 markRoomCardError(rEl, 'Confira o tipo e a quantidade de camas.');
                 validationErrors.push({ el: rEl, label: roomLabel, message: 'Configuração de camas inválida.' });
-              } else if (rCapVal > 0 && totalBedSleeps < rCapVal) {
+              } else if (rCapVal > 0 && totalBedSleeps !== rCapVal) {
                 var msgCap = 'Configuração de camas inválida: as camas somam ' + totalBedSleeps + ' vaga(s), mas a capacidade selecionada é de ' + rCapVal + ' hóspedes. Adicione camas ou ajuste a capacidade.';
                 markRoomCardError(rEl, msgCap);
                 if (rCapElCheck) markFieldError(rCapElCheck, 'Capacidade maior que as vagas das camas (' + totalBedSleeps + ').');
                 validationErrors.push({ el: rCapElCheck || rEl, label: roomLabel, message: msgCap });
               }
+            }
+
+            var roomPhotosCheck = typeof rEl._getRoomPhotos === 'function' ? rEl._getRoomPhotos() : [];
+            if (roomPhotosCheck.length > MAX_ROOM_PHOTOS) {
+              var rpMsg = 'Este quarto tem ' + roomPhotosCheck.length + ' fotos. Máximo ' + MAX_ROOM_PHOTOS + ': remova o excesso.';
+              markRoomCardError(rEl, rpMsg);
+              var rpInput = rEl.querySelector('.gp-room-photos-input');
+              if (rpInput) markFieldError(rpInput, rpMsg);
+              validationErrors.push({ el: rpInput || rEl, label: roomLabel, message: rpMsg });
+            }
+            if (typeof rEl._getPhysicalUnits === 'function') {
+              rEl._getPhysicalUnits().forEach(function (u) {
+                if (u && Array.isArray(u.photos) && u.photos.length > MAX_UNIT_PHOTOS) {
+                  var upMsg = 'Um quarto tem ' + u.photos.length + ' fotos. Máximo ' + MAX_UNIT_PHOTOS + ' por quarto: remova o excesso.';
+                  markRoomCardError(rEl, upMsg);
+                  validationErrors.push({ el: rEl, label: roomLabel, message: upMsg });
+                }
+              });
             }
 
             Array.prototype.slice.call(rEl.querySelectorAll('.gp-unit-name-input')).forEach(function (inp) {
@@ -2805,6 +2890,23 @@
         // Modo Rascunho: SEMPRE permite salvar mesmo com campos vazios ou preenchidos incorretamente
         if (!estName) {
           estName = 'Rascunho sem nome';
+        }
+      }
+
+      if (!isDraft) {
+        var extInput = document.getElementById('est-photos-input');
+        if (selectedPhotos.length < MIN_EXTERNAL_PHOTOS) {
+          var extMsg = 'Envie pelo menos ' + MIN_EXTERNAL_PHOTOS + ' fotos externas do estabelecimento (fachada, entrada e área comum). Agora: ' + selectedPhotos.length + '.';
+          if (extInput) {
+            markFieldError(extInput, extMsg);
+            var extSection = extInput.closest('.gp-photos-section');
+            if (extSection) extSection.classList.add('gp-photo-box-invalid');
+          }
+          validationErrors.push({ el: extInput, label: 'Fotos externas', message: extMsg });
+        } else if (selectedPhotos.length > MAX_GENERAL_PHOTOS) {
+          var extMaxMsg = 'Fotos externas: máximo ' + MAX_GENERAL_PHOTOS + '. Agora: ' + selectedPhotos.length + '. Remova o excesso.';
+          if (extInput) markFieldError(extInput, extMaxMsg);
+          validationErrors.push({ el: extInput, label: 'Fotos externas', message: extMaxMsg });
         }
       }
 
