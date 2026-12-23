@@ -1308,6 +1308,12 @@
           var selType = b.bed_type || b.bed_code || b.type || b.code || 'casal';
           // Legado queen/king (opções retiradas): mostra como casal (2 pessoas).
           if (selType === 'queen' || selType === 'king') selType = 'casal';
+          // Legado outros (opção retirada): mapeia pela capacidade salva
+          // do quarto (2+ -> casal, 1 -> solteiro), sem inventar quantidade.
+          if (selType === 'outros') {
+            var savedCap = parseInt(data.commercial_capacity || data.capacity || 0, 10) || 0;
+            selType = savedCap >= 2 ? 'casal' : 'solteiro';
+          }
 
           row.innerHTML =
             '<select class="gp-input gp-bed-type-select" style="flex:1;">' +
@@ -1316,7 +1322,6 @@
               '<option value="beliche"' + (selType === 'beliche' ? ' selected' : '') + '>Beliche (2 pessoas)</option>' +
               '<option value="sofa_cama"' + (selType === 'sofa_cama' ? ' selected' : '') + '>Sofá-cama (1 pessoa)</option>' +
               '<option value="colchao_adicional"' + (selType === 'colchao_adicional' ? ' selected' : '') + '>Colchão adicional (1 pessoa)</option>' +
-              '<option value="outros"' + (selType === 'outros' ? ' selected' : '') + '>Outros</option>' +
             '</select>' +
             '<button type="button" class="gp-btn gp-btn-ghost gp-btn-remove-bed" style="color:#FCA5A5;padding:0.25rem 0.5rem;">✕</button>';
 

@@ -493,9 +493,14 @@
     markRoomLogic(roomDiv);
   }
 
-  function addBedRow(bedsList, roomDiv, initialType) {
+  function addBedRow(bedsList, roomDiv, initialType, savedCapacity) {
     // Legado queen/king (opções retiradas): mostra como casal (2 pessoas).
     if (initialType === 'queen' || initialType === 'king') initialType = 'casal';
+    // Legado outros (opção retirada): mapeia pela capacidade salva
+    // do quarto (2+ -> casal, 1 -> solteiro), sem inventar quantidade.
+    if (initialType === 'outros') {
+      initialType = (parseInt(savedCapacity || 0, 10) || 0) >= 2 ? 'casal' : 'solteiro';
+    }
     var row = document.createElement('div');
     row.className = 'gp-bed-row';
     row.innerHTML =
@@ -505,7 +510,6 @@
         '<option value="beliche"' + (initialType === 'beliche' ? ' selected' : '') + '>Beliche (2 pessoas)</option>' +
         '<option value="sofa_cama"' + (initialType === 'sofa_cama' ? ' selected' : '') + '>Sofá-cama (1 pessoa)</option>' +
         '<option value="colchao_adicional"' + (initialType === 'colchao_adicional' ? ' selected' : '') + '>Colchão adicional (1 pessoa)</option>' +
-        '<option value="outros"' + (initialType === 'outros' ? ' selected' : '') + '>Outros</option>' +
       '</select>' +
       '<button type="button" class="gp-bed-remove-btn" title="Remover cama" aria-label="Remover cama">✕</button>';
 
@@ -1383,7 +1387,7 @@
     // capacidade 6). Ao salvar, grava quantity: 1 por linha.
     bedsConfig.forEach(function (b) {
       var bType = (b && (b.bed_type || b.bed_code)) || 'casal';
-      addBedRow(bedsList, group, bType);
+      addBedRow(bedsList, group, bType, data.commercial_capacity || data.capacity);
     });
 
     addBedBtn.addEventListener('click', function () {
